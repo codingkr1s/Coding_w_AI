@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { api, ApiError } from "./api";
+import type {
+  ChatMessage,
+  DesignResponse,
+  HistoryEntry,
+  LLMCall,
+  ProjectMeta,
+  RequirementsDoc,
+  RequirementsResponse,
+  Trace,
+  WingmanEvent,
+} from "./types";
+
+export interface Activity {
+  agent: string;
+  text: string;
+}
+
+export interface ProjectState {
+  meta: ProjectMeta | null;
+  busy: boolean;
+  busyLabel: string;
+  pendingQuestions: boolean;
+  chat: ChatMessage[];
+  requirements: RequirementsResponse | null;
+  design: DesignResponse | null;
+  trace: Trace | null;
+  history: HistoryEntry[];
+  calls: LLMCall[];
+  activity: Activity | null;
+  connected: boolean;
+  error: string | null;
+  notFound: boolean;
+}
+
+export type ProjectActions = ReturnType<typeof useProject>["actions"];
+
+/** Loads a project and keeps it live through the Server-Sent Events stream. */
+export function useProject(projectId: string) {
+  const [meta, setMeta] = useState<ProjectMeta | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState("");
+  const [pendingQuestions, setPendingQuestions] = useState(false);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [requirements, setRequirements] = useState<RequirementsResponse | null>(null);
+  const [design, setDesign] = useState<DesignResponse | null>(null);
+  const [trace, setTrace] = useState<Trace | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [calls, setCalls] = useState<LLMCall[]>([]);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const alive = useRef(true);
+
+  const report = useCallback((e: unknown) => {
+    if (!alive.current) return;
+    if (e instanceof ApiError && e.status === 404) setNotFound(true);
+    setError(e instanceof Error ? e.message : String(e));
+  }, []);
+
+  const loadProject = useCallback(async () => {
+    const data = await api.project(projectId);
+    setMeta(data.meta);
+    setBusy(data.busy);
+    setPendingQuestions(data.pending_questions);
+  }, [projectId]);
+
+  const loadRequirements = useCallback(async () => setRequirements(await api.requirements(projectId)), [projectId]);
+  const loadDesign = useCallback(async () => setDesign(await api.design(projectId)), [projectId]);
+  const loadTrace = useCallback(async () => setTrace(await api.trace(projectId)), [projectId]);
+  const loadHistory = useCallback(async () => setHistory(await api.history(projectId)), [projectId]);
+
+  useEffect(() => {
+    alive.current = true;
+    setChat([]);
+    setCalls([]);
+    setNotFound(false);
+
+    Promise.all([
+      loadProject(),
+      loadRequirements(),
+      loadDesign(),
+      loadTrace(),
+      loadHistory(),
+      api.chat(projectId).then(setChat),
+      api.activity(projectId).then((events) =>
+        setCalls(events.filter((e) => e.type === "llm") as unknown as LLMCall[]),
+      ),
+    ]).catch(report);
+
+    const source = new EventSource(`/api/projects/${projectId}/events`);
+    source.onopen = () => setConnected(true);
+    source.onerror = () => setConnected(false);
+    source.onmessage = (message) => {
+      const event = JSON.parse(message.data) as WingmanEvent;
+      switch (event.type) {
+        case "chat":
+          setChat((prev) => (prev.some((m) => m.id === event.message.id) ? prev : [...prev, event.message]));
+          break;
+        case "busy":
+          setBusy(event.busy);
+          setBusyLabel(event.label ?? "");
+          if (!event.busy) {
+            setActivity(null);
+            loadProject().catch(report);
+          }
+          break;
+        case "activity":
+          setActivity({ agent: event.agent, text: event.text });
+          break;
+        case "llm":
+          setCalls((prev) => [...prev, event]);
+          if (event.status === "ok" && event.total_usd !== undefined) {
+            setMeta((m) => (m ? { ...m, cost: { ...m.cost, usd: event.total_usd!, calls: m.cost.calls + 1 } } : m));
+          }
+          break;
+        case "phase":
+          setMeta((m) =>
+            m ? { ...m, phases: { ...m.phases, [event.phase]: { status: event.status, note: event.note, updated_at: Date.now() / 1000 } } } : m,
+          );
+          break;
+        case "artefact": {
+          const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
+          if (event.artefact === "requirements" || event.artefact === "clarifications") loads.push(loadRequirements());
+          if (event.artefact === "design" || event.artefact === "review") loads.push(loadDesign());
+          if (event.artefact !== "clarifications") loads.push(loadTrace());
+          Promise.all(loads).catch(report);
+          break;
+        }
+      }
+    };
+
+    return () => {
+      alive.current = false;
+      source.close();
+    };
+  }, [projectId, loadProject, loadRequirements, loadDesign, loadTrace, loadHistory, report]);
+
+  const run = useCallback(
+    async (action: () => Promise<unknown>) => {
+      try {
+        setError(null);
+        await action();
+      } catch (e) {
+        report(e);
+      }
+    },
+    [report],
+  );
+
+  const actions = {
+    sendMessage: (text: string) => run(() => api.sendMessage(projectId, text)),
+    submitAnswers: (answers: { question_id: string; answer: string }[]) => run(() => api.answers(projectId, answers)),
+    approve: (phase: string) => run(() => api.approve(projectId, phase)),
+    propagate: () => run(() => api.propagate(projectId)),
+    saveRequirements: (doc: RequirementsDoc) =>
+      run(async () => {
+        await api.saveRequirements(projectId, doc);
+        await Promise.all([loadRequirements(), loadProject(), loadTrace(), loadHistory()]);
+      }),
+    dismissError: () => setError(null),
+  };
+
+  const state: ProjectState = {
+    meta,
+    busy,
+    busyLabel,
+    pendingQuestions,
+    chat,
+    requirements,
+    design,
+    trace,
+    history,
+    calls,
+    activity,
+    connected,
+    error,
+    notFound,
+  };
+  return { state, actions };
+}

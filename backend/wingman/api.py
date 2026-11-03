@@ -1,0 +1,214 @@
+"""HTTP API for the web UI. Long-running agent work runs in the background and
+reports progress through the Server-Sent Events stream /api/projects/{id}/events."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__
+from .config import REPO_ROOT, Settings, load_settings
+from .llm import LLMRouter
+from .models.design import DesignModel
+from .models.requirements import Clarifications, RequirementsDoc
+from .models.review import ReviewReport
+from .orchestrator import BusyError, Orchestrator
+from .store import EventBus, Project, ProjectStore
+from .tools.plantuml import PlantUMLRenderer
+from .tools.trace import build_trace
+from .tools.uml import render_views
+
+
+class CreateProject(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(min_length=10, max_length=8000)
+
+
+class ChatIn(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+
+
+class AnswerIn(BaseModel):
+    question_id: str
+    answer: str = ""
+
+
+class AnswersIn(BaseModel):
+    answers: list[AnswerIn]
+
+
+class ApproveIn(BaseModel):
+    phase: str
+
+
+def create_app(settings: Settings | None = None, router: LLMRouter | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    store = ProjectStore(settings.workspace)
+    bus = EventBus()
+    router = router or LLMRouter(settings)
+    renderer = PlantUMLRenderer(settings.plantuml_url, settings.plantuml_public_fallback)
+    orchestrator = Orchestrator(settings, store, bus, router, renderer)
+
+    app = FastAPI(title="Wingman", version=__version__)
+    app.state.orchestrator = orchestrator
+
+    @app.exception_handler(BusyError)
+    async def busy_handler(_: Request, exc: BusyError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    def project_or_404(project_id: str) -> Project:
+        try:
+            return store.get(project_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Project not found") from None
+
+    @app.get("/api/health")
+    async def health() -> dict:
+        return {
+            "version": __version__,
+            "mock": settings.force_mock,
+            "providers": await router.provider_status(),
+            "agents": router.agent_models(),
+            "plantuml": await renderer.health(),
+        }
+
+    @app.get("/api/projects")
+    async def list_projects() -> list[dict]:
+        return [meta.model_dump() for meta in store.list()]
+
+    @app.post("/api/projects", status_code=201)
+    async def create_project(body: CreateProject) -> dict:
+        project = store.create(body.name, body.description)
+        orchestrator.start_project(project.id)
+        return project.meta().model_dump()
+
+    @app.get("/api/projects/{project_id}")
+    async def get_project(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        return {
+            "meta": project.meta().model_dump(),
+            "busy": orchestrator.is_busy(project_id),
+            "pending_questions": orchestrator.pending_questions(project),
+        }
+
+    @app.get("/api/projects/{project_id}/chat")
+    async def get_chat(project_id: str) -> list[dict]:
+        return project_or_404(project_id).chat()
+
+    @app.post("/api/projects/{project_id}/chat", status_code=202)
+    async def post_chat(project_id: str, body: ChatIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.developer_message(project_id, body.text.strip())
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/answers", status_code=202)
+    async def post_answers(project_id: str, body: AnswersIn) -> dict:
+        project = project_or_404(project_id)
+        if not orchestrator.pending_questions(project):
+            raise HTTPException(status_code=409, detail="There are no open questions.")
+        orchestrator.submit_answers(project_id, [a.model_dump() for a in body.answers])
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/approve", status_code=202)
+    async def approve(project_id: str, body: ApproveIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.approve(project_id, body.phase)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/propagate", status_code=202)
+    async def propagate(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.propagate(project_id)
+        return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/requirements")
+    async def get_requirements(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        doc = project.read("requirements", RequirementsDoc)
+        clar = project.read("clarifications", Clarifications)
+        return {
+            "document": doc.model_dump() if doc else None,
+            "clarifications": clar.model_dump() if clar else None,
+            "version": project.meta().versions.get("requirements", 0),
+            "next_id": f"REQ-{orchestrator.next_requirement_number(project)}",
+        }
+
+    @app.put("/api/projects/{project_id}/requirements")
+    async def put_requirements(project_id: str, doc: RequirementsDoc) -> dict:
+        project_or_404(project_id)
+        return {"version": orchestrator.edit_requirements(project_id, doc)}
+
+    @app.get("/api/projects/{project_id}/design")
+    async def get_design(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        design = project.read("design", DesignModel)
+        review = project.read("review", ReviewReport)
+        views = render_views(design) if design else []
+        return {
+            "model": design.model_dump() if design else None,
+            "review": review.model_dump() if review else None,
+            "version": project.meta().versions.get("design", 0),
+            "views": [{"name": v.name, "title": v.title, "kind": v.kind, "source": v.source} for v in views],
+        }
+
+    @app.get("/api/projects/{project_id}/diagrams/{name}.svg")
+    async def get_diagram(project_id: str, name: str) -> Response:
+        project = project_or_404(project_id)
+        if not re.fullmatch(r"[a-z0-9-]+", name):
+            raise HTTPException(status_code=404)
+        source = project.read_file(f"design/diagrams/{name}.puml")
+        if source is None:
+            raise HTTPException(status_code=404, detail="Diagram not found")
+        result = await renderer.render(source)
+        if result.svg is None:
+            raise HTTPException(status_code=503, detail=result.error)
+        headers = {"Cache-Control": "no-store"}
+        if result.error:
+            headers["X-Diagram-Error"] = result.error
+        return Response(content=result.svg, media_type="image/svg+xml", headers=headers)
+
+    @app.get("/api/projects/{project_id}/trace")
+    async def get_trace(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        return build_trace(project.read("requirements", RequirementsDoc), project.read("design", DesignModel))
+
+    @app.get("/api/projects/{project_id}/history")
+    async def get_history(project_id: str) -> list[dict]:
+        return project_or_404(project_id).history()
+
+    @app.get("/api/projects/{project_id}/activity")
+    async def get_activity(project_id: str) -> list[dict]:
+        return project_or_404(project_id).events()
+
+    @app.get("/api/projects/{project_id}/events")
+    async def events(project_id: str, request: Request) -> StreamingResponse:
+        project_or_404(project_id)
+        queue = bus.subscribe(project_id)
+
+        async def stream():
+            try:
+                yield "retry: 2000\n\n"
+                while not await request.is_disconnected():
+                    try:
+                        event = await asyncio.wait_for(queue.get(), timeout=15)
+                    except asyncio.TimeoutError:
+                        yield ": keep-alive\n\n"
+                        continue
+                    yield f"data: {json.dumps(event, default=str)}\n\n"
+            finally:
+                bus.unsubscribe(project_id, queue)
+
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    dist = REPO_ROOT / "frontend" / "dist"
+    if dist.exists():
+        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+
+    return app

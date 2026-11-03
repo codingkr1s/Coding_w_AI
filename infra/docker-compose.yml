@@ -1,0 +1,9 @@
+# Infrastructure Wingman itself needs at runtime.
+# Started automatically by ./start.sh; manual use: docker compose -f infra/docker-compose.yml up -d
+services:
+  plantuml:
+    image: plantuml/plantuml-server:jetty
+    container_name: wingman-plantuml
+    ports:
+      - "18080:8080"
+    restart: unless-stopped

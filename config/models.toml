@@ -1,0 +1,36 @@
+# Which LLM each agent uses, written as an ordered fallback chain.
+#
+#   Format:     "provider:model"
+#   Providers:  anthropic | openrouter | ollama | mock
+#
+# The router walks the chain from left to right and uses the first provider that
+# is configured (API key set / server running). If a call fails (rate limit,
+# outage, refusal, invalid output), it moves on to the next entry.
+#
+# Cost note: "anthropic:claude-sonnet-5-5" costs half as much per token as
+# Opus 5.5, and "anthropic:claude-haiku-5-5" is far cheaper still.
+# Change a chain here, restart the backend, done.
+
+[default]
+chain = ["anthropic:claude-opus-5-5", "ollama:qwen2.5-coder:14b"]
+effort = "medium"
+
+# Routes developer messages to the right agent: small, fast decisions.
+[agents.coordinator]
+effort = "low"
+
+# Clarifying questions and requirements documents.
+[agents.analyst]
+effort = "medium"
+
+# Design model (use cases, classes, sequences, components, deployment).
+[agents.architect]
+effort = "high"
+
+# Semantic design review (the rule-based checks need no LLM).
+[agents.reviewer]
+effort = "medium"
+
+# Example: run the reviewer on a model from a different family via OpenRouter.
+# [agents.reviewer]
+# chain = ["openrouter:<model-id>", "anthropic:claude-opus-5-5"]

@@ -1,0 +1,102 @@
+{
+  "summary": "TaskFlow is a small web app for one person to capture tasks, see what is still open and tick tasks off. Tasks have a title and an optional due date and are stored locally, so they survive restarts.",
+  "user_roles": [
+    {"name": "User", "description": "The single person who owns and manages the task list."}
+  ],
+  "requirements": [
+    {
+      "id": "REQ-1", "title": "Create task", "type": "functional", "priority": "must",
+      "statement": "The system shall let the user create a task with a title and an optional due date.",
+      "acceptance_criteria": [
+        "Given the task form, when the user submits the title 'Buy milk', then a new open task 'Buy milk' appears in the list.",
+        "Given the task form, when the user submits a title with the due date 2026-12-24, then the task shows that due date."
+      ],
+      "source": ["description", "Q3"]
+    },
+    {
+      "id": "REQ-2", "title": "Reject empty titles", "type": "functional", "priority": "must",
+      "statement": "The system shall reject a task whose title is empty or only whitespace and show an error message.",
+      "acceptance_criteria": [
+        "Given the task form, when the user submits an empty title, then no task is created and the message 'Title must not be empty' is shown."
+      ],
+      "source": ["assumption"]
+    },
+    {
+      "id": "REQ-3", "title": "List open tasks", "type": "functional", "priority": "must",
+      "statement": "The system shall list all open tasks ordered by due date, with undated tasks last.",
+      "acceptance_criteria": [
+        "Given open tasks due 2026-12-01 and 2026-11-20 and one without a date, when the user opens the list, then they appear in the order 2026-11-20, 2026-12-01, undated."
+      ],
+      "source": ["description"]
+    },
+    {
+      "id": "REQ-4", "title": "Complete task", "type": "functional", "priority": "must",
+      "statement": "The system shall let the user mark an open task as done.",
+      "acceptance_criteria": [
+        "Given an open task, when the user marks it as done, then its status is done and it leaves the open list.",
+        "Given a task id that does not exist, when the user marks it as done, then the error 'Task not found' is returned."
+      ],
+      "source": ["description", "Q5"]
+    },
+    {
+      "id": "REQ-5", "title": "Filter by status", "type": "functional", "priority": "should",
+      "statement": "The system shall let the user filter the task list by status: open, done or all.",
+      "acceptance_criteria": [
+        "Given one open and one done task, when the user selects the filter 'done', then only the done task is listed."
+      ],
+      "source": ["Q5"]
+    },
+    {
+      "id": "REQ-6", "title": "Edit task", "type": "functional", "priority": "should",
+      "statement": "The system shall let the user change the title and the due date of a task.",
+      "acceptance_criteria": [
+        "Given the task 'Buy milk', when the user renames it to 'Buy oat milk', then the list shows 'Buy oat milk'.",
+        "Given a task, when the user saves an empty title, then the change is rejected with 'Title must not be empty'."
+      ],
+      "source": ["assumption"]
+    },
+    {
+      "id": "REQ-7", "title": "Delete task", "type": "functional", "priority": "could",
+      "statement": "The system shall let the user delete a task permanently.",
+      "acceptance_criteria": [
+        "Given a task, when the user deletes it, then it no longer appears under any filter."
+      ],
+      "source": ["assumption"]
+    },
+    {
+      "id": "REQ-8", "title": "Persist tasks", "type": "non-functional", "priority": "must",
+      "statement": "The system shall store tasks in a local SQLite database so that they survive a restart of the application.",
+      "acceptance_criteria": [
+        "Given a created task, when the application restarts, then the task is still listed."
+      ],
+      "source": ["Q4"]
+    },
+    {
+      "id": "REQ-9", "title": "Responsive list", "type": "non-functional", "priority": "could",
+      "statement": "The system shall return the task list within 200 ms for up to 1,000 tasks on a laptop.",
+      "acceptance_criteria": [
+        "Given 1,000 stored tasks, when the list is requested, then the response arrives within 200 ms."
+      ],
+      "source": ["assumption"]
+    },
+    {
+      "id": "REQ-10", "title": "One-command start", "type": "non-functional", "priority": "should",
+      "statement": "The system shall start with a single docker compose command.",
+      "acceptance_criteria": [
+        "Given a machine with Docker, when the developer runs 'docker compose up', then the app is reachable at http://localhost:8080."
+      ],
+      "source": ["assumption"]
+    }
+  ],
+  "assumptions": [
+    "There is a single user, so no login is needed (default of Q2).",
+    "Completed tasks are kept and can be filtered (Q5).",
+    "A due date needs no time of day."
+  ],
+  "out_of_scope": [
+    "User accounts and sharing tasks",
+    "Reminders and notifications",
+    "Recurring tasks",
+    "Mobile app"
+  ]
+}

@@ -1,0 +1,964 @@
+{
+  "design": {
+    "system_name": "TaskFlow",
+    "architecture_style": "Layered web app: FastAPI REST API and a static HTML/JS page over SQLite",
+    "tech_stack": {
+      "language": "Python 3.12",
+      "interface": "web",
+      "frameworks": [
+        "FastAPI",
+        "Uvicorn",
+        "Pydantic"
+      ],
+      "persistence": "SQLite via sqlite3"
+    },
+    "actors": [
+      {
+        "name": "User",
+        "kind": "human",
+        "description": "Owns and manages the task list."
+      }
+    ],
+    "use_cases": [
+      {
+        "id": "UC-1",
+        "name": "Create task",
+        "description": "The user adds a task with a title and an optional due date.",
+        "actors": [
+          "User"
+        ],
+        "requirement_ids": [
+          "REQ-1",
+          "REQ-2",
+          "REQ-11"
+        ],
+        "includes": [],
+        "extends": []
+      },
+      {
+        "id": "UC-2",
+        "name": "View task list",
+        "description": "The user sees open tasks ordered by due date.",
+        "actors": [
+          "User"
+        ],
+        "requirement_ids": [
+          "REQ-3"
+        ],
+        "includes": [],
+        "extends": []
+      },
+      {
+        "id": "UC-3",
+        "name": "Filter tasks",
+        "description": "The user narrows the list to open, done or all tasks.",
+        "actors": [
+          "User"
+        ],
+        "requirement_ids": [
+          "REQ-5"
+        ],
+        "includes": [],
+        "extends": [
+          "UC-2"
+        ]
+      },
+      {
+        "id": "UC-4",
+        "name": "Complete task",
+        "description": "The user marks an open task as done.",
+        "actors": [
+          "User"
+        ],
+        "requirement_ids": [
+          "REQ-4"
+        ],
+        "includes": [],
+        "extends": []
+      },
+      {
+        "id": "UC-5",
+        "name": "Edit task",
+        "description": "The user changes the title or due date of a task.",
+        "actors": [
+          "User"
+        ],
+        "requirement_ids": [
+          "REQ-6",
+          "REQ-2"
+        ],
+        "includes": [],
+        "extends": []
+      },
+      {
+        "id": "UC-6",
+        "name": "Delete task",
+        "description": "The user removes a task permanently.",
+        "actors": [
+          "User"
+        ],
+        "requirement_ids": [
+          "REQ-7"
+        ],
+        "includes": [],
+        "extends": []
+      }
+    ],
+    "classes": [
+      {
+        "name": "Task",
+        "kind": "entity",
+        "description": "A unit of work the user wants to do.",
+        "attributes": [
+          {
+            "name": "id",
+            "type": "int",
+            "visibility": "public"
+          },
+          {
+            "name": "title",
+            "type": "str",
+            "visibility": "public"
+          },
+          {
+            "name": "due_date",
+            "type": "date | None",
+            "visibility": "public"
+          },
+          {
+            "name": "priority",
+            "type": "Priority",
+            "visibility": "public"
+          },
+          {
+            "name": "status",
+            "type": "TaskStatus",
+            "visibility": "public"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "visibility": "public"
+          }
+        ],
+        "methods": [
+          {
+            "name": "complete",
+            "parameters": [],
+            "returns": "None",
+            "description": "Mark the task as done.",
+            "requirement_ids": [
+              "REQ-4"
+            ]
+          }
+        ],
+        "enum_values": [],
+        "requirement_ids": [
+          "REQ-1",
+          "REQ-3",
+          "REQ-4",
+          "REQ-11"
+        ]
+      },
+      {
+        "name": "TaskStatus",
+        "kind": "enum",
+        "description": "Life-cycle state of a task.",
+        "attributes": [],
+        "methods": [],
+        "enum_values": [
+          "OPEN",
+          "DONE"
+        ],
+        "requirement_ids": [
+          "REQ-4",
+          "REQ-5"
+        ]
+      },
+      {
+        "name": "Priority",
+        "kind": "enum",
+        "description": "How important a task is.",
+        "attributes": [],
+        "methods": [],
+        "enum_values": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ],
+        "requirement_ids": [
+          "REQ-11"
+        ]
+      },
+      {
+        "name": "TaskService",
+        "kind": "service",
+        "description": "Business rules for tasks: validation, ordering and status changes.",
+        "attributes": [
+          {
+            "name": "repository",
+            "type": "TaskRepository",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "create_task",
+            "parameters": [
+              {
+                "name": "title",
+                "type": "str"
+              },
+              {
+                "name": "due_date",
+                "type": "date | None"
+              },
+              {
+                "name": "priority",
+                "type": "Priority"
+              }
+            ],
+            "returns": "Task",
+            "description": "Validate the title and store a new open task.",
+            "requirement_ids": [
+              "REQ-1",
+              "REQ-2",
+              "REQ-11"
+            ]
+          },
+          {
+            "name": "list_tasks",
+            "parameters": [
+              {
+                "name": "status",
+                "type": "TaskStatus | None"
+              }
+            ],
+            "returns": "list[Task]",
+            "description": "Tasks with the given status (all if None), ordered by due date, undated last.",
+            "requirement_ids": [
+              "REQ-3",
+              "REQ-5",
+              "REQ-9",
+              "REQ-11"
+            ]
+          },
+          {
+            "name": "complete_task",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              }
+            ],
+            "returns": "Task",
+            "description": "Mark a task as done; raises TaskNotFound.",
+            "requirement_ids": [
+              "REQ-4"
+            ]
+          },
+          {
+            "name": "update_task",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              },
+              {
+                "name": "title",
+                "type": "str"
+              },
+              {
+                "name": "due_date",
+                "type": "date | None"
+              }
+            ],
+            "returns": "Task",
+            "description": "Validate and save a new title and due date.",
+            "requirement_ids": [
+              "REQ-6",
+              "REQ-2"
+            ]
+          },
+          {
+            "name": "delete_task",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              }
+            ],
+            "returns": "None",
+            "description": "Remove a task permanently.",
+            "requirement_ids": [
+              "REQ-7"
+            ]
+          }
+        ],
+        "enum_values": [],
+        "requirement_ids": [
+          "REQ-1",
+          "REQ-2",
+          "REQ-3",
+          "REQ-4",
+          "REQ-5",
+          "REQ-6",
+          "REQ-7"
+        ]
+      },
+      {
+        "name": "TaskRepository",
+        "kind": "repository",
+        "description": "Stores tasks in SQLite.",
+        "attributes": [
+          {
+            "name": "db_path",
+            "type": "str",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "add",
+            "parameters": [
+              {
+                "name": "task",
+                "type": "Task"
+              }
+            ],
+            "returns": "Task",
+            "description": "Insert a task and assign its id.",
+            "requirement_ids": [
+              "REQ-1",
+              "REQ-8"
+            ]
+          },
+          {
+            "name": "get",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              }
+            ],
+            "returns": "Task | None",
+            "description": "Load one task.",
+            "requirement_ids": [
+              "REQ-4",
+              "REQ-6"
+            ]
+          },
+          {
+            "name": "find_by_status",
+            "parameters": [
+              {
+                "name": "status",
+                "type": "TaskStatus | None"
+              }
+            ],
+            "returns": "list[Task]",
+            "description": "Query tasks using the (status, due_date) index.",
+            "requirement_ids": [
+              "REQ-3",
+              "REQ-5",
+              "REQ-9"
+            ]
+          },
+          {
+            "name": "save",
+            "parameters": [
+              {
+                "name": "task",
+                "type": "Task"
+              }
+            ],
+            "returns": "Task",
+            "description": "Update an existing task.",
+            "requirement_ids": [
+              "REQ-4",
+              "REQ-6",
+              "REQ-8"
+            ]
+          },
+          {
+            "name": "delete",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              }
+            ],
+            "returns": "bool",
+            "description": "Delete a task; False if it did not exist.",
+            "requirement_ids": [
+              "REQ-7"
+            ]
+          }
+        ],
+        "enum_values": [],
+        "requirement_ids": [
+          "REQ-8"
+        ]
+      },
+      {
+        "name": "TaskController",
+        "kind": "controller",
+        "description": "REST endpoints under /api/tasks; maps errors to HTTP status codes.",
+        "attributes": [
+          {
+            "name": "service",
+            "type": "TaskService",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "post_task",
+            "parameters": [
+              {
+                "name": "payload",
+                "type": "TaskIn"
+              }
+            ],
+            "returns": "TaskOut",
+            "description": "POST /api/tasks: 201, or 422 for an empty title.",
+            "requirement_ids": [
+              "REQ-1",
+              "REQ-2"
+            ]
+          },
+          {
+            "name": "get_tasks",
+            "parameters": [
+              {
+                "name": "status",
+                "type": "str"
+              }
+            ],
+            "returns": "list[TaskOut]",
+            "description": "GET /api/tasks?status=open|done|all.",
+            "requirement_ids": [
+              "REQ-3",
+              "REQ-5"
+            ]
+          },
+          {
+            "name": "complete",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              }
+            ],
+            "returns": "TaskOut",
+            "description": "POST /api/tasks/{id}/complete: 200, or 404.",
+            "requirement_ids": [
+              "REQ-4"
+            ]
+          },
+          {
+            "name": "patch_task",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              },
+              {
+                "name": "payload",
+                "type": "TaskIn"
+              }
+            ],
+            "returns": "TaskOut",
+            "description": "PATCH /api/tasks/{id}: 200, 404 or 422.",
+            "requirement_ids": [
+              "REQ-6"
+            ]
+          },
+          {
+            "name": "delete_task",
+            "parameters": [
+              {
+                "name": "task_id",
+                "type": "int"
+              }
+            ],
+            "returns": "None",
+            "description": "DELETE /api/tasks/{id}: 204 or 404.",
+            "requirement_ids": [
+              "REQ-7"
+            ]
+          }
+        ],
+        "enum_values": [],
+        "requirement_ids": [
+          "REQ-1",
+          "REQ-3",
+          "REQ-4",
+          "REQ-5",
+          "REQ-6",
+          "REQ-7"
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "source": "TaskController",
+        "target": "TaskService",
+        "kind": "dependency",
+        "label": "delegates to",
+        "source_multiplicity": "",
+        "target_multiplicity": ""
+      },
+      {
+        "source": "TaskService",
+        "target": "TaskRepository",
+        "kind": "association",
+        "label": "persists via",
+        "source_multiplicity": "1",
+        "target_multiplicity": "1"
+      },
+      {
+        "source": "TaskRepository",
+        "target": "Task",
+        "kind": "aggregation",
+        "label": "stores",
+        "source_multiplicity": "1",
+        "target_multiplicity": "0..*"
+      },
+      {
+        "source": "Task",
+        "target": "TaskStatus",
+        "kind": "association",
+        "label": "has",
+        "source_multiplicity": "0..*",
+        "target_multiplicity": "1"
+      },
+      {
+        "source": "Task",
+        "target": "Priority",
+        "kind": "association",
+        "label": "has",
+        "source_multiplicity": "0..*",
+        "target_multiplicity": "1"
+      }
+    ],
+    "sequences": [
+      {
+        "id": "SEQ-1",
+        "title": "Create task",
+        "use_case_ids": [
+          "UC-1"
+        ],
+        "participants": [
+          "User",
+          "TaskController",
+          "TaskService",
+          "TaskRepository"
+        ],
+        "steps": [
+          {
+            "kind": "call",
+            "source": "User",
+            "target": "TaskController",
+            "text": "post_task(payload)"
+          },
+          {
+            "kind": "call",
+            "source": "TaskController",
+            "target": "TaskService",
+            "text": "create_task(title, due_date)"
+          },
+          {
+            "kind": "alt",
+            "source": "",
+            "target": "",
+            "text": "title is empty"
+          },
+          {
+            "kind": "return",
+            "source": "TaskService",
+            "target": "TaskController",
+            "text": "ValidationError"
+          },
+          {
+            "kind": "return",
+            "source": "TaskController",
+            "target": "User",
+            "text": "422 'Title must not be empty'"
+          },
+          {
+            "kind": "else",
+            "source": "",
+            "target": "",
+            "text": "title is valid"
+          },
+          {
+            "kind": "call",
+            "source": "TaskService",
+            "target": "TaskRepository",
+            "text": "add(task)"
+          },
+          {
+            "kind": "return",
+            "source": "TaskRepository",
+            "target": "TaskService",
+            "text": "task with id"
+          },
+          {
+            "kind": "return",
+            "source": "TaskService",
+            "target": "TaskController",
+            "text": "Task"
+          },
+          {
+            "kind": "return",
+            "source": "TaskController",
+            "target": "User",
+            "text": "201 Created"
+          },
+          {
+            "kind": "end",
+            "source": "",
+            "target": "",
+            "text": ""
+          }
+        ]
+      },
+      {
+        "id": "SEQ-2",
+        "title": "View and filter the task list",
+        "use_case_ids": [
+          "UC-2",
+          "UC-3"
+        ],
+        "participants": [
+          "User",
+          "TaskController",
+          "TaskService",
+          "TaskRepository"
+        ],
+        "steps": [
+          {
+            "kind": "call",
+            "source": "User",
+            "target": "TaskController",
+            "text": "get_tasks(status)"
+          },
+          {
+            "kind": "call",
+            "source": "TaskController",
+            "target": "TaskService",
+            "text": "list_tasks(status)"
+          },
+          {
+            "kind": "call",
+            "source": "TaskService",
+            "target": "TaskRepository",
+            "text": "find_by_status(status)"
+          },
+          {
+            "kind": "return",
+            "source": "TaskRepository",
+            "target": "TaskService",
+            "text": "tasks"
+          },
+          {
+            "kind": "note",
+            "source": "TaskService",
+            "target": "",
+            "text": "order by due date, undated last"
+          },
+          {
+            "kind": "return",
+            "source": "TaskService",
+            "target": "TaskController",
+            "text": "list[Task]"
+          },
+          {
+            "kind": "return",
+            "source": "TaskController",
+            "target": "User",
+            "text": "200 tasks"
+          }
+        ]
+      },
+      {
+        "id": "SEQ-3",
+        "title": "Complete task",
+        "use_case_ids": [
+          "UC-4"
+        ],
+        "participants": [
+          "User",
+          "TaskController",
+          "TaskService",
+          "TaskRepository",
+          "Task"
+        ],
+        "steps": [
+          {
+            "kind": "call",
+            "source": "User",
+            "target": "TaskController",
+            "text": "complete(task_id)"
+          },
+          {
+            "kind": "call",
+            "source": "TaskController",
+            "target": "TaskService",
+            "text": "complete_task(task_id)"
+          },
+          {
+            "kind": "call",
+            "source": "TaskService",
+            "target": "TaskRepository",
+            "text": "get(task_id)"
+          },
+          {
+            "kind": "return",
+            "source": "TaskRepository",
+            "target": "TaskService",
+            "text": "task or None"
+          },
+          {
+            "kind": "alt",
+            "source": "",
+            "target": "",
+            "text": "task not found"
+          },
+          {
+            "kind": "return",
+            "source": "TaskService",
+            "target": "TaskController",
+            "text": "TaskNotFound"
+          },
+          {
+            "kind": "return",
+            "source": "TaskController",
+            "target": "User",
+            "text": "404 'Task not found'"
+          },
+          {
+            "kind": "else",
+            "source": "",
+            "target": "",
+            "text": "task exists"
+          },
+          {
+            "kind": "call",
+            "source": "TaskService",
+            "target": "Task",
+            "text": "complete()"
+          },
+          {
+            "kind": "return",
+            "source": "Task",
+            "target": "TaskService",
+            "text": ""
+          },
+          {
+            "kind": "call",
+            "source": "TaskService",
+            "target": "TaskRepository",
+            "text": "save(task)"
+          },
+          {
+            "kind": "return",
+            "source": "TaskRepository",
+            "target": "TaskService",
+            "text": "task"
+          },
+          {
+            "kind": "return",
+            "source": "TaskService",
+            "target": "TaskController",
+            "text": "Task"
+          },
+          {
+            "kind": "return",
+            "source": "TaskController",
+            "target": "User",
+            "text": "200 done"
+          },
+          {
+            "kind": "end",
+            "source": "",
+            "target": "",
+            "text": ""
+          }
+        ]
+      }
+    ],
+    "components": [
+      {
+        "name": "Web UI",
+        "kind": "frontend",
+        "technology": "HTML + JavaScript",
+        "description": "Single page with the task form, filters and the list.",
+        "classes": [],
+        "requirement_ids": [
+          "REQ-1",
+          "REQ-3",
+          "REQ-5"
+        ]
+      },
+      {
+        "name": "Task API",
+        "kind": "backend",
+        "technology": "FastAPI",
+        "description": "REST API and business logic.",
+        "classes": [
+          "TaskController",
+          "TaskService",
+          "Task",
+          "TaskStatus",
+          "Priority"
+        ],
+        "requirement_ids": [
+          "REQ-10"
+        ]
+      },
+      {
+        "name": "Task Store",
+        "kind": "library",
+        "technology": "sqlite3",
+        "description": "Persistence layer.",
+        "classes": [
+          "TaskRepository"
+        ],
+        "requirement_ids": [
+          "REQ-8"
+        ]
+      },
+      {
+        "name": "SQLite DB",
+        "kind": "database",
+        "technology": "SQLite file on a Docker volume",
+        "description": "tasks table with an index on (status, due_date).",
+        "classes": [],
+        "requirement_ids": [
+          "REQ-8",
+          "REQ-9"
+        ]
+      }
+    ],
+    "connectors": [
+      {
+        "source": "Web UI",
+        "target": "Task API",
+        "label": "HTTP/JSON"
+      },
+      {
+        "source": "Task API",
+        "target": "Task Store",
+        "label": "Python calls"
+      },
+      {
+        "source": "Task Store",
+        "target": "SQLite DB",
+        "label": "SQL"
+      }
+    ],
+    "deployment": [
+      {
+        "name": "Browser",
+        "kind": "browser",
+        "technology": "Any modern browser",
+        "components": [
+          "Web UI"
+        ]
+      },
+      {
+        "name": "taskflow container",
+        "kind": "container",
+        "technology": "Docker, Python 3.12, Uvicorn",
+        "components": [
+          "Task API",
+          "Task Store",
+          "SQLite DB"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "DD-1",
+        "title": "FastAPI with a static frontend",
+        "decision": "Serve a REST API with FastAPI and a single static HTML/JS page from the same process.",
+        "rationale": "One process and one container keep the app small, and the API can be tested without a browser.",
+        "alternatives": [
+          "Django: too heavy for one entity",
+          "Server-rendered Jinja pages: harder to test the API on its own"
+        ],
+        "requirement_ids": [
+          "REQ-1",
+          "REQ-3",
+          "REQ-10"
+        ]
+      },
+      {
+        "id": "DD-2",
+        "title": "SQLite through the standard library",
+        "decision": "Persist tasks in a SQLite file on a Docker volume using sqlite3.",
+        "rationale": "Survives restarts without a database server and adds no dependencies.",
+        "alternatives": [
+          "JSON file: no indexes and unsafe concurrent writes",
+          "PostgreSQL: an extra container for a single-user app"
+        ],
+        "requirement_ids": [
+          "REQ-8"
+        ]
+      },
+      {
+        "id": "DD-3",
+        "title": "Layered controller, service and repository",
+        "decision": "Keep HTTP handling, business rules and SQL in separate classes.",
+        "rationale": "Business rules such as title validation and ordering can be unit-tested without HTTP or a database.",
+        "alternatives": [
+          "Logic in the route handlers: quicker to write, harder to test"
+        ],
+        "requirement_ids": [
+          "REQ-2",
+          "REQ-3"
+        ]
+      },
+      {
+        "id": "DD-4",
+        "title": "Status field instead of deleting completed tasks",
+        "decision": "Completing a task sets its status to DONE; deleting is a separate action.",
+        "rationale": "Done tasks stay filterable, as the developer asked in Q5.",
+        "alternatives": [
+          "Delete on completion: loses history and the done filter"
+        ],
+        "requirement_ids": [
+          "REQ-4",
+          "REQ-5"
+        ]
+      },
+      {
+        "id": "DD-5",
+        "title": "Index on status and due date",
+        "decision": "Create an index on (status, due_date) in the tasks table.",
+        "rationale": "Keeps the filtered, ordered list fast for 1,000 and more tasks.",
+        "alternatives": [
+          "Sort in Python: fine for short lists, slower as the list grows"
+        ],
+        "requirement_ids": [
+          "REQ-9"
+        ]
+      },
+      {
+        "id": "DD-6",
+        "title": "Priority as an enum with a default",
+        "decision": "Store priority as LOW/MEDIUM/HIGH, default MEDIUM, and sort by (due date, priority).",
+        "rationale": "Three fixed levels are enough for one person and keep sorting simple.",
+        "alternatives": [
+          "Numeric priority 1-10: finer, but harder to use consistently"
+        ],
+        "requirement_ids": [
+          "REQ-11"
+        ]
+      }
+    ]
+  },
+  "change_summary": "Added enum Priority (LOW, MEDIUM, HIGH) and Task.priority; create_task takes a priority; list_tasks sorts by due date, then priority (REQ-11); recorded DD-6."
+}

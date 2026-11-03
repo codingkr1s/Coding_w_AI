@@ -1,0 +1,72 @@
+"""Runtime settings, read from environment variables (.env) and config/models.toml."""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+MOCK_CHAIN = ["mock:fixtures"]
+
+
+@dataclass(frozen=True)
+class AgentModelConfig:
+    """Fallback chain ("provider:model" entries) and reasoning effort for one agent."""
+
+    chain: list[str]
+    effort: str | None = None
+
+
+@dataclass
+class Settings:
+    workspace: Path
+    plantuml_url: str
+    plantuml_public_fallback: bool
+    anthropic_api_key: str | None
+    openrouter_api_key: str | None
+    ollama_url: str
+    force_mock: bool
+    default_agent: AgentModelConfig
+    agents: dict[str, AgentModelConfig] = field(default_factory=dict)
+
+    def agent_config(self, agent: str) -> AgentModelConfig:
+        if self.force_mock:
+            return AgentModelConfig(chain=MOCK_CHAIN)
+        return self.agents.get(agent, self.default_agent)
+
+
+def load_settings(env_file: Path | None = None) -> Settings:
+    load_dotenv(env_file or REPO_ROOT / ".env")
+
+    models_path = Path(os.getenv("WINGMAN_MODELS", REPO_ROOT / "config" / "models.toml"))
+    raw = tomllib.loads(models_path.read_text()) if models_path.exists() else {}
+
+    default = raw.get("default", {})
+    default_cfg = AgentModelConfig(
+        chain=list(default.get("chain", ["anthropic:claude-opus-5-5"])),
+        effort=default.get("effort"),
+    )
+    agents = {
+        name: AgentModelConfig(
+            chain=list(cfg.get("chain", default_cfg.chain)),
+            effort=cfg.get("effort", default_cfg.effort),
+        )
+        for name, cfg in raw.get("agents", {}).items()
+    }
+
+    return Settings(
+        workspace=Path(os.getenv("WINGMAN_WORKSPACE") or REPO_ROOT / "workspace").resolve(),
+        plantuml_url=os.getenv("PLANTUML_URL", "http://localhost:18080").rstrip("/"),
+        plantuml_public_fallback=os.getenv("PLANTUML_PUBLIC_FALLBACK", "1") == "1",
+        anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
+        openrouter_api_key=os.getenv("OPENROUTER_API_KEY") or None,
+        ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/"),
+        force_mock=os.getenv("WINGMAN_LLM", "").strip().lower() == "mock",
+        default_agent=default_cfg,
+        agents=agents,
+    )

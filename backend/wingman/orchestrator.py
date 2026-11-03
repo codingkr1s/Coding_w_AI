@@ -1,0 +1,523 @@
+"""Phase gates, agent hand-offs and the developer-in-the-loop workflow.
+
+Agents never call each other. They read and write artefacts in the project
+store (a blackboard); the orchestrator decides who acts next, based on the phase
+state machine and on the Coordinator's routing of developer messages. Nothing
+moves past a phase gate until the developer approves it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+import time
+import uuid
+from typing import Any, Awaitable, Callable
+
+from .agents import AgentContext, Architect, Coordinator, DesignReviewer, RequirementsAnalyst
+from .config import Settings
+from .llm import LLMRouter, LLMUnavailableError
+from .models.design import DesignModel
+from .models.project import PhaseState, ProjectMeta
+from .models.requirements import Answer, AnsweredRound, Clarifications, RequirementsDoc
+from .models.review import ReviewReport
+from .store import EventBus, Project, ProjectStore
+from .tools.docs import (
+    describe_requirements_diff,
+    design_diff,
+    highest_number,
+    requirements_diff,
+    requirements_markdown,
+)
+from .tools.plantuml import PlantUMLRenderer
+from .tools.uml import render_views
+
+log = logging.getLogger("wingman")
+
+MAX_CLARIFICATION_ROUNDS = 2
+AUTO_FIX_ROUNDS = 1
+_PERSISTED_EVENTS = {"activity", "llm", "phase", "artefact"}
+
+Job = Callable[[Project], Awaitable[None]]
+
+
+class BusyError(Exception):
+    """The agents are still working on this project."""
+
+
+class Orchestrator:
+    def __init__(self, settings: Settings, store: ProjectStore, bus: EventBus,
+                 router: LLMRouter, renderer: PlantUMLRenderer):
+        self.settings = settings
+        self.store = store
+        self.bus = bus
+        self.router = router
+        self.renderer = renderer
+        self._running: set[str] = set()
+        self._tasks: dict[str, asyncio.Task] = {}
+
+    # --- entry points (called by the API; long work runs in the background) ---
+
+    def is_busy(self, project_id: str) -> bool:
+        return project_id in self._running
+
+    def start_project(self, project_id: str) -> None:
+        self._launch(project_id, "clarifying the idea", self._clarify)
+
+    def submit_answers(self, project_id: str, answers: list[dict[str, Any]]) -> None:
+        self._launch(project_id, "processing your answers", lambda p: self._answers(p, answers))
+
+    def developer_message(self, project_id: str, text: str) -> None:
+        self._launch(project_id, "handling your message", lambda p: self._message(p, text))
+
+    def approve(self, project_id: str, phase: str) -> None:
+        self._launch(project_id, f"approving {phase}", lambda p: self._approve(p, phase))
+
+    def propagate(self, project_id: str) -> None:
+        self._launch(project_id, "propagating changes", self._propagate)
+
+    def edit_requirements(self, project_id: str, doc: RequirementsDoc) -> int:
+        """A direct edit by the developer: saved synchronously, no LLM involved."""
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        old = project.read("requirements", RequirementsDoc)
+        if old == doc:
+            return project.meta().versions.get("requirements", 0)
+        diff = requirements_diff(old, doc)
+        summary = _diff_phrase(diff) or "edited summary, roles or assumptions"
+        version = self._save_requirements(project, doc, agent="developer", summary=f"Developer edit: {summary}")
+        self._say(project, "developer", f"Edited the requirements directly ({summary}).", kind="edit",
+                  payload={"artefact": "requirements", "diff": diff})
+        self._requirements_changed(project)
+        return version
+
+    def pending_questions(self, project: Project) -> bool:
+        clar = project.read("clarifications", Clarifications)
+        return bool(clar and clar.rounds and not clar.rounds[-1].answers and not project.exists("requirements"))
+
+    async def join(self, project_id: str) -> None:
+        """Wait until the current background job of a project finishes (used by tests)."""
+        while (task := self._tasks.get(project_id)) is not None and not task.done():
+            await task
+
+    def _launch(self, project_id: str, label: str, job: Job) -> None:
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working on the previous step; try again in a moment.")
+        self._running.add(project_id)
+        self._tasks[project_id] = asyncio.create_task(self._run(project_id, label, job))
+
+    async def _run(self, project_id: str, label: str, job: Job) -> None:
+        project = self.store.get(project_id)
+        self._publish(project, {"type": "busy", "busy": True, "label": label})
+        try:
+            await job(project)
+        except LLMUnavailableError as e:
+            self._say(project, "system", str(e), kind="error")
+        except Exception as e:  # surface every failure in the chat instead of failing silently
+            log.exception("job failed while %s", label)
+            self._say(project, "system", f"Something went wrong while {label}: {e}", kind="error")
+        finally:
+            self._running.discard(project_id)
+            self._publish(project, {"type": "busy", "busy": False})
+
+    # --- P1: requirements ------------------------------------------------------
+
+    async def _clarify(self, project: Project) -> None:
+        meta = project.meta()
+        clar = project.read("clarifications", Clarifications) or Clarifications()
+        round_no = len(clar.rounds) + 1
+        if round_no > MAX_CLARIFICATION_ROUNDS:
+            await self._draft(project)
+            return
+
+        analyst = RequirementsAnalyst(self._context(project))
+        result = await analyst.clarify(meta.description, clar, round_no)
+        if result.ready_to_draft or not result.questions:
+            analyst.say(f"{result.understanding}\n\nThat settles my open questions. I'll draft the requirements now.")
+            await self._draft(project)
+            return
+
+        clar.rounds.append(AnsweredRound(understanding=result.understanding, questions=result.questions))
+        project.write("clarifications", clar, agent="analyst",
+                      summary=f"Round {round_no}: {len(result.questions)} questions")
+        self._publish(project, {"type": "artefact", "artefact": "clarifications"})
+        analyst.say(
+            f"{result.understanding}\n\nBefore I write requirements, I need a few decisions from you. "
+            "Pick an option or type your own answer; skipped questions use my default.",
+            kind="questions",
+            payload={"round": round_no, "questions": [q.model_dump() for q in result.questions]},
+        )
+        self._phase(project, "requirements", "active", "Waiting for your answers")
+
+    async def _answers(self, project: Project, raw: list[dict[str, Any]]) -> None:
+        clar = project.read("clarifications", Clarifications)
+        if not clar or not clar.rounds or clar.rounds[-1].answers:
+            raise ValueError("there are no open questions to answer")
+        given = {a.get("question_id"): (a.get("answer") or "").strip() for a in raw}
+        current = clar.rounds[-1]
+        current.answers = [
+            Answer(question_id=q.id, question=q.question, answer=given.get(q.id) or q.default,
+                   used_default=not given.get(q.id))
+            for q in current.questions
+        ]
+        project.write("clarifications", clar, agent="developer", summary=f"Answered round {len(clar.rounds)}")
+        self._say(project, "developer", "\n\n".join(
+            f"**{a.question_id}** {a.question}\n→ {a.answer}" + (" _(default)_" if a.used_default else "")
+            for a in current.answers
+        ), kind="answers")
+        await self._clarify(project)
+
+    async def _draft(self, project: Project) -> None:
+        self._phase(project, "requirements", "active", "Drafting requirements")
+        meta = project.meta()
+        clar = project.read("clarifications", Clarifications) or Clarifications()
+        analyst = RequirementsAnalyst(self._context(project))
+        doc = _unique_ids(await analyst.draft(meta.description, clar))
+        self._save_requirements(project, doc, agent="analyst", summary="Initial draft")
+        self._phase(project, "requirements", "review", f"{len(doc.requirements)} requirements drafted")
+        functional = sum(r.type == "functional" for r in doc.requirements)
+        analyst.say(
+            f"I drafted **{len(doc.requirements)} requirements** ({functional} functional, "
+            f"{len(doc.requirements) - functional} non-functional), each with acceptance criteria. "
+            "Review them in the **Requirements** tab: edit them directly or tell me what to change. "
+            "Approve them when you are happy, and the Architect starts on the design.",
+            kind="artefact", payload={"artefact": "requirements"},
+        )
+
+    async def _revise_requirements(self, project: Project, instruction: str) -> None:
+        doc = project.read("requirements", RequirementsDoc)
+        next_id = self.next_requirement_number(project)
+        analyst = RequirementsAnalyst(self._context(project))
+        revision = await analyst.revise(doc, instruction, next_id)
+        new_doc = _unique_ids(revision.document, start=next_id)
+        diff = requirements_diff(doc, new_doc)
+        self._save_requirements(project, new_doc, agent="analyst", summary=revision.change_summary)
+        analyst.say(revision.change_summary, kind="changes", payload={"artefact": "requirements", "diff": diff})
+        self._requirements_changed(project)
+
+    async def _answer_requirements(self, project: Project, question: str) -> None:
+        analyst = RequirementsAnalyst(self._context(project))
+        doc = project.read("requirements", RequirementsDoc)
+        clar = project.read("clarifications", Clarifications) or Clarifications()
+        analyst.say(await analyst.answer(doc, clar, question))
+
+    def _save_requirements(self, project: Project, doc: RequirementsDoc, *, agent: str, summary: str) -> int:
+        version = project.write("requirements", doc, agent=agent, summary=summary)
+        project.write_file("docs/requirements.md", requirements_markdown(project.meta().name, doc))
+        self._publish(project, {"type": "artefact", "artefact": "requirements", "version": version, "agent": agent})
+        meta = project.meta()
+        for phase in ("design", "refinement"):
+            if meta.phases[phase].status in ("review", "approved"):
+                self._phase(project, phase, "stale", "Requirements changed since the design was made")
+        return version
+
+    def _requirements_changed(self, project: Project) -> None:
+        meta = project.meta()
+        if meta.phases["requirements"].status == "approved":
+            self._phase(project, "requirements", "review", "Changed after approval")
+        if meta.phases["design"].status == "stale":
+            self._say(project, "system",
+                      "The design was built from an earlier version of the requirements. Approve the "
+                      "requirements again and the Architect will carry the changes into the design.",
+                      kind="notice")
+
+    def next_requirement_number(self, project: Project) -> int:
+        ids: list[str] = []
+        for version in range(1, project.meta().versions.get("requirements", 0) + 1):
+            doc = project.version("requirements", version, RequirementsDoc)
+            if doc:
+                ids += [r.id for r in doc.requirements]
+        return highest_number(ids, "REQ") + 1
+
+    # --- P2/P3: design and refinement ----------------------------------------
+
+    async def _generate_design(self, project: Project) -> None:
+        self._phase(project, "design", "active", "The Architect is designing")
+        requirements = project.read("requirements", RequirementsDoc)
+        architect = Architect(self._context(project))
+        design = await architect.design(requirements)
+        await self._save_design(project, design, agent="architect", summary="Initial design")
+        architect.say(_design_summary(design) + " The Design Reviewer is checking it now.",
+                      kind="artefact", payload={"artefact": "design"})
+        await self._review(project, auto_fix=True)
+        self._phase(project, "design", "review", "Ready for your review")
+
+    async def _revise_design(self, project: Project, instruction: str) -> None:
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        architect = Architect(self._context(project))
+        revision = await architect.revise(design, requirements, instruction)
+        await self._save_design(project, revision.design, agent="architect", summary=revision.change_summary)
+        architect.say(revision.change_summary, kind="changes",
+                      payload={"artefact": "design", "diff": design_diff(design, revision.design)})
+        self._phase(project, "design", "review", "Changed; review again")
+        # No auto-fix: if the developer's change breaks coverage, the developer decides what to do.
+        await self._review(project, auto_fix=False)
+
+    async def _explain_design(self, project: Project, question: str) -> None:
+        architect = Architect(self._context(project))
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        architect.say(await architect.explain(design, requirements, question))
+
+    async def _review(self, project: Project, *, auto_fix: bool) -> ReviewReport:
+        """Reviewer checks the design; blocking errors go back to the Architect (critic loop)."""
+        ctx = self._context(project)
+        reviewer, architect = DesignReviewer(ctx), Architect(ctx)
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        report = await reviewer.review(design, requirements)
+
+        for _ in range(AUTO_FIX_ROUNDS if auto_fix else 0):
+            if not report.errors:
+                break
+            reviewer.say(
+                f"I found {len(report.errors)} blocking issue(s) and sent them back to the Architect:\n"
+                + "\n".join(f"- {f.message}" for f in report.errors),
+                kind="handoff", payload={"to": "architect", "findings": [f.model_dump() for f in report.errors]},
+            )
+            instruction = "Fix these design review findings:\n" + "\n".join(
+                f"- {f.message} Suggested fix: {f.suggestion}" for f in report.errors
+            )
+            revision = await architect.revise(design, requirements, instruction)
+            await self._save_design(project, revision.design, agent="architect",
+                                    summary=f"Review fixes: {revision.change_summary}")
+            architect.say(revision.change_summary, kind="changes",
+                          payload={"artefact": "design", "diff": design_diff(design, revision.design)})
+            design = revision.design
+            report = await reviewer.review(design, requirements)
+
+        version = project.write("review", report, agent="reviewer", summary=report.summary)
+        self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
+        counts = {s: sum(f.severity == s for f in report.findings) for s in ("error", "warning", "info")}
+        reviewer.say(_review_text(report, counts), kind="review",
+                     payload={"counts": counts, "findings": [f.model_dump() for f in report.findings[:6]]})
+        self._phase(project, "refinement", "active", f"{counts['error']} errors, {counts['warning']} warnings")
+        return report
+
+    async def _save_design(self, project: Project, design: DesignModel, *, agent: str, summary: str) -> int:
+        version = project.write("design", design, agent=agent, summary=summary)
+        meta = project.meta()
+        meta.basis["design"] = meta.versions.get("requirements", 0)
+        project.save_meta(meta)
+
+        views = render_views(design)
+        results = await asyncio.gather(*(self.renderer.render(view.source) for view in views))
+        keep, problems = set(), []
+        for view, result in zip(views, results):
+            stem = f"design/diagrams/{view.name}"
+            project.write_file(f"{stem}.puml", view.source)
+            keep.add(f"{stem}.puml")
+            if result.svg is not None:
+                project.write_file(f"{stem}.svg", result.svg)
+                keep.add(f"{stem}.svg")
+            if result.error:
+                line = f" (line {result.error_line})" if result.error_line else ""
+                problems.append(f"{view.title}: {result.error}{line}")
+        for path in list(project.manifest()):
+            if path.startswith("design/diagrams/") and path not in keep:
+                project.remove_file(path)
+        if problems:
+            self._say(project, "system", "Some diagrams could not be rendered:\n"
+                      + "\n".join(f"- {p}" for p in problems), kind="error")
+        self._publish(project, {"type": "artefact", "artefact": "design", "version": version, "agent": agent})
+        return version
+
+    # --- P7 (first step): carry requirement changes into the design -----------
+
+    async def _propagate(self, project: Project) -> None:
+        meta = project.meta()
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        if requirements is None or design is None:
+            self._say(project, "system", "There is nothing to propagate yet.", kind="notice")
+            return
+        basis = meta.basis.get("design", 0)
+        old = project.version("requirements", basis, RequirementsDoc) if basis else None
+        diff = requirements_diff(old, requirements)
+        if not any(diff.values()):
+            self._phase(project, "design", "review", "Up to date with the requirements")
+            self._phase(project, "refinement", "active", "")
+            return
+
+        description = describe_requirements_diff(diff, old, requirements)
+        self._say(project, "system", f"Carrying the requirement changes into the design:\n{description}",
+                  kind="handoff", payload={"to": "architect", "diff": diff})
+        self._phase(project, "design", "active", "Updating the design")
+        architect = Architect(self._context(project))
+        revision = await architect.revise(design, requirements, (
+            "The requirements changed since this design was made:\n" + description
+            + "\nUpdate the design so it realizes the current requirements. "
+            "Remove elements that only served removed requirements."
+        ))
+        await self._save_design(project, revision.design, agent="architect",
+                                summary=f"Propagated requirement changes: {revision.change_summary}")
+        architect.say(revision.change_summary, kind="changes",
+                      payload={"artefact": "design", "diff": design_diff(design, revision.design)})
+        await self._review(project, auto_fix=True)
+        self._phase(project, "design", "review", "Updated after a requirements change")
+
+    # --- routing of free-form developer messages -------------------------------
+
+    async def _message(self, project: Project, text: str) -> None:
+        self._say(project, "developer", text)
+        meta = project.meta()
+        phase = "requirements" if meta.phases["requirements"].status != "approved" else "design"
+
+        if not project.exists("requirements"):
+            # Still clarifying: keep the note so the draft takes it into account.
+            meta.description += f"\n\nAdditional note from the developer: {text}"
+            project.save_meta(meta)
+            RequirementsAnalyst(self._context(project)).say(
+                "Noted. I'll take that into account when I draft the requirements.")
+            return
+
+        decision = await Coordinator(self._context(project)).route(phase, text, self._context_summary(project, meta))
+        self._publish(project, {"type": "activity", "agent": "coordinator",
+                                "text": f"Routed to the {decision.target} as a {decision.intent}"})
+        if decision.intent == "approve":
+            await self._approve(project, phase)
+        elif decision.target == "architect" and not project.exists("design"):
+            self._say(project, "coordinator", "There is no design yet. Approve the requirements first; "
+                      "the Architect then creates the design.", kind="notice")
+        elif decision.target == "analyst":
+            if decision.intent == "change":
+                await self._revise_requirements(project, decision.restated)
+            else:
+                await self._answer_requirements(project, text)
+        elif decision.intent == "change":
+            await self._revise_design(project, decision.restated)
+        else:
+            await self._explain_design(project, text)
+
+    async def _approve(self, project: Project, phase: str) -> None:
+        meta = project.meta()
+        if phase == "requirements":
+            if not project.exists("requirements"):
+                self._say(project, "system", "There are no requirements to approve yet.", kind="notice")
+                return
+            version = meta.versions["requirements"]
+            meta.approved_versions["requirements"] = version
+            project.save_meta(meta)
+            self._phase(project, "requirements", "approved", f"Version {version} approved")
+            self._say(project, "system", f"Requirements v{version} approved.", kind="approval")
+            if not project.exists("design"):
+                await self._generate_design(project)
+            elif project.meta().phases["design"].status == "stale":
+                await self._propagate(project)
+        elif phase in ("design", "refinement"):
+            if not project.exists("design"):
+                self._say(project, "system", "There is no design to approve yet.", kind="notice")
+                return
+            if meta.phases["design"].status == "stale":
+                self._say(project, "system", "The design is out of date with the requirements. Approve the "
+                          "requirements first so the changes are carried into the design.", kind="notice")
+                return
+            version = meta.versions["design"]
+            meta.approved_versions["design"] = version
+            project.save_meta(meta)
+            self._phase(project, "design", "approved", f"Version {version} approved")
+            self._phase(project, "refinement", "approved", "Design approved")
+            self._phase(project, "code", "active", "Code generation arrives in the next milestone")
+            self._say(project, "system", f"Design v{version} approved. Code generation (P4) is next.",
+                      kind="approval")
+        else:
+            self._say(project, "system", f"The {phase} phase cannot be approved yet.", kind="notice")
+
+    # --- plumbing ----------------------------------------------------------------
+
+    def _context(self, project: Project) -> AgentContext:
+        return AgentContext(
+            project=project,
+            router=self.router,
+            emit=lambda event: self._publish(project, event),
+            say=lambda agent, text, kind="text", payload=None: self._say(project, agent, text, kind=kind,
+                                                                         payload=payload),
+            on_llm_event=self._llm_sink(project),
+        )
+
+    def _publish(self, project: Project, event: dict[str, Any]) -> None:
+        event = {"id": uuid.uuid4().hex[:10], "ts": time.time(), **event}
+        if event["type"] in _PERSISTED_EVENTS:
+            project.append_event(event)
+        self.bus.publish(project.id, event)
+
+    def _say(self, project: Project, agent: str, text: str, *, kind: str = "text",
+             payload: dict[str, Any] | None = None) -> None:
+        role = agent if agent in ("developer", "system") else "agent"
+        message = {"id": uuid.uuid4().hex[:10], "ts": time.time(), "role": role, "agent": agent,
+                   "kind": kind, "text": text, "payload": payload or {}}
+        project.append_chat(message)
+        self.bus.publish(project.id, {"type": "chat", "message": message})
+
+    def _phase(self, project: Project, phase: str, status: str, note: str = "") -> None:
+        meta = project.meta()
+        meta.phases[phase] = PhaseState(status=status, updated_at=time.time(), note=note)
+        project.save_meta(meta)
+        self._publish(project, {"type": "phase", "phase": phase, "status": status, "note": note})
+
+    def _llm_sink(self, project: Project) -> Callable[[dict[str, Any]], None]:
+        def sink(event: dict[str, Any]) -> None:
+            if event.get("status") == "ok":
+                meta = project.meta()
+                meta.cost.calls += 1
+                meta.cost.input_tokens += event.get("input_tokens", 0)
+                meta.cost.output_tokens += event.get("output_tokens", 0)
+                meta.cost.usd += event.get("cost_usd", 0.0)
+                project.save_meta(meta)
+                event = {**event, "total_usd": round(meta.cost.usd, 4)}
+            self._publish(project, event)
+        return sink
+
+    def _context_summary(self, project: Project, meta: ProjectMeta) -> str:
+        lines = ["Phases: " + ", ".join(f"{name}={state.status}" for name, state in meta.phases.items())]
+        requirements = project.read("requirements", RequirementsDoc)
+        if requirements:
+            lines.append("Requirements: " + "; ".join(f"{r.id} {r.title}" for r in requirements.requirements))
+        design = project.read("design", DesignModel)
+        if design:
+            lines.append("Use cases: " + "; ".join(f"{u.id} {u.name}" for u in design.use_cases))
+            lines.append("Classes: " + ", ".join(c.name for c in design.classes))
+        for message in project.chat()[-5:-1]:
+            lines.append(f"{message.get('agent') or message['role']}: {message['text'][:300]}")
+        return "\n".join(lines)
+
+
+def _unique_ids(doc: RequirementsDoc, start: int = 0) -> RequirementsDoc:
+    """Repair duplicate or malformed requirement ids without touching valid ones."""
+    next_number = max(start, highest_number([r.id for r in doc.requirements], "REQ") + 1)
+    seen: set[str] = set()
+    fixed = []
+    for req in doc.requirements:
+        if req.id in seen or not re.fullmatch(r"REQ-\d+", req.id):
+            req = req.model_copy(update={"id": f"REQ-{next_number}"})
+            next_number += 1
+        seen.add(req.id)
+        fixed.append(req)
+    return doc.model_copy(update={"requirements": fixed})
+
+
+def _diff_phrase(diff: dict[str, list[str]]) -> str:
+    parts = [f"{verb} {', '.join(ids)}" for verb, ids in
+             (("added", diff["added"]), ("changed", diff["changed"]), ("removed", diff["removed"])) if ids]
+    return "; ".join(parts)
+
+
+def _design_summary(design: DesignModel) -> str:
+    return (
+        f"I created the design for **{design.system_name}** ({design.architecture_style}): "
+        f"{len(design.use_cases)} use cases, {len(design.classes)} classes, "
+        f"{len(design.sequences)} sequence diagrams, {len(design.components)} components and "
+        f"{len(design.decisions)} recorded design decisions."
+    )
+
+
+def _review_text(report: ReviewReport, counts: dict[str, int]) -> str:
+    if not counts["error"] and not counts["warning"]:
+        head = "The design passed all checks."
+    else:
+        head = f"Review result: **{counts['error']} error(s)**, {counts['warning']} warning(s), {counts['info']} note(s)."
+    return (f"{head} {report.summary}\n\nThe details are in the **Review** tab. Ask the Architect about "
+            "anything, or tell it what to change.")

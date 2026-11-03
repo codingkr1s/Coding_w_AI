@@ -1,0 +1,19 @@
+{
+  "findings": [
+    {
+      "severity": "warning",
+      "category": "completeness",
+      "message": "REQ-9 promises 200 ms for 1,000 tasks, but nothing limits the list size if it grows beyond that.",
+      "elements": ["REQ-9", "TaskService"],
+      "suggestion": "DD-5 covers the stated 1,000 tasks; add a limit parameter to list_tasks if the list may grow further."
+    },
+    {
+      "severity": "info",
+      "category": "quality",
+      "message": "TaskController.get_tasks takes status as a free string, and no sequence shows what happens with an invalid value.",
+      "elements": ["TaskController", "SEQ-2"],
+      "suggestion": "Answer unknown status values with 422, or type the parameter as TaskStatus | None."
+    }
+  ],
+  "summary": "A clean, proportionate layered design: every requirement traces to a use case and an implementing method."
+}

@@ -1,0 +1,32 @@
+[project]
+name = "wingman"
+version = "0.1.0"
+description = "Multi-agent software engineering environment: requirements, design, code, tests, deployment and maintenance with the developer in the loop."
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.4,<3",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["wingman*"]
+
+[tool.setuptools.package-data]
+wingman = ["agents/prompts/*.md", "llm/fixtures/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = ["plantuml: needs a reachable PlantUML server"]

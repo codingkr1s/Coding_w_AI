@@ -1,0 +1,41 @@
+{
+  "understanding": "You want a small to-do application where one person captures tasks, sees what is still open and ticks tasks off.",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "Should the app run in the terminal or in the browser?",
+      "why": "Decides the interface layer and how the app is deployed.",
+      "options": ["Command-line app", "Web app with a simple page", "Both"],
+      "default": "Web app with a simple page"
+    },
+    {
+      "id": "Q2",
+      "question": "Is it for a single person, or do several people need their own accounts?",
+      "why": "Multiple users need authentication and per-user data separation.",
+      "options": ["Single user, no login", "Several users with login"],
+      "default": "Single user, no login"
+    },
+    {
+      "id": "Q3",
+      "question": "Which details does a task need besides a title?",
+      "why": "Determines the data model and which sorting and filtering are possible.",
+      "options": ["Title only", "Title and due date", "Title, due date and priority"],
+      "default": "Title and due date"
+    },
+    {
+      "id": "Q4",
+      "question": "Must tasks survive a restart of the app?",
+      "why": "Persistence decides whether a database is needed.",
+      "options": ["Yes, store them in a local database", "No, in memory is fine"],
+      "default": "Yes, store them in a local database"
+    },
+    {
+      "id": "Q5",
+      "question": "What happens to completed tasks?",
+      "why": "Affects the task life cycle and the list views.",
+      "options": ["Keep them and allow filtering open/done", "Delete them when completed"],
+      "default": "Keep them and allow filtering open/done"
+    }
+  ],
+  "ready_to_draft": false
+}

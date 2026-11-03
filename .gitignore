@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Generated projects: keep the artefacts, drop caches and local environments
+workspace/*/.wingman/cache/
+workspace/*/.venv/
+workspace/*/node_modules/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
