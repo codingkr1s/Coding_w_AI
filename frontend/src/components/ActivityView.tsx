@@ -36,7 +36,7 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
           ) : (
             <div className="max-h-[480px] overflow-y-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-[#10121a] text-[10px] uppercase tracking-wider text-slate-500">
+                <thead className="sticky top-0 bg-[var(--surface)] text-[10px] uppercase tracking-wider text-slate-500">
                   <tr>
                     {["When", "Agent", "Task", "Model", "Tokens in/out", "Time", "Cost"].map((h) => (
                       <th key={h} className="px-2 py-2 font-semibold">

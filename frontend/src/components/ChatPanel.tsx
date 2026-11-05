@@ -6,8 +6,7 @@ import {
   Loader2,
   PenLine,
   SendHorizontal,
-  TriangleAlert,
-} from "lucide-react";
+  TriangleAlert, PanelRightClose } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AGENTS, agentMeta } from "../lib/agents";
@@ -18,7 +17,7 @@ import type { ViewProps } from "./Workspace";
 
 const TEAM = ["coordinator", "analyst", "architect", "reviewer"];
 
-export function ChatPanel({ state, actions, onSelect, goto }: ViewProps) {
+export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewProps & { onCollapse?: () => void }) {
   const [text, setText] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -54,10 +53,15 @@ export function ChatPanel({ state, actions, onSelect, goto }: ViewProps) {
   }
 
   return (
-    <aside className="flex w-[420px] shrink-0 flex-col border-l border-white/[0.06] bg-black/20">
+    <aside className="flex w-[380px] shrink-0 flex-col border-l border-[var(--line)] bg-[var(--surface)] max-lg:absolute max-lg:inset-y-14 max-lg:right-0 max-lg:z-30 max-lg:w-[min(380px,100vw)] max-lg:shadow-2xl" aria-label="Agent team">
       <div className="border-b border-white/[0.06] px-4 py-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-100">Agent team</h2>
+          {onCollapse && (
+            <button onClick={onCollapse} aria-label="Hide the agent panel" className="ml-auto mr-3 rounded-md p-1 text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
+              <PanelRightClose className="size-4" />
+            </button>
+          )}
           <div className="flex -space-x-1.5">
             {TEAM.map((agent) => {
               const meta = AGENTS[agent];
@@ -68,7 +72,7 @@ export function ChatPanel({ state, actions, onSelect, goto }: ViewProps) {
                   key={agent}
                   title={meta.name}
                   className={cn(
-                    "grid size-7 place-items-center rounded-full ring-2 ring-[#0d0f16] transition",
+                    "grid size-7 place-items-center rounded-full ring-2 ring-[var(--surface)] transition",
                     meta.avatar,
                     working && "scale-110 ring-indigo-400/70",
                   )}
@@ -119,7 +123,7 @@ export function ChatPanel({ state, actions, onSelect, goto }: ViewProps) {
             ))}
           </div>
         )}
-        <div className="flex items-end gap-2 rounded-xl bg-black/30 p-1.5 ring-1 ring-inset ring-white/10 focus-within:ring-indigo-400/50">
+        <div className="flex items-end gap-2 rounded-lg bg-[var(--surface)] p-1.5 ring-1 ring-inset ring-[var(--line-strong)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
           <textarea
             ref={input}
             value={text}

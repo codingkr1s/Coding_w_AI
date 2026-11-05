@@ -184,7 +184,7 @@ function TestRow({ c, open, onToggle, onSelect, selected }: { c: TestCase; open:
         <span className="w-12 text-right text-xs text-slate-500">{c.duration.toFixed(2)}s</span>
       </button>
       {open && (
-        <div className={cn("mt-2 rounded-lg bg-black/30 p-3 text-xs", c.outcome === "passed" && "text-slate-400")}>
+        <div className={cn("mt-2 rounded-lg bg-[var(--surface-2)] p-3 text-xs", c.outcome === "passed" && "text-slate-400")}>
           <div className="mb-1 font-mono text-slate-500">{c.file}</div>
           {c.message && <div className="mb-2 text-rose-200">{c.message}</div>}
           {c.traceback && <pre className="max-h-56 overflow-auto whitespace-pre-wrap font-mono text-slate-300">{c.traceback}</pre>}

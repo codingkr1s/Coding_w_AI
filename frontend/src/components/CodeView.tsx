@@ -222,7 +222,7 @@ export function CodeView({ state, actions, selected, onSelect }: ViewProps) {
               onChange={(e) => setDraft(e.target.value)}
               spellCheck={false}
               aria-label={`Edit ${path}`}
-              className="h-[62vh] w-full resize-none rounded-xl bg-[#0b0d13] p-4 font-mono text-[12.5px] leading-[1.6] text-slate-200 ring-1 ring-indigo-400/40 focus:outline-none"
+              className="h-[62vh] w-full resize-none rounded-xl bg-[var(--code-bg)] p-4 font-mono text-[12.5px] leading-[1.6] text-slate-200 ring-1 ring-indigo-400/40 focus:outline-none"
             />
           )}
           {manifest.deviations.length > 0 && (

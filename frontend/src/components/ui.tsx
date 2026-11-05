@@ -13,9 +13,8 @@ export function cn(...classes: (string | false | null | undefined)[]): string {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-gradient-to-b from-indigo-500 to-indigo-600 text-white shadow-lg shadow-indigo-950/40 hover:from-indigo-400 hover:to-indigo-500 ring-1 ring-inset ring-white/15",
-  secondary: "bg-white/[0.04] text-slate-200 ring-1 ring-inset ring-white/10 hover:bg-white/[0.08]",
+  primary: "bg-[var(--accent)] text-[var(--on-accent)] hover:brightness-110 active:brightness-95",
+  secondary: "bg-[var(--surface)] text-slate-200 shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line-strong)] hover:bg-[var(--surface-2)]",
   ghost: "text-slate-400 hover:text-slate-100 hover:bg-white/[0.06]",
   danger: "bg-rose-500/10 text-rose-300 ring-1 ring-inset ring-rose-400/25 hover:bg-rose-500/20",
 };
@@ -129,14 +128,14 @@ export function Markdown({ text, className }: { text: string; className?: string
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn("rounded-xl bg-white/[0.025] ring-1 ring-inset ring-white/[0.07]", className)}>{children}</div>
+    <div className={cn("rounded-lg bg-[var(--surface)] shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]", className)}>{children}</div>
   );
 }
 
 export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex h-full min-h-72 flex-col items-center justify-center px-6 text-center">
-      <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-white/[0.04] text-slate-400 ring-1 ring-white/10">
+      <div className="mb-4 grid size-11 place-items-center rounded-lg bg-[var(--surface-2)] text-slate-400 ring-1 ring-[var(--line)]">
         {icon}
       </div>
       <h3 className="text-base font-semibold text-slate-100">{title}</h3>
@@ -165,4 +164,22 @@ export function timeAgo(ts: number): string {
   if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
   return new Date(ts * 1000).toLocaleDateString();
+}
+
+/** Shared look for text inputs and textareas. */
+export const FIELD =
+  "w-full rounded-md bg-[var(--surface)] px-3 py-2 text-sm text-slate-100 ring-1 ring-inset ring-[var(--line-strong)] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]";
+
+/** Small keyboard-style label. */
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="rounded border border-[var(--line-strong)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">{children}</kbd>;
+}
+
+/** Term with an explanation on hover and keyboard focus (native tooltip, always reachable). */
+export function Term({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <span tabIndex={0} title={term} className="cursor-help underline decoration-dotted decoration-slate-500 underline-offset-4">
+      {children}
+    </span>
+  );
 }

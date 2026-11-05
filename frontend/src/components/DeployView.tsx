@@ -82,7 +82,7 @@ export function DeployView({ state, actions }: ViewProps) {
               <Card className="p-4">
                 <SectionTitle>How to run it (outside Wingman)</SectionTitle>
                 <p className="mb-2 text-xs text-slate-500">Open the project folder, then its app/ subfolder:</p>
-                <pre className="overflow-auto rounded-lg bg-black/30 p-3 font-mono text-xs text-slate-300">{report.commands.join("\n")}</pre>
+                <pre className="overflow-auto rounded-lg bg-[var(--surface-2)] p-3 font-mono text-xs text-slate-300">{report.commands.join("\n")}</pre>
               </Card>
               {report.spec && (
                 <Card className="p-4">

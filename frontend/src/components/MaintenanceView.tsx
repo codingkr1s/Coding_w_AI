@@ -99,7 +99,7 @@ export function MaintenanceView({ state, selected, onSelect }: ViewProps) {
             rows={2}
             placeholder="e.g. Tasks should also have a priority (low, medium, high)"
             aria-label="Change request"
-            className="min-h-[44px] flex-1 resize-y rounded-lg bg-black/30 px-3 py-2 text-sm text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:outline-none focus:ring-indigo-400/50"
+            className="min-h-[44px] flex-1 resize-y rounded-lg bg-[var(--surface-2)] px-3 py-2 text-sm text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:outline-none focus:ring-indigo-400/50"
           />
           <Button
             variant="primary"
@@ -190,7 +190,7 @@ export function MaintenanceView({ state, selected, onSelect }: ViewProps) {
               onChange={(e) => setSeed(e.target.value)}
               placeholder="REQ-4, class:Task"
               aria-label="Ids to analyse"
-              className="min-w-0 flex-1 rounded-lg bg-black/30 px-3 py-1.5 text-sm text-slate-100 ring-1 ring-white/10 focus:outline-none focus:ring-indigo-400/50"
+              className="min-w-0 flex-1 rounded-lg bg-[var(--surface-2)] px-3 py-1.5 text-sm text-slate-100 ring-1 ring-white/10 focus:outline-none focus:ring-indigo-400/50"
             />
             <Button disabled={!seed.trim()} onClick={runImpact}>
               Analyse
@@ -261,7 +261,7 @@ function ChangeRow({ c }: { c: ChangeEntry }) {
         })
       : [];
   return (
-    <li className="rounded-lg bg-black/20 p-3">
+    <li className="rounded-lg bg-[var(--surface-2)] p-3">
       <div className="flex items-center gap-2 text-sm">
         <Badge tone="indigo">{c.kind.replace(/_/g, " ")}</Badge>
         <span className="text-slate-200">{c.summary}</span>

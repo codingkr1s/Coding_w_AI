@@ -141,7 +141,7 @@ export function DiagramViewer({
           )}
         </div>
         {showSource && (
-          <div className="relative w-[44%] shrink-0 border-l border-white/[0.06] bg-[#0b0d13]">
+          <div className="relative w-[44%] shrink-0 border-l border-white/[0.06] bg-[var(--code-bg)]">
             <button
               onClick={() => {
                 navigator.clipboard.writeText(view.source);

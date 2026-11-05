@@ -2,11 +2,11 @@ import { Feather } from "lucide-react";
 
 export function Logo({ onClick }: { onClick?: () => void }) {
   return (
-    <button onClick={onClick} className="flex items-center gap-2.5" disabled={!onClick}>
-      <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-950/50 ring-1 ring-white/20">
-        <Feather className="size-4 text-white" />
+    <button onClick={onClick} className="flex items-center gap-2.5" disabled={!onClick} aria-label="Wingman home">
+      <span className="grid size-7 place-items-center rounded-lg bg-[var(--accent)] text-[var(--on-accent)]">
+        <Feather className="size-[15px]" />
       </span>
-      <span className="text-[15px] font-semibold tracking-tight text-white">Wingman</span>
+      <span className="text-[15px] font-semibold tracking-tight text-slate-100">Wingman</span>
     </button>
   );
 }

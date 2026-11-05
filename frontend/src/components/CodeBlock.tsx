@@ -50,7 +50,7 @@ export function CodeBlock({ code, path, className }: { code: string; path?: stri
   const lines = code.split("\n").length;
   const isPython = !path || path.endsWith(".py");
   return (
-    <div className={cn("flex overflow-auto rounded-xl bg-[#0b0d13] font-mono text-[12.5px] leading-[1.6] ring-1 ring-white/[0.07]", className)}>
+    <div className={cn("flex overflow-auto rounded-xl bg-[var(--code-bg)] font-mono text-[12.5px] leading-[1.6] ring-1 ring-white/[0.07]", className)}>
       <pre aria-hidden className="select-none border-r border-white/[0.06] px-3 py-3 text-right text-slate-600">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
       </pre>
@@ -65,7 +65,7 @@ export function CodeBlock({ code, path, className }: { code: string; path?: stri
 export function DiffView({ diff }: { diff: string }) {
   if (!diff.trim()) return <p className="text-xs text-slate-500">No changes against the file on disk.</p>;
   return (
-    <pre className="max-h-80 overflow-auto rounded-lg bg-[#0b0d13] p-3 font-mono text-[12px] leading-5 ring-1 ring-white/[0.07]">
+    <pre className="max-h-80 overflow-auto rounded-lg bg-[var(--code-bg)] p-3 font-mono text-[12px] leading-5 ring-1 ring-white/[0.07]">
       {diff.split("\n").map((line, i) => (
         <div
           key={i}

@@ -8,6 +8,7 @@ import {
   Network,
   Rocket,
   Shapes,
+  Waypoints,
   Wrench,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ export const PHASES: { id: PhaseId; code: string; label: string; icon: LucideIco
 ];
 
 const EXTRA = [
+  { view: "blueprint", label: "Living Blueprint", icon: Waypoints },
   { view: "trace", label: "Traceability", icon: Network },
   { view: "activity", label: "Activity & history", icon: ActivityIcon },
 ];
@@ -39,8 +41,8 @@ export function PhaseRail({
   onNavigate: (view: string) => void;
 }) {
   return (
-    <nav className="flex w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-white/[0.06] p-3">
-      <div className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Phases</div>
+    <nav className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-3 max-md:w-14" aria-label="Phases">
+      <div className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 max-md:hidden">Phases</div>
       {PHASES.map((phase) => {
         const state = meta.phases[phase.id];
         const selected = view === phase.view || (phase.id === "design" && view === "design");
@@ -49,13 +51,15 @@ export function PhaseRail({
           <button
             key={phase.id}
             onClick={() => onNavigate(phase.view)}
+            title={`${phase.code} ${phase.label}`}
+            aria-current={selected ? "page" : undefined}
             className={cn(
               "group flex items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors",
-              selected ? "bg-white/[0.07] ring-1 ring-inset ring-white/10" : "hover:bg-white/[0.04]",
+              selected ? "bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent)]/25" : "hover:bg-white/[0.05]",
             )}
           >
-            <Icon className={cn("mt-0.5 size-4 shrink-0", selected ? "text-indigo-300" : "text-slate-500")} />
-            <span className="min-w-0 flex-1">
+            <Icon className={cn("mt-0.5 size-4 shrink-0", selected ? "text-[var(--accent)]" : "text-slate-500")} />
+            <span className="min-w-0 flex-1 max-md:hidden">
               <span className="flex items-center gap-2">
                 <span className="font-mono text-[10px] text-slate-500">{phase.code}</span>
                 <span className={cn("text-sm", state.status === "locked" ? "text-slate-500" : "text-slate-200")}>
@@ -74,13 +78,15 @@ export function PhaseRail({
         <button
           key={target}
           onClick={() => onNavigate(target)}
+          title={label}
+          aria-current={view === target ? "page" : undefined}
           className={cn(
             "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm transition-colors",
-            view === target ? "bg-white/[0.07] text-slate-100 ring-1 ring-inset ring-white/10" : "text-slate-300 hover:bg-white/[0.04]",
+            view === target ? "bg-[var(--accent-soft)] text-slate-100 ring-1 ring-inset ring-[var(--accent)]/25" : "text-slate-300 hover:bg-white/[0.05]",
           )}
         >
-          <Icon className={cn("size-4", view === target ? "text-indigo-300" : "text-slate-500")} />
-          {label}
+          <Icon className={cn("size-4", view === target ? "text-[var(--accent)]" : "text-slate-500")} />
+          <span className="max-md:hidden">{label}</span>
         </button>
       ))}
     </nav>

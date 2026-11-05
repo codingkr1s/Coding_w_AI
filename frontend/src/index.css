@@ -5,8 +5,109 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* ---------------------------------------------------------------------------------------------
+   Design tokens. Light is the default; dark is opt-in (html[data-theme="dark"]) and remembered.
+   Components use Tailwind's slate/white/hue utilities; in light mode the palette below inverts the
+   neutral scale and darkens the tinted text colours, so every component stays readable in both themes.
+   --------------------------------------------------------------------------------------------- */
 :root {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-2: #f3f3f1;
+  --line: rgba(15, 18, 34, 0.1);
+  --line-strong: rgba(15, 18, 34, 0.18);
+  --ink: #0f1222;
+  --accent: #5648d9;
+  --accent-soft: rgba(86, 72, 217, 0.09);
+  --on-accent: #ffffff;
+  --code-bg: #f6f6f4;
+  --shadow: 0 1px 2px rgba(15, 18, 34, 0.05);
+}
+
+html[data-theme="dark"] {
   color-scheme: dark;
+  --bg: #0a0c12;
+  --surface: #11141c;
+  --surface-2: #171b26;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #e8eaf0;
+  --accent: #7b70f2;
+  --accent-soft: rgba(123, 112, 242, 0.14);
+  --on-accent: #ffffff;
+  --code-bg: #0b0d13;
+  --shadow: none;
+}
+
+html:not([data-theme="dark"]) {
+  --color-white: #0f1222;
+  --color-slate-50: #0b0e1a;
+  --color-slate-100: #111827;
+  --color-slate-200: #1f2937;
+  --color-slate-300: #374151;
+  --color-slate-400: #4b5563;
+  --color-slate-500: #667085;
+  --color-slate-600: #98a2b3;
+  --color-slate-700: #d0d5dd;
+  --color-slate-800: #e4e7ec;
+  --color-slate-900: #f2f4f7;
+  --color-slate-950: #fafaf9;
+  --color-sky-50: #082f49;
+  --color-sky-100: #082f49;
+  --color-violet-50: #2e1065;
+  --color-violet-100: #2e1065;
+  --color-amber-50: #451a03;
+  --color-amber-100: #451a03;
+  --color-emerald-50: #022c22;
+  --color-emerald-100: #022c22;
+  --color-rose-50: #4c0519;
+  --color-rose-100: #4c0519;
+  --color-teal-50: #042f2e;
+  --color-teal-100: #042f2e;
+  --color-indigo-50: #1e1b4b;
+  --color-indigo-100: #1e1b4b;
+  --color-pink-50: #500724;
+  --color-pink-100: #500724;
+  --color-lime-50: #1a2e05;
+  --color-lime-100: #1a2e05;
+  --color-cyan-50: #083344;
+  --color-cyan-100: #083344;
+  --color-orange-50: #431407;
+  --color-orange-100: #431407;
+  --color-sky-400: #0284c7;
+  --color-sky-300: #0369a1;
+  --color-sky-200: #075985;
+  --color-violet-400: #7c3aed;
+  --color-violet-300: #6d28d9;
+  --color-violet-200: #5b21b6;
+  --color-amber-400: #d97706;
+  --color-amber-300: #b45309;
+  --color-amber-200: #92400e;
+  --color-emerald-400: #059669;
+  --color-emerald-300: #047857;
+  --color-emerald-200: #065f46;
+  --color-rose-400: #e11d48;
+  --color-rose-300: #be123c;
+  --color-rose-200: #9f1239;
+  --color-teal-400: #0d9488;
+  --color-teal-300: #0f766e;
+  --color-teal-200: #115e59;
+  --color-indigo-400: #4f46e5;
+  --color-indigo-300: #4338ca;
+  --color-indigo-200: #3730a3;
+  --color-pink-400: #db2777;
+  --color-pink-300: #be185d;
+  --color-pink-200: #9d174d;
+  --color-lime-400: #65a30d;
+  --color-lime-300: #4d7c0f;
+  --color-lime-200: #3f6212;
+  --color-cyan-400: #0891b2;
+  --color-cyan-300: #0e7490;
+  --color-cyan-200: #155e75;
+  --color-orange-400: #ea580c;
+  --color-orange-300: #c2410c;
+  --color-orange-200: #9a3412;
 }
 
 html,
@@ -16,18 +117,30 @@ body,
 }
 
 body {
-  background: #0a0c12;
-  color: #e5e7eb;
+  background: var(--bg);
+  color: var(--ink);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
-/* Subtle glow behind the app shell */
+/* App shell background: flat and calm. */
 .app-glow {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99, 102, 241, 0.12), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(139, 92, 246, 0.08), transparent 60%),
-    #0a0c12;
+  background: var(--bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 /* Scrollbars */
@@ -44,11 +157,11 @@ body {
   margin-top: 0.55em;
 }
 .md strong {
-  color: #f8fafc;
+  color: var(--ink);
   font-weight: 600;
 }
 .md em {
-  color: #cbd5e1;
+  color: var(--color-slate-300);
 }
 .md ul {
   list-style: disc;
@@ -69,7 +182,7 @@ body {
   border-radius: 0.3em;
 }
 .md a {
-  color: #a5b4fc;
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -77,7 +190,7 @@ body {
 .md h2,
 .md h3 {
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--ink);
 }
 
 /* Rendered PlantUML diagrams */

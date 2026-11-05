@@ -67,7 +67,7 @@ export function TraceDrawer({
   }
 
   return (
-    <aside className="slide-in absolute inset-y-0 right-0 z-20 flex w-[400px] flex-col border-l border-white/10 bg-[#0e1018]/95 shadow-2xl backdrop-blur">
+    <aside className="slide-in absolute inset-y-0 right-0 z-20 flex w-[400px] flex-col border-l border-white/10 bg-[var(--surface)]/95 shadow-2xl backdrop-blur">
       <div className="flex items-start gap-3 border-b border-white/[0.06] px-5 py-4">
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">

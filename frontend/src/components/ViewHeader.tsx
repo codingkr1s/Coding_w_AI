@@ -19,7 +19,7 @@ export function ViewHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex items-start justify-between gap-6">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-slate-500">{code}</span>
@@ -29,7 +29,7 @@ export function ViewHeader({
         </div>
         <p className="mt-1 text-sm text-slate-400">{subtitle}</p>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
