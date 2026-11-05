@@ -17,6 +17,22 @@ Template:
 
 ---
 
+## 2026-11-05: P4-P7, UI, showcases  (Nevio, with Claude Code)
+
+- **Built:** Developer/Tester/DevOps agents, guarded writer, AST conformance + drift detection, sandbox runner, deployment
+  rendering and checks, trace/impact extension, maintenance workflow, four new UI workspaces, showcase scenarios and runner,
+  Windows start script, CI, 70+ new tests.
+- **AI tools and mode:** Claude Code (Sonnet 5.5), agentic coding with test runs in a clean venv.
+- **Worked well:** deterministic tools around LLM agents made the mock-driven end-to-end tests meaningful (real writer, AST, pytest).
+- **Failed / surprised us:** (1) the chat uses the key `developer` for the human, so the new Developer agent had to be named
+  `engineer`; (2) the first mock showcase run showed the conformance gate working: a mock design change made the canned code
+  non-conformant and blocked approval; (3) my mock diagnosis first picked the wrong file because a removed `raise` fails in the
+  test file, not in the service; (4) re-approving a changed design reset existing code to "ready to generate" (fixed, test added);
+  (5) Docker daemon and browser extension were unavailable, so container build and UI were not run.
+- **Decisions and why:** layered module layout to avoid import cycles; unknown/unavailable states instead of fallbacks; proposals
+  instead of automatic fixes; structural drift only, stated as such.
+- **Time / LLM cost:** no real LLM calls were made.
+
 ## 2026-11-05: Gemini provider  (Nevio)
 
 - **Built:** `llm/gemini_provider.py` (google-genai SDK, structured output via `response_json_schema`, prompted-JSON

@@ -3,7 +3,7 @@
   "level": "small",
   "mode": "mock",
   "note": "MOCK RUN: canned answers (TaskFlow) regardless of the idea; proves pipeline mechanics only.",
-  "total_seconds": 25.8,
+  "total_seconds": 29.8,
   "llm": {
     "calls": 20,
     "input_tokens": 0,
@@ -14,7 +14,7 @@
     "requirements": "approved",
     "design": "approved",
     "refinement": "approved",
-    "code": "active",
+    "code": "stale",
     "tests": "stale",
     "deploy": "stale",
     "maintenance": "review"
@@ -103,7 +103,7 @@
     },
     {
       "step": "P1 approve requirements",
-      "seconds": 4.6,
+      "seconds": 6.2,
       "error": "Some diagrams could not be rendered:\n- Use cases: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Classes: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-1 Create task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-2 View and filter the task list: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-3 Complete task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Components: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Deployment: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)",
       "phases": {
         "requirements": "approved",
@@ -193,7 +193,7 @@
     },
     {
       "step": "P5 run tests",
-      "seconds": 1.9,
+      "seconds": 2.5,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -223,7 +223,7 @@
     },
     {
       "step": "P5 diagnose",
-      "seconds": 0.9,
+      "seconds": 1.0,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -238,7 +238,7 @@
     },
     {
       "step": "P5 apply fix and re-run",
-      "seconds": 2.4,
+      "seconds": 2.6,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -268,7 +268,7 @@
     },
     {
       "step": "P6 generate deployment files",
-      "seconds": 0.7,
+      "seconds": 0.8,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -283,7 +283,7 @@
     },
     {
       "step": "P6 build and start container",
-      "seconds": 0.3,
+      "seconds": 0.4,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -298,7 +298,7 @@
     },
     {
       "step": "P6 approve deployment",
-      "seconds": 0.0,
+      "seconds": 0.1,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -328,7 +328,7 @@
     },
     {
       "step": "P7 approve changed requirements",
-      "seconds": 4.6,
+      "seconds": 5.9,
       "error": "Some diagrams could not be rendered:\n- Use cases: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Classes: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-1 Create task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-2 View and filter the task list: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-3 Complete task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Components: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Deployment: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)",
       "phases": {
         "requirements": "approved",
@@ -349,7 +349,7 @@
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
-        "code": "active",
+        "code": "stale",
         "tests": "stale",
         "deploy": "stale",
         "maintenance": "active"
@@ -364,7 +364,7 @@
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
-        "code": "active",
+        "code": "stale",
         "tests": "stale",
         "deploy": "stale",
         "maintenance": "review"
@@ -379,7 +379,7 @@
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
-        "code": "active",
+        "code": "stale",
         "tests": "stale",
         "deploy": "stale",
         "maintenance": "review"
@@ -388,13 +388,13 @@
     },
     {
       "step": "P7 scan drift",
-      "seconds": 0.1,
+      "seconds": 0.2,
       "error": null,
       "phases": {
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
-        "code": "active",
+        "code": "stale",
         "tests": "stale",
         "deploy": "stale",
         "maintenance": "review"

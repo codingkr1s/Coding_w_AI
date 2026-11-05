@@ -14,10 +14,10 @@ Course project for *Coding with AI*, University of St.Gallen, HS 2026.
 | P1 Requirements | Analyst asks clarifying questions instead of guessing, then drafts atomic requirements with Given/When/Then criteria and provenance (which answer each one came from). Edit inline or by chat; approve to continue. | ✅ |
 | P2 Design | Architect produces **one design model** (use cases, classes, sequences, components, deployment, design decisions). All UML diagrams are rendered from it with PlantUML. Ask "why?" or for alternatives in the chat. | ✅ |
 | P3 Refinement | Change requests in the chat update the model, so every diagram changes consistently. The Design Reviewer runs rule checks (coverage, dangling references, sequence-vs-class consistency, naming) plus an LLM review; blocking errors go back to the Architect automatically. | ✅ |
-| P4 Code | Developer agent generates code from the design model, with trace tags. | next |
-| P5 Tests | Tester agent derives tests from acceptance criteria, runs pytest, explains failures, fixes, re-runs. | next |
-| P6 Deployment | DevOps agent writes Dockerfile/compose from the deployment model and smoke-tests the container. | next |
-| P7 Maintenance | Change propagation across all artefacts; drift detection between code and design. Requirement → design propagation already works. | partial |
+| P4 Code | Developer agent implements the approved design layer by layer; AST conformance check against the design, trace tags, guarded writer, code viewer and editor. | implemented, mock-tested |
+| P5 Tests | Tester derives requirement-tagged pytest tests, runs them in a Docker sandbox, diagnoses failures, proposes a diff, re-runs after you apply it. | implemented, mock-tested; sandbox needs Docker |
+| P6 Deployment | DevOps plan -> Dockerfile, Compose, scripts; static checks; real build + health probe when Docker runs. | implemented; container check unverified here |
+| P7 Maintenance | Change request with impact preview, AST drift detection, reconcile design<->code in either direction, change history. | implemented (structural drift only) |
 
 Cross-cutting: clickable traceability (requirement ↔ use case ↔ class/method ↔ sequence ↔ component ↔ decision),
 artefact version history, live agent activity, LLM call log with cost, and per-agent model fallback chains.
@@ -39,6 +39,12 @@ Run the tests:
 cd backend && .venv/bin/python -m pytest      # PlantUML tests skip if the server is down, live Gemini tests skip by default
 cd frontend && npm run typecheck
 ```
+
+### P4-P7 quick tour
+
+`docs/DEMO.md` (demo script), `docs/GRADING.md` (C1-C7 evidence and what is verified), `showcases/` (three scenarios +
+`scripts/run_showcase.py`). Windows: `.\start.ps1`. Tests need Docker for the sandbox
+(`docker build -t wingman-sandbox:1 infra/sandbox`), or the explicit opt-in `WINGMAN_ALLOW_UNSANDBOXED=1`.
 
 ### Using Google Gemini
 

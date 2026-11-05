@@ -84,6 +84,58 @@ sequenceDiagram
 6. **Stable ids and provenance.** Requirement ids are never reused (checked against the full history); each
    requirement records which clarifying answer or edit it came from.
 
+## P4-P7: code, tests, deployment, maintenance
+
+```mermaid
+flowchart LR
+    D[(design/model.json<br/>approved)] --> E[Developer<br/>agent key: engineer]
+    E -->|files + deviations| W[Guarded writer<br/>app/ only, hashes]
+    W --> M[(code/manifest.json)]
+    M --> T[Tester] -->|pytest files| W
+    W --> S[Sandbox runner<br/>Docker, no network] --> R[(tests/report.json)]
+    R -->|failures| X[Tester: diagnose<br/>read-only tools] --> P[(proposal.json<br/>diff, not applied)]
+    P -->|developer applies| W
+    M --> O[DevOps: start-up plan] --> F[Dockerfile, compose, scripts]
+    M & D --> A[AST drift scan] --> Dr[(maintenance/drift.json)]
+    Dr -->|code to design| D
+    Dr -->|design to code| E
+```
+
+- **Layered generation.** `tools/codegen.py` plans one module per layer (models, repositories, adapters, services,
+  controllers) so generated modules cannot import each other cyclically; each LLM call gets the contract of its classes
+  (signatures, requirement ids, relevant sequences). The Developer then writes the entry point, `requirements.txt` and README.
+- **Conformance gate.** After generation `compare_design_code` checks classes, methods, parameter names/types, bases and enum
+  values against the design. One repair round; what remains is stored as deviations. Blocking deviations stop code approval unless
+  the developer gives an override reason, which is written to the change history.
+- **Provenance.** `code/manifest.json` records per file: layer, design elements, requirement ids, author agent, generation and
+  sha256. Docstring tags `[wingman: class:X REQ-n]` are for readers; the trace graph is built from the manifest and the AST, plus
+  `@pytest.mark.requirement("REQ-n")` on tests (`tools/codetrace.py`).
+- **Guarded writer** (`tools/codewriter.py`). Writes only below `<project>/app/`; rejects absolute paths, `..`, drive letters,
+  `.wingman`/`.git`, symlinks, oversize files; a file whose hash differs from the manifest (hand edit) is a *conflict* and is
+  not written unless the developer explicitly chooses overwrite after seeing the diff.
+- **Sandbox** (`tools/sandbox.py`). Tests run in a throw-away copy inside `wingman-sandbox:1` with `--network none`,
+  `--cap-drop ALL`, `no-new-privileges`, read-only root, tmpfs, 512 MB, 1 CPU, 128 pids, uid 65534, 120 s timeout; only the copy is
+  mounted. No Docker -> the run is reported `unavailable` and the phase `blocked`. The only other runner needs
+  `WINGMAN_ALLOW_UNSANDBOXED=1` and every report is labelled `local-unsandboxed`.
+- **Repair loop.** Tester diagnosis classifies code defect / test defect / environment / design inconsistency, may read
+  files through bounded read-only tools (max 4 calls, logged), and returns a *proposal* (diff). Nothing is written until the developer
+  applies it; the tests then re-run automatically. At most 3 attempts.
+- **Deployment.** The DevOps agent returns a `DeploymentSpec` (entry point, port, health path, env vars, data dir); the
+  Dockerfile (non-root user, healthcheck), Compose file, `.env.example`, `run.sh`, `run.ps1` are rendered deterministically.
+  Static checks always run; "Build and start" runs a real `docker build` plus health probe (with resource limits) and only then sets `verified`.
+- **Maintenance.** Drift scan = structural AST comparison + hash comparison (`file_edited`). Reconciliation: design from code
+  (deterministic update of the design model, new elements get no requirement links so the Reviewer flags them), code from design
+  (Developer proposal with diff), or defer. Every change appends to `.wingman/changes.jsonl` with before/after id sets.
+  Extra supporting classes present at generation time (DTOs, errors) are stored as `known_extras` and do not count as drift.
+- **Phase states.** `locked, active, review, approved, stale, failed, blocked`. A job in flight is persisted in `wingman.json`;
+  after a restart `recover_interrupted()` marks it failed instead of leaving a misleading *active*.
+- **Security boundary.** Agents have no shell; path inputs from the API and the LLM go through the writer; subprocesses are
+  started without a shell; project ids and diagram names are regex-checked; the LLM never receives API keys. Known gaps: the HTTP API
+  has no authentication (bind to localhost only); prompt injection through project content is not filtered; PlantUML fallback to
+  plantuml.com sends the diagram source out (disable with `PLANTUML_PUBLIC_FALLBACK=0`).
+- **Agent naming.** The chat uses the key `developer` for the human, so the Developer agent's key is `engineer` (configure it as
+  `[agents.engineer]`).
+
 ## Gemini provider
 
 `llm/gemini_provider.py` implements the same `Provider` protocol as the other adapters, so it is selected with
