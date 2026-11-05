@@ -32,5 +32,6 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = [
     "plantuml: needs a reachable PlantUML server",
+    "docker: runs real containers (needs Docker and the wingman-sandbox:1 image)",
     "gemini_live: calls the real Gemini API (needs GEMINI_API_KEY and WINGMAN_LIVE_TESTS=1)",
 ]

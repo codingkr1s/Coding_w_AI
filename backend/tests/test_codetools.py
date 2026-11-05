@@ -242,3 +242,19 @@ def test_sanitize_path_does_not_turn_traversal_into_a_valid_path():
     assert sanitize_path("./pkg/a.py", "pkg") == "pkg/a.py"
     assert sanitize_path(".github/ci.yml", "pkg") == ".github/ci.yml"   # dotfiles keep their dot
     assert sanitize_path("/abs.py", "pkg") is None and sanitize_path("C:/x.py", "pkg") is None
+
+
+def test_check_containers_are_removed_together_with_their_anonymous_volumes():
+    cmd = deploy.cleanup_command("wingman-smoke-abc")
+    assert cmd[:3] == ["docker", "rm", "-f"] and "-v" in cmd and cmd[-1] == "wingman-smoke-abc"   # leaked a volume per run before
+
+
+def test_killed_test_runs_are_explained():
+    assert "memory" in sandbox.explain_exit(137, False) and "Timed out" in sandbox.explain_exit(-9, True)
+    assert "Docker could not start" in sandbox.explain_exit(125, False) and sandbox.explain_exit(1, False) == ""
+
+
+def test_plantuml_is_only_published_on_localhost():
+    from wingman.config import REPO_ROOT
+    compose = (REPO_ROOT / "infra" / "docker-compose.yml").read_text(encoding="utf-8")
+    assert '"127.0.0.1:18080:8080"' in compose

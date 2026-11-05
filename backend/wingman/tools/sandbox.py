@@ -125,6 +125,17 @@ async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path) -> 
     return RawRun(code, junit, out, time.monotonic() - started, timed_out)
 
 
+def explain_exit(code: int, timed_out: bool) -> str:
+    """Why a test run produced no report, in words."""
+    if timed_out:
+        return f"Timed out after {TEST_TIMEOUT_S}s and was killed."
+    if code in (137, -9):
+        return f"The test process was killed (exit {code}); most likely it exceeded the {MEMORY} memory limit."
+    if code == 125:
+        return "Docker could not start the sandbox container (exit 125). Check that Docker Desktop is healthy."
+    return ""
+
+
 def _open_permissions(path: Path) -> None:
     if os.name == "nt":
         return

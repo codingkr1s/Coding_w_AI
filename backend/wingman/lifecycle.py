@@ -336,7 +336,7 @@ class LifecycleMixin:
         except Exception as e:
             report.error = report.error or f"Could not read the test report: {e}"
         if not report.cases and not report.error:
-            report.error = "No tests were collected (collection error or no tests). See the output."
+            report.error = sandbox.explain_exit(raw.exit_code, raw.timed_out) or                 "No tests were collected (collection error or no tests). See the output."
         counts = report.counts
         report.ok = bool(report.cases) and not counts["failed"] and not counts["error"] and not report.error
         self._save_report(project, report, requirements)

@@ -139,7 +139,12 @@ async def docker_checks(spec: DeploymentSpec, app_dir: Path, image_name: str, do
         return checks + [DeployCheck(name="container starts and answers", status="failed",
                                      detail=f"no 200 within {START_TIMEOUT_S}s ({last}). Logs: {logs[-800:]}")]
     finally:
-        await _exec("docker", "rm", "-f", name, timeout=20)
+        await _exec(*cleanup_command(name), timeout=20)
+
+
+def cleanup_command(name: str) -> list[str]:
+    """Remove a check container AND its anonymous volumes (the Dockerfile declares VOLUME; -v stops it leaking)."""
+    return ["docker", "rm", "-f", "-v", name]
 
 
 def _free_port() -> int:

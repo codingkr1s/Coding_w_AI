@@ -5,5 +5,5 @@ services:
     image: plantuml/plantuml-server:jetty
     container_name: wingman-plantuml
     ports:
-      - "18080:8080"
+      - "127.0.0.1:18080:8080"   # local only: diagram sources must not be reachable from the network
     restart: unless-stopped
