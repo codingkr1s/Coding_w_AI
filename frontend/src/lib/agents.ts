@@ -1,11 +1,15 @@
 import {
   ClipboardList,
+  Code,
   Feather,
+  FlaskConical,
   type LucideIcon,
+  Rocket,
   Route,
   Shapes,
   ShieldCheck,
   User,
+  Wrench,
 } from "lucide-react";
 
 export interface AgentMeta {
@@ -42,6 +46,38 @@ export const AGENTS: Record<string, AgentMeta> = {
     avatar: "bg-amber-500/15 text-amber-300 ring-amber-400/30",
     label: "text-amber-300",
     dot: "bg-amber-400",
+  },
+  engineer: {
+    name: "Developer",
+    short: "Developer",
+    icon: Code,
+    avatar: "bg-lime-500/15 text-lime-300 ring-lime-400/30",
+    label: "text-lime-300",
+    dot: "bg-lime-400",
+  },
+  tester: {
+    name: "Tester",
+    short: "Tester",
+    icon: FlaskConical,
+    avatar: "bg-cyan-500/15 text-cyan-300 ring-cyan-400/30",
+    label: "text-cyan-300",
+    dot: "bg-cyan-400",
+  },
+  devops: {
+    name: "DevOps",
+    short: "DevOps",
+    icon: Rocket,
+    avatar: "bg-orange-500/15 text-orange-300 ring-orange-400/30",
+    label: "text-orange-300",
+    dot: "bg-orange-400",
+  },
+  maintainer: {
+    name: "Maintainer",
+    short: "Maintainer",
+    icon: Wrench,
+    avatar: "bg-rose-500/15 text-rose-300 ring-rose-400/30",
+    label: "text-rose-300",
+    dot: "bg-rose-400",
   },
   coordinator: {
     name: "Coordinator",

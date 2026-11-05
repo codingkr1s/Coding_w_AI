@@ -12,6 +12,9 @@ export function nodeKind(ref: string): TraceNode["type"] | "node" | "unknown" {
   if (ref.startsWith("component:")) return "component";
   if (ref.startsWith("actor:")) return "actor";
   if (ref.startsWith("node:")) return "node";
+  if (ref.startsWith("file:")) return "file";
+  if (ref.startsWith("code:")) return "code";
+  if (ref.startsWith("test:")) return "test";
   return "unknown";
 }
 
@@ -29,6 +32,9 @@ const CHIP: Record<string, string> = {
   component: "bg-teal-500/10 text-teal-300 ring-teal-400/25 hover:bg-teal-500/20",
   actor: "bg-pink-500/10 text-pink-300 ring-pink-400/25 hover:bg-pink-500/20",
   node: "bg-slate-500/10 text-slate-300 ring-slate-400/25 hover:bg-slate-500/20",
+  file: "bg-orange-500/10 text-orange-300 ring-orange-400/25 hover:bg-orange-500/20",
+  code: "bg-lime-500/10 text-lime-300 ring-lime-400/25 hover:bg-lime-500/20",
+  test: "bg-cyan-500/10 text-cyan-300 ring-cyan-400/25 hover:bg-cyan-500/20",
   unknown: "bg-slate-500/10 text-slate-300 ring-slate-400/25 hover:bg-slate-500/20",
 };
 
@@ -45,6 +51,9 @@ export const KIND_LABEL: Record<string, string> = {
   component: "Component",
   actor: "Actor",
   node: "Deployment node",
+  file: "File",
+  code: "Code symbol",
+  test: "Test",
 };
 
 /** Map a diagram hyperlink (#wm:<kind>:<id>) to a trace node id. */

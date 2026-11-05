@@ -12,7 +12,7 @@ from .base import Agent, as_json, block, prompt
 
 
 class Developer(Agent):
-    name = "developer"
+    name = "engineer"  # the key "developer" is the human in chat messages
     title = "Developer"
 
     def _context(self, design: DesignModel, requirements: RequirementsDoc, plan: LayerPlan) -> list[str]:

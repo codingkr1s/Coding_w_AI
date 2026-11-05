@@ -19,6 +19,7 @@ export interface Activity {
 }
 
 export interface ProjectState {
+  tick: number;
   meta: ProjectMeta | null;
   busy: boolean;
   busyLabel: string;
@@ -40,6 +41,7 @@ export type ProjectActions = ReturnType<typeof useProject>["actions"];
 /** Loads a project and keeps it live through the Server-Sent Events stream. */
 export function useProject(projectId: string) {
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
+  const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("");
   const [pendingQuestions, setPendingQuestions] = useState(false);
@@ -118,11 +120,13 @@ export function useProject(projectId: string) {
           }
           break;
         case "phase":
+          setTick((t) => t + 1);
           setMeta((m) =>
             m ? { ...m, phases: { ...m.phases, [event.phase]: { status: event.status, note: event.note, updated_at: Date.now() / 1000 } } } : m,
           );
           break;
         case "artefact": {
+          setTick((t) => t + 1);
           const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
           if (event.artefact === "requirements" || event.artefact === "clarifications") loads.push(loadRequirements());
           if (event.artefact === "design" || event.artefact === "review") loads.push(loadDesign());
@@ -154,7 +158,7 @@ export function useProject(projectId: string) {
   const actions = {
     sendMessage: (text: string) => run(() => api.sendMessage(projectId, text)),
     submitAnswers: (answers: { question_id: string; answer: string }[]) => run(() => api.answers(projectId, answers)),
-    approve: (phase: string) => run(() => api.approve(projectId, phase)),
+    approve: (phase: string, overrideReason?: string) => run(() => api.approve(projectId, phase, overrideReason)),
     propagate: () => run(() => api.propagate(projectId)),
     saveRequirements: (doc: RequirementsDoc) =>
       run(async () => {
@@ -165,6 +169,7 @@ export function useProject(projectId: string) {
   };
 
   const state: ProjectState = {
+    tick,
     meta,
     busy,
     busyLabel,

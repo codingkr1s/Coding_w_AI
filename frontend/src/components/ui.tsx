@@ -79,6 +79,8 @@ const STATUS: Record<PhaseStatus, { tone: Tone; label: string }> = {
   review: { tone: "amber", label: "Needs review" },
   approved: { tone: "emerald", label: "Approved" },
   stale: { tone: "rose", label: "Out of date" },
+  failed: { tone: "rose", label: "Failed" },
+  blocked: { tone: "amber", label: "Blocked" },
 };
 
 export function StatusBadge({ status }: { status: PhaseStatus }) {
@@ -92,6 +94,8 @@ export const STATUS_DOT: Record<PhaseStatus, string> = {
   review: "bg-amber-400",
   approved: "bg-emerald-400",
   stale: "bg-rose-400",
+  failed: "bg-rose-500",
+  blocked: "bg-amber-500",
 };
 
 /** Clickable id chip ("REQ-3", "class:Task") that opens the trace drawer. */

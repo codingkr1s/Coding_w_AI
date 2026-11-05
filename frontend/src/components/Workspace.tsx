@@ -8,7 +8,10 @@ import { ChatPanel } from "./ChatPanel";
 import { DesignView } from "./DesignView";
 import { Logo } from "./Logo";
 import { PhaseRail } from "./PhaseRail";
-import { PlaceholderView } from "./PlaceholderView";
+import { CodeView } from "./CodeView";
+import { DeployView } from "./DeployView";
+import { MaintenanceView } from "./MaintenanceView";
+import { TestsView } from "./TestsView";
 import { RequirementsView } from "./RequirementsView";
 import { TraceDrawer } from "./TraceDrawer";
 import { TraceView } from "./TraceView";
@@ -85,7 +88,10 @@ export function Workspace({
             )}
             {view === "trace" && <TraceView {...shared} />}
             {view === "activity" && <ActivityView {...shared} health={health} />}
-            {["code", "tests", "deploy", "maintenance"].includes(view) && <PlaceholderView phase={view} />}
+            {view === "code" && <CodeView {...shared} />}
+            {view === "tests" && <TestsView {...shared} />}
+            {view === "deploy" && <DeployView {...shared} />}
+            {view === "maintenance" && <MaintenanceView {...shared} />}
           </div>
           {selected && (
             <TraceDrawer

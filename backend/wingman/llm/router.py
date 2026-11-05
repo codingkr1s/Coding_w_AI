@@ -61,7 +61,7 @@ class LLMRouter:
         return result
 
     def agent_models(self) -> dict[str, list[str]]:
-        names = set(self.settings.agents) | {"coordinator", "analyst", "architect", "reviewer"}
+        names = set(self.settings.agents) | {"coordinator", "analyst", "architect", "reviewer", "engineer", "tester", "devops"}
         return {name: self.settings.agent_config(name).chain for name in sorted(names)}
 
     async def complete(

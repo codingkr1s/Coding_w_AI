@@ -1,5 +1,11 @@
 import type {
   ChatMessage,
+  CodeResponse,
+  DeployResponse,
+  ImpactResult,
+  MaintenanceResponse,
+  SandboxStatus,
+  TestsResponse,
   DesignResponse,
   Health,
   HistoryEntry,
@@ -49,7 +55,31 @@ export const api = {
   sendMessage: (id: string, text: string) => request(`/api/projects/${id}/chat`, post({ text })),
   answers: (id: string, answers: { question_id: string; answer: string }[]) =>
     request(`/api/projects/${id}/answers`, post({ answers })),
-  approve: (id: string, phase: string) => request(`/api/projects/${id}/approve`, post({ phase })),
+  approve: (id: string, phase: string, overrideReason?: string) =>
+    request(`/api/projects/${id}/approve`, post({ phase, override_reason: overrideReason })),
+  sandbox: () => request<SandboxStatus>("/api/sandbox"),
+  code: (id: string) => request<CodeResponse>(`/api/projects/${id}/code`),
+  codeFile: (id: string, path: string) =>
+    request<{ path: string; content: string }>(`/api/projects/${id}/code/file?path=${encodeURIComponent(path)}`),
+  saveCodeFile: (id: string, path: string, content: string) =>
+    request(`/api/projects/${id}/code/file?path=${encodeURIComponent(path)}`, { method: "PUT", body: JSON.stringify({ content }) }),
+  generateCode: (id: string, overwrite = false, overrideReason?: string) =>
+    request(`/api/projects/${id}/code/generate`, post({ overwrite, override_reason: overrideReason })),
+  tests: (id: string) => request<TestsResponse>(`/api/projects/${id}/tests`),
+  generateTests: (id: string, overwrite = false) => request(`/api/projects/${id}/tests/generate`, post({ overwrite })),
+  runTests: (id: string) => request(`/api/projects/${id}/tests/run`, post()),
+  diagnose: (id: string) => request(`/api/projects/${id}/tests/diagnose`, post()),
+  applyProposal: (id: string) => request(`/api/projects/${id}/proposal/apply`, post()),
+  deploy: (id: string) => request<DeployResponse>(`/api/projects/${id}/deploy`),
+  generateDeploy: (id: string, overrideReason?: string) =>
+    request(`/api/projects/${id}/deploy/generate`, post({ override_reason: overrideReason })),
+  validateDeploy: (id: string) => request(`/api/projects/${id}/deploy/validate`, post()),
+  maintenance: (id: string) => request<MaintenanceResponse>(`/api/projects/${id}/maintenance`),
+  scanDrift: (id: string) => request(`/api/projects/${id}/maintenance/scan`, post()),
+  reconcile: (id: string, direction: string, accept?: string[]) =>
+    request(`/api/projects/${id}/maintenance/reconcile`, post({ direction, accept })),
+  changeRequest: (id: string, text: string) => request(`/api/projects/${id}/maintenance/change`, post({ text })),
+  impact: (id: string, seeds: string[]) => request<ImpactResult>(`/api/projects/${id}/maintenance/impact`, post({ seeds })),
   propagate: (id: string) => request(`/api/projects/${id}/propagate`, post()),
   requirements: (id: string) => request<RequirementsResponse>(`/api/projects/${id}/requirements`),
   saveRequirements: (id: string, doc: RequirementsDoc) =>

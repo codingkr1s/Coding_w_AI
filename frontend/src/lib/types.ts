@@ -1,7 +1,7 @@
 // Mirrors the Pydantic models in backend/wingman/models.
 
 export type PhaseId = "requirements" | "design" | "refinement" | "code" | "tests" | "deploy" | "maintenance";
-export type PhaseStatus = "locked" | "active" | "review" | "approved" | "stale";
+export type PhaseStatus = "locked" | "active" | "review" | "approved" | "stale" | "failed" | "blocked";
 
 export interface PhaseState {
   status: PhaseStatus;
@@ -174,7 +174,7 @@ export interface DesignResponse {
 
 export interface TraceNode {
   id: string;
-  type: "requirement" | "use-case" | "class" | "sequence" | "component" | "decision" | "actor";
+  type: "requirement" | "use-case" | "class" | "sequence" | "component" | "decision" | "actor" | "file" | "code" | "test";
   label: string;
   detail: string;
 }
@@ -249,3 +249,133 @@ export type WingmanEvent =
   | ({ type: "llm" } & LLMCall)
   | { type: "phase"; phase: PhaseId; status: PhaseStatus; note: string }
   | { type: "artefact"; artefact: string; version?: number };
+
+// --- P4-P7 -----------------------------------------------------------------------
+
+export interface Deviation {
+  element: string;
+  severity: "error" | "warning" | "info";
+  message: string;
+}
+
+export interface CodeFileInfo {
+  path: string;
+  kind: "source" | "test" | "config" | "deploy" | "doc";
+  layer: string;
+  sha256: string;
+  elements: string[];
+  requirement_ids: string[];
+  origin: string;
+  generation: number;
+  edited: boolean;
+}
+
+export interface CodeResponse {
+  manifest: {
+    deviations: Deviation[];
+    module_map: Record<string, string>;
+    entrypoint: string;
+    conflicts: string[];
+    design_version: number;
+  } | null;
+  files: CodeFileInfo[];
+  version: number;
+}
+
+export interface TestCase {
+  id: string;
+  name: string;
+  outcome: "passed" | "failed" | "error" | "skipped";
+  duration: number;
+  message: string;
+  traceback: string;
+  requirement_ids: string[];
+  file: string;
+}
+
+export interface TestReport {
+  runner: "docker" | "local-unsandboxed" | "unavailable";
+  ok: boolean;
+  duration: number;
+  cases: TestCase[];
+  coverage: Record<string, { tests: number; passed: number }>;
+  uncovered: string[];
+  error: string;
+  output_tail: string;
+  code_version: number;
+  attempt: number;
+}
+
+export interface Proposal {
+  id: string;
+  kind: "test_fix" | "sync_code" | "change";
+  summary: string;
+  explanation: string;
+  classification: string;
+  files: Record<string, string>;
+  diffs: Record<string, string>;
+  applied: boolean;
+}
+
+export interface TestsResponse {
+  report: TestReport | null;
+  counts: Record<string, number> | null;
+  proposal: Proposal | null;
+  repair_attempts: number;
+}
+
+export interface DeployCheck {
+  name: string;
+  status: "passed" | "failed" | "unavailable" | "skipped";
+  detail: string;
+}
+
+export interface DeployResponse {
+  report: {
+    spec: { entrypoint: string; kind: string; port: number; health_path: string; env_vars: string[]; data_dir: string } | null;
+    files: string[];
+    checks: DeployCheck[];
+    commands: string[];
+    verified: boolean;
+  } | null;
+}
+
+export interface DriftItem {
+  id: string;
+  kind: string;
+  element: string;
+  path: string;
+  severity: "error" | "warning" | "info";
+  detail: string;
+  design: string;
+  code: string;
+}
+
+export interface ChangeEntry {
+  id: string;
+  ts: number;
+  kind: string;
+  summary: string;
+  before: Record<string, string[]> | null;
+  after: Record<string, string[]> | null;
+  artefacts: string[];
+}
+
+export interface MaintenanceResponse {
+  drift: { items: DriftItem[]; edited_files: string[]; scanned_at: number; note: string } | null;
+  proposal: Proposal | null;
+  changes: ChangeEntry[];
+}
+
+export interface ImpactResult {
+  seeds: string[];
+  affected: Record<string, { id: string; label: string; relation: "direct" | "inferred"; distance: number }[]>;
+  total: number;
+  note: string;
+}
+
+export interface SandboxStatus {
+  runner: string;
+  available: boolean;
+  detail: string;
+}
