@@ -13,7 +13,9 @@ PHASES = ["requirements", "design", "refinement", "code", "tests", "deploy", "ma
 # review   - artefact ready; waiting for the developer to edit/discuss/approve
 # approved - developer approved; downstream phases may build on it
 # stale    - approved earlier, but an upstream artefact changed since
-PhaseStatus = Literal["locked", "active", "review", "approved", "stale"]
+# failed   - the last agent job for this phase failed or was interrupted; the developer can retry
+# blocked  - cannot proceed (for example no sandbox available to run tests)
+PhaseStatus = Literal["locked", "active", "review", "approved", "stale", "failed", "blocked"]
 
 
 class PhaseState(BaseModel):
@@ -41,3 +43,6 @@ class ProjectMeta(BaseModel):
     # Which upstream version an artefact was derived from, e.g. {"design": 3}
     # means the design was built from requirements version 3.
     basis: dict[str, int] = {}
+    # Background job in flight (persisted so an interrupted job is detected after a restart).
+    job: dict[str, str] | None = None
+    repair_attempts: int = 0

@@ -24,7 +24,7 @@ build-backend = "setuptools.build_meta"
 include = ["wingman*"]
 
 [tool.setuptools.package-data]
-wingman = ["agents/prompts/*.md", "llm/fixtures/*"]
+wingman = ["agents/prompts/*.md", "llm/fixtures/*", "llm/fixtures/taskflow/**/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

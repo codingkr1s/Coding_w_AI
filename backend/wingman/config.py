@@ -34,6 +34,8 @@ class Settings:
     default_agent: AgentModelConfig
     agents: dict[str, AgentModelConfig] = field(default_factory=dict)
     gemini_api_key: str | None = None
+    sandbox_image: str = "wingman-sandbox:1"
+    allow_unsandboxed: bool = False  # run generated tests directly on the host (explicit opt-in only)
 
     def agent_config(self, agent: str) -> AgentModelConfig:
         if self.force_mock:
@@ -67,6 +69,8 @@ def load_settings(env_file: Path | None = None) -> Settings:
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY") or None,
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
+        sandbox_image=os.getenv("WINGMAN_SANDBOX_IMAGE", "wingman-sandbox:1"),
+        allow_unsandboxed=os.getenv("WINGMAN_ALLOW_UNSANDBOXED", "").strip() == "1",
         ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/"),
         force_mock=os.getenv("WINGMAN_LLM", "").strip().lower() == "mock",
         default_agent=default_cfg,

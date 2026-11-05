@@ -1,0 +1,621 @@
+"""P4-P7 workflow steps, mixed into the Orchestrator.
+
+Same principles as P1-P3: agents never call each other, they read and write artefacts through the project
+store; the developer approves every gate; deterministic tools (AST comparison, guarded writer, sandbox,
+trace graph) do everything that must be reliable.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from typing import Any
+
+from .agents import AgentContext
+from .agents.developer import Developer
+from .agents.devops import DevOps
+from .agents.tester import Tester
+from .config import Settings
+from .models.code import (
+    CodeFile, CodeManifest, Deviation, DeployReport, Diagnosis, DriftReport, Proposal, TestReport,
+)
+from .models.design import DesignModel
+from .models.requirements import RequirementsDoc
+from .store import Project
+from .tools import sandbox
+from .tools.agent_tools import ProjectTools
+from .tools.codegen import module_map, package_name, plan_layers, sanitize_path
+from .tools.codetrace import add_code_to_trace, impact, symbol_snapshot
+from .tools.codewriter import CodeWriter, sha
+from .tools.deploy import docker_checks, render_files, static_checks
+from .tools.drift import apply_code_to_design, compare_design_code, parse_sources, scan
+from .tools.pyast import requirement_markers
+from .tools.trace import build_trace
+
+MAX_REPAIR_ATTEMPTS = 3
+ALLOWED_ROOT_FILES = {"requirements.txt", "README.md"}
+
+CONFTEST = '''"""Registers the `requirement` marker and puts the application root on sys.path (written by Wingman)."""
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "requirement(*ids): the requirement ids this test verifies")
+'''
+
+
+def _text(writer: CodeWriter, path: str) -> str | None:
+    try:
+        return writer.read(path)
+    except UnicodeDecodeError:
+        return None  # binary file: not part of the structural analysis
+
+
+class LifecycleMixin:
+    settings: Settings
+
+    # ------------------------------------------------------------------ helpers
+
+    def _sources(self, project: Project) -> dict[str, str]:
+        writer = CodeWriter(project)
+        return {p: t for p in writer.list_files() if (t := _text(writer, p)) is not None}
+
+    def _manifest(self, project: Project) -> CodeManifest | None:
+        return project.read("code", CodeManifest)
+
+    def _inputs(self, project: Project) -> tuple[DesignModel, RequirementsDoc]:
+        return project.read("design", DesignModel), project.read("requirements", RequirementsDoc)
+
+    def _gate(self, project: Project, phase: str, label: str, override: str | None = None) -> bool:
+        """Is `phase` approved? An override needs a reason and is recorded in the change history."""
+        if project.meta().phases[phase].status == "approved":
+            return True
+        if override:
+            self._record_change(project, "override", f"Proceeded without an approved {label}: {override}")
+            return True
+        self._say(project, "system", f"The {label} is not approved yet. Approve it first, or proceed with an explicit "
+                  "override reason (recorded in the change history).", kind="notice")
+        return False
+
+    def _record_change(self, project: Project, kind: str, summary: str, before: dict | None = None,
+                       after: dict | None = None, artefacts: list[str] | None = None) -> None:
+        project._append_jsonl("changes.jsonl", {"id": uuid.uuid4().hex[:8], "ts": time.time(), "kind": kind,
+                                                "summary": summary, "before": before, "after": after,
+                                                "artefacts": artefacts or []})
+        self._publish(project, {"type": "artefact", "artefact": "changes"})
+
+    def _snapshot(self, project: Project) -> dict[str, list[str]]:
+        design = project.read("design", DesignModel)
+        reqs = project.read("requirements", RequirementsDoc)
+        return symbol_snapshot(design, self._sources(project), self._manifest(project),
+                               [r.id for r in reqs.requirements] if reqs else [])
+
+    def _mark_stale(self, project: Project, phases: list[str], note: str) -> None:
+        meta = project.meta()
+        for phase in phases:
+            if meta.phases[phase].status in ("review", "approved", "failed"):
+                self._phase(project, phase, "stale", note)
+
+    def _store_files(self, project: Project, files: dict[str, str], infos: dict[str, dict[str, Any]], *,
+                     overwrite: bool, origin: str, manifest: CodeManifest | None) -> tuple[CodeManifest, list[str]]:
+        """Write through the guarded writer and update the code manifest. Returns (manifest, rejected/conflict notes)."""
+        writer = CodeWriter(project)
+        manifest = manifest or CodeManifest()
+        recorded = {f.path: f.sha256 for f in manifest.files}
+        result = writer.write_many(files, recorded, overwrite=overwrite)
+        by_path = {f.path: f for f in manifest.files}
+        for path in [*result.written, *result.unchanged]:
+            info = infos.get(path, {})
+            old = by_path.get(path)
+            by_path[path] = CodeFile(
+                path=path, kind=info.get("kind", old.kind if old else "source"), layer=info.get("layer", old.layer if old else ""),
+                sha256=sha(files[path]), elements=info.get("elements", old.elements if old else []),
+                requirement_ids=info.get("requirement_ids", old.requirement_ids if old else []),
+                origin=origin, generation=(old.generation + 1) if old and path in result.written else (old.generation if old else 1))
+        manifest.files = sorted(by_path.values(), key=lambda f: f.path)
+        manifest.conflicts = sorted(set(result.conflicts))
+        notes = [f"{p}: {why}" for p, why in result.rejected.items()]
+        notes += [f"{p}: edited by hand, not overwritten" for p in result.conflicts]
+        return manifest, notes
+
+    def _save_manifest(self, project: Project, manifest: CodeManifest, agent: str, summary: str) -> int:
+        meta = project.meta()
+        manifest.design_version = meta.versions.get("design", 0)
+        manifest.requirements_version = meta.versions.get("requirements", 0)
+        version = project.write("code", manifest, agent=agent, summary=summary)
+        self._publish(project, {"type": "artefact", "artefact": "code", "version": version, "agent": agent})
+        return version
+
+    # ------------------------------------------------------------------ P4: code generation
+
+    async def _generate_code(self, project: Project, overwrite: bool = False, override: str | None = None) -> None:
+        if not self._gate(project, "design", "design", override):
+            return
+        meta = project.meta()
+        if meta.phases["design"].status == "stale":
+            self._say(project, "system", "The design is stale; carry the requirement changes into it first.", kind="notice")
+            return
+        design, requirements = self._inputs(project)
+        self._phase(project, "code", "active", "The Developer is implementing the design")
+        dev = Developer(self._context(project))
+        pkg = package_name(design)
+        plans = plan_layers(design)
+        files: dict[str, str] = {}
+        infos: dict[str, dict[str, Any]] = {}
+        deviations: list[Deviation] = []
+        problems: list[str] = []
+
+        def collect(output, layer: str, plan_classes: list[str]) -> None:
+            deviations.extend(output.deviations)
+            for f in output.files:
+                path = sanitize_path(f.path, pkg)
+                if path is None or not (path.startswith(f"{pkg}/") or path in ALLOWED_ROOT_FILES):
+                    problems.append(f"{f.path}: path outside the application package, ignored")
+                    continue
+                files[path] = f.content
+                infos[path] = {"kind": "doc" if path.endswith(".md") else "config" if path.endswith(".txt") else "source",
+                               "layer": layer, "elements": f.elements or [f"class:{c}" for c in plan_classes]}
+
+        for plan in plans:
+            collect(await dev.write_layer(design, requirements, plan), plan.layer, plan.classes)
+            self._publish(project, {"type": "activity", "agent": "developer", "text": f"Wrote {plan.path}"})
+        files.setdefault(f"{pkg}/__init__.py", f'"""{design.system_name} (generated by Wingman)."""\n')
+        infos.setdefault(f"{pkg}/__init__.py", {"kind": "source", "layer": "package", "elements": []})
+
+        # Conformance: the code must match the design. One repair round, then the remainder is recorded.
+        findings = self._conformance(design, files)
+        errors = [f for f in findings if f.severity == "error"]
+        if errors:
+            by_path: dict[str, list] = {}
+            for item in errors:
+                by_path.setdefault(item.path or module_map(design).get(item.element.split(".")[0].removeprefix("class:"), ""),
+                                   []).append(item)
+            for path, items in by_path.items():
+                if path in files:
+                    fix = await dev.revise(design, requirements, {path: files[path]},
+                                           "The code does not match the design:\n" + "\n".join(f"- {i.detail}" for i in items),
+                                           [c.name for c in design.classes])
+                    collect(fix, infos[path]["layer"], [])
+            findings = self._conformance(design, files)
+
+        entry = await dev.write_entrypoint(design, requirements, plans)
+        collect(entry, "entrypoint", [])
+        for item in self._conformance(design, files):
+            deviations.append(Deviation(element=item.element, severity=item.severity, message=item.detail))
+        deviations.extend(Deviation(element="files", severity="warning", message=p) for p in problems)
+
+        manifest = self._manifest(project)
+        manifest, notes = self._store_files(project, files, infos, overwrite=overwrite, origin="developer", manifest=manifest)
+        sources = {p: files[p] for p in files if p.endswith(".py")}
+        extras = [i.element for i in compare_design_code(design, parse_sources(sources)) if i.kind.startswith("extra_")]
+        manifest.known_extras = sorted(set(extras))
+        manifest.module_map = module_map(design)
+        manifest.entrypoint = f"{pkg}.main:app" if f"{pkg}/main.py" in files else f"{pkg}"
+        manifest.deviations = deviations
+        version = self._save_manifest(project, manifest, "developer", f"Generated {len(files)} files from design v{meta.versions['design']}")
+        meta = project.meta()
+        meta.basis["code"] = meta.versions.get("design", 0)
+        project.save_meta(meta)
+        self._mark_stale(project, ["tests", "deploy"], "The code was regenerated")
+        errs = sum(d.severity == "error" for d in deviations)
+        self._phase(project, "code", "review", f"{len(manifest.files)} files, {errs} unresolved design deviations")
+        self._say(project, "developer",
+                  f"I generated **{len(files)} files** from design v{meta.versions['design']} "
+                  f"({len(plans)} layers). Deviations from the design: **{len(deviations)}** ({errs} blocking). "
+                  + (f"Not overwritten (edited by hand): {', '.join(manifest.conflicts)}. " if manifest.conflicts else "")
+                  + "Review the code in the **Code** tab and approve it to continue with the tests.",
+                  kind="artefact", payload={"artefact": "code", "version": version, "notes": notes})
+        self._scan_drift(project, quiet=True)
+
+    def _conformance(self, design: DesignModel, files: dict[str, str]):
+        return compare_design_code(design, parse_sources({p: t for p, t in files.items() if p.endswith(".py")}))
+
+    def _approve_code(self, project: Project, override: str | None) -> None:
+        manifest = self._manifest(project)
+        if manifest is None:
+            self._say(project, "system", "There is no code to approve yet.", kind="notice")
+            return
+        blocking = [d for d in manifest.deviations if d.severity == "error"]
+        if blocking and not override:
+            self._say(project, "system", f"{len(blocking)} blocking deviation(s) from the design are unresolved "
+                      "(see the Code tab). Fix them, or approve with an explicit override reason.", kind="notice",
+                      payload={"deviations": [d.model_dump() for d in blocking]})
+            return
+        if blocking:
+            self._record_change(project, "override", f"Approved code with {len(blocking)} blocking deviations: {override}")
+        meta = project.meta()
+        meta.approved_versions["code"] = meta.versions.get("code", 0)
+        project.save_meta(meta)
+        self._phase(project, "code", "approved", f"Version {meta.versions['code']} approved")
+        self._phase(project, "tests", "active", "Ready to generate tests")
+        self._say(project, "system", f"Code v{meta.versions['code']} approved. The Tester can derive tests now.", kind="approval")
+
+    def save_code_file(self, project_id: str, path: str, content: str) -> None:
+        """A direct edit by the developer: written without updating the recorded hash, so it shows up as drift."""
+        if self.is_busy(project_id):
+            from .orchestrator import BusyError
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        writer = CodeWriter(project)
+        target = writer.resolve(path)
+        if not target.exists():
+            raise FileNotFoundError(path)
+        target.write_text(content, encoding="utf-8")
+        self._say(project, "developer", f"Edited `{path}` directly.", kind="edit", payload={"artefact": "code", "path": path})
+        self._mark_stale(project, ["tests", "deploy"], "Code was edited by hand")
+        self._scan_drift(project)
+
+    # ------------------------------------------------------------------ P5: tests
+
+    async def _generate_tests(self, project: Project, overwrite: bool = False, override: str | None = None) -> None:
+        if not self._gate(project, "code", "code", override):
+            return
+        design, requirements = self._inputs(project)
+        manifest = self._manifest(project)
+        self._phase(project, "tests", "active", "The Tester is writing tests")
+        tester = Tester(self._context(project))
+        entry = f"Entry point: {manifest.entrypoint}. Interface: {design.tech_stack.interface}."
+        suite = await tester.write_tests(design, requirements, entry)
+        functional = [r.id for r in requirements.requirements if r.type == "functional"]
+
+        def covered(s) -> set[str]:
+            return {r for f in s.files for ids in requirement_markers(f.content).values() for r in ids}
+
+        missing = [r for r in functional if r not in covered(suite)]
+        if missing:
+            retry = await tester.write_tests(design, requirements, entry, missing)
+            if len(covered(retry)) >= len(covered(suite)):
+                suite = retry
+        files, infos = {}, {}
+        for f in suite.files:
+            path = sanitize_path(f.path, "")
+            if path and path.startswith("tests/") and path.endswith(".py") and not path.endswith("conftest.py"):
+                files[path] = f.content
+                infos[path] = {"kind": "test", "layer": "tests", "elements": [],
+                               "requirement_ids": sorted({r for ids in requirement_markers(f.content).values() for r in ids})}
+        files["tests/conftest.py"] = CONFTEST
+        infos["tests/conftest.py"] = {"kind": "test", "layer": "tests", "elements": [], "requirement_ids": []}
+        for pkg_dir in sorted({"tests", *("/".join(p.split("/")[:-1]) for p in files if "/" in p)}):
+            files.setdefault(f"{pkg_dir}/__init__.py", "")
+            infos.setdefault(f"{pkg_dir}/__init__.py", {"kind": "test", "layer": "tests", "elements": [], "requirement_ids": []})
+        manifest, notes = self._store_files(project, files, infos, overwrite=overwrite, origin="tester", manifest=manifest)
+        still_missing = [r for r in functional if r not in {x for i in infos.values() for x in i["requirement_ids"]}]
+        self._save_manifest(project, manifest, "tester", f"Generated {len(files)} test files")
+        meta = project.meta()
+        meta.basis["tests"] = meta.versions.get("code", 0)
+        meta.repair_attempts = 0
+        project.save_meta(meta)
+        self._phase(project, "tests", "review", f"{len(files)} files written; not run yet")
+        tester.say(f"I wrote **{len(files)} test files** from the acceptance criteria"
+                   + (f"; no test for: {', '.join(still_missing)}" if still_missing else "; every functional requirement has a test")
+                   + (f". Not overwritten: {', '.join(manifest.conflicts)}" if manifest.conflicts else "")
+                   + ". Run them in the **Tests** tab.", kind="artefact", payload={"artefact": "tests", "notes": notes + [suite.notes]})
+
+    async def sandbox_status(self) -> dict[str, Any]:
+        status = await sandbox.select_runner(self.settings)
+        return {"runner": status.runner, "available": status.available, "detail": status.detail}
+
+    async def _run_tests(self, project: Project) -> TestReport:
+        design, requirements = self._inputs(project)
+        manifest = self._manifest(project)
+        meta = project.meta()
+        status = await sandbox.select_runner(self.settings)
+        report = TestReport(runner=status.runner, started_at=time.time(), code_version=meta.versions.get("code", 0),
+                            attempt=meta.repair_attempts + 1)
+        if not status.available or manifest is None:
+            report.error = status.detail if not status.available else "There is no generated code to test."
+            self._save_report(project, report, requirements)
+            self._phase(project, "tests", "blocked", "No sandbox available" if not status.available else "No code")
+            self._say(project, "tester", f"I cannot run the tests: {report.error}", kind="error")
+            return report
+        self._publish(project, {"type": "activity", "agent": "tester", "text": f"Running tests ({status.runner})"})
+        sources = self._sources(project)
+        try:
+            raw = await sandbox.run_tests(status, self.settings, CodeWriter(project).root)
+        except Exception as e:  # sandbox failure must never look like a pass
+            report.error = f"The test run failed to start: {e}"
+            self._save_report(project, report, requirements)
+            self._phase(project, "tests", "failed", "Test run did not start")
+            return report
+        report.duration = round(raw.duration, 2)
+        report.output_tail = raw.output[-4000:]
+        if raw.timed_out:
+            report.error = f"Timed out after {sandbox.TEST_TIMEOUT_S}s (killed)."
+        try:
+            report.cases = sandbox.parse_junit(raw.junit, sources)
+        except Exception as e:
+            report.error = report.error or f"Could not read the test report: {e}"
+        if not report.cases and not report.error:
+            report.error = "No tests were collected (collection error or no tests). See the output."
+        counts = report.counts
+        report.ok = bool(report.cases) and not counts["failed"] and not counts["error"] and not report.error
+        self._save_report(project, report, requirements)
+        if report.ok:
+            meta = project.meta()
+            meta.repair_attempts = 0
+            project.save_meta(meta)
+            self._phase(project, "tests", "review", f"{counts['passed']} passed")
+        else:
+            self._phase(project, "tests", "failed", f"{counts['failed'] + counts['error']} failing" if report.cases else "Run failed")
+        self._say(project, "tester",
+                  (f"All **{counts['passed']}** tests passed" if report.ok else
+                   f"**{counts['failed'] + counts['error']}** of {len(report.cases)} tests failed" if report.cases else
+                   "The test run produced no results")
+                  + f" ({status.runner}, {report.duration}s)."
+                  + (f" Uncovered requirements: {', '.join(report.uncovered)}." if report.uncovered else "")
+                  + ("" if report.ok else " Open the **Tests** tab to diagnose."),
+                  kind="testrun", payload={"artefact": "testrun"})
+        return report
+
+    def _save_report(self, project: Project, report: TestReport, requirements: RequirementsDoc) -> None:
+        functional = [r.id for r in requirements.requirements if r.type == "functional"]
+        for rid in [r.id for r in requirements.requirements]:
+            cases = [c for c in report.cases if rid in c.requirement_ids]
+            if cases:
+                report.coverage[rid] = {"tests": len(cases), "passed": sum(c.outcome == "passed" for c in cases)}
+        report.uncovered = [r for r in functional if r not in report.coverage]
+        version = project.write("testrun", report, agent="tester", summary=f"{report.runner}: ok={report.ok}")
+        self._publish(project, {"type": "artefact", "artefact": "testrun", "version": version})
+
+    async def _diagnose(self, project: Project) -> None:
+        report = project.read("testrun", TestReport)
+        meta = project.meta()
+        if report is None or not any(c.outcome in ("failed", "error") for c in report.cases):
+            self._say(project, "system", "There are no failing tests to diagnose.", kind="notice")
+            return
+        if meta.repair_attempts >= MAX_REPAIR_ATTEMPTS:
+            self._say(project, "system", f"The repair loop stopped after {MAX_REPAIR_ATTEMPTS} attempts without green tests. "
+                      "Please look at the failures yourself or change the design.", kind="notice")
+            return
+        design, requirements = self._inputs(project)
+        tester = Tester(self._context(project))
+        tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
+        manifest = self._manifest(project)
+        source_paths = {f.path for f in manifest.files if f.kind == "source" and f.path.endswith(".py")} if manifest else set()
+        shown = {p: t for p, t in self._sources(project).items() if p in source_paths}
+        diag: Diagnosis = await tester.diagnose(design, requirements, report, tools, shown)
+        writer = CodeWriter(project)
+        files, diffs = {}, {}
+        for f in diag.files if diag.classification in ("code_defect", "test_defect") else []:
+            path = sanitize_path(f.path, "")
+            if path and writer.read(path) is not None:
+                files[path] = f.content
+                diffs[path] = writer.preview(path, f.content)
+        proposal = Proposal(id=uuid.uuid4().hex[:8], kind="test_fix", summary=diag.fix_summary, explanation=diag.explanation,
+                            classification=diag.classification, files=files, diffs=diffs, created_at=time.time())
+        project.write("proposal", proposal, agent="tester", summary=f"{diag.classification}: {diag.fix_summary}"[:200])
+        self._publish(project, {"type": "artefact", "artefact": "proposal"})
+        tester.say(f"**{diag.classification.replace('_', ' ')}.** {diag.explanation}\n\n"
+                   + (f"Proposed fix: {diag.fix_summary} ({len(files)} file(s))." if files else "No file change is proposed.")
+                   + (" Review the diff in the **Tests** tab and apply it, or ignore it." if files else ""),
+                   kind="diagnosis", payload={"artefact": "proposal", "tools": tools.log})
+
+    async def _apply_proposal(self, project: Project) -> None:
+        """Apply the pending proposal. The developer asking for this is the approval; hand edits are overwritten knowingly."""
+        proposal = project.read("proposal", Proposal)
+        if proposal is None or proposal.applied or not proposal.files:
+            self._say(project, "system", "There is no pending change to apply.", kind="notice")
+            return
+        manifest = self._manifest(project) or CodeManifest()
+        existing = {f.path: f for f in manifest.files}
+        infos = {p: {"kind": existing[p].kind, "layer": existing[p].layer, "elements": existing[p].elements,
+                     "requirement_ids": existing[p].requirement_ids} for p in proposal.files if p in existing}
+        before = self._snapshot(project)
+        origin = "tester" if proposal.kind == "test_fix" else "maintainer"
+        manifest, notes = self._store_files(project, proposal.files, infos, overwrite=True, origin=origin, manifest=manifest)
+        self._save_manifest(project, manifest, origin, f"Applied: {proposal.summary}"[:200])
+        proposal.applied = True
+        project.write("proposal", proposal, agent=origin, summary="applied")
+        after = self._snapshot(project)
+        self._record_change(project, proposal.kind, proposal.summary, before, after, list(proposal.files))
+        meta = project.meta()
+        if proposal.kind == "test_fix":
+            meta.repair_attempts += 1
+            project.save_meta(meta)
+        self._say(project, "system", f"Applied: {proposal.summary} ({', '.join(proposal.files)}).", kind="approval", payload={"notes": notes})
+        self._scan_drift(project, quiet=True)
+        if proposal.kind == "test_fix":
+            await self._run_tests(project)  # re-run after the fix
+        else:
+            self._mark_stale(project, ["tests", "deploy"], "Code changed; re-run the tests")
+
+    def _approve_tests(self, project: Project, override: str | None) -> None:
+        report = project.read("testrun", TestReport)
+        if report is None or (not report.ok and not override):
+            self._say(project, "system", "Tests can be approved once a run is green. Run them, or approve with an explicit "
+                      "override reason.", kind="notice")
+            return
+        if not report.ok:
+            self._record_change(project, "override", f"Approved tests that are not green: {override}")
+        meta = project.meta()
+        meta.approved_versions["tests"] = meta.versions.get("testrun", 0)
+        project.save_meta(meta)
+        self._phase(project, "tests", "approved", f"{report.counts['passed']} tests passed")
+        self._phase(project, "deploy", "active", "Ready to generate deployment files")
+        self._say(project, "system", "Tests approved. The DevOps agent can prepare the deployment.", kind="approval")
+
+    # ------------------------------------------------------------------ P6: deployment
+
+    async def _generate_deploy(self, project: Project, override: str | None = None) -> None:
+        if not self._gate(project, "tests", "tests", override):
+            return
+        design, _ = self._inputs(project)
+        manifest = self._manifest(project)
+        self._phase(project, "deploy", "active", "The DevOps agent is preparing deployment files")
+        sources = self._sources(project)
+        spec = await DevOps(self._context(project)).plan(
+            design, {p: t for p, t in sources.items() if p.endswith((".py", ".txt")) and not p.startswith("tests/")})
+        files = render_files(spec, package_name(design), project.meta().name)
+        infos = {p: {"kind": "deploy", "layer": "deploy", "elements": [], "requirement_ids": []} for p in files}
+        manifest, notes = self._store_files(project, files, infos, overwrite=False, origin="devops", manifest=manifest)
+        self._save_manifest(project, manifest, "devops", f"Generated {len(files)} deployment files")
+        report = DeployReport(spec=spec, files=sorted(files), checks=static_checks(spec, sources, files),
+                              commands=["docker compose up --build   # from the app/ folder",
+                                        "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"])
+        project.write("deploy", report, agent="devops", summary="Generated deployment files")
+        self._publish(project, {"type": "artefact", "artefact": "deploy"})
+        failed = [c for c in report.checks if c.status == "failed"]
+        self._phase(project, "deploy", "review", f"{len(files)} files; {len(failed)} static check(s) failed; not built yet")
+        self._say(project, "devops", f"I generated {', '.join(sorted(files))} in `app/`. Static checks: "
+                  f"{len(report.checks) - len(failed)} passed, {len(failed)} failed. Validate with a real build in the "
+                  "**Deployment** tab.", kind="artefact", payload={"artefact": "deploy", "notes": notes})
+
+    async def _validate_deploy(self, project: Project) -> None:
+        report = project.read("deploy", DeployReport)
+        if report is None or report.spec is None:
+            self._say(project, "system", "Generate the deployment files first.", kind="notice")
+            return
+        self._phase(project, "deploy", "active", "Building and starting the container")
+        design, _ = self._inputs(project)
+        writer = CodeWriter(project)
+        static = [c for c in report.checks if c.name not in ("docker build", "container starts and answers")]
+        dynamic = await docker_checks(report.spec, writer.root, project.meta().name, self.settings.sandbox_image)
+        report.checks = static + dynamic
+        report.verified = bool(dynamic) and all(c.status == "passed" for c in dynamic)
+        project.write("deploy", report, agent="devops", summary=f"validated: verified={report.verified}")
+        self._publish(project, {"type": "artefact", "artefact": "deploy"})
+        unavailable = any(c.status == "unavailable" for c in dynamic)
+        failed = any(c.status == "failed" for c in report.checks)
+        self._phase(project, "deploy", "blocked" if unavailable else "failed" if failed else "review",
+                    "Docker unavailable" if unavailable else "Verified: built, started, answered" if report.verified else "Checks failed")
+        self._say(project, "devops",
+                  "Deployment **verified**: the image built, the container started and answered." if report.verified else
+                  "I could not verify the deployment: " + "; ".join(f"{c.name}: {c.status}" for c in report.checks if c.status != "passed"),
+                  kind="deploy", payload={"artefact": "deploy"})
+
+    def _approve_deploy(self, project: Project) -> None:
+        report = project.read("deploy", DeployReport)
+        if report is None:
+            self._say(project, "system", "There are no deployment files to approve yet.", kind="notice")
+            return
+        meta = project.meta()
+        meta.approved_versions["deploy"] = meta.versions.get("deploy", 0)
+        project.save_meta(meta)
+        self._phase(project, "deploy", "approved", "Verified" if report.verified else "Approved without a container check")
+        self._phase(project, "maintenance", "active", "Watching for drift and changes")
+        self._say(project, "system", "Deployment approved. Maintenance is active: edit code or request a change.", kind="approval")
+
+    # ------------------------------------------------------------------ P7: maintenance
+
+    def _scan_drift(self, project: Project, quiet: bool = False) -> DriftReport | None:
+        manifest = self._manifest(project)
+        design = project.read("design", DesignModel)
+        if manifest is None or design is None:
+            return None
+        writer = CodeWriter(project)
+        report = scan(design, manifest, self._sources(project), writer.disk_hashes(), project.meta().versions.get("design", 0))
+        project.write("drift", report, agent="maintainer", summary=f"{len(report.items)} items")
+        self._publish(project, {"type": "artefact", "artefact": "drift"})
+        actionable = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"]
+        meta = project.meta()
+        if actionable or report.edited_files:
+            self._phase(project, "maintenance", "review",
+                        f"{len(actionable)} structural difference(s), {len(report.edited_files)} edited file(s)")
+        elif meta.phases["maintenance"].status != "locked":
+            self._phase(project, "maintenance", "approved", "Code and design are in sync (structure)")
+        if not quiet:
+            self._say(project, "maintainer", f"Drift scan: **{len(actionable)}** structural difference(s) between design and code, "
+                      f"{len(report.edited_files)} hand-edited file(s). {report.note}", kind="drift", payload={"artefact": "drift"})
+        return report
+
+    async def _reconcile(self, project: Project, direction: str, accept: list[str] | None) -> None:
+        design, requirements = self._inputs(project)
+        manifest = self._manifest(project)
+        report = self._scan_drift(project, quiet=True)
+        if manifest is None or report is None:
+            self._say(project, "system", "There is no generated code to reconcile.", kind="notice")
+            return
+        if direction == "defer":
+            self._record_change(project, "defer", "Developer deferred reconciliation of "
+                                f"{len(report.structural)} difference(s).")
+            self._say(project, "maintainer", "Deferred. The differences stay listed; nothing was changed.", kind="notice")
+            return
+        sources = self._sources(project)
+        src_py = {p: t for p, t in sources.items() if any(f.path == p and f.kind == "source" for f in manifest.files)}
+        if direction == "code_to_design":
+            before = self._snapshot(project)
+            new_design, changes = apply_code_to_design(design, parse_sources(src_py), set(accept) if accept else None)
+            if not changes:
+                self._say(project, "maintainer", "Nothing to take over from the code into the design.", kind="notice")
+                return
+            await self._save_design(project, new_design, agent="maintainer", summary="Updated from code: " + "; ".join(changes)[:180])
+            # The code is now the accepted truth: re-baseline hashes so hand edits stop counting as drift.
+            for f in manifest.files:
+                disk = CodeWriter(project).read(f.path)
+                if disk is not None:
+                    f.sha256 = sha(disk)
+            extras = [i.element for i in compare_design_code(new_design, parse_sources(src_py)) if i.kind.startswith("extra_")]
+            manifest.known_extras = sorted(set(extras))
+            self._save_manifest(project, manifest, "maintainer", "Re-baselined after code-to-design update")
+            self._phase(project, "design", "review", "Updated from the code; review and approve")
+            await self._review(project, auto_fix=False)
+            self._record_change(project, "code_to_design", "; ".join(changes), before, self._snapshot(project), ["design"])
+            self._say(project, "maintainer", "I updated the design from the code:\n" + "\n".join(f"- {c}" for c in changes)
+                      + "\n\nNew elements have no requirement links yet; the Design Reviewer lists them. Re-approve the design when ready.",
+                      kind="changes", payload={"artefact": "design"})
+            self._scan_drift(project, quiet=True)
+        elif direction == "design_to_code":
+            items = [i for i in report.structural if i.severity != "info" and (not accept or i.element in accept)]
+            if not items:
+                self._say(project, "maintainer", "The code already matches the design.", kind="notice")
+                return
+            dev = Developer(self._context(project))
+            mapping = module_map(design)
+            paths = sorted({(i.path or mapping.get(i.element.split(".")[0].removeprefix("class:"), "")) for i in items} - {""})
+            files = {p: sources.get(p, "") for p in paths}
+            instruction = ("Make the code match the design for these differences (the design is right; remove code the design "
+                           "does not have, add what is missing):\n" + "\n".join(f"- {i.detail}" for i in items))
+            out = await dev.revise(design, requirements, files, instruction, [c.name for c in design.classes])
+            writer = CodeWriter(project)
+            new_files = {sanitize_path(f.path, "") or "": f.content for f in out.files}
+            new_files.pop("", None)
+            proposal = Proposal(id=uuid.uuid4().hex[:8], kind="sync_code", summary=f"Update {len(new_files)} file(s) from the design",
+                                explanation="\n".join(f"- {i.detail}" for i in items), files=new_files,
+                                diffs={p: writer.preview(p, c) for p, c in new_files.items()}, deviations=out.deviations,
+                                created_at=time.time())
+            project.write("proposal", proposal, agent="maintainer", summary=proposal.summary)
+            self._publish(project, {"type": "artefact", "artefact": "proposal"})
+            hand = [p for p in new_files if p in manifest.conflicts or (writer.disk_hashes().get(p) not in (None, next((f.sha256 for f in manifest.files if f.path == p), None)))]
+            self._say(project, "maintainer", f"I prepared a change to {len(new_files)} file(s) so the code follows the design. "
+                      + (f"**Note:** {', '.join(hand)} contain hand edits that applying will overwrite. " if hand else "")
+                      + "Review the diff in the **Maintenance** tab and apply it.", kind="diagnosis", payload={"artefact": "proposal"})
+        else:
+            self._say(project, "system", f"Unknown reconciliation direction '{direction}'.", kind="notice")
+
+    def impact_of(self, project: Project, seeds: list[str]) -> dict[str, Any]:
+        return impact(self.trace_of(project), seeds)
+
+    def trace_of(self, project: Project) -> dict[str, Any]:
+        reqs = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        trace = build_trace(reqs, design)
+        return add_code_to_trace(trace, design, self._manifest(project), self._sources(project))
+
+    async def _change_request(self, project: Project, text: str) -> None:
+        """A maintenance change request: revise the requirements, show the impact, and lead through the chain."""
+        reqs = project.read("requirements", RequirementsDoc)
+        if reqs is None:
+            self._say(project, "system", "There are no requirements to change yet.", kind="notice")
+            return
+        before = self._snapshot(project)
+        self._say(project, "developer", text)
+        await self._revise_requirements(project, text)
+        new = project.read("requirements", RequirementsDoc)
+        from .tools.docs import requirements_diff
+        diff = requirements_diff(reqs, new)
+        changed = diff["added"] + diff["changed"] + diff["removed"]
+        existing = [i for i in changed if i in {r.id for r in reqs.requirements}]
+        result = self.impact_of(project, existing) if existing else {"seeds": [], "affected": {}, "total": 0}
+        result["new_requirements"] = diff["added"]
+        self._record_change(project, "requirement_change", text[:200], before, self._snapshot(project), changed)
+        self._say(project, "maintainer",
+                  f"Requirement change recorded ({', '.join(changed) or 'no id changed'}). "
+                  + (f"New: {', '.join(diff['added'])} (nothing in the design, code or tests covers it yet). " if diff["added"] else "")
+                  + f"Existing artefacts affected: **{result['total']}** (see the Maintenance tab). Next: approve the "
+                  "requirements to update the design, approve the design, then use *Update code from design* and "
+                  "regenerate the tests.",
+                  kind="notice", payload={"impact": result})
+        self._mark_stale(project, ["code", "tests", "deploy"], "Requirements changed")

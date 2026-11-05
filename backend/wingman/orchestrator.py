@@ -23,6 +23,7 @@ from .models.project import PhaseState, ProjectMeta
 from .models.requirements import Answer, AnsweredRound, Clarifications, RequirementsDoc
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
+from .lifecycle import LifecycleMixin
 from .tools.docs import (
     describe_requirements_diff,
     design_diff,
@@ -46,7 +47,7 @@ class BusyError(Exception):
     """The agents are still working on this project."""
 
 
-class Orchestrator:
+class Orchestrator(LifecycleMixin):
     def __init__(self, settings: Settings, store: ProjectStore, bus: EventBus,
                  router: LLMRouter, renderer: PlantUMLRenderer):
         self.settings = settings
@@ -71,11 +72,66 @@ class Orchestrator:
     def developer_message(self, project_id: str, text: str) -> None:
         self._launch(project_id, "handling your message", lambda p: self._message(p, text))
 
-    def approve(self, project_id: str, phase: str) -> None:
-        self._launch(project_id, f"approving {phase}", lambda p: self._approve(p, phase))
+    def approve(self, project_id: str, phase: str, override: str | None = None) -> None:
+        self._launch(project_id, f"approving {phase}", lambda p: self._approve(p, phase, override))
 
     def propagate(self, project_id: str) -> None:
         self._launch(project_id, "propagating changes", self._propagate)
+
+    # P4-P7 (the steps themselves are implemented in lifecycle.py)
+
+    def generate_code(self, project_id: str, overwrite: bool = False, override: str | None = None) -> None:
+        self._launch(project_id, "generating code", lambda p: self._generate_code(p, overwrite, override), phase="code")
+
+    def generate_tests(self, project_id: str, overwrite: bool = False, override: str | None = None) -> None:
+        self._launch(project_id, "writing tests", lambda p: self._generate_tests(p, overwrite, override), phase="tests")
+
+    def run_tests(self, project_id: str) -> None:
+        self._launch(project_id, "running tests", self._run_tests, phase="tests")
+
+    def diagnose(self, project_id: str) -> None:
+        self._launch(project_id, "diagnosing failures", self._diagnose, phase="tests")
+
+    def apply_proposal(self, project_id: str) -> None:
+        self._launch(project_id, "applying the change", self._apply_proposal)
+
+    def generate_deploy(self, project_id: str, override: str | None = None) -> None:
+        self._launch(project_id, "preparing deployment", lambda p: self._generate_deploy(p, override), phase="deploy")
+
+    def validate_deploy(self, project_id: str) -> None:
+        self._launch(project_id, "validating deployment", self._validate_deploy, phase="deploy")
+
+    def scan_drift(self, project_id: str) -> None:
+        self._launch(project_id, "scanning for drift", lambda p: self._sync_call(self._scan_drift, p),
+                     phase="maintenance")
+
+    def reconcile(self, project_id: str, direction: str, accept: list[str] | None = None) -> None:
+        self._launch(project_id, "reconciling code and design", lambda p: self._reconcile(p, direction, accept),
+                     phase="maintenance")
+
+    def change_request(self, project_id: str, text: str) -> None:
+        self._launch(project_id, "handling the change request", lambda p: self._change_request(p, text),
+                     phase="maintenance")
+
+    async def _sync_call(self, fn, project: Project) -> None:
+        fn(project)
+
+    def recover_interrupted(self) -> None:
+        """After a restart: a job that was running when the process died is reported, not silently forgotten."""
+        for listed in self.store.list():
+            project = self.store.get(listed.id)
+            meta = project.meta()
+            if not meta.job:
+                continue
+            phase = meta.job.get("phase", "")
+            label = meta.job.get("label", "working")
+            if phase and meta.phases[phase].status == "active":
+                self._phase(project, phase, "failed", f"Interrupted while {label}; retry")
+            meta = project.meta()
+            meta.job = None
+            project.save_meta(meta)
+            self._say(project, "system", "The previous agent job was interrupted by a restart. Nothing was lost; "
+                      "retry the step.", kind="error")
 
     def edit_requirements(self, project_id: str, doc: RequirementsDoc) -> int:
         """A direct edit by the developer: saved synchronously, no LLM involved."""
@@ -102,25 +158,36 @@ class Orchestrator:
         while (task := self._tasks.get(project_id)) is not None and not task.done():
             await task
 
-    def _launch(self, project_id: str, label: str, job: Job) -> None:
+    def _launch(self, project_id: str, label: str, job: Job, phase: str = "") -> None:
         if self.is_busy(project_id):
             raise BusyError("The agents are still working on the previous step; try again in a moment.")
         self._running.add(project_id)
-        self._tasks[project_id] = asyncio.create_task(self._run(project_id, label, job))
+        self._tasks[project_id] = asyncio.create_task(self._run(project_id, label, job, phase))
 
-    async def _run(self, project_id: str, label: str, job: Job) -> None:
+    async def _run(self, project_id: str, label: str, job: Job, phase: str = "") -> None:
         project = self.store.get(project_id)
+        meta = project.meta()
+        meta.job = {"label": label, "phase": phase}  # persisted: a crash leaves a trace we can recover from
+        project.save_meta(meta)
         self._publish(project, {"type": "busy", "busy": True, "label": label})
         try:
             await job(project)
         except LLMUnavailableError as e:
-            self._say(project, "system", str(e), kind="error")
+            self._fail(project, phase, str(e))
         except Exception as e:  # surface every failure in the chat instead of failing silently
             log.exception("job failed while %s", label)
-            self._say(project, "system", f"Something went wrong while {label}: {e}", kind="error")
+            self._fail(project, phase, f"Something went wrong while {label}: {e}")
         finally:
+            meta = project.meta()
+            meta.job = None
+            project.save_meta(meta)
             self._running.discard(project_id)
             self._publish(project, {"type": "busy", "busy": False})
+
+    def _fail(self, project: Project, phase: str, message: str) -> None:
+        self._say(project, "system", message, kind="error")
+        if phase and project.meta().phases[phase].status == "active":
+            self._phase(project, phase, "failed", message[:120])
 
     # --- P1: requirements ------------------------------------------------------
 
@@ -302,6 +369,8 @@ class Orchestrator:
         meta = project.meta()
         meta.basis["design"] = meta.versions.get("requirements", 0)
         project.save_meta(meta)
+        if agent != "maintainer":  # a design updated from the code keeps the code it came from
+            self._mark_stale(project, ["code", "tests", "deploy"], "The design changed")
 
         views = render_views(design)
         results = await asyncio.gather(*(self.renderer.render(view.source) for view in views))
@@ -392,7 +461,7 @@ class Orchestrator:
         else:
             await self._explain_design(project, text)
 
-    async def _approve(self, project: Project, phase: str) -> None:
+    async def _approve(self, project: Project, phase: str, override: str | None = None) -> None:
         meta = project.meta()
         if phase == "requirements":
             if not project.exists("requirements"):
@@ -420,9 +489,15 @@ class Orchestrator:
             project.save_meta(meta)
             self._phase(project, "design", "approved", f"Version {version} approved")
             self._phase(project, "refinement", "approved", "Design approved")
-            self._phase(project, "code", "active", "Code generation arrives in the next milestone")
-            self._say(project, "system", f"Design v{version} approved. Code generation (P4) is next.",
-                      kind="approval")
+            self._phase(project, "code", "active", "Ready to generate code")
+            self._say(project, "system", f"Design v{version} approved. The Developer can generate the code now "
+                      "(Code tab).", kind="approval")
+        elif phase == "code":
+            self._approve_code(project, override)
+        elif phase == "tests":
+            self._approve_tests(project, override)
+        elif phase == "deploy":
+            self._approve_deploy(project)
         else:
             self._say(project, "system", f"The {phase} phase cannot be approved yet.", kind="notice")
 

@@ -16,12 +16,13 @@ from . import __version__
 from .config import REPO_ROOT, Settings, load_settings
 from .llm import LLMRouter
 from .models.design import DesignModel
+from .models.code import CodeManifest, DeployReport, DriftReport, Proposal, TestReport
 from .models.requirements import Clarifications, RequirementsDoc
 from .models.review import ReviewReport
 from .orchestrator import BusyError, Orchestrator
 from .store import EventBus, Project, ProjectStore
+from .tools.codewriter import CodeWriter, UnsafePathError
 from .tools.plantuml import PlantUMLRenderer
-from .tools.trace import build_trace
 from .tools.uml import render_views
 
 
@@ -45,6 +46,29 @@ class AnswersIn(BaseModel):
 
 class ApproveIn(BaseModel):
     phase: str
+    override_reason: str | None = Field(default=None, max_length=500)
+
+
+class GenerateIn(BaseModel):
+    overwrite: bool = False          # also overwrite files the developer edited (after reviewing the conflicts)
+    override_reason: str | None = Field(default=None, max_length=500)
+
+
+class FileIn(BaseModel):
+    content: str = Field(max_length=400_000)
+
+
+class ReconcileIn(BaseModel):
+    direction: str = Field(pattern="^(code_to_design|design_to_code|defer)$")
+    accept: list[str] | None = None
+
+
+class ChangeIn(BaseModel):
+    text: str = Field(min_length=3, max_length=4000)
+
+
+class ImpactIn(BaseModel):
+    seeds: list[str] = Field(min_length=1, max_length=20)
 
 
 def create_app(settings: Settings | None = None, router: LLMRouter | None = None) -> FastAPI:
@@ -57,6 +81,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
 
     app = FastAPI(title="Wingman", version=__version__)
     app.state.orchestrator = orchestrator
+    orchestrator.recover_interrupted()
 
     @app.exception_handler(BusyError)
     async def busy_handler(_: Request, exc: BusyError) -> JSONResponse:
@@ -118,7 +143,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     @app.post("/api/projects/{project_id}/approve", status_code=202)
     async def approve(project_id: str, body: ApproveIn) -> dict:
         project_or_404(project_id)
-        orchestrator.approve(project_id, body.phase)
+        orchestrator.approve(project_id, body.phase, body.override_reason)
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/propagate", status_code=202)
@@ -176,7 +201,143 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     @app.get("/api/projects/{project_id}/trace")
     async def get_trace(project_id: str) -> dict:
         project = project_or_404(project_id)
-        return build_trace(project.read("requirements", RequirementsDoc), project.read("design", DesignModel))
+        return orchestrator.trace_of(project)
+
+    # --- P4: code ---------------------------------------------------------------------------------
+
+    @app.get("/api/sandbox")
+    async def sandbox() -> dict:
+        return await orchestrator.sandbox_status()
+
+    @app.post("/api/projects/{project_id}/code/generate", status_code=202)
+    async def generate_code(project_id: str, body: GenerateIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.generate_code(project_id, body.overwrite, body.override_reason)
+        return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/code")
+    async def get_code(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        manifest = project.read("code", CodeManifest)
+        writer = CodeWriter(project)
+        hashes = writer.disk_hashes() if manifest else {}
+        files = []
+        for f in (manifest.files if manifest else []):
+            entry = f.model_dump()
+            entry["edited"] = hashes.get(f.path) not in (None, f.sha256)
+            files.append(entry)
+        return {"manifest": manifest.model_dump() if manifest else None, "files": files,
+                "version": project.meta().versions.get("code", 0)}
+
+    @app.get("/api/projects/{project_id}/code/file")
+    async def get_code_file(project_id: str, path: str) -> dict:
+        project = project_or_404(project_id)
+        try:
+            text = CodeWriter(project).read(path)
+        except UnicodeDecodeError:
+            raise HTTPException(status_code=415, detail="Binary file") from None
+        if text is None:
+            raise HTTPException(status_code=404, detail="File not found")
+        return {"path": path, "content": text}
+
+    @app.put("/api/projects/{project_id}/code/file")
+    async def put_code_file(project_id: str, path: str, body: FileIn) -> dict:
+        project_or_404(project_id)
+        try:
+            orchestrator.save_code_file(project_id, path, body.content)
+        except UnsafePathError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from None
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="File not found") from None
+        return {"saved": True}
+
+    # --- P5: tests --------------------------------------------------------------------------------
+
+    @app.post("/api/projects/{project_id}/tests/generate", status_code=202)
+    async def generate_tests(project_id: str, body: GenerateIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.generate_tests(project_id, body.overwrite, body.override_reason)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/tests/run", status_code=202)
+    async def run_tests(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.run_tests(project_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/tests/diagnose", status_code=202)
+    async def diagnose(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.diagnose(project_id)
+        return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/tests")
+    async def get_tests(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        report = project.read("testrun", TestReport)
+        proposal = project.read("proposal", Proposal)
+        return {"report": report.model_dump() if report else None,
+                "counts": report.counts if report else None,
+                "proposal": proposal.model_dump() if proposal else None,
+                "repair_attempts": project.meta().repair_attempts}
+
+    @app.post("/api/projects/{project_id}/proposal/apply", status_code=202)
+    async def apply_proposal(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.apply_proposal(project_id)
+        return {"accepted": True}
+
+    # --- P6: deployment ---------------------------------------------------------------------------
+
+    @app.post("/api/projects/{project_id}/deploy/generate", status_code=202)
+    async def generate_deploy(project_id: str, body: GenerateIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.generate_deploy(project_id, body.override_reason)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/deploy/validate", status_code=202)
+    async def validate_deploy(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.validate_deploy(project_id)
+        return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/deploy")
+    async def get_deploy(project_id: str) -> dict:
+        report = project_or_404(project_id).read("deploy", DeployReport)
+        return {"report": report.model_dump() if report else None}
+
+    # --- P7: maintenance ----------------------------------------------------------------------------
+
+    @app.get("/api/projects/{project_id}/maintenance")
+    async def get_maintenance(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        drift = project.read("drift", DriftReport)
+        proposal = project.read("proposal", Proposal)
+        return {"drift": drift.model_dump() if drift else None,
+                "proposal": proposal.model_dump() if proposal else None,
+                "changes": project._read_jsonl("changes.jsonl")[-100:]}
+
+    @app.post("/api/projects/{project_id}/maintenance/scan", status_code=202)
+    async def scan_drift(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.scan_drift(project_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/maintenance/reconcile", status_code=202)
+    async def reconcile(project_id: str, body: ReconcileIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.reconcile(project_id, body.direction, body.accept)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/maintenance/change", status_code=202)
+    async def change(project_id: str, body: ChangeIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.change_request(project_id, body.text.strip())
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/maintenance/impact")
+    async def impact(project_id: str, body: ImpactIn) -> dict:
+        return orchestrator.impact_of(project_or_404(project_id), body.seeds)
 
     @app.get("/api/projects/{project_id}/history")
     async def get_history(project_id: str) -> list[dict]:

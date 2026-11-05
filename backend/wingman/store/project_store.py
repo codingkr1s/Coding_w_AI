@@ -32,7 +32,15 @@ ARTEFACTS: dict[str, str] = {
     "requirements": "docs/requirements.json",
     "design": "design/model.json",
     "review": "design/review.json",
+    "code": "code/manifest.json",
+    "testrun": "tests/report.json",
+    "deploy": "deploy/report.json",
+    "drift": "maintenance/drift.json",
+    "diagnosis": "tests/diagnosis.json",
+    "proposal": "maintenance/proposal.json",
 }
+
+APP_DIR = "app"  # generated application sources live in <project>/app/
 
 M = TypeVar("M", bound=BaseModel)
 
