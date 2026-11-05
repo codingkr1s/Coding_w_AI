@@ -11,3 +11,5 @@ free mock-mode project (task-manager with code and tests). No approvals were cli
 | (none) | `after-blueprint-dark.png`: Living Blueprint in the dark theme (real stored links) |
 
 Reproduce the browser checks: `frontend/scripts/browser-smoke.mjs` (see the header of that file).
+
+The Requirements phase has its own write-up: [requirements-experience.md](requirements-experience.md).

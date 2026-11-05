@@ -18,8 +18,9 @@ from .llm import LLMRouter
 from .models.design import DesignModel
 from .models.code import CodeManifest, DeployReport, DriftReport, Proposal, TestReport
 from .models.requirements import Clarifications, RequirementsDoc
+from .models.requirements_ai import AiReview, Suggestions
 from .models.review import ReviewReport
-from .orchestrator import BusyError, Orchestrator
+from .orchestrator import BusyError, Orchestrator, SuggestionError
 from .store import EventBus, Project, ProjectStore
 from .tools.codewriter import CodeWriter, UnsafePathError
 from .tools.plantuml import PlantUMLRenderer
@@ -31,8 +32,20 @@ class CreateProject(BaseModel):
     description: str = Field(min_length=10, max_length=8000)
 
 
+class ChatContext(BaseModel):
+    """What the developer is looking at when they write. The Analyst receives the real requirement, not a label."""
+    requirement_id: str = Field(pattern=r"^REQ-\d+$")
+
+
 class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
+    context: ChatContext | None = None
+
+
+class AssistIn(BaseModel):
+    action: str = Field(pattern="^(explain|check|suggest|impact)$")
+    requirement_id: str = Field(pattern=r"^REQ-\d+$")
+    text: str | None = Field(default=None, max_length=2000)
 
 
 class AnswerIn(BaseModel):
@@ -83,6 +96,10 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     app.state.orchestrator = orchestrator
     orchestrator.recover_interrupted()
 
+    @app.exception_handler(SuggestionError)
+    async def suggestion_handler(_: Request, exc: SuggestionError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
     @app.exception_handler(BusyError)
     async def busy_handler(_: Request, exc: BusyError) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
@@ -129,7 +146,8 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     @app.post("/api/projects/{project_id}/chat", status_code=202)
     async def post_chat(project_id: str, body: ChatIn) -> dict:
         project_or_404(project_id)
-        orchestrator.developer_message(project_id, body.text.strip())
+        orchestrator.developer_message(project_id, body.text.strip(),
+                                       body.context.model_dump() if body.context else None)
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/answers", status_code=202)
@@ -157,12 +175,55 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         project = project_or_404(project_id)
         doc = project.read("requirements", RequirementsDoc)
         clar = project.read("clarifications", Clarifications)
+        version = project.meta().versions.get("requirements", 0)
+        suggestions = project.read("suggestions", Suggestions) or Suggestions()
+        review = project.read("airreview", AiReview)
+        if review and review.status == "in_progress" and not orchestrator.is_busy(project_id):
+            review = review.model_copy(update={"status": "failed", "error": "The review was interrupted."})
         return {
             "document": doc.model_dump() if doc else None,
             "clarifications": clar.model_dump() if clar else None,
-            "version": project.meta().versions.get("requirements", 0),
+            "version": version,
             "next_id": f"REQ-{orchestrator.next_requirement_number(project)}",
+            # Pending suggestions made against an older version are reported as outdated and cannot be applied.
+            "suggestions": [
+                {**i.model_dump(), "status": "outdated" if i.status == "pending" and i.base_version != version else i.status}
+                for i in suggestions.items
+            ],
+            "ai_review": review.model_dump() if review else None,
         }
+
+    @app.post("/api/projects/{project_id}/requirements/assist", status_code=202)
+    async def requirements_assist(project_id: str, body: AssistIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.assist(project_id, body.action, body.requirement_id, body.text)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/requirements/review", status_code=202)
+    async def requirements_review(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.review_requirements(project_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/requirements/suggestions/{suggestion_id}/{decision}")
+    async def resolve_suggestion(project_id: str, suggestion_id: str, decision: str) -> dict:
+        project_or_404(project_id)
+        if decision not in ("accept", "reject"):
+            raise HTTPException(status_code=404, detail="Unknown decision")
+        try:
+            return {"version": orchestrator.resolve_suggestion(project_id, suggestion_id, decision == "accept")}
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Suggestion not found") from None
+
+    @app.post("/api/projects/{project_id}/requirements/review/issues/{issue_id}/{decision}")
+    async def resolve_issue(project_id: str, issue_id: str, decision: str) -> dict:
+        project_or_404(project_id)
+        if decision not in ("accept", "dismiss"):
+            raise HTTPException(status_code=404, detail="Unknown decision")
+        try:
+            return {"version": orchestrator.resolve_issue(project_id, issue_id, decision == "accept")}
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Finding not found") from None
 
     @app.put("/api/projects/{project_id}/requirements")
     async def put_requirements(project_id: str, doc: RequirementsDoc) -> dict:

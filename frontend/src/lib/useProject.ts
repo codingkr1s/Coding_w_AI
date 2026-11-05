@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "./api";
 import type {
+  AssistAction,
   ChatMessage,
   DesignResponse,
   HistoryEntry,
@@ -128,9 +129,9 @@ export function useProject(projectId: string) {
         case "artefact": {
           setTick((t) => t + 1);
           const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
-          if (event.artefact === "requirements" || event.artefact === "clarifications") loads.push(loadRequirements());
+          if (event.artefact === "requirements" || event.artefact === "clarifications" || event.artefact === "suggestions" || event.artefact === "airreview") loads.push(loadRequirements());
           if (event.artefact === "design" || event.artefact === "review") loads.push(loadDesign());
-          if (event.artefact !== "clarifications") loads.push(loadTrace());
+          if (event.artefact !== "clarifications" && event.artefact !== "suggestions" && event.artefact !== "airreview") loads.push(loadTrace());
           Promise.all(loads).catch(report);
           break;
         }
@@ -156,7 +157,20 @@ export function useProject(projectId: string) {
   );
 
   const actions = {
-    sendMessage: (text: string) => run(() => api.sendMessage(projectId, text)),
+    sendMessage: (text: string, requirementId?: string | null) => run(() => api.sendMessage(projectId, text, requirementId)),
+    assist: (action: AssistAction, requirementId: string, text?: string) => run(() => api.assist(projectId, action, requirementId, text)),
+    reviewRequirements: () => run(() => api.reviewRequirements(projectId)),
+    /** Applies an accepted proposal through the normal edit path (versioning, approval reopening, stale marking). */
+    resolveSuggestion: (suggestionId: string, decision: "accept" | "reject") =>
+      run(async () => {
+        await api.resolveSuggestion(projectId, suggestionId, decision);
+        await Promise.all([loadRequirements(), loadProject(), loadTrace(), loadHistory()]);
+      }),
+    resolveIssue: (issueId: string, decision: "accept" | "dismiss") =>
+      run(async () => {
+        await api.resolveIssue(projectId, issueId, decision);
+        await Promise.all([loadRequirements(), loadProject(), loadTrace(), loadHistory()]);
+      }),
     submitAnswers: (answers: { question_id: string; answer: string }[]) => run(() => api.answers(projectId, answers)),
     approve: (phase: string, overrideReason?: string) => run(() => api.approve(projectId, phase, overrideReason)),
     propagate: () => run(() => api.propagate(projectId)),

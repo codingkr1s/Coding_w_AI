@@ -2,7 +2,7 @@ import { ArrowRight, ChevronRight, Cpu, Loader2, MessagesSquare, PanelRightClose
 import { useEffect, useState } from "react";
 
 import { attentionFor, PHASE_META } from "../lib/phase";
-import type { Health } from "../lib/types";
+import type { AssistAction, Health } from "../lib/types";
 import { useProject } from "../lib/useProject";
 import { ActivityView } from "./ActivityView";
 import { BlueprintView } from "./BlueprintView";
@@ -20,14 +20,15 @@ import { TraceDrawer } from "./TraceDrawer";
 import { TraceView } from "./TraceView";
 import { Button, cn, EmptyState, formatCost } from "./ui";
 
-function storedAgentsOpen(): boolean {
+/** The person's own choice, if they ever made one. Null means "no preference": the app picks a sensible default. */
+function storedAgentsPref(): boolean | null {
   try {
     const v = localStorage.getItem("wingman-agents-open");
     if (v !== null) return v === "1";
   } catch {
     /* ignore */
   }
-  return window.innerWidth >= 1280;
+  return null;
 }
 
 export function Workspace({
@@ -43,16 +44,26 @@ export function Workspace({
 }) {
   const { state, actions } = useProject(projectId);
   const [selected, setSelected] = useState<string | null>(null);
-  const [agentsOpen, setAgentsOpen] = useState(storedAgentsOpen);
+  const [agentsPref, setAgentsPref] = useState<boolean | null>(storedAgentsPref);
+  const [assistOpen, setAssistOpen] = useState(false); // opened by "Improve with AI"; does not overwrite the saved preference
+  const [chatContext, setChatContext] = useState<string | null>(null);
   const goto = (target: string) => navigate(projectId, target);
 
   const setAgents = (open: boolean) => {
-    setAgentsOpen(open);
+    setAgentsPref(open);
+    setAssistOpen(false);
     try {
       localStorage.setItem("wingman-agents-open", open ? "1" : "0");
     } catch {
       /* ignore */
     }
+  };
+
+  /** "Improve with AI" on one requirement: open the assistant on that requirement; optionally run one quick action. */
+  const askAbout = (id: string | null, action?: AssistAction) => {
+    setChatContext(id);
+    if (id) setAssistOpen(true);
+    if (id && action) void actions.assist(action, id);
   };
 
   useEffect(() => {
@@ -80,7 +91,12 @@ export function Workspace({
     );
   }
 
-  const shared = { state, actions, selected, onSelect: setSelected, goto };
+  // Default: the side panel stays closed while reviewing requirements (the page already shows everything), and is
+  // open on wide screens elsewhere. A saved choice always wins; asking about a requirement opens it.
+  const reviewingRequirements = view === "requirements";
+  const autoOpen = !reviewingRequirements && window.innerWidth >= 1280;
+  const agentsOpen = assistOpen || (agentsPref ?? autoOpen);
+  const shared = { state, actions, selected, onSelect: setSelected, goto, askAbout };
   const attention = attentionFor(state.meta);
 
   return (
@@ -114,7 +130,7 @@ export function Workspace({
 
         <main className="relative min-w-0 flex-1 overflow-hidden">
           <div className="h-full overflow-y-auto">
-            {attention.kind !== "done" && !(attention.view === view && attention.kind === "working") && (
+            {view !== "requirements" && attention.kind !== "done" && !(attention.view === view && attention.kind === "working") && (
               <NextStep attention={attention} here={attention.view === view} busy={state.busy} label={state.busyLabel} onGo={() => goto(attention.view)} />
             )}
             {view === "requirements" && <RequirementsView {...shared} />}
@@ -130,7 +146,7 @@ export function Workspace({
           {selected && <TraceDrawer refId={selected} state={state} onSelect={setSelected} onClose={() => setSelected(null)} />}
         </main>
 
-        {agentsOpen && <ChatPanel {...shared} onCollapse={() => setAgents(false)} />}
+        {agentsOpen && <ChatPanel {...shared} context={chatContext} onContext={setChatContext} onCollapse={() => setAgents(false)} />}
       </div>
 
       {state.error && (
@@ -187,4 +203,6 @@ export interface ViewProps {
   selected: string | null;
   onSelect: (ref: string) => void;
   goto: (view: string) => void;
+  /** Open the agent assistant about one requirement, optionally running a quick action (an explicit AI call). */
+  askAbout: (requirementId: string | null, action?: AssistAction) => void;
 }

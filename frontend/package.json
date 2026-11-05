@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "node --test src/lib/phase.test.ts src/lib/hints.test.ts"
+    "test": "node --test src/lib/phase.test.ts src/lib/hints.test.ts src/lib/groups.test.ts src/lib/reqflow.test.ts src/lib/reqdiff.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",

@@ -1,4 +1,5 @@
 import type {
+  AssistAction,
   ChatMessage,
   CodeResponse,
   DeployResponse,
@@ -52,7 +53,15 @@ export const api = {
   project: (id: string) =>
     request<{ meta: ProjectMeta; busy: boolean; pending_questions: boolean }>(`/api/projects/${id}`),
   chat: (id: string) => request<ChatMessage[]>(`/api/projects/${id}/chat`),
-  sendMessage: (id: string, text: string) => request(`/api/projects/${id}/chat`, post({ text })),
+  sendMessage: (id: string, text: string, requirementId?: string | null) =>
+    request(`/api/projects/${id}/chat`, post({ text, context: requirementId ? { requirement_id: requirementId } : null })),
+  assist: (id: string, action: AssistAction, requirementId: string, text?: string) =>
+    request(`/api/projects/${id}/requirements/assist`, post({ action, requirement_id: requirementId, text })),
+  reviewRequirements: (id: string) => request(`/api/projects/${id}/requirements/review`, post()),
+  resolveSuggestion: (id: string, suggestionId: string, decision: "accept" | "reject") =>
+    request<{ version: number | null }>(`/api/projects/${id}/requirements/suggestions/${suggestionId}/${decision}`, post()),
+  resolveIssue: (id: string, issueId: string, decision: "accept" | "dismiss") =>
+    request<{ version: number | null }>(`/api/projects/${id}/requirements/review/issues/${issueId}/${decision}`, post()),
   answers: (id: string, answers: { question_id: string; answer: string }[]) =>
     request(`/api/projects/${id}/answers`, post({ answers })),
   approve: (id: string, phase: string, overrideReason?: string) =>

@@ -38,6 +38,8 @@ ARTEFACTS: dict[str, str] = {
     "drift": "maintenance/drift.json",
     "diagnosis": "tests/diagnosis.json",
     "proposal": "maintenance/proposal.json",
+    "suggestions": "docs/suggestions.json",
+    "airreview": "docs/ai_review.json",
 }
 
 APP_DIR = "app"  # generated application sources live in <project>/app/
@@ -129,6 +131,10 @@ class Project:
             "ts": time.time(), "artefact": name, "version": version, "agent": agent, "summary": summary,
         })
         return version
+
+    def put(self, name: str, value: BaseModel) -> None:
+        """Persist working state that is not a versioned artefact (pending suggestions, review results)."""
+        _atomic_write(self.dir / ARTEFACTS[name], value.model_dump_json(indent=2))
 
     def version(self, name: str, version: int, model: type[M]) -> M | None:
         path = self.internal / "history" / name / f"{version:04d}.json"

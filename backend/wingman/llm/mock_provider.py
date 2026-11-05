@@ -30,6 +30,8 @@ class MockProvider:
         await asyncio.sleep(self.delay)
         if request.task == "coordinator.route":
             text = json.dumps(_route(request.messages[-1]["content"]))
+        elif request.task.startswith("analyst.assist.") or request.task in ("analyst.suggest", "analyst.review"):
+            text = _requirements_assist(request)
         else:
             text = _bundle(request) or _fixture(request)
         return LLMResponse(text=text, stop_reason="end_turn", usage=Usage(), model="mock:fixtures")
@@ -103,3 +105,31 @@ def _route(prompt: str) -> dict:
     else:
         intent = "change"
     return {"target": target, "intent": intent, "restated": message}
+
+
+def _requirements_assist(request: LLMRequest) -> str:
+    """Mock answers for the P1 assistant. They are computed from the document in the prompt (so ids and wording match
+    the project) but are NOT a real review: this exists to exercise the UI and the accept/reject flow offline."""
+    text = request.messages[-1]["content"]
+    focus = re.search(r"### Requirement in focus\n```json\n(.*?)\n```", text, re.S)
+    req = json.loads(focus.group(1)) if focus else None
+    task = request.task
+    if task == "analyst.suggest" and req:
+        improved = {**req, "statement": req["statement"].rstrip(".") + ", and tell the user clearly when it cannot be done.",
+                    "acceptance_criteria": [*req["acceptance_criteria"],
+                                            "Given the action fails, when the user retries, then an understandable message explains what went wrong."]}
+        return json.dumps({"requirement": improved, "rationale": "(mock) Added a failure case so the behaviour can be tested when something goes wrong."})
+    if task == "analyst.review":
+        doc = json.loads(re.search(r"### Requirements document\n```json\n(.*?)\n```", text, re.S).group(1))
+        thin = next((r for r in doc["requirements"] if len(r["acceptance_criteria"]) < 2), None) or doc["requirements"][0]
+        fixed = {**thin, "acceptance_criteria": [*thin["acceptance_criteria"], "Given invalid input, when the user submits, then nothing is saved and the problem is explained."]}
+        return json.dumps({"summary": "(mock) Mostly sound; one requirement could be tested more thoroughly.",
+                           "issues": [{"kind": "missing_criteria", "severity": "medium", "title": f"{thin['id']} lacks a failure case",
+                                       "explanation": "(mock) Only the happy path is described, so nobody could test what happens on invalid input.",
+                                       "requirement_ids": [thin["id"]], "fix": [fixed]}]})
+    rid = req["id"] if req else "this requirement"
+    mode = task.rsplit(".", 1)[-1]
+    body = {"explain": f"(mock) {rid} says: {req['statement']}" if req else "(mock) explanation",
+            "check": f"(mock) For {rid}, check what happens with empty or invalid input and whether the criteria cover it.",
+            "impact": f"(mock) Changing {rid} would affect anything that reuses it, and the design, code and tests derived from it would be marked out of date."}
+    return body.get(mode, f"(mock) Regarding {rid}: I would look at its acceptance criteria first.")

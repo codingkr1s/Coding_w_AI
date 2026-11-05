@@ -78,12 +78,50 @@ export interface RequirementsDoc {
   out_of_scope: string[];
 }
 
+export interface Suggestion {
+  id: string;
+  ts: number;
+  source: "assist" | "chat" | "review";
+  requirement_id: string | null;
+  title: string;
+  rationale: string;
+  base_version: number;
+  document: RequirementsDoc;
+  diff: { added: string[]; removed: string[]; changed: string[] };
+  /** "outdated" is computed by the server: the document changed after the suggestion was made */
+  status: "pending" | "accepted" | "rejected" | "outdated";
+}
+
+export interface ReviewIssue {
+  id: string;
+  kind: "unclear" | "contradiction" | "missing_criteria" | "gap" | "untestable" | "assumption";
+  severity: "high" | "medium" | "low";
+  title: string;
+  explanation: string;
+  requirement_ids: string[];
+  fix: Requirement[];
+  status: "open" | "accepted" | "dismissed";
+}
+
+export interface AiReview {
+  status: "in_progress" | "no_issues" | "issues" | "failed";
+  requirements_version: number;
+  ts: number;
+  summary: string;
+  error: string;
+  issues: ReviewIssue[];
+}
+
 export interface RequirementsResponse {
   document: RequirementsDoc | null;
   clarifications: Clarifications | null;
   version: number;
   next_id: string;
+  suggestions: Suggestion[];
+  ai_review: AiReview | null;
 }
+
+export type AssistAction = "explain" | "check" | "suggest" | "impact";
 
 // --- design -------------------------------------------------------------------
 

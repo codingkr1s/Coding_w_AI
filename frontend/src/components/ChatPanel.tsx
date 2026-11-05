@@ -1,23 +1,29 @@
 import {
   ArrowRight,
   ArrowRightLeft,
+  ChevronRight,
   CircleCheck,
   Info,
   Loader2,
   PenLine,
   SendHorizontal,
-  TriangleAlert, PanelRightClose } from "lucide-react";
+  Sparkles,
+  TriangleAlert,
+  PanelRightClose,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AGENTS, agentMeta } from "../lib/agents";
-import type { ChatMessage, Finding } from "../lib/types";
-import { QuestionsCard } from "./QuestionsCard";
+import type { AssistAction, ChatMessage, Finding, RequirementsResponse } from "../lib/types";
+import { ASSIST_ITEMS } from "./requirements/AskAiMenu";
+import { SuggestionCard } from "./requirements/SuggestionCard";
 import { Badge, Button, cn, Markdown, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
 
 const TEAM = ["coordinator", "analyst", "architect", "reviewer"];
 
-export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewProps & { onCollapse?: () => void }) {
+export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context, onContext }: ViewProps & { onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void }) {
   const [text, setText] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -29,7 +35,8 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewPr
   const lastQuestions = [...state.chat].reverse().find((m) => m.kind === "questions")?.id;
   const requirementsApproved = state.meta?.phases.requirements.status === "approved";
   const hasDesign = !!state.design?.model;
-  const suggestions = state.busy
+  const focus = context ? state.requirements?.document?.requirements.find((r) => r.id === context) : undefined;
+  const suggestions = state.busy || focus
     ? []
     : hasDesign && requirementsApproved
       ? ["Why did you choose this architecture?", "Give me an alternative for persistence", "Rename …", "Approve the design"]
@@ -39,7 +46,7 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewPr
 
   function send(message: string) {
     if (!message.trim() || state.busy) return;
-    actions.sendMessage(message.trim());
+    actions.sendMessage(message.trim(), focus ? focus.id : null);
     setText("");
   }
 
@@ -94,17 +101,56 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewPr
         </p>
       </div>
 
+      {focus && (
+        <div className="border-b border-[var(--line)] bg-[var(--accent-soft)] px-4 py-3" role="region" aria-label="Requirement in focus">
+          <div className="flex items-start gap-2">
+            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">Talking about</div>
+              <div className="truncate text-sm font-medium text-slate-100">
+                <span className="mr-1.5 font-mono text-xs text-slate-500">{focus.id}</span>
+                {focus.title}
+              </div>
+            </div>
+            <button onClick={() => onContext(null)} aria-label="Stop talking about this requirement" className="rounded-md p-1 text-slate-500 hover:bg-[var(--surface)] hover:text-slate-200">
+              <X className="size-3.5" />
+            </button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {ASSIST_ITEMS.map((item) => (
+              <button
+                key={item.action}
+                disabled={state.busy}
+                title={item.outcome}
+                onClick={() => actions.assist(item.action as AssistAction, focus.id)}
+                className="rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-inset ring-[var(--line-strong)] transition hover:text-slate-100 disabled:opacity-50"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] leading-snug text-slate-500">The Analyst sees this requirement. Answers are explanations; a change is only ever a proposal you accept or reject.</p>
+        </div>
+      )}
+
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {state.chat.map((message) => (
-          <Message
-            key={message.id}
-            message={message}
-            interactive={message.id === lastQuestions && state.pendingQuestions && !state.busy}
-            onAnswers={actions.submitAnswers}
-            onSelect={onSelect}
-            goto={goto}
-          />
-        ))}
+        {condense(state.chat).map((item) =>
+          item.type === "group" ? (
+            <StatusGroup key={item.id} messages={item.messages} />
+          ) : (
+            <Message
+              key={item.message.id}
+              message={item.message}
+              interactive={item.message.id === lastQuestions && state.pendingQuestions && !state.busy}
+              onSelect={onSelect}
+              goto={goto}
+              requirements={state.requirements}
+              busy={state.busy}
+              resolve={actions.resolveSuggestion}
+              approved={requirementsApproved}
+            />
+          ),
+        )}
         {state.busy && <Typing agent={state.activity?.agent} text={state.activity?.text ?? state.busyLabel} />}
         <div ref={bottom} />
       </div>
@@ -135,7 +181,7 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewPr
               }
             }}
             rows={Math.min(5, Math.max(1, text.split("\n").length))}
-            placeholder={state.busy ? "The agents are working…" : "Ask why, request a change, or approve…"}
+            placeholder={state.busy ? "The agents are working…" : focus ? `Ask about ${focus.id}…` : "Ask why, request a change, or approve…"}
             disabled={state.busy}
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-60"
           />
@@ -148,18 +194,67 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse }: ViewPr
   );
 }
 
+type Item = { type: "message"; message: ChatMessage } | { type: "group"; id: string; messages: ChatMessage[] };
+const QUIET = new Set(["notice", "approval", "handoff", "info"]);
+
+/** Runs of routine system notices become one expandable line. Nothing is dropped; the full history stays reachable. */
+function condense(messages: ChatMessage[]): Item[] {
+  const out: Item[] = [];
+  let run: ChatMessage[] = [];
+  const flush = () => {
+    if (run.length >= 2) out.push({ type: "group", id: run[0].id, messages: run });
+    else run.forEach((message) => out.push({ type: "message", message }));
+    run = [];
+  };
+  for (const message of messages) {
+    if (message.role === "system" && QUIET.has(message.kind)) run.push(message);
+    else {
+      flush();
+      out.push({ type: "message", message });
+    }
+  }
+  flush();
+  return out;
+}
+
+function StatusGroup({ messages }: { messages: ChatMessage[] }) {
+  return (
+    <details className="group rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs text-slate-400">
+      <summary className="flex cursor-pointer list-none items-center gap-2">
+        <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+        <span className="truncate">
+          {messages.length} status updates · latest: <span className="text-slate-300">{messages.at(-1)!.text.replace(/[*_`]/g, "").slice(0, 60)}</span>
+        </span>
+      </summary>
+      <ul className="mt-2 space-y-1.5 border-t border-[var(--line)] pt-2">
+        {messages.map((m) => (
+          <li key={m.id}>
+            <Markdown text={m.text} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function Message({
   message,
   interactive,
-  onAnswers,
   onSelect,
   goto,
+  requirements,
+  busy,
+  resolve,
+  approved,
 }: {
+  approved: boolean;
   message: ChatMessage;
   interactive: boolean;
-  onAnswers: (answers: { question_id: string; answer: string }[]) => void;
   onSelect: (ref: string) => void;
   goto: (view: string) => void;
+  requirements: RequirementsResponse | null;
+  busy: boolean;
+  resolve: (id: string, decision: "accept" | "reject") => void;
 }) {
   const time = new Date(message.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
@@ -224,14 +319,15 @@ function Message({
           <Markdown text={message.text} />
           {message.kind === "questions" && (
             <>
-              <QuestionsCard questions={message.payload.questions} interactive={false} onSubmit={onAnswers} />
+              <p className="mt-1.5 text-xs text-slate-500">{message.payload.questions?.length ?? 0} questions, answered in the Requirements view.</p>
               {interactive && (
                 <Button size="sm" variant="primary" className="mt-3" onClick={() => goto("requirements")}>
-                  Answer in the Requirements panel <ArrowRight className="size-3.5" />
+                  Answer them <ArrowRight className="size-3.5" />
                 </Button>
               )}
             </>
           )}
+          {message.kind === "suggestion" && <SuggestionInChat id={message.payload.suggestion_id} requirements={requirements} busy={busy} resolve={resolve} goto={goto} approved={approved} />}
           {message.kind === "changes" && <DiffChips diff={message.payload.diff} onSelect={onSelect} />}
           {message.kind === "review" && (
             <ReviewSummary payload={message.payload as ReviewPayload} onSelect={onSelect} />
@@ -320,6 +416,21 @@ function Typing({ agent, text }: { agent?: string; text: string }) {
         <Loader2 className="size-3.5 animate-spin text-indigo-300" />
         {text || "Working…"}
       </div>
+    </div>
+  );
+}
+
+
+function SuggestionInChat({ id, requirements, busy, resolve, goto, approved }: { approved: boolean; id: string; requirements: RequirementsResponse | null; busy: boolean; resolve: (id: string, d: "accept" | "reject") => void; goto: (view: string) => void }) {
+  const suggestion = requirements?.suggestions.find((s) => s.id === id);
+  const doc = requirements?.document;
+  if (!suggestion || !doc) return null;
+  return (
+    <div className="mt-3">
+      <SuggestionCard suggestion={suggestion} doc={doc} busy={busy} compact={suggestion.status !== "pending"} reopens={requirements?.document ? approved : false} onResolve={(d) => resolve(id, d)} />
+      <button onClick={() => goto("requirements")} className="mt-2 text-xs font-medium text-[var(--accent)] hover:underline">
+        See the exact changes in Requirements
+      </button>
     </div>
   );
 }

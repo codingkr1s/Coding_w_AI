@@ -21,6 +21,7 @@ from .llm import LLMRouter, LLMUnavailableError
 from .models.design import DesignModel
 from .models.project import PhaseState, ProjectMeta
 from .models.requirements import Answer, AnsweredRound, Clarifications, RequirementsDoc
+from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestions
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
 from .lifecycle import LifecycleMixin
@@ -42,6 +43,18 @@ AUTO_FIX_ROUNDS = 1
 _PERSISTED_EVENTS = {"activity", "llm", "phase", "artefact"}
 
 Job = Callable[[Project], Awaitable[None]]
+
+
+ASSIST_ACTIONS = {
+    "explain": "Explain this requirement",
+    "check": "Check for missing details",
+    "suggest": "Suggest a clearer version",
+    "impact": "What would change if I modify this?",
+}
+
+
+class SuggestionError(Exception):
+    """A suggestion or review issue can no longer be applied (resolved already, outdated, or without a change)."""
 
 
 class BusyError(Exception):
@@ -70,8 +83,76 @@ class Orchestrator(LifecycleMixin):
     def submit_answers(self, project_id: str, answers: list[dict[str, Any]]) -> None:
         self._launch(project_id, "processing your answers", lambda p: self._answers(p, answers))
 
-    def developer_message(self, project_id: str, text: str) -> None:
-        self._launch(project_id, "handling your message", lambda p: self._message(p, text))
+    def developer_message(self, project_id: str, text: str, context: dict[str, Any] | None = None) -> None:
+        self._launch(project_id, "handling your message", lambda p: self._message(p, text, context))
+
+    # --- P1 assistance: every AI action is explicit; changes come back as proposals --------------------
+
+    def assist(self, project_id: str, action: str, requirement_id: str, text: str | None = None) -> None:
+        project = self.store.get(project_id)
+        doc = project.read("requirements", RequirementsDoc)
+        if action not in ASSIST_ACTIONS:
+            raise SuggestionError(f"Unknown action '{action}'.")
+        if not doc or requirement_id not in {r.id for r in doc.requirements}:
+            raise SuggestionError(f"{requirement_id} does not exist.")
+        self._launch(project_id, ASSIST_ACTIONS[action].lower(), lambda p: self._assist(p, action, requirement_id, text))
+
+    def review_requirements(self, project_id: str) -> None:
+        if not self.store.get(project_id).exists("requirements"):
+            raise SuggestionError("There are no requirements to review yet.")
+        self._launch(project_id, "reviewing the requirements", self._review_requirements)
+
+    def resolve_suggestion(self, project_id: str, suggestion_id: str, accept: bool) -> int | None:
+        """Accept (apply through the normal edit path, so versioning and stale marking apply) or reject. No LLM."""
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        stored = project.read("suggestions", Suggestions) or Suggestions()
+        item = next((i for i in stored.items if i.id == suggestion_id), None)
+        if item is None:
+            raise KeyError(suggestion_id)
+        if item.status != "pending":
+            raise SuggestionError("This suggestion was already resolved.")
+        if accept and item.base_version != project.meta().versions.get("requirements", 0):
+            raise SuggestionError("The requirements changed after this suggestion was made. Ask again for a current one.")
+        version = self.edit_requirements(project_id, item.document, origin="Accepted AI suggestion") if accept else None
+        item.status = "accepted" if accept else "rejected"
+        project.put("suggestions", stored)
+        self._publish(project, {"type": "artefact", "artefact": "suggestions", "version": 0, "agent": "developer"})
+        return version
+
+    def resolve_issue(self, project_id: str, issue_id: str, accept: bool) -> int | None:
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        review = project.read("airreview", AiReview)
+        issue = next((i for i in review.issues if i.id == issue_id), None) if review else None
+        if review is None or issue is None:
+            raise KeyError(issue_id)
+        if issue.status != "open":
+            raise SuggestionError("This finding was already resolved.")
+        version = None
+        if accept:
+            if not issue.fix:
+                raise SuggestionError("This finding has no proposed change. Edit the requirement or ask the AI instead.")
+            doc = project.read("requirements", RequirementsDoc)
+            fix = issue.fix[0].model_copy(deep=True)
+            ids = [r.id for r in doc.requirements]
+            if fix.id in ids:
+                requirements = [fix if r.id == fix.id else r for r in doc.requirements]
+            elif fix.id == "REQ-NEW":
+                fix.id = f"REQ-{self.next_requirement_number(project)}"
+                requirements = [*doc.requirements, fix]
+            else:
+                raise SuggestionError(f"{fix.id} no longer exists, so this change cannot be applied.")
+            if "AI review" not in fix.source:
+                fix.source = [*fix.source, "AI review"]
+            version = self.edit_requirements(project_id, doc.model_copy(update={"requirements": requirements}),
+                                             origin="Accepted AI review fix")
+        issue.status = "accepted" if accept else "dismissed"
+        project.put("airreview", review)
+        self._publish(project, {"type": "artefact", "artefact": "airreview", "version": 0, "agent": "developer"})
+        return version
 
     def approve(self, project_id: str, phase: str, override: str | None = None) -> None:
         self._launch(project_id, f"approving {phase}", lambda p: self._approve(p, phase, override))
@@ -134,8 +215,8 @@ class Orchestrator(LifecycleMixin):
             self._say(project, "system", "The previous agent job was interrupted by a restart. Nothing was lost; "
                       "retry the step.", kind="error")
 
-    def edit_requirements(self, project_id: str, doc: RequirementsDoc) -> int:
-        """A direct edit by the developer: saved synchronously, no LLM involved."""
+    def edit_requirements(self, project_id: str, doc: RequirementsDoc, origin: str = "Developer edit") -> int:
+        """A direct edit by the developer (or an AI proposal the developer accepted): saved synchronously, no LLM."""
         if self.is_busy(project_id):
             raise BusyError("The agents are still working; try again in a moment.")
         project = self.store.get(project_id)
@@ -144,9 +225,10 @@ class Orchestrator(LifecycleMixin):
             return project.meta().versions.get("requirements", 0)
         diff = requirements_diff(old, doc)
         summary = _diff_phrase(diff) or "edited summary, roles or assumptions"
-        version = self._save_requirements(project, doc, agent="developer", summary=f"Developer edit: {summary}")
-        self._say(project, "developer", f"Edited the requirements directly ({summary}).", kind="edit",
-                  payload={"artefact": "requirements", "diff": diff})
+        version = self._save_requirements(project, doc, agent="developer", summary=f"{origin}: {summary}")
+        text = (f"Edited the requirements directly ({summary})." if origin == "Developer edit"
+                else f"{origin}: applied ({summary}).")
+        self._say(project, "developer", text, kind="edit", payload={"artefact": "requirements", "diff": diff})
         self._requirements_changed(project)
         return version
 
@@ -249,12 +331,14 @@ class Orchestrator(LifecycleMixin):
         analyst.say(
             f"I drafted **{len(doc.requirements)} requirements** ({functional} functional, "
             f"{len(doc.requirements) - functional} non-functional), each with acceptance criteria. "
-            "Review them in the **Requirements** tab: edit them directly or tell me what to change. "
+            "Review them in the **Requirements** tab: edit them yourself, or ask me for a change and I will propose it for you to accept. "
             "Approve them when you are happy, and the Architect starts on the design.",
             kind="artefact", payload={"artefact": "requirements"},
         )
 
     async def _revise_requirements(self, project: Project, instruction: str) -> None:
+        """Applies the change directly. Only used by the explicit Maintenance "change request" command (P7), whose
+        result is shown with its impact and which reopens the approval. Chat requests go through _propose_revision."""
         doc = project.read("requirements", RequirementsDoc)
         next_id = self.next_requirement_number(project)
         analyst = RequirementsAnalyst(self._context(project))
@@ -264,6 +348,85 @@ class Orchestrator(LifecycleMixin):
         self._save_requirements(project, new_doc, agent="analyst", summary=revision.change_summary)
         analyst.say(revision.change_summary, kind="changes", payload={"artefact": "requirements", "diff": diff})
         self._requirements_changed(project)
+
+    async def _propose_revision(self, project: Project, instruction: str) -> None:
+        """A change asked for in chat is PROPOSED, never applied silently; the developer accepts or rejects it."""
+        doc = project.read("requirements", RequirementsDoc)
+        next_id = self.next_requirement_number(project)
+        analyst = RequirementsAnalyst(self._context(project))
+        revision = await analyst.revise(doc, instruction, next_id)
+        new_doc = _unique_ids(revision.document, start=next_id)
+        self._store_suggestion(project, source="chat", requirement_id=None, title="Requested change",
+                               rationale=revision.change_summary, document=new_doc)
+
+    def _store_suggestion(self, project: Project, *, source: str, requirement_id: str | None, title: str,
+                          rationale: str, document: RequirementsDoc) -> Suggestion | None:
+        current = project.read("requirements", RequirementsDoc)
+        diff = requirements_diff(current, document)
+        if not any(diff.values()):
+            self._say(project, "analyst", "I looked at it and would not change anything here.")
+            return None
+        stored = project.read("suggestions", Suggestions) or Suggestions()
+        item = Suggestion(id=f"S{len(stored.items) + 1}", ts=time.time(), source=source, requirement_id=requirement_id,  # type: ignore[arg-type]
+                          title=title, rationale=rationale, base_version=project.meta().versions.get("requirements", 0),
+                          document=document, diff=diff)
+        stored.items.append(item)
+        project.put("suggestions", stored)
+        self._publish(project, {"type": "artefact", "artefact": "suggestions", "version": 0, "agent": "analyst"})
+        self._say(project, "analyst", rationale, kind="suggestion",
+                  payload={"suggestion_id": item.id, "requirement_id": requirement_id, "diff": diff})
+        return item
+
+    async def _assist(self, project: Project, action: str, requirement_id: str, text: str | None) -> None:
+        self._say(project, "developer", ASSIST_ACTIONS[action],
+                  payload={"context": {"requirement_id": requirement_id, "action": action}})
+        doc = project.read("requirements", RequirementsDoc)
+        clar = project.read("clarifications", Clarifications) or Clarifications()
+        analyst = RequirementsAnalyst(self._context(project))
+        if action == "suggest":
+            await self._assist_suggest(project, requirement_id, text or "Make it clearer and fully testable.", source="assist")
+        else:
+            answer = await analyst.explain_requirement(doc, clar, requirement_id, action, text or "")
+            analyst.say(answer, payload={"context": {"requirement_id": requirement_id, "action": action}})
+
+    async def _assist_suggest(self, project: Project, requirement_id: str, instruction: str, source: str = "chat") -> None:
+        doc = project.read("requirements", RequirementsDoc)
+        clar = project.read("clarifications", Clarifications) or Clarifications()
+        out = await RequirementsAnalyst(self._context(project)).suggest_requirement(doc, clar, requirement_id, instruction)
+        new_req = out.requirement.model_copy(update={"id": requirement_id})
+        if "AI suggestion" not in new_req.source:
+            new_req.source = [*new_req.source, "AI suggestion"]
+        document = doc.model_copy(update={"requirements": [new_req if r.id == requirement_id else r for r in doc.requirements]})
+        self._store_suggestion(project, source=source, requirement_id=requirement_id,
+                               title=f"Change to {requirement_id}", rationale=out.rationale, document=document)
+
+    async def _review_requirements(self, project: Project) -> None:
+        doc = project.read("requirements", RequirementsDoc)
+        clar = project.read("clarifications", Clarifications) or Clarifications()
+        version = project.meta().versions.get("requirements", 0)
+        project.put("airreview", AiReview(status="in_progress", requirements_version=version, ts=time.time()))
+        self._publish(project, {"type": "artefact", "artefact": "airreview", "version": 0, "agent": "analyst"})
+        try:
+            out = await RequirementsAnalyst(self._context(project)).review_document(doc, clar)
+        except Exception as e:  # a failed review must be visible as "failed", never as "no issues"
+            log.exception("requirements review failed")
+            message = str(e)[:300] or e.__class__.__name__
+            project.put("airreview", AiReview(status="failed", requirements_version=version, ts=time.time(), error=message))
+            self._publish(project, {"type": "artefact", "artefact": "airreview", "version": 0, "agent": "analyst"})
+            self._say(project, "system", f"The AI review failed: {message}", kind="error")
+            return
+        ids = {r.id for r in doc.requirements}
+        issues: list[ReviewIssue] = []
+        for n, raw in enumerate(out.issues, 1):
+            fix = [f for f in raw.fix[:1] if f.id in ids or f.id == "REQ-NEW"]
+            data = raw.model_dump() | {"requirement_ids": [i for i in raw.requirement_ids if i in ids],
+                                       "fix": [f.model_dump() for f in fix]}
+            issues.append(ReviewIssue(id=f"I{n}", **data))
+        project.put("airreview", AiReview(status="issues" if issues else "no_issues", requirements_version=version,
+                                          ts=time.time(), summary=out.summary, issues=issues))
+        self._publish(project, {"type": "artefact", "artefact": "airreview", "version": 0, "agent": "analyst"})
+        self._say(project, "analyst", f"Review finished: {len(issues)} finding{'s' if len(issues) != 1 else ''}." if issues
+                  else "Review finished: no findings.", kind="review_done")
 
     async def _answer_requirements(self, project: Project, question: str) -> None:
         analyst = RequirementsAnalyst(self._context(project))
@@ -437,8 +600,12 @@ class Orchestrator(LifecycleMixin):
 
     # --- routing of free-form developer messages -------------------------------
 
-    async def _message(self, project: Project, text: str) -> None:
-        self._say(project, "developer", text)
+    async def _message(self, project: Project, text: str, context: dict[str, Any] | None = None) -> None:
+        doc = project.read("requirements", RequirementsDoc)
+        rid = (context or {}).get("requirement_id")
+        if not (rid and doc and rid in {r.id for r in doc.requirements}):
+            rid = None
+        self._say(project, "developer", text, payload={"context": {"requirement_id": rid}} if rid else None)
         meta = project.meta()
         phase = "requirements" if meta.phases["requirements"].status != "approved" else "design"
         waiting = next((p for p in ("requirements", "design", "code", "tests", "deploy") if meta.phases[p].status == "review"), None)
@@ -452,7 +619,13 @@ class Orchestrator(LifecycleMixin):
                 "Noted. I'll take that into account when I draft the requirements.")
             return
 
-        decision = await Coordinator(self._context(project)).route(phase, text, self._context_summary(project, meta))
+        summary = self._context_summary(project, meta)
+        if rid:
+            focus = next(r for r in doc.requirements if r.id == rid)
+            summary += f"\nThe developer is looking at {rid} ({focus.title}) and is talking about it."
+        decision = await Coordinator(self._context(project)).route(phase, text, summary)
+        if rid and decision.intent != "approve":
+            decision = decision.model_copy(update={"target": "analyst"})  # the requirement belongs to the Analyst
         self._publish(project, {"type": "activity", "agent": "coordinator",
                                 "text": f"Routed to the {decision.target} as a {decision.intent}"})
         if decision.intent == "approve":
@@ -461,8 +634,15 @@ class Orchestrator(LifecycleMixin):
             self._say(project, "coordinator", "There is no design yet. Approve the requirements first; "
                       "the Architect then creates the design.", kind="notice")
         elif decision.target == "analyst":
-            if decision.intent == "change":
-                await self._revise_requirements(project, decision.restated)
+            if decision.intent == "change" and rid:
+                await self._assist_suggest(project, rid, decision.restated)
+            elif decision.intent == "change":
+                await self._propose_revision(project, decision.restated)
+            elif rid:
+                analyst = RequirementsAnalyst(self._context(project))
+                clar = project.read("clarifications", Clarifications) or Clarifications()
+                analyst.say(await analyst.explain_requirement(doc, clar, rid, "ask", text),
+                            payload={"context": {"requirement_id": rid}})
             else:
                 await self._answer_requirements(project, text)
         elif decision.intent == "change":

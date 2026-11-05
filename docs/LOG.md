@@ -17,6 +17,25 @@ Template:
 
 ---
 
+## 2026-11-05: Requirements Experience 2.0  (Nevio, with Claude Code)
+
+- **Built:** guided P1 flow (four internal steps from real state), topic grouping without an LLM, three-level disclosure
+  (overview, requirement, technical details), explicit "Edit manually" vs "Improve with AI", requirement context in the chat API,
+  proposals (suggestions) that need acceptance, an explicit AI review with honest states, an approval dialog and a guard for
+  changing approved requirements. 16 backend and 21 frontend logic tests, a 43-check browser journey on the mock provider.
+- **AI tools and mode:** Claude Code (Sonnet 5.5), agentic coding; screenshots checked by looking at them, not only by asserts.
+- **Worked well:** keeping the AI read-only and routing accepted proposals through the existing edit path meant versioning,
+  "approval reopened" and "design out of date" needed no new code and are covered by the old rules.
+- **Failed / surprised us:** (1) the chat used to apply requested changes directly, which contradicts "no hidden edits"; it is now a
+  proposal; (2) the first grouping treated a leading subject ("CSV Data ...") as a verb and glued unrelated items; fixed by
+  looking at what follows the leading word, with a test; (3) browser asserts failed because `innerText` returns the CSS-uppercased
+  text of headings; (4) the AI menu opened below the fold, now it opens upwards when there is no room.
+- **Decisions and why:** grouping is display-only and deterministic (no extra LLM call, no schema change), with a plain-list
+  fallback; the review result is stored separately from the versioned requirements so a review never changes the document.
+- **Time / LLM cost:** no real LLM calls were made (mock provider only).
+
+---
+
 ## 2026-11-05: P4-P7, UI, showcases  (Nevio, with Claude Code)
 
 - **Built:** Developer/Tester/DevOps agents, guarded writer, AST conformance + drift detection, sandbox runner, deployment
