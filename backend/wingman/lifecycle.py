@@ -24,7 +24,7 @@ from .models.requirements import RequirementsDoc
 from .store import Project
 from .tools import sandbox
 from .tools.agent_tools import ProjectTools
-from .tools.codegen import module_map, package_name, plan_layers, sanitize_path
+from .tools.codegen import module_map, package_name, plan_layers, sanitize_path, unavailable_imports
 from .tools.codetrace import add_code_to_trace, impact, symbol_snapshot
 from .tools.codewriter import CodeWriter, sha
 from .tools.deploy import docker_checks, render_files, static_checks
@@ -186,6 +186,10 @@ class LifecycleMixin:
         for item in self._conformance(design, files):
             deviations.append(Deviation(element=item.element, severity=item.severity, message=item.detail))
         deviations.extend(Deviation(element="files", severity="warning", message=p) for p in problems)
+        for module, where in unavailable_imports(files, pkg).items():
+            deviations.append(Deviation(element="dependencies", severity="warning", message=(
+                f"The code imports '{module}' ({', '.join(where)}), which the test sandbox does not provide; tests that "
+                "import it will fail. Add it to infra/sandbox/Dockerfile or avoid it.")))
 
         manifest = self._manifest(project)
         manifest, notes = self._store_files(project, files, infos, overwrite=overwrite, origin="developer", manifest=manifest)
@@ -230,7 +234,8 @@ class LifecycleMixin:
         meta.approved_versions["code"] = meta.versions.get("code", 0)
         project.save_meta(meta)
         self._phase(project, "code", "approved", f"Version {meta.versions['code']} approved")
-        self._phase(project, "tests", "active", "Ready to generate tests")
+        if meta.phases["tests"].status == "locked":  # never reset a phase that already has results
+            self._phase(project, "tests", "active", "Ready to generate tests")
         self._say(project, "system", f"Code v{meta.versions['code']} approved. The Tester can derive tests now.", kind="approval")
 
     def save_code_file(self, project_id: str, path: str, content: str) -> None:
@@ -246,6 +251,8 @@ class LifecycleMixin:
         target.write_text(content, encoding="utf-8")
         self._say(project, "developer", f"Edited `{path}` directly.", kind="edit", payload={"artefact": "code", "path": path})
         self._mark_stale(project, ["tests", "deploy"], "Code was edited by hand")
+        if project.meta().phases["code"].status == "approved":
+            self._phase(project, "code", "review", "Edited after approval; reconcile or approve again")
         self._scan_drift(project)
 
     # ------------------------------------------------------------------ P5: tests
@@ -421,6 +428,11 @@ class LifecycleMixin:
             await self._run_tests(project)  # re-run after the fix
         else:
             self._mark_stale(project, ["tests", "deploy"], "Code changed; re-run the tests")
+            report = project.read("drift", DriftReport)
+            left = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"] if report else []
+            self._say(project, "maintainer", "After the update, " + (f"**{len(left)}** structural difference(s) between design and "
+                      "code remain: " + ", ".join(i.element for i in left) if left else "the code matches the design again (structure)")
+                      + ". Re-run the tests.", kind="drift" if left else "notice", payload={"artefact": "drift"})
 
     def _approve_tests(self, project: Project, override: str | None) -> None:
         report = project.read("testrun", TestReport)
@@ -434,7 +446,8 @@ class LifecycleMixin:
         meta.approved_versions["tests"] = meta.versions.get("testrun", 0)
         project.save_meta(meta)
         self._phase(project, "tests", "approved", f"{report.counts['passed']} tests passed")
-        self._phase(project, "deploy", "active", "Ready to generate deployment files")
+        if meta.phases["deploy"].status == "locked":
+            self._phase(project, "deploy", "active", "Ready to generate deployment files")
         self._say(project, "system", "Tests approved. The DevOps agent can prepare the deployment.", kind="approval")
 
     # ------------------------------------------------------------------ P6: deployment
@@ -495,7 +508,8 @@ class LifecycleMixin:
         meta.approved_versions["deploy"] = meta.versions.get("deploy", 0)
         project.save_meta(meta)
         self._phase(project, "deploy", "approved", "Verified" if report.verified else "Approved without a container check")
-        self._phase(project, "maintenance", "active", "Watching for drift and changes")
+        if meta.phases["maintenance"].status == "locked":
+            self._phase(project, "maintenance", "active", "Watching for drift and changes")
         self._say(project, "system", "Deployment approved. Maintenance is active: edit code or request a change.", kind="approval")
 
     # ------------------------------------------------------------------ P7: maintenance
@@ -551,6 +565,8 @@ class LifecycleMixin:
             manifest.known_extras = sorted(set(extras))
             self._save_manifest(project, manifest, "maintainer", "Re-baselined after code-to-design update")
             self._phase(project, "design", "review", "Updated from the code; review and approve")
+            if project.meta().phases["code"].status == "review":
+                self._phase(project, "code", "approved", "Hand edits accepted into the design")
             await self._review(project, auto_fix=False)
             self._record_change(project, "code_to_design", "; ".join(changes), before, self._snapshot(project), ["design"])
             self._say(project, "maintainer", "I updated the design from the code:\n" + "\n".join(f"- {c}" for c in changes)
@@ -578,6 +594,11 @@ class LifecycleMixin:
                                 created_at=time.time())
             project.write("proposal", proposal, agent="maintainer", summary=proposal.summary)
             self._publish(project, {"type": "artefact", "artefact": "proposal"})
+            if not new_files:
+                self._say(project, "maintainer", f"The Developer returned **no file changes** for the {len(items)} difference(s), so "
+                          "nothing can be applied and the differences remain. Try again, change the design, or update the design "
+                          "from the code instead.", kind="error")
+                return
             hand = [p for p in new_files if p in manifest.conflicts or (writer.disk_hashes().get(p) not in (None, next((f.sha256 for f in manifest.files if f.path == p), None)))]
             self._say(project, "maintainer", f"I prepared a change to {len(new_files)} file(s) so the code follows the design. "
                       + (f"**Note:** {', '.join(hand)} contain hand edits that applying will overwrite. " if hand else "")

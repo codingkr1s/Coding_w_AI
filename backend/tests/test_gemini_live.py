@@ -79,3 +79,26 @@ async def test_design_model_schema():
     result = await complete(prompt("architect_design"), block("Approved requirements", as_json(requirements)),
                             DesignModel, max_tokens=32000)
     assert result.value.classes and result.value.use_cases
+
+
+async def test_p1_clarification_round_with_the_real_analyst_prompt():
+    from wingman.models.requirements import ClarificationRound
+    content = block("Product description from the developer", '"""\nA small task manager for one person.\n"""') + \
+        "This is clarification round 1. Number new questions from Q1."
+    result = await complete(prompt("analyst_clarify"), content, ClarificationRound, max_tokens=4000)
+    assert result.value.questions or result.value.ready_to_draft
+    assert all(q.options and q.default for q in result.value.questions)
+
+
+async def test_p3_design_revision_changes_what_was_asked_and_keeps_the_rest():
+    """The riskiest P3 property: a revision returns the whole model, so unrelated parts may be lost."""
+    from wingman.models.design import DesignRevision
+    from wingman.tools.docs import design_diff, unrequested_removals
+    requirements = RequirementsDoc.model_validate_json((FIXTURES / "analyst.draft.json").read_text())
+    design = DesignModel.model_validate_json((FIXTURES / "architect.design.json").read_text())
+    instruction = "Add a design decision that explains why SQLite is used instead of an in-memory list."
+    content = "\n".join([block("Requirements", as_json(requirements)), block("Current design model", as_json(design)),
+                         block("Change request", instruction)])
+    result = await complete(prompt("architect_revise"), content, DesignRevision, max_tokens=32000)
+    assert any(d.startswith("DD-") for d in design_diff(design, result.value.design)["added"])
+    assert unrequested_removals(design, result.value.design, instruction) == []

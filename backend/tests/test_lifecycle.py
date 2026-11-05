@@ -281,3 +281,72 @@ async def test_interrupted_job_is_reported_after_restart(orch):
     meta = project.meta()
     assert meta.job is None and meta.phases["code"].status == "failed"
     assert "interrupted" in project.chat()[-1]["text"]
+
+
+# --- regressions found during the validation pass ------------------------------------------------------
+
+async def test_chat_approval_targets_the_phase_that_is_waiting(orch):
+    project = await project_with_code(orch)           # design approved, code waiting for review
+    await run(orch, project, lambda: orch.developer_message(project.id, "looks good, approve"))
+    assert project.meta().phases["code"].status == "approved"   # used to re-approve the design instead
+
+
+async def test_hand_edit_of_approved_code_returns_it_to_review_until_reconciled(orch):
+    project = await project_with_tests(orch)
+    await run(orch, project, lambda: orch.approve(project.id, "code"))
+    assert project.meta().phases["code"].status == "approved"
+    services = (project.dir / "app" / "taskflow" / "services.py").read_text()
+    orch.save_code_file(project.id, "taskflow/services.py", services.replace(
+        "    def delete_task(self, task_id: int) -> None:",
+        "    def count_tasks(self) -> int:\n        return len(self.list_tasks(None))\n\n    def delete_task(self, task_id: int) -> None:"))
+    assert project.meta().phases["code"].status == "review"
+    assert project.meta().phases["tests"].status == "stale"
+    await run(orch, project, lambda: orch.reconcile(project.id, "code_to_design"))
+    assert project.meta().phases["code"].status == "approved"
+
+
+async def test_design_to_code_applies_the_developers_proposal_and_leaves_the_rest_untouched(orch, monkeypatch):
+    from wingman.agents.developer import Developer
+    from wingman.models.code import GeneratedFile, ModuleOutput
+    from wingman.models.design import Method
+
+    project = await project_with_tests(orch)
+    design = project.read("design", DesignModel)
+    service = next(c for c in design.classes if c.name == "TaskService")
+    service.methods.append(Method(name="count_tasks", parameters=[], returns="int", description="Number of tasks.",
+                                  requirement_ids=["REQ-3"]))
+    project.write("design", design, agent="architect", summary="add count_tasks")
+    models_before = (project.dir / "app" / "taskflow" / "models.py").read_text()
+
+    async def fake_revise(self, design, requirements, files, instruction, class_names):
+        path, text = next(iter(files.items()))
+        assert path == "taskflow/services.py" and "count_tasks" in instruction
+        new = text.replace("    def delete_task(self, task_id: int) -> None:",
+                           "    def count_tasks(self) -> int:\n        return len(self.list_tasks(None))\n\n"
+                           "    def delete_task(self, task_id: int) -> None:")
+        return ModuleOutput(files=[GeneratedFile(path=path, content=new, elements=[])], deviations=[])
+
+    monkeypatch.setattr(Developer, "revise", fake_revise)
+    await run(orch, project, lambda: orch.reconcile(project.id, "design_to_code"))
+    proposal = project.read("proposal", Proposal)
+    assert list(proposal.files) == ["taskflow/services.py"] and "+    def count_tasks" in proposal.diffs["taskflow/services.py"]
+    assert "count_tasks" not in (project.dir / "app" / "taskflow" / "services.py").read_text()   # not applied yet
+
+    await run(orch, project, lambda: orch.apply_proposal(project.id))
+    assert "def count_tasks" in (project.dir / "app" / "taskflow" / "services.py").read_text()
+    assert (project.dir / "app" / "taskflow" / "models.py").read_text() == models_before
+    drift = project.read("drift", DriftReport)
+    assert not [i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]
+    assert project.meta().phases["tests"].status == "stale"
+    assert "code matches the design again" in project.chat()[-1]["text"]
+    assert any(c["kind"] == "sync_code" for c in project._read_jsonl("changes.jsonl"))
+
+
+async def test_empty_developer_proposal_is_reported_not_presented_as_a_result(orch):
+    project = await project_with_tests(orch)
+    design = project.read("design", DesignModel)
+    next(c for c in design.classes if c.name == "TaskService").methods.pop()   # code now has an undesigned method
+    project.write("design", design, agent="architect", summary="remove a method")
+    await run(orch, project, lambda: orch.reconcile(project.id, "design_to_code"))   # mock Developer returns no files
+    last = project.chat()[-1]
+    assert last["kind"] == "error" and "no file changes" in last["text"]

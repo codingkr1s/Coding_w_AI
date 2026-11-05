@@ -94,7 +94,46 @@ def relevant_sequences(design: DesignModel, class_names: list[str]) -> list[dict
 
 def sanitize_path(path: str, package: str) -> str | None:
     """Normalise a model-supplied relative path; None if it is unusable."""
-    path = path.replace("\\", "/").lstrip("./")
+    path = path.replace("\\", "/")
+    while path.startswith("./"):
+        path = path[2:]
     if not path or path.startswith("/") or ".." in path.split("/") or ":" in path:
         return None
     return path
+
+
+# Third-party packages installed in the test sandbox image (infra/sandbox/Dockerfile) plus their usual dependencies.
+SANDBOX_PACKAGES = {"pytest", "fastapi", "starlette", "httpx", "pydantic", "pydantic_core", "uvicorn", "requests",
+                    "anyio", "sniffio", "typing_extensions", "annotated_types", "h11", "idna", "certifi", "urllib3",
+                    "charset_normalizer", "click"}
+
+
+def unavailable_imports(sources: dict[str, str], package: str) -> dict[str, list[str]]:
+    """Third-party modules imported by the generated code that the test sandbox does not provide: {module: [files]}.
+
+    Tests run with --network none, so a package missing from the image makes every test fail with ImportError;
+    reporting it up front is cheaper than diagnosing it afterwards.
+    """
+    import ast
+    import sys
+
+    own = {package, "tests"}
+    missing: dict[str, list[str]] = {}
+    for path, text in sources.items():
+        if not path.endswith(".py"):
+            continue
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else (
+                [node.module] if isinstance(node, ast.ImportFrom) and node.module and node.level == 0 else [])
+            for name in names:
+                root = name.split(".")[0]
+                if root in sys.stdlib_module_names or root in own or root in SANDBOX_PACKAGES:
+                    continue
+                missing.setdefault(root, [])
+                if path not in missing[root]:
+                    missing[root].append(path)
+    return missing

@@ -8,7 +8,7 @@ Nothing below has been run against a real LLM or a real Docker daemon unless it 
 
 | Item | Status | Evidence |
 |---|---|---|
-| Backend test suite | 122 passed, 9 skipped (3 PlantUML server, 5 live Gemini, 1 symlink on Windows) | `cd backend && python -m pytest` in a clean venv, last run on this branch |
+| Backend test suite | 129 passed, 11 skipped (3 PlantUML server, 7 live Gemini, 1 symlink on Windows); see docs/VALIDATION_REPORT.md | `cd backend && python -m pytest` in a clean venv, last run on this branch |
 | Frontend | typecheck + production build pass | `cd frontend && npm run build` |
 | P1-P7 over HTTP (mock LLM, local-unsandboxed runner) | Integration-tested | `backend/tests/test_e2e_http.py` |
 | Mutation demo (defect -> failing test -> diagnosis -> fix -> green) | Integration-tested | `test_lifecycle.py::test_mutation_is_detected_diagnosed_fixed_and_rerun_green`; `showcases/results/01-task-manager-mock.md` |

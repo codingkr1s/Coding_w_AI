@@ -441,6 +441,8 @@ class Orchestrator(LifecycleMixin):
         self._say(project, "developer", text)
         meta = project.meta()
         phase = "requirements" if meta.phases["requirements"].status != "approved" else "design"
+        waiting = next((p for p in ("requirements", "design", "code", "tests", "deploy") if meta.phases[p].status == "review"), None)
+        approve_phase = waiting or phase
 
         if not project.exists("requirements"):
             # Still clarifying: keep the note so the draft takes it into account.
@@ -454,7 +456,7 @@ class Orchestrator(LifecycleMixin):
         self._publish(project, {"type": "activity", "agent": "coordinator",
                                 "text": f"Routed to the {decision.target} as a {decision.intent}"})
         if decision.intent == "approve":
-            await self._approve(project, phase)
+            await self._approve(project, approve_phase)
         elif decision.target == "architect" and not project.exists("design"):
             self._say(project, "coordinator", "There is no design yet. Approve the requirements first; "
                       "the Architect then creates the design.", kind="notice")

@@ -6,11 +6,21 @@
   "answers": "defaults",
   "design_change": "Make the shipping provider a replaceable adapter behind an interface so that it can be switched without touching the reservation logic.",
   "maintenance_change": "A customer may hold at most five active reservations at the same time.",
-  "mutation": {"layer_file": "services.py", "description": "Replace the first input-validation raise in the service layer with `pass`."},
+  "mutation": {
+    "layer_file": "services.py",
+    "description": "Replace the first input-validation raise in the service layer with `pass`."
+  },
   "expectations": {
     "components": "models with a state machine, repositories, services, an external adapter, controller",
     "persistence": "SQLite",
     "external": "shipping provider adapter configured from environment variables; Wingman must not invent endpoints",
     "notes": "Largest case: lifecycle state machine, external integration, error scenarios. Failures here must be reported, not hidden."
-  }
+  },
+  "checkpoints": [
+    "Reservation state machine is in the design (enum + transition methods) and the tests cover each illegal transition",
+    "Shipping adapter reads URL/credentials from environment variables and the tests replace it with a fake; no invented endpoint (check deviations)",
+    "Stock cannot go negative: a concurrency-free test proves confirm fails when stock is insufficient",
+    "Expect problems: record every validation failure, repair attempt, blocking deviation and manual step in the result file",
+    "Maintenance rule (max 5 active reservations) propagates to design, code and a new test; drift is 0 afterwards"
+  ]
 }

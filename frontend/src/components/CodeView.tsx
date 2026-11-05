@@ -27,14 +27,19 @@ export function CodeView({ state, actions, selected, onSelect }: ViewProps) {
     if (!path && files.length) setPath(files.find((f) => f.kind === "source")?.path ?? files[0].path);
   }, [files, path]);
 
+  // Switching files discards an open draft; background events (tick) must never do that.
   useEffect(() => {
-    if (!path) return;
     setDraft(null);
+  }, [projectId, path]);
+
+  useEffect(() => {
+    if (!path || draft !== null) return;
     setFileError(null);
     api
       .codeFile(projectId, path)
       .then((r) => setContent(r.content))
       .catch((e: Error) => setFileError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, path, state.tick]);
 
   const tree = useMemo(() => {

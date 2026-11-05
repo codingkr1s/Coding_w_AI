@@ -2,7 +2,7 @@
   "id": "01-task-manager",
   "level": "small",
   "name": "Task Manager",
-  "idea": "A small task manager for one person. I want to add tasks with an optional due date, see my open tasks, mark tasks as done and delete tasks. Empty task titles must not be accepted.",
+  "idea": "A command-line task manager for one person (Python, no web interface). From the terminal I can add a task with an optional due date, list my open tasks, mark a task as done and delete a task. Empty task titles must be rejected with a clear message, and my tasks must still be there the next time I start the program.",
   "answers": "defaults",
   "design_change": "Add a design decision that explains why SQLite is used instead of an in-memory list.",
   "maintenance_change": "Tasks should also have a priority (low, medium, high), default medium; higher priority comes first among tasks with the same due date.",
@@ -11,9 +11,16 @@
     "description": "Replace the first input-validation raise in the service layer with `pass`."
   },
   "expectations": {
-    "components": "a few classes: entity, repository, service, controller",
-    "persistence": "SQLite or none",
+    "components": "a few classes: entity, repository, service, command-line controller",
+    "persistence": "a local file or SQLite database",
     "notes": "Smallest case: validates the full P1-P7 lifecycle."
   },
-  "design_change_mock": "Why did you choose SQLite instead of an in-memory list?"
+  "design_change_mock": "Why did you choose SQLite instead of an in-memory list?",
+  "checkpoints": [
+    "Interface is a command-line tool (no web server) and the requirements say so",
+    "Every functional requirement has >=1 test; no blocking code deviations; tests run green in the Docker sandbox (runner = docker)",
+    "Mutation makes a REQ-tagged test fail; the diagnosis names the service file; applying the fix turns the run green",
+    "CLI smoke test passes inside the built container (deployment verified = true)",
+    "Maintenance change ends with drift = 0 structural items after 'update code from design' and re-run tests"
+  ]
 }

@@ -221,3 +221,24 @@ def test_deployment_files_for_services_and_cli():
     assert all(c.status == "passed" for c in checks)
     bad = deploy.static_checks(spec, {"app/main.py": "x = 1"}, files)
     assert {c.name for c in bad if c.status == "failed"} >= {"entrypoint module exists", "requirements.txt present"}
+
+
+def test_typing_aliases_are_not_signature_drift():
+    assert norm_type("List[Dict[str, int]] | None") == norm_type("list[dict[str, int]] | None")
+    assert norm_type("Optional[List[str]]") == norm_type("list[str] | None")
+
+
+def test_imports_the_sandbox_cannot_satisfy_are_reported():
+    from wingman.tools.codegen import unavailable_imports
+    sources = {"app/models.py": "import json\nimport sqlalchemy\nfrom fastapi import FastAPI\nfrom app.x import y\n",
+               "app/b.py": "import numpy.linalg\nfrom . import sibling\n"}
+    assert unavailable_imports(sources, "app") == {"sqlalchemy": ["app/models.py"], "numpy": ["app/b.py"]}
+
+
+def test_sanitize_path_does_not_turn_traversal_into_a_valid_path():
+    from wingman.tools.codegen import sanitize_path
+    assert sanitize_path("../evil.py", "pkg") is None          # lstrip("./") used to turn this into "evil.py"
+    assert sanitize_path("a/../../evil.py", "pkg") is None
+    assert sanitize_path("./pkg/a.py", "pkg") == "pkg/a.py"
+    assert sanitize_path(".github/ci.yml", "pkg") == ".github/ci.yml"   # dotfiles keep their dot
+    assert sanitize_path("/abs.py", "pkg") is None and sanitize_path("C:/x.py", "pkg") is None

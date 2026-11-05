@@ -102,7 +102,8 @@ def norm_type(text: str) -> str:
     match = re.fullmatch(r"Optional\[(.+)\]", text)
     if match:
         text = match.group(1) + "|None"
-    return text.replace("typing.", "")
+    text = text.replace("typing.", "")
+    return re.sub(r"\b(List|Dict|Set|Tuple|Type|FrozenSet)\b", lambda m: m.group(1).lower(), text)
 
 
 # --- tests --------------------------------------------------------------------------------------
