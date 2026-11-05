@@ -1,0 +1,15 @@
+{
+  "id": "02-expense-tracker",
+  "level": "medium",
+  "name": "Expense Tracker",
+  "idea": "An expense tracker with persistent storage. I record expenses with an amount, a date, a description and a category. I want to list expenses, filter them by category and see the total per category. The data must survive a restart. Other programs should be able to use it through a simple HTTP API.",
+  "answers": "defaults",
+  "design_change": "Introduce a separate CategoryService that owns category validation, and let ExpenseService depend on it.",
+  "maintenance_change": "Add a monthly budget per category and reject expenses that would exceed the budget of their category in that month.",
+  "mutation": {"layer_file": "services.py", "description": "Replace the first input-validation raise in the service layer with `pass`."},
+  "expectations": {
+    "components": "repository + services + controller, SQLite persistence, FastAPI",
+    "persistence": "SQLite",
+    "notes": "Medium case: persistent data, several interacting components, API integration tests."
+  }
+}

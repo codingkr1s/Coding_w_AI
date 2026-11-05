@@ -27,6 +27,7 @@ from .lifecycle import LifecycleMixin
 from .tools.docs import (
     describe_requirements_diff,
     design_diff,
+    unrequested_removals,
     highest_number,
     requirements_diff,
     requirements_markdown,
@@ -319,6 +320,12 @@ class Orchestrator(LifecycleMixin):
         await self._save_design(project, revision.design, agent="architect", summary=revision.change_summary)
         architect.say(revision.change_summary, kind="changes",
                       payload={"artefact": "design", "diff": design_diff(design, revision.design)})
+        surprises = unrequested_removals(design, revision.design, instruction)
+        if surprises:
+            self._say(project, "system", "The Architect also **removed** elements your request did not mention: "
+                      + ", ".join(f"`{s}`" for s in surprises)
+                      + ". If that is not what you wanted, ask for them back, or open the previous design version "
+                      "in the history.", kind="notice", payload={"removed": surprises})
         self._phase(project, "design", "review", "Changed; review again")
         # No auto-fix: if the developer's change breaks coverage, the developer decides what to do.
         await self._review(project, auto_fix=False)
@@ -489,9 +496,17 @@ class Orchestrator(LifecycleMixin):
             project.save_meta(meta)
             self._phase(project, "design", "approved", f"Version {version} approved")
             self._phase(project, "refinement", "approved", "Design approved")
-            self._phase(project, "code", "active", "Ready to generate code")
-            self._say(project, "system", f"Design v{version} approved. The Developer can generate the code now "
-                      "(Code tab).", kind="approval")
+            manifest = self._manifest(project)
+            if manifest is None:
+                self._phase(project, "code", "active", "Ready to generate code")
+                self._say(project, "system", f"Design v{version} approved. The Developer can generate the code now "
+                          "(Code tab).", kind="approval")
+            else:  # code already exists: it only needs work if it was built from an older design
+                if manifest.design_version != version:
+                    self._phase(project, "code", "stale", "The design changed; update the code (Maintenance tab)")
+                self._say(project, "system", f"Design v{version} approved. The code was built from design "
+                          f"v{manifest.design_version}" + (": update it in the Maintenance tab." if manifest.design_version != version
+                                                           else ", so it is still current."), kind="approval")
         elif phase == "code":
             self._approve_code(project, override)
         elif phase == "tests":

@@ -244,6 +244,12 @@ async def test_change_request_shows_impact_before_propagating(orch):
     assert any(c["kind"] == "requirement_change" for c in project._read_jsonl("changes.jsonl"))
     assert project.read("requirements", RequirementsDoc)
 
+    # re-approving the changed requirements and design must NOT reset the existing code to "ready to generate"
+    await run(orch, project, lambda: orch.approve(project.id, "requirements"))
+    await run(orch, project, lambda: orch.approve(project.id, "design"))
+    assert project.meta().phases["code"].status == "stale"
+    assert "Maintenance" in project.meta().phases["code"].note
+
 
 async def test_impact_of_an_existing_requirement_reaches_design_code_and_tests(orch):
     project = await project_with_tests(orch)

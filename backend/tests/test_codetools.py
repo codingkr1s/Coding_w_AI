@@ -170,6 +170,14 @@ def test_code_to_design_adds_classes_methods_and_updates_signatures(design):
     assert "EmailNotifier" not in {c.name for c in design.classes}
 
 
+def test_unrequested_design_removals_are_flagged(design):
+    from wingman.tools.docs import unrequested_removals
+    new = design.model_copy(deep=True)
+    new.classes = [c for c in new.classes if c.name not in ("TaskRepository", "TaskStatus")]
+    flagged = unrequested_removals(design, new, "Please remove the repository layer")
+    assert "class:TaskStatus" in flagged and "class:TaskRepository" not in flagged   # named in the request
+
+
 # --- sandbox and deployment -------------------------------------------------------------------------------------
 
 def test_docker_test_command_is_locked_down():

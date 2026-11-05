@@ -1,0 +1,406 @@
+{
+  "scenario": "01-task-manager",
+  "level": "small",
+  "mode": "mock",
+  "note": "MOCK RUN: canned answers (TaskFlow) regardless of the idea; proves pipeline mechanics only.",
+  "total_seconds": 25.8,
+  "llm": {
+    "calls": 20,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": null
+  },
+  "final_phases": {
+    "requirements": "approved",
+    "design": "approved",
+    "refinement": "approved",
+    "code": "active",
+    "tests": "stale",
+    "deploy": "stale",
+    "maintenance": "review"
+  },
+  "requirements": 11,
+  "code": {
+    "files": 20,
+    "deviations": 2,
+    "blocking_deviations": 0
+  },
+  "tests": {
+    "runner": "local-unsandboxed",
+    "ok": true,
+    "counts": {
+      "passed": 18,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "uncovered_requirements": [],
+    "attempt": 2
+  },
+  "mutation": {
+    "file": "taskflow/services.py",
+    "replaced": "raise ValueError(\"The title must not be empty.\")",
+    "with": "pass"
+  },
+  "deployment": {
+    "files": [
+      ".dockerignore",
+      ".env.example",
+      "Dockerfile",
+      "docker-compose.yml",
+      "run.ps1",
+      "run.sh"
+    ],
+    "verified_by_real_container_run": false,
+    "checks": {
+      "entrypoint module exists": "passed",
+      "requirements.txt present": "passed",
+      "health route exists in the code": "passed",
+      "Dockerfile is non-root and has a CMD": "passed",
+      "docker build": "unavailable",
+      "container starts and answers": "unavailable"
+    }
+  },
+  "drift_after_maintenance": {
+    "structural_items": 2,
+    "edited_files": []
+  },
+  "traceability": {
+    "requirements": 11,
+    "with_code": 10,
+    "with_tests": 9
+  },
+  "steps": [
+    {
+      "step": "P1 clarify",
+      "seconds": 0.5,
+      "error": null,
+      "phases": {
+        "requirements": "active",
+        "design": "locked",
+        "refinement": "locked",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P1 answer round 1 (defaults)",
+      "seconds": 1.0,
+      "error": null,
+      "phases": {
+        "requirements": "review",
+        "design": "locked",
+        "refinement": "locked",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P1 approve requirements",
+      "seconds": 4.6,
+      "error": "Some diagrams could not be rendered:\n- Use cases: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Classes: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-1 Create task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-2 View and filter the task list: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-3 Complete task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Components: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Deployment: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)",
+      "phases": {
+        "requirements": "approved",
+        "design": "review",
+        "refinement": "active",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P3 design change (chat)",
+      "seconds": 0.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "review",
+        "refinement": "active",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P2/P3 approve design",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "active",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P4 generate code",
+      "seconds": 2.5,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "review",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P4 approve code",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "active",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 generate tests",
+      "seconds": 0.7,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "review",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 run tests",
+      "seconds": 1.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "review",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 run tests after deliberate defect",
+      "seconds": 2.4,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "failed",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 diagnose",
+      "seconds": 0.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "failed",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 apply fix and re-run",
+      "seconds": 2.4,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "review",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 approve tests",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "active",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P6 generate deployment files",
+      "seconds": 0.7,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "review",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P6 build and start container",
+      "seconds": 0.3,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "blocked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P6 approve deployment",
+      "seconds": 0.0,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "approved",
+        "maintenance": "active"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 maintenance change request",
+      "seconds": 0.7,
+      "error": null,
+      "phases": {
+        "requirements": "review",
+        "design": "stale",
+        "refinement": "stale",
+        "code": "stale",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "active"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 approve changed requirements",
+      "seconds": 4.6,
+      "error": "Some diagrams could not be rendered:\n- Use cases: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Classes: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-1 Create task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-2 View and filter the task list: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-3 Complete task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Components: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Deployment: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)",
+      "phases": {
+        "requirements": "approved",
+        "design": "review",
+        "refinement": "active",
+        "code": "stale",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "active"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 approve changed design",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "active",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "active"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 update code from design",
+      "seconds": 0.6,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "active",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "review"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 apply code update",
+      "seconds": 0.0,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "active",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "review"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 scan drift",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "active",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "review"
+      },
+      "cost_usd_delta": 0.0
+    }
+  ],
+  "manual_interventions": "none by this script (answers: defaults)"
+}

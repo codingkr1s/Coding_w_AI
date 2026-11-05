@@ -1,0 +1,16 @@
+{
+  "id": "03-inventory-reservations",
+  "level": "large",
+  "name": "Inventory and Reservation Service",
+  "idea": "An inventory and reservation service for a small shop. Products have a SKU, a name and a stock level. Customers reserve quantities of products; a reservation can be pending, confirmed, cancelled or expired, and a pending reservation holds stock for 30 minutes. A reservation may only be confirmed if enough stock is available. Confirming a reservation notifies an external shipping provider through its HTTP API. The service exposes an HTTP API, stores everything persistently and rejects invalid requests with clear errors.",
+  "answers": "defaults",
+  "design_change": "Make the shipping provider a replaceable adapter behind an interface so that it can be switched without touching the reservation logic.",
+  "maintenance_change": "A customer may hold at most five active reservations at the same time.",
+  "mutation": {"layer_file": "services.py", "description": "Replace the first input-validation raise in the service layer with `pass`."},
+  "expectations": {
+    "components": "models with a state machine, repositories, services, an external adapter, controller",
+    "persistence": "SQLite",
+    "external": "shipping provider adapter configured from environment variables; Wingman must not invent endpoints",
+    "notes": "Largest case: lifecycle state machine, external integration, error scenarios. Failures here must be reported, not hidden."
+  }
+}

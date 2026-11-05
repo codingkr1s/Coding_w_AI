@@ -60,6 +60,26 @@ def design_diff(old: DesignModel | None, new: DesignModel) -> dict[str, list[str
     }
 
 
+def unrequested_removals(old: DesignModel, new: DesignModel, instruction: str) -> list[str]:
+    """Elements a revision removed although the instruction never names them (id, name or its words).
+
+    A revision returns the whole model, so an LLM can drop unrelated parts. This is a cheap deterministic guard:
+    it cannot prove a removal is wrong, it lets the developer see and undo surprises.
+    """
+    text = instruction.lower()
+    removed = design_diff(old, new)["removed"]
+    suspicious = []
+    for ref in removed:
+        if ref.lower() in text:
+            continue
+        name = ref.split(":", 1)[-1].lower()
+        words = re.findall(r"[a-z]+", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", ref.split(":", 1)[-1]).lower())
+        if name in text or any(w in text for w in words if len(w) > 3):
+            continue
+        suspicious.append(ref)
+    return suspicious
+
+
 def _elements(design: DesignModel) -> dict[str, Any]:
     elements: dict[str, Any] = {}
     elements.update({f"actor:{a.name}": a for a in design.actors})
