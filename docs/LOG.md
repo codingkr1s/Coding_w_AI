@@ -17,6 +17,24 @@ Template:
 
 ---
 
+## 2026-11-05: Gemini provider  (Nevio)
+
+- **Built:** `llm/gemini_provider.py` (google-genai SDK, structured output via `response_json_schema`, prompted-JSON
+  fallback, error mapping, usage and cost), `GEMINI_API_KEY` setting, Gemini price table with "unknown" instead of
+  guessed prices, `Usage.cost_known`, 40 mocked unit tests plus an opt-in live smoke test.
+- **AI tools and mode:** Claude Code (Sonnet 5.5), agentic coding: inspected the existing providers and router, read the
+  installed SDK's types and the current Gemini docs/pricing, wrote the provider and tests, ran the suite in a
+  throwaway virtualenv.
+- **Worked well:** copying the Anthropic adapter's structure (status/complete, schema fallback) kept the change small;
+  the existing router already provides retry, repair and fallback, so the provider adds none of its own.
+- **Failed / surprised us:** the global Python lacked pytest-asyncio and httpx2, so the suite could not run there
+  until a clean venv was used. The Gemini docs page we fetched describes a newer `response_format` request shape,
+  while the installed SDK exposes `response_json_schema`; we used the SDK's generate_content surface. Nothing was
+  run against the real Gemini API in this session.
+- **Decisions and why:** reuse `strict_schema()` unchanged (Pydantic stays the validator); thinking level only for
+  Gemini 3+; unknown prices reported as unknown.
+- **Time / LLM cost:** no Gemini API cost (mocked tests only).
+
 ## 2026-11-03: Foundation, P1-P3, web UI  (Kristian)
 
 - **Built:** backend (FastAPI, orchestrator, LLM router with fallback chains, artefact store with version

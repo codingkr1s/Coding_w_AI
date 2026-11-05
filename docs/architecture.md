@@ -84,7 +84,36 @@ sequenceDiagram
 6. **Stable ids and provenance.** Requirement ids are never reused (checked against the full history); each
    requirement records which clarifying answer or edit it came from.
 
+## Gemini provider
+
+`llm/gemini_provider.py` implements the same `Provider` protocol as the other adapters, so it is selected with
+`gemini:<model-id>` in `config/models.toml` and needs `GEMINI_API_KEY`. It uses the `google-genai` SDK
+(`client.aio.models.generate_content`) and adds no new pipeline: retries, repair and fallback stay in the router.
+
+- **Structured output.** The router's `strict_schema()` output (refs inlined, objects closed, all properties
+  required, validation-only keywords such as `minItems` removed) is sent as `response_json_schema` with
+  `response_mime_type="application/json"`. A test asserts that all seven Wingman schemas, including `DesignModel`
+  and `DesignRevision`, use only keywords Gemini documents as supported. The reply is still validated by the Pydantic
+  model in the router; Gemini's enforcement is never trusted as validation.
+- **Degradation.** If Gemini answers 400 to the schema (for example "too many states" for a large schema) the provider
+  retries once with JSON mode and the schema in the prompt, the same fallback the Anthropic adapter uses. If it
+  rejects the thinking level it retries without it. A 400 that means "API key not valid" is not retried.
+- **Errors.** 429 and 408 and 5xx and network errors are `retryable` (the router backs off); auth, unknown model and
+  bad requests are not, and the router moves to the next model in the chain. Blocked prompts or answers
+  (`SAFETY`, `PROHIBITED_CONTENT`, ...) raise `RefusalError`; `MAX_TOKENS` is returned as `stop_reason="max_tokens"`
+  so the router doubles the budget; an empty reply is a retryable error.
+- **Effort.** `effort` maps to Gemini's thinking level (low/medium/high) for Gemini 3 and later. Models before 3 keep
+  their default thinking budget. Thinking tokens count against `max_output_tokens` and are billed as output.
+- **Usage and cost.** Tokens come from `usage_metadata` (prompt; candidates plus thinking). Prices live in
+  `llm/pricing.py` (`GEMINI_PRICES`, paid tier, checked 2026-11-05, some change on 2026-12-01/2027-01-01). For a model
+  without a listed price the cost is reported as unknown (`cost_known: false` on the LLM event) and contributes $0 to
+  the meter instead of a guess. Cached-token discounts and the free tier are not modelled, so the meter can
+  overestimate.
+
 ## Known limitations (to revisit in the report)
+
+- Gemini structured output has not been verified against the real API yet (see the live smoke test). Very large
+  schemas may be rejected by Gemini and then run in prompted-JSON mode.
 
 - Propagation is one-directional so far (requirements → design). Design changes that imply new requirements are
   flagged by the reviewer (dangling REQ id or uncovered behaviour) but not turned into requirements automatically.

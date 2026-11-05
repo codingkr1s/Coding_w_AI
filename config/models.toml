@@ -34,3 +34,23 @@ effort = "medium"
 # Example: run the reviewer on a model from a different family via OpenRouter.
 # [agents.reviewer]
 # chain = ["openrouter:<model-id>", "anthropic:claude-opus-5-5"]
+
+# --- Using Google Gemini (set GEMINI_API_KEY in .env) ---------------------------------------
+# Model ids are free text: use any id your key can access
+# (https://ai.google.dev/gemini-api/docs/models).
+#
+# Only the cheap agents on Gemini, everything else unchanged:
+#   [agents.coordinator]
+#   chain = ["gemini:gemini-3.5-flash-lite", "anthropic:claude-opus-5-5"]
+#   effort = "low"
+#   [agents.reviewer]
+#   chain = ["gemini:gemini-3.5-flash-lite", "anthropic:claude-opus-5-5"]
+#
+# All agents on Gemini (edit [default] above and keep a fallback):
+#   [default]
+#   chain = ["gemini:gemini-3.6-flash", "gemini:gemini-3.5-flash-lite", "ollama:qwen2.5-coder:14b"]
+#   effort = "medium"
+#
+# An entry whose provider has no key is skipped, so a chain with a gemini entry first and an
+# anthropic entry second works with either key. "effort" becomes Gemini's thinking level for
+# Gemini 3 and later; older models (2.5) ignore it.

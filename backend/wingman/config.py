@@ -33,6 +33,7 @@ class Settings:
     force_mock: bool
     default_agent: AgentModelConfig
     agents: dict[str, AgentModelConfig] = field(default_factory=dict)
+    gemini_api_key: str | None = None
 
     def agent_config(self, agent: str) -> AgentModelConfig:
         if self.force_mock:
@@ -65,6 +66,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         plantuml_public_fallback=os.getenv("PLANTUML_PUBLIC_FALLBACK", "1") == "1",
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY") or None,
+        gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
         ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/"),
         force_mock=os.getenv("WINGMAN_LLM", "").strip().lower() == "mock",
         default_agent=default_cfg,

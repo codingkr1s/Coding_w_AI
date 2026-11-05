@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from ..config import Settings
 from .anthropic_provider import AnthropicProvider
 from .base import LLMRequest, LLMResponse, Provider, ProviderError, Usage
+from .gemini_provider import GeminiProvider
 from .mock_provider import MockProvider
 from .ollama_provider import OllamaProvider
 from .openrouter_provider import OpenRouterProvider
@@ -46,6 +47,7 @@ class LLMRouter:
         self.settings = settings
         self.providers: dict[str, Provider] = providers or {
             "anthropic": AnthropicProvider(settings.anthropic_api_key),
+            "gemini": GeminiProvider(settings.gemini_api_key),
             "openrouter": OpenRouterProvider(settings.openrouter_api_key),
             "ollama": OllamaProvider(settings.ollama_url),
             "mock": MockProvider(),
@@ -125,6 +127,7 @@ class LLMRouter:
                 "status": "ok", "attempt": attempt,
                 "input_tokens": response.usage.input_tokens, "output_tokens": response.usage.output_tokens,
                 "cost_usd": round(response.usage.cost_usd, 5),
+                "cost_known": response.usage.cost_known,
                 "seconds": round(time.monotonic() - started, 1),
             })
 

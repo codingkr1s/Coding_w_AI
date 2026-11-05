@@ -18,11 +18,14 @@ class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
+    # False when the price of the model is not in pricing.py: cost_usd then undercounts.
+    cost_known: bool = True
 
     def add(self, other: Usage) -> None:
         self.input_tokens += other.input_tokens
         self.output_tokens += other.output_tokens
         self.cost_usd += other.cost_usd
+        self.cost_known = self.cost_known and other.cost_known
 
 
 @dataclass
