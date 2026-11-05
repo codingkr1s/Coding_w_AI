@@ -173,9 +173,23 @@ function ProjectCard({ project, onOpen }: { project: ProjectMeta; onOpen: () => 
   );
 }
 
+const PROVIDER_LABELS: Record<string, string> = {
+  gemini: "Gemini (Google)",
+  anthropic: "Claude (Anthropic)",
+  openrouter: "OpenRouter",
+  ollama: "Ollama (local)",
+};
+
+/** Providers come from the backend, so the panel always matches config/models.toml and the installed adapters. */
 function SystemStatus({ health }: { health: Health | null }) {
   const providers = health?.providers ?? {};
-  const anyProvider = ["anthropic", "openrouter", "ollama"].some((name) => providers[name]?.ok);
+  const agentChains = Object.values(health?.agents ?? {});
+  const usedBy = (name: string) => agentChains.filter((chain) => chain.some((spec) => spec.split(":")[0] === name)).length;
+  const names = Object.keys(providers)
+    .filter((name) => name !== "mock")
+    .sort((a, b) => usedBy(b) - usedBy(a) || a.localeCompare(b));
+  const usedProviders = names.filter((name) => usedBy(name) > 0);
+  const anyUsedReady = usedProviders.some((name) => providers[name]?.ok);
 
   return (
     <Card className="p-5 lg:col-span-2">
@@ -183,7 +197,7 @@ function SystemStatus({ health }: { health: Health | null }) {
         <Boxes className="size-4 text-slate-500" /> System status
       </h2>
       {!health ? (
-        <p className="mt-3 text-sm text-rose-300">Backend not reachable. Start it with ./start.sh</p>
+        <p className="mt-3 text-sm text-rose-300">Backend not reachable. Start it with .\start.ps1 (Windows) or ./start.sh</p>
       ) : (
         <ul className="mt-3 space-y-2.5 text-sm">
           {health.mock && (
@@ -191,13 +205,18 @@ function SystemStatus({ health }: { health: Health | null }) {
               Mock mode: agents answer with canned demo data (WINGMAN_LLM=mock).
             </li>
           )}
-          {[
-            ["anthropic", "Claude (Anthropic)"],
-            ["openrouter", "OpenRouter"],
-            ["ollama", "Ollama (local)"],
-          ].map(([key, label]) => (
-            <StatusRow key={key} ok={!!providers[key]?.ok} label={label} detail={providers[key]?.detail ?? ""} />
-          ))}
+          {names.map((name) => {
+            const n = usedBy(name);
+            const use = n ? `used by ${n} of ${agentChains.length} agents` : "configured but not used by any agent";
+            return (
+              <StatusRow
+                key={name}
+                ok={!!providers[name]?.ok}
+                label={PROVIDER_LABELS[name] ?? name}
+                detail={`${providers[name]?.detail ?? ""} · ${use}`}
+              />
+            );
+          })}
           <StatusRow
             ok={health.plantuml.local}
             label="PlantUML renderer"
@@ -209,9 +228,11 @@ function SystemStatus({ health }: { health: Health | null }) {
                   : "local server down"
             }
           />
-          {!anyProvider && !health.mock && (
+          {!anyUsedReady && !health.mock && (
             <li className="pt-1 text-xs leading-relaxed text-slate-400">
-              Add a key to <code className="font-mono text-slate-300">.env</code> (see .env.example) or run with{" "}
+              No provider used by the agents is ready. Add its key to{" "}
+              <code className="font-mono text-slate-300">.env</code> in the project root (for Gemini:{" "}
+              <code className="font-mono text-slate-300">GEMINI_API_KEY</code>) and restart, or run with{" "}
               <code className="font-mono text-slate-300">WINGMAN_LLM=mock</code> to try the workflow.
             </li>
           )}

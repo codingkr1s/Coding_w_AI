@@ -62,3 +62,12 @@ async def test_errors(client):
     health = (await client.get("/api/health")).json()
     assert health["mock"] is True
     assert health["agents"]["architect"] == ["mock:fixtures"]
+
+
+async def test_health_reports_every_provider_so_the_ui_can_list_them(settings):
+    app = create_app(settings)            # default router: all real adapters, no key needed to be listed
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+        health = (await c.get("/api/health")).json()
+    assert {"gemini", "anthropic", "openrouter", "ollama"} <= set(health["providers"])
+    assert all({"ok", "detail"} <= set(v) for v in health["providers"].values())
+    assert health["providers"]["gemini"]["ok"] is False and "GEMINI_API_KEY" in health["providers"]["gemini"]["detail"]

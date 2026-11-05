@@ -21,7 +21,7 @@ from wingman.models.design import DesignModel
 from wingman.models.requirements import RequirementsDoc
 
 settings = load_settings()
-MODEL = os.getenv("GEMINI_SMOKE_MODEL", "gemini-3.5-flash-lite")
+MODEL = os.getenv("GEMINI_SMOKE_MODEL", "gemini-3.8-flash")
 
 pytestmark = [
     pytest.mark.gemini_live,

@@ -13,12 +13,12 @@
 
 # Every agent below inherits this chain: Gemini only, no fallback to other providers (so nothing can
 # silently switch to a provider that needs another key or costs money). Needs GEMINI_API_KEY in .env.
-# To change the model for ALL agents, edit this one line. Note: the Gemini pricing page lists
-# gemini-2.5-flash as deprecated and routed to gemini-3.5-flash-lite from 2026-12-01; if it is rejected,
-# use "gemini:gemini-3.5-flash-lite" or "gemini:gemini-3.6-flash".
-# To use Claude again: chain = ["anthropic:claude-opus-5-5", "ollama:qwen2.5-coder:14b"]
+# To change the model for ALL agents, edit this one line. gemini-2.5-flash is rejected for new API keys
+# ("no longer available to new users"); gemini-3.8-flash is the model the API itself recommends.
+# Cheaper alternative: "gemini:gemini-3.5-flash-lite". To use Claude again:
+# chain = ["anthropic:claude-opus-5-5", "ollama:qwen2.5-coder:14b"]
 [default]
-chain = ["gemini:gemini-2.5-flash"]
+chain = ["gemini:gemini-3.8-flash"]
 effort = "medium"
 
 # Routes developer messages to the right agent: small, fast decisions.
