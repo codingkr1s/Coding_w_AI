@@ -48,6 +48,10 @@ cd frontend && npm run typecheck
 
 ### Using Google Gemini
 
+`config/models.toml` ships with **Gemini as the only provider** (`gemini:gemini-2.5-flash` for every agent, no fallbacks).
+Copy `.env.example` to `.env`, set `GEMINI_API_KEY=...`, and start Wingman; leave `WINGMAN_LLM` empty (real calls).
+`.env` is read from the repository root whatever the working directory; a variable already set in your shell wins over `.env`.
+
 1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and add `GEMINI_API_KEY=...` to your local
    `.env` (git-ignored; never paste the key into chat, commits or command lines).
 2. Select Gemini per agent in [`config/models.toml`](config/models.toml) with `gemini:<model-id>`, for example

@@ -1,5 +1,7 @@
-# Secrets
+# Secrets (never commit; only .env.example is tracked)
 .env
+.env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -21,3 +23,11 @@ workspace/*/node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Tooling caches and logs
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+frontend/*.tsbuildinfo
