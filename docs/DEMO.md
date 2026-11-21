@@ -21,6 +21,16 @@
 8. **Maintenance**: (a) submit the scenario's change request and show the impact preview and next steps; (b) edit a service file by hand (add a method), Scan for drift, choose "Update design from code", show the new design version and the change history; (c) optionally "Update code from design".
 9. **Trace tab**: requirement -> use case -> class -> code -> test for one requirement.
 
+### Wingman 2.0 part (after step 7, about 6 minutes)
+10. **Living Blueprint**: requirements → use cases → classes → code → tests with a status on every node (icon + text). Click a requirement: "Why verified" explains the evidence. Pick it in "Focus", then "Impact of the selected node".
+11. **Change Studio, feature**: New change → *Requirement or feature* → the scenario's `maintenance_change` → Analyse. Show: "Nothing has been applied yet", what Wingman understood, risks (unrequested design edits), impact (confirmed / direct / possibly affected), requirement and design diff, the timeline with Analyst, Architect and the deterministic tools, and the AI call count. "Show impact in the Blueprint". Approve → the dialog lists what changes, what is and is not verified, and how to undo. Then review the code diff and apply it; the verification card separates *tests*, *structure* and *behaviour*.
+12. **Restore**: "Restore the previous state" returns requirements, design and code to the snapshot.
+13. **Bug report**: break the empty-title check in `services.py` (Code tab), then Change Studio → *Bug report* → "A task with an empty title is accepted". Wingman runs the tests (red), the Tester diagnoses, the diff restores the `raise`; apply → tests green → "Applied and verified".
+14. **Verification**: requirement-level evidence table (verified / failing / stale / unverified, "thin" when fewer tests than criteria), architecture checks F1–F10, "Run mutation testing" (no AI) → caught / survived defects with the requirements of the tests that caught them.
+15. **Evidence Lab / Activity**: measured values only ("Not measured" otherwise), mock vs. real label; Activity shows each agent operation with its calls, cached answers and tool use, and the AI budget panel.
+
+Browser check of 11–15 on the mock server: `node frontend/scripts/wingman2-smoke.mjs` (see the header of the script).
+
 ## Expected outputs
 Phase rail turns green step by step; Tests show N passed with runner "Docker"; Deployment shows "Verified" after a real run; Maintenance shows 0 structural differences after reconciliation.
 

@@ -162,12 +162,66 @@ flowchart LR
   the meter instead of a guess. Cached-token discounts and the free tier are not modelled, so the meter can
   overestimate.
 
+## Wingman 2.0: change management, verification, cost control
+
+One authoritative model, versioned artefacts, explicit dependencies, controlled changes. The new parts are mixins of
+the same `Orchestrator`, so they share its job runner, event bus, store and phase gates; none keeps its own copy of
+project state.
+
+```mermaid
+flowchart LR
+    Dev([Developer]) -->|request| Studio[Change Studio]
+    Studio --> CP[(ChangePlan<br/>maintenance/changes/CH-n.json)]
+    CP -->|requirement| Analyst
+    CP -->|design| Architect
+    CP -->|code drift| Drift[AST drift<br/>deterministic]
+    CP -->|bug| Pytest[sandbox tests] --> Tester
+    Analyst --> Architect
+    Architect --> Rules[rule review<br/>deterministic]
+    Rules --> Impact[trace-graph impact<br/>deterministic]
+    Impact -->|approve| Write[versioned write<br/>requirements, design, diagrams]
+    Write --> Developer[Developer: affected modules only]
+    Developer -->|approve diff| Guard[guarded writer]
+    Guard --> Verify[tests + drift]
+    Verify --> CP
+```
+
+| Module | Role |
+|---|---|
+| `models/change.py` | `ChangePlan` with an explicit state machine (`ALLOWED`), impact items (confirmed / direct / inferred), code changes with the hash of the file they were computed against, snapshot, verification, timeline of agent and tool steps |
+| `changes.py` (`ChangeMixin`) | analyse → approve → targeted code diff → approve → verify; optimistic version checks (`conflict`), partial-failure reporting, `restore`, bounded `repair` (2 rounds) |
+| `verify.py`, `tools/verification.py`, `tools/mutation.py` | requirement-level evidence, architecture fitness F1–F10, bounded AST mutation testing in the sandbox |
+| `insights.py` | read models: Living Blueprint (trace graph + status per node), version comparison, Evidence Lab |
+| `llm/budget.py` | budget limits checked before every request (retries included), per-project result cache |
+
+**Agent collaboration on a change.** Only the agents a change needs run: a requirement change uses the Analyst and the
+Architect (2 calls), the review of the proposal is rule-based, impact is computed from the trace graph, the Developer
+rewrites only the modules of the affected classes and sees only their requirements, the Tester writes tests only for
+new requirements. A code/design reconciliation needs no AI. A bug report runs the tests first (no AI) and only then the
+Tester's bounded read-only tool loop. Every step is recorded on the plan (`steps`) and as `operation`/`tool`/`llm`
+events with an operation id, which the Activity inspector groups.
+
+**Human control.** Two separate approvals: the plan (requirements + design) and the code diff. Before writing, the
+artefact versions and the hash of every file in the diff are checked again; anything changed since the review aborts
+with `conflict` and nothing is written. A snapshot is taken before the first write; `restore` writes the earlier
+versions back as new versions (history keeps everything) and removes files the change created.
+
+**Structure vs. behaviour.** Drift and fitness checks compare names, signatures, bases and imports (AST). Behaviour is
+only evidenced by tests that ran on the current code version; a test run, a mutation result or a deployment check made
+on an older code version is shown as stale, never as current evidence.
+
+**Cost control.** Limits per operation and per project (calls, tokens, USD) are checked before each provider request;
+a reached limit stops the step with nothing applied and an explanation. Validated answers are cached per project,
+keyed by agent, task, model chain, effort, prompt, messages and schema; identical requests cost nothing, an explicit
+"try again without cached answers" bypasses the cache. The LLM review of a design runs only when the design actually
+changed; the re-check after an automatic fix is rule-based.
+
 ## Known limitations (to revisit in the report)
 
 - Gemini structured output has not been verified against the real API yet (see the live smoke test). Very large
   schemas may be rejected by Gemini and then run in prompted-JSON mode.
 
-- Propagation is one-directional so far (requirements → design). Design changes that imply new requirements are
+- Propagation from requirements runs through the design to the code (Change Studio); design changes that imply new requirements are
   flagged by the reviewer (dangling REQ id or uncovered behaviour) but not turned into requirements automatically.
 - The Coordinator's routing is an LLM decision and can misroute ambiguous messages; the restated instruction is
   shown in the activity log so misroutes are visible.

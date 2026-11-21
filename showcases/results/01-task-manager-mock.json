@@ -3,9 +3,9 @@
   "level": "small",
   "mode": "mock",
   "note": "MOCK RUN: canned answers (TaskFlow) regardless of the idea; proves pipeline mechanics only.",
-  "total_seconds": 29.8,
+  "total_seconds": 42.8,
   "llm": {
-    "calls": 20,
+    "calls": 21,
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_usd": null
@@ -15,18 +15,18 @@
     "design": "approved",
     "refinement": "approved",
     "code": "stale",
-    "tests": "stale",
+    "tests": "approved",
     "deploy": "stale",
     "maintenance": "review"
   },
   "requirements": 11,
   "code": {
     "files": 20,
-    "deviations": 2,
+    "deviations": 0,
     "blocking_deviations": 0
   },
   "tests": {
-    "runner": "local-unsandboxed",
+    "runner": "docker",
     "ok": true,
     "counts": {
       "passed": 18,
@@ -34,8 +34,10 @@
       "error": 0,
       "skipped": 0
     },
-    "uncovered_requirements": [],
-    "attempt": 2
+    "uncovered_requirements": [
+      "REQ-11"
+    ],
+    "attempt": 1
   },
   "mutation": {
     "file": "taskflow/services.py",
@@ -51,14 +53,14 @@
       "run.ps1",
       "run.sh"
     ],
-    "verified_by_real_container_run": false,
+    "verified_by_real_container_run": true,
     "checks": {
       "entrypoint module exists": "passed",
       "requirements.txt present": "passed",
       "health route exists in the code": "passed",
       "Dockerfile is non-root and has a CMD": "passed",
-      "docker build": "unavailable",
-      "container starts and answers": "unavailable"
+      "docker build": "passed",
+      "container starts and answers": "passed"
     }
   },
   "drift_after_maintenance": {
@@ -103,8 +105,8 @@
     },
     {
       "step": "P1 approve requirements",
-      "seconds": 6.2,
-      "error": "Some diagrams could not be rendered:\n- Use cases: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Classes: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-1 Create task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-2 View and filter the task list: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-3 Complete task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Components: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Deployment: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)",
+      "seconds": 2.7,
+      "error": null,
       "phases": {
         "requirements": "approved",
         "design": "review",
@@ -148,7 +150,7 @@
     },
     {
       "step": "P4 generate code",
-      "seconds": 2.5,
+      "seconds": 2.3,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -178,7 +180,7 @@
     },
     {
       "step": "P5 generate tests",
-      "seconds": 0.7,
+      "seconds": 0.6,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -193,51 +195,6 @@
     },
     {
       "step": "P5 run tests",
-      "seconds": 2.5,
-      "error": null,
-      "phases": {
-        "requirements": "approved",
-        "design": "approved",
-        "refinement": "approved",
-        "code": "approved",
-        "tests": "review",
-        "deploy": "locked",
-        "maintenance": "locked"
-      },
-      "cost_usd_delta": 0.0
-    },
-    {
-      "step": "P5 run tests after deliberate defect",
-      "seconds": 2.4,
-      "error": null,
-      "phases": {
-        "requirements": "approved",
-        "design": "approved",
-        "refinement": "approved",
-        "code": "approved",
-        "tests": "failed",
-        "deploy": "locked",
-        "maintenance": "locked"
-      },
-      "cost_usd_delta": 0.0
-    },
-    {
-      "step": "P5 diagnose",
-      "seconds": 1.0,
-      "error": null,
-      "phases": {
-        "requirements": "approved",
-        "design": "approved",
-        "refinement": "approved",
-        "code": "approved",
-        "tests": "failed",
-        "deploy": "locked",
-        "maintenance": "locked"
-      },
-      "cost_usd_delta": 0.0
-    },
-    {
-      "step": "P5 apply fix and re-run",
       "seconds": 2.6,
       "error": null,
       "phases": {
@@ -253,7 +210,7 @@
     },
     {
       "step": "P5 approve tests",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -268,7 +225,7 @@
     },
     {
       "step": "P6 generate deployment files",
-      "seconds": 0.8,
+      "seconds": 0.6,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -283,7 +240,7 @@
     },
     {
       "step": "P6 build and start container",
-      "seconds": 0.4,
+      "seconds": 4.2,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -291,14 +248,14 @@
         "refinement": "approved",
         "code": "approved",
         "tests": "approved",
-        "deploy": "blocked",
+        "deploy": "review",
         "maintenance": "locked"
       },
       "cost_usd_delta": 0.0
     },
     {
       "step": "P6 approve deployment",
-      "seconds": 0.1,
+      "seconds": 0.0,
       "error": null,
       "phases": {
         "requirements": "approved",
@@ -312,75 +269,90 @@
       "cost_usd_delta": 0.0
     },
     {
-      "step": "P7 maintenance change request",
-      "seconds": 0.7,
+      "step": "P7 bug change: analyse",
+      "seconds": 3.8,
       "error": null,
       "phases": {
-        "requirements": "review",
-        "design": "stale",
-        "refinement": "stale",
-        "code": "stale",
-        "tests": "stale",
-        "deploy": "stale",
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "failed",
+        "deploy": "approved",
         "maintenance": "active"
       },
       "cost_usd_delta": 0.0
     },
     {
-      "step": "P7 approve changed requirements",
-      "seconds": 5.9,
-      "error": "Some diagrams could not be rendered:\n- Use cases: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Classes: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-1 Create task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-2 View and filter the task list: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- SEQ-3 Complete task: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Components: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)\n- Deployment: No PlantUML server available: http://localhost:18080 unreachable (ConnectTimeout)",
+      "step": "P7 bug change: approve code diff",
+      "seconds": 2.7,
+      "error": null,
       "phases": {
         "requirements": "approved",
-        "design": "review",
-        "refinement": "active",
-        "code": "stale",
-        "tests": "stale",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
         "deploy": "stale",
-        "maintenance": "active"
+        "maintenance": "approved"
       },
       "cost_usd_delta": 0.0
     },
     {
-      "step": "P7 approve changed design",
-      "seconds": 0.1,
+      "step": "P5 bounded mutation testing",
+      "seconds": 14.4,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 requirement change: analyse",
+      "seconds": 0.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 requirement change: approve plan",
+      "seconds": 3.9,
       "error": null,
       "phases": {
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
         "code": "stale",
-        "tests": "stale",
-        "deploy": "stale",
-        "maintenance": "active"
-      },
-      "cost_usd_delta": 0.0
-    },
-    {
-      "step": "P7 update code from design",
-      "seconds": 0.6,
-      "error": null,
-      "phases": {
-        "requirements": "approved",
-        "design": "approved",
-        "refinement": "approved",
-        "code": "stale",
-        "tests": "stale",
+        "tests": "approved",
         "deploy": "stale",
         "maintenance": "review"
       },
       "cost_usd_delta": 0.0
     },
     {
-      "step": "P7 apply code update",
-      "seconds": 0.0,
+      "step": "P7 requirement change: repair",
+      "seconds": 0.9,
       "error": null,
       "phases": {
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
         "code": "stale",
-        "tests": "stale",
+        "tests": "approved",
         "deploy": "stale",
         "maintenance": "review"
       },
@@ -388,19 +360,167 @@
     },
     {
       "step": "P7 scan drift",
-      "seconds": 0.2,
+      "seconds": 0.1,
       "error": null,
       "phases": {
         "requirements": "approved",
         "design": "approved",
         "refinement": "approved",
         "code": "stale",
-        "tests": "stale",
+        "tests": "approved",
         "deploy": "stale",
         "maintenance": "review"
       },
       "cost_usd_delta": 0.0
     }
   ],
-  "manual_interventions": "none by this script (answers: defaults)"
+  "manual_interventions": "none by this script (answers: defaults)",
+  "bug_change": {
+    "id": "CH-1",
+    "kind": "bug",
+    "status": "completed",
+    "request": "Invalid input is accepted although the requirements say it must be rejected.",
+    "requirements_diff": {},
+    "design_diff": {},
+    "files_changed": [
+      "taskflow/services.py"
+    ],
+    "llm_calls": 2,
+    "cached": 0,
+    "error": "",
+    "verification": {
+      "ran_at": 1795254610.8983777,
+      "code_version": 4,
+      "tests_ran": true,
+      "runner": "docker",
+      "passed": 18,
+      "failed": 0,
+      "errors": 0,
+      "failing_tests": [],
+      "affected_requirements": {
+        "REQ-2": "verified",
+        "REQ-6": "verified"
+      },
+      "structural_differences": 0,
+      "note": ""
+    },
+    "impact": {
+      "confirmed": 0,
+      "direct": 20,
+      "inferred": 35
+    }
+  },
+  "change": {
+    "id": "CH-2",
+    "kind": "requirement",
+    "status": "verification_failed",
+    "request": "Tasks should also have a priority (low, medium, high), default medium; higher priority comes first among tasks with the same due date.",
+    "requirements_diff": {
+      "added": [
+        "REQ-11"
+      ],
+      "removed": [],
+      "changed": []
+    },
+    "design_diff": {
+      "added": [
+        "class:Priority",
+        "DD-6"
+      ],
+      "removed": [],
+      "changed": [
+        "UC-1",
+        "class:Task",
+        "class:TaskService",
+        "component:Task API"
+      ]
+    },
+    "files_changed": [],
+    "llm_calls": 5,
+    "cached": 0,
+    "error": "The Tester proposed no file change. Look at the failures yourself, or restore the change.",
+    "verification": {
+      "ran_at": 1795254630.2743208,
+      "code_version": 4,
+      "tests_ran": true,
+      "runner": "docker",
+      "passed": 18,
+      "failed": 0,
+      "errors": 0,
+      "failing_tests": [],
+      "affected_requirements": {
+        "REQ-11": "unverified"
+      },
+      "structural_differences": 2,
+      "note": ""
+    },
+    "impact": {
+      "confirmed": 3,
+      "direct": 18,
+      "inferred": 32
+    }
+  },
+  "mutation_testing": {
+    "sampled": 6,
+    "killed": 5,
+    "survived": 1,
+    "score": 0.833,
+    "runner": "docker",
+    "sites": 48
+  },
+  "verification": {
+    "summary": {
+      "verified": 9,
+      "n/a": 1,
+      "unverified": 1
+    },
+    "risks": [
+      "1 functional requirement(s) have no test.",
+      "1 injected defect(s) survived the tests.",
+      "Architecture checks failed: Every designed class exists, Signatures match the design."
+    ],
+    "fitness": {
+      "F1": "passed",
+      "F2": "failed",
+      "F3": "passed",
+      "F4": "failed",
+      "F5": "passed",
+      "F6": "passed",
+      "F7": "passed",
+      "F8": "passed",
+      "F9": "warning"
+    }
+  },
+  "model_config": {
+    "analyst": [
+      "mock:fixtures"
+    ],
+    "architect": [
+      "mock:fixtures"
+    ],
+    "coordinator": [
+      "mock:fixtures"
+    ],
+    "devops": [
+      "mock:fixtures"
+    ],
+    "engineer": [
+      "mock:fixtures"
+    ],
+    "reviewer": [
+      "mock:fixtures"
+    ],
+    "tester": [
+      "mock:fixtures"
+    ]
+  },
+  "budget": {
+    "max_calls_per_operation": 40,
+    "max_calls_per_project": 400,
+    "max_tokens_per_project": 4000000,
+    "max_usd_per_project": 10.0
+  },
+  "llm_cached": 0,
+  "cost_uncertain": false,
+  "date": "2026-11-21 10:50"
 }

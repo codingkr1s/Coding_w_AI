@@ -17,6 +17,32 @@ Template:
 
 ---
 
+## 2026-11-21: Wingman 2.0 – Change Studio, Verification, Blueprint, cost control  (Nevio, with Claude Code)
+
+- **Built:** `ChangePlan` with an explicit state machine and one flow for requirement, design, code-drift and bug
+  changes (analysis, impact from the trace graph, two approvals, targeted code diff, verification, restore, repair);
+  LLM budget (per operation/project: calls, tokens, USD, checked before every request) and a per-project answer cache;
+  Verification Engine (requirement-level evidence, architecture fitness F1–F10, bounded AST mutation testing in the
+  sandbox); Living Blueprint 2.0 (React Flow, real status per node, focus, impact overlay, version comparison);
+  Evidence Lab; Activity inspector grouped by operation; one approval dialog for every gate; design approval blocked
+  by review errors unless a reason is given. 34 new backend tests, 12 new frontend tests, a 36-check browser journey.
+- **AI tools and mode:** Claude Code (Opus 5.5), agentic coding; mock LLM only, no paid calls.
+- **Worked well:** reusing the existing write paths (`_save_requirements`, `_save_design`, guarded writer, test runner)
+  meant versioning, stale marking and diagram rendering needed no new code; the deterministic trace graph made impact
+  analysis free.
+- **Failed / surprised us:** (1) the store wrote JSON with the Windows code page and crashed on characters like "→"
+  (pre-existing, found by a new test; now UTF-8 with a cp1252 read fallback); (2) generated files have CRLF line
+  endings on Windows, so a text replacement in the browser script silently did nothing and the bug was "not
+  reproduced" – Wingman reported that correctly; (3) the first impact analysis of an added requirement showed no
+  downstream code, because only changed/removed requirements were seeds; (4) headings are uppercase via CSS, which
+  `innerText` returns, so browser assertions must be case-insensitive.
+- **Decisions and why:** own AST mutator instead of mutmut (sandbox without network, fixed packages); rule-based review
+  inside a change (LLM review on request) to keep a requirement change at 2 AI calls; plan approval and code approval
+  are separate so the code diff is always seen before it is written.
+- **Time / LLM cost:** one long session; no API cost (mock provider only).
+
+---
+
 ## 2026-11-05: Requirements Experience 2.0  (Nevio, with Claude Code)
 
 - **Built:** guided P1 flow (four internal steps from real state), topic grouping without an LLM, three-level disclosure
