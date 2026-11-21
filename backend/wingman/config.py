@@ -9,6 +9,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from .llm.budget import BudgetLimits
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 MOCK_CHAIN = ["mock:fixtures"]
@@ -36,6 +38,8 @@ class Settings:
     gemini_api_key: str | None = None
     sandbox_image: str = "wingman-sandbox:1"
     allow_unsandboxed: bool = False  # run generated tests directly on the host (explicit opt-in only)
+    budget: BudgetLimits = field(default_factory=BudgetLimits)
+    llm_cache: bool = True           # reuse validated answers for identical requests (per project)
 
     def agent_config(self, agent: str) -> AgentModelConfig:
         if self.force_mock:
@@ -47,7 +51,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
     load_dotenv(env_file or REPO_ROOT / ".env")
 
     models_path = Path(os.getenv("WINGMAN_MODELS", REPO_ROOT / "config" / "models.toml"))
-    raw = tomllib.loads(models_path.read_text()) if models_path.exists() else {}
+    raw = tomllib.loads(models_path.read_text(encoding="utf-8")) if models_path.exists() else {}
 
     default = raw.get("default", {})
     default_cfg = AgentModelConfig(
@@ -75,4 +79,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
         force_mock=os.getenv("WINGMAN_LLM", "").strip().lower() == "mock",
         default_agent=default_cfg,
         agents=agents,
+        budget=BudgetLimits.from_dict(raw.get("budget", {})),
+        llm_cache=os.getenv("WINGMAN_LLM_CACHE", "1").strip() != "0",
     )

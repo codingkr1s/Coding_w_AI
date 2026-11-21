@@ -29,6 +29,8 @@ class CostMeter(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     calls: int = 0
+    cached: int = 0              # answers reused from the cache (no provider request, no cost)
+    uncertain: bool = False      # some call used a model without a known price: usd undercounts
 
 
 class ProjectMeta(BaseModel):
@@ -46,3 +48,5 @@ class ProjectMeta(BaseModel):
     # Background job in flight (persisted so an interrupted job is detected after a restart).
     job: dict[str, str] | None = None
     repair_attempts: int = 0
+    # Per-project overrides of the LLM budget (see llm/budget.py); empty = the configured defaults.
+    budget: dict[str, float | int | None] = {}

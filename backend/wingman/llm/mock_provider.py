@@ -41,7 +41,7 @@ def _fixture(request: LLMRequest) -> str:
     for suffix in (".json", ".md"):
         path = FIXTURES / f"{request.task}{suffix}"
         if path.exists():
-            return path.read_text()
+            return path.read_text(encoding="utf-8")
     if request.json_schema:
         return json.dumps(minimal_instance(request.json_schema))
     return f"(mock answer for task '{request.task}')"

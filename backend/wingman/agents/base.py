@@ -9,7 +9,7 @@ from typing import Any, Callable, ClassVar
 
 from pydantic import BaseModel
 
-from ..llm import LLMRouter
+from ..llm import CallScope, LLMRouter
 from ..store import Project
 
 PROMPTS = Path(__file__).parent / "prompts"
@@ -22,6 +22,7 @@ class AgentContext:
     emit: Callable[[dict[str, Any]], None]
     say: Callable[..., None]
     on_llm_event: Callable[[dict[str, Any]], None]
+    scope: CallScope | None = None
 
 
 class Agent:
@@ -45,14 +46,14 @@ class Agent:
         result = await self.ctx.router.complete(
             agent=self.name, task=task, system=system,
             messages=[{"role": "user", "content": content}],
-            schema=schema, max_tokens=max_tokens, on_event=self.ctx.on_llm_event,
+            schema=schema, max_tokens=max_tokens, on_event=self.ctx.on_llm_event, scope=self.ctx.scope,
         )
         return result.value
 
 
 @lru_cache(maxsize=None)
 def prompt(name: str) -> str:
-    return (PROMPTS / f"{name}.md").read_text().strip()
+    return (PROMPTS / f"{name}.md").read_text(encoding="utf-8").strip()
 
 
 def block(title: str, body: str) -> str:

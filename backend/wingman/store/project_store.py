@@ -40,6 +40,7 @@ ARTEFACTS: dict[str, str] = {
     "proposal": "maintenance/proposal.json",
     "suggestions": "docs/suggestions.json",
     "airreview": "docs/ai_review.json",
+    "mutation": "tests/mutation.json",
 }
 
 APP_DIR = "app"  # generated application sources live in <project>/app/
@@ -56,7 +57,7 @@ class ProjectStore:
         metas = []
         for path in sorted(self.root.glob("*/wingman.json")):
             try:
-                metas.append(ProjectMeta.model_validate_json(path.read_text()))
+                metas.append(ProjectMeta.model_validate_json(_read(path)))
             except ValueError:
                 continue
         return sorted(metas, key=lambda m: m.created_at, reverse=True)
@@ -100,7 +101,7 @@ class Project:
     # --- metadata -------------------------------------------------------
 
     def meta(self) -> ProjectMeta:
-        return ProjectMeta.model_validate_json(self.meta_path.read_text())
+        return ProjectMeta.model_validate_json(_read(self.meta_path))
 
     def save_meta(self, meta: ProjectMeta) -> None:
         _atomic_write(self.meta_path, meta.model_dump_json(indent=2))
@@ -114,7 +115,7 @@ class Project:
         path = self.dir / ARTEFACTS[name]
         if not path.exists():
             return None
-        return model.model_validate_json(path.read_text())
+        return model.model_validate_json(_read(path))
 
     def write(self, name: str, value: BaseModel, *, agent: str, summary: str) -> int:
         """Persist an artefact as a new version and record who changed it and why."""
@@ -138,7 +139,7 @@ class Project:
 
     def version(self, name: str, version: int, model: type[M]) -> M | None:
         path = self.internal / "history" / name / f"{version:04d}.json"
-        return model.model_validate_json(path.read_text()) if path.exists() else None
+        return model.model_validate_json(_read(path)) if path.exists() else None
 
     def history(self) -> list[dict[str, Any]]:
         return self._read_jsonl("history.jsonl")
@@ -156,7 +157,7 @@ class Project:
         path = (self.dir / relative).resolve()
         if not path.is_relative_to(self.dir.resolve()) or not path.is_file():
             return None
-        return path.read_text()
+        return _read(path)
 
     def remove_file(self, relative: str) -> None:
         (self.dir / relative).unlink(missing_ok=True)
@@ -166,7 +167,7 @@ class Project:
 
     def manifest(self) -> dict[str, str]:
         path = self.internal / "manifest.json"
-        return json.loads(path.read_text()) if path.exists() else {}
+        return json.loads(_read(path)) if path.exists() else {}
 
     # --- conversation and activity logs -------------------------------------
 
@@ -185,14 +186,22 @@ class Project:
     def _append_jsonl(self, filename: str, record: dict[str, Any]) -> None:
         path = self.internal / filename
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a") as f:
+        with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, default=str) + "\n")
 
     def _read_jsonl(self, filename: str) -> list[dict[str, Any]]:
         path = self.internal / filename
         if not path.exists():
             return []
-        return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        return [json.loads(line) for line in _read(path).splitlines() if line.strip()]
+
+
+def _read(path: Path) -> str:
+    """UTF-8 (what Wingman writes); files from older versions written with the Windows code page still load."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return path.read_text(encoding="cp1252")
 
 
 def _slugify(text: str) -> str:
@@ -202,5 +211,5 @@ def _slugify(text: str) -> str:
 def _atomic_write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
+    tmp.write_text(text, encoding="utf-8")
     os.replace(tmp, path)

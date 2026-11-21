@@ -10,28 +10,28 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from pydantic import BaseModel, ValidationError
 
-from ..config import Settings
 from .anthropic_provider import AnthropicProvider
 from .base import LLMRequest, LLMResponse, Provider, ProviderError, Usage
 from .gemini_provider import GeminiProvider
 from .mock_provider import MockProvider
 from .ollama_provider import OllamaProvider
 from .openrouter_provider import OpenRouterProvider
+from .budget import CallScope, LLMCache
+from .router_errors import LLMUnavailableError
 from .schema import extract_json, strict_schema
+
+if TYPE_CHECKING:
+    from ..config import Settings
 
 MAX_ATTEMPTS = 3          # per model: first try + repair/expansion attempts
 TRANSIENT_RETRIES = 2     # extra tries for rate limits / outages
 MAX_TOKENS_CEILING = 64000
 
 EventSink = Callable[[dict[str, Any]], None]
-
-
-class LLMUnavailableError(Exception):
-    """No model in the agent's chain could complete the request."""
 
 
 @dataclass
@@ -74,10 +74,28 @@ class LLMRouter:
         schema: type[BaseModel] | None = None,
         max_tokens: int = 16000,
         on_event: EventSink | None = None,
+        scope: CallScope | None = None,
     ) -> LLMResult:
         config = self.settings.agent_config(agent)
         json_schema = strict_schema(schema) if schema else None
         failures: list[str] = []
+
+        cache_key = None
+        if scope is not None and scope.cache is not None:
+            cache_key = LLMCache.key(agent=agent, task=task, chain=config.chain, effort=config.effort, system=system,
+                                     messages=messages, schema=json_schema)
+            entry = None if scope.fresh else scope.cache.get(cache_key)
+            if entry is not None:
+                try:
+                    value = schema.model_validate(entry["value"]) if schema else str(entry["value"])
+                except (ValidationError, KeyError, TypeError):
+                    value = None  # the schema changed since: treat as a miss
+                if value is not None:
+                    scope.operation.cached += 1
+                    _emit(on_event, {"type": "llm", "agent": agent, "task": task, "model": entry.get("model", "?"),
+                                     "status": "cached", "attempt": 0, "input_tokens": 0, "output_tokens": 0,
+                                     "cost_usd": 0.0, "cost_known": True, "seconds": 0.0, "op": scope.operation.op_id})
+                    return LLMResult(value, entry.get("model", "cache"), Usage(), 0)
 
         for spec in config.chain:
             provider_name, _, model = spec.partition(":")
@@ -90,11 +108,15 @@ class LLMRouter:
                 failures.append(f"{spec}: {detail}")
                 continue
             try:
-                return await self._complete_with(
+                result = await self._complete_with(
                     provider, model, spec, agent=agent, task=task, system=system,
                     messages=messages, schema=schema, json_schema=json_schema,
-                    max_tokens=max_tokens, effort=config.effort, on_event=on_event,
+                    max_tokens=max_tokens, effort=config.effort, on_event=on_event, scope=scope,
                 )
+                if cache_key is not None and scope is not None and scope.cache is not None:
+                    stored = result.value.model_dump(mode="json") if isinstance(result.value, BaseModel) else result.value
+                    scope.cache.put(cache_key, {"value": stored, "model": result.model, "agent": agent, "task": task})
+                return result
             except ProviderError as e:
                 failures.append(f"{spec}: {e}")
                 _emit(on_event, {"type": "llm", "agent": agent, "task": task, "model": spec,
@@ -108,7 +130,7 @@ class LLMRouter:
     async def _complete_with(
         self, provider: Provider, model: str, spec: str, *, agent: str, task: str, system: str,
         messages: list[dict[str, Any]], schema: type[BaseModel] | None, json_schema: dict | None,
-        max_tokens: int, effort: str | None, on_event: EventSink | None,
+        max_tokens: int, effort: str | None, on_event: EventSink | None, scope: CallScope | None = None,
     ) -> LLMResult:
         conversation = list(messages)
         total = Usage()
@@ -120,7 +142,7 @@ class LLMRouter:
                 schema_name=schema.__name__ if schema else "output", max_tokens=max_tokens, effort=effort,
             )
             started = time.monotonic()
-            response = await self._call(provider, model, request)
+            response = await self._call(provider, model, request, scope)
             total.add(response.usage)
             _emit(on_event, {
                 "type": "llm", "agent": agent, "task": task, "model": response.model,
@@ -129,6 +151,7 @@ class LLMRouter:
                 "cost_usd": round(response.usage.cost_usd, 5),
                 "cost_known": response.usage.cost_known,
                 "seconds": round(time.monotonic() - started, 1),
+                **({"op": scope.operation.op_id} if scope else {}),
             })
 
             if schema is None:
@@ -153,8 +176,11 @@ class LLMRouter:
 
         raise ProviderError(f"no valid {schema.__name__} after {MAX_ATTEMPTS} attempts ({last_error})")
 
-    async def _call(self, provider: Provider, model: str, request: LLMRequest) -> LLMResponse:
+    async def _call(self, provider: Provider, model: str, request: LLMRequest, scope: CallScope | None = None) -> LLMResponse:
         for retry in range(TRANSIENT_RETRIES + 1):
+            if scope is not None:
+                scope.check()      # before every request, retries included: a limit is never overrun
+                scope.counted()
             try:
                 return await provider.complete(model, request)
             except ProviderError as e:
