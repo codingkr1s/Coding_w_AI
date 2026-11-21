@@ -63,6 +63,7 @@ export function OperationsInspector({ ops, calls, busy }: { ops: (OperationEvent
                     {ok.length} call{ok.length === 1 ? "" : "s"}{cached ? ` · ${cached} cached` : ""}{usd ? ` · ${formatCost(usd)}` : ""} · {timeAgo(o.started)}
                   </span>
                   {status === "budget" && <Badge tone="amber">budget</Badge>}
+                  {status === "quota" && <Badge tone="amber">provider budget used up</Badge>}
                 </button>
                 {expanded && (
                   <div className="space-y-1.5 border-t border-[var(--line)] px-3 py-2 text-xs">

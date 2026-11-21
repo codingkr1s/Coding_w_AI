@@ -82,9 +82,14 @@ def static_checks(spec: DeploymentSpec, sources: dict[str, str], files: dict[str
                                   detail=found if defined else f"{found} does not define '{attr}'"))
     checks.append(DeployCheck(name="requirements.txt present", status="passed" if "requirements.txt" in sources else "failed",
                               detail="" if "requirements.txt" in sources else "the Dockerfile copies requirements.txt"))
-    health_ok = spec.kind != "asgi" or (spec.health_path and any(spec.health_path in t for t in sources.values()))
-    checks.append(DeployCheck(name="health route exists in the code", status="passed" if health_ok else "failed",
-                              detail=spec.health_path or "no health path declared"))
+    if spec.kind != "asgi":
+        # A command-line tool has no HTTP health route; its evidence is the smoke command run in the container.
+        checks.append(DeployCheck(name="health route exists in the code", status="skipped",
+                                  detail="not applicable to a command-line tool (the container smoke command is the check)"))
+    else:
+        health_ok = bool(spec.health_path) and any(spec.health_path in t for t in sources.values())
+        checks.append(DeployCheck(name="health route exists in the code", status="passed" if health_ok else "failed",
+                                  detail=spec.health_path or "no health path declared"))
     docker = files["Dockerfile"]
     checks.append(DeployCheck(name="Dockerfile is non-root and has a CMD",
                               status="passed" if "USER app" in docker and "\nCMD " in docker else "failed"))

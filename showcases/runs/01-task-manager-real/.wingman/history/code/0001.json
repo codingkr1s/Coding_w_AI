@@ -1,0 +1,166 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "e08fd6933b2e3dbe415a74f4260f7526be9a4abb00ebbb2466b80f4865988214",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "1be6a7d649db7a853f1c907216adc7a7c16f5c76648a5195c91d7c8fb2fa606c",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "b35f38f9ccd7534c8abeeee3b14f53481680d829a62d5684eb3b9213d4a51061",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/__main__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "1004f559d9d82e8e6670e4d938ee681cf095e64f60a48fcd05acce0ec7ac3213",
+      "elements": [
+        "component:CliApplication",
+        "class:CliController",
+        "class:TaskService",
+        "class:TaskRepository",
+        "class:Database"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "2df9a66c01663e9fbf1c0444bbaa89836165497271617648fb0270ba5e672102",
+      "elements": [
+        "class:CliController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "3933e24242ae61453297b5ab005dbbba6c117b6e3e2f5c1fffa852ec3bb2b273",
+      "elements": [
+        "class:Task",
+        "class:TaskStatus",
+        "class:ValidationError",
+        "class:TaskNotFoundError",
+        "class:DatabaseError"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "f35baa6a89afc7d01e8a3120ee1a42ffa56d6ed02b4775dae33314e990ab5ff1",
+      "elements": [
+        "class:TaskRepository",
+        "class:Database"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "52ffd5ead77e63477cd68288c690e0e367096feae7bb8d0a8c40bf2b4630171c",
+      "elements": [
+        "class:TaskService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    }
+  ],
+  "deviations": [
+    {
+      "element": "class:Task",
+      "severity": "info",
+      "message": "Task is implemented as a dataclass whose constructor parameters follow the declared attribute order (id, title, due_date, status, created_at) with default values, so rows can be constructed either positionally or by keyword; the design does not prescribe a constructor, this only fixes an order for convenience."
+    },
+    {
+      "element": "class:TaskStatus",
+      "severity": "info",
+      "message": "Enum member values are the uppercase strings \"OPEN\" and \"DONE\" so that persistence code can round-trip them via TaskStatus(value) or .name without a separate mapping table."
+    },
+    {
+      "element": "class:Database",
+      "severity": "info",
+      "message": "The design lists no constructor, but Database needs the fixed path and connection attributes initialised; an __init__(path: str | None = None) was added that defaults to ~/.wingman/tasks.db (the fixed path required by REQ-9)."
+    },
+    {
+      "element": "class:TaskRepository",
+      "severity": "info",
+      "message": "TaskRepository accesses Database's private _path attribute directly to build DatabaseError instances, because the design lists no public path accessor on Database and adding one would introduce an unlisted public member."
+    },
+    {
+      "element": "TaskRepository.update",
+      "severity": "info",
+      "message": "When the UPDATE matches no row, a DatabaseError is raised (the design only specifies wrapping sqlite3.Error); this keeps a silent no-op from being reported as success."
+    },
+    {
+      "element": "class:CliController",
+      "severity": "info",
+      "message": "Added an __init__(service: TaskService) constructor (not listed in the design) to inject the service and build the parser; also added a private support class _CliArgumentParser so that unrecognised commands point at the help command (REQ-12)."
+    },
+    {
+      "element": "CliController.handle_list",
+      "severity": "info",
+      "message": "The 'list' subparser declares a hidden optional positional argument (argparse.SUPPRESS) so that the subcommand accepts no user-facing arguments while still being constructible; it has no effect on behaviour."
+    },
+    {
+      "element": "class:Database",
+      "severity": "info",
+      "message": "The design fixes the database path at ~/.wingman/tasks.db; the entry module keeps that as the default but allows an override through the WINGMAN_TASKS_DB environment variable so the app can be tested and deployed without touching the user's home directory."
+    },
+    {
+      "element": "class:CliController",
+      "severity": "info",
+      "message": "The entry module calls database.close() in a finally block after CliController.run() returns; the controller contract does not mention connection lifecycle, so cleanup is kept in the wiring layer."
+    }
+  ],
+  "module_map": {
+    "Task": "wingman_task_cli/models.py",
+    "TaskStatus": "wingman_task_cli/models.py",
+    "ValidationError": "wingman_task_cli/models.py",
+    "TaskNotFoundError": "wingman_task_cli/models.py",
+    "DatabaseError": "wingman_task_cli/models.py",
+    "TaskRepository": "wingman_task_cli/repositories.py",
+    "Database": "wingman_task_cli/repositories.py",
+    "TaskService": "wingman_task_cli/services.py",
+    "CliController": "wingman_task_cli/controllers.py"
+  },
+  "known_extras": [],
+  "entrypoint": "wingman_task_cli",
+  "design_version": 3,
+  "requirements_version": 1,
+  "conflicts": []
+}

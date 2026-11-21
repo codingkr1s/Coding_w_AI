@@ -1,0 +1,83 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "User" as P_User [[#wm:actor:User]]
+control "CliController" as P_CliController [[#wm:class:CliController]]
+participant "TaskService" as P_TaskService [[#wm:class:TaskService]]
+participant "TaskRepository" as P_TaskRepository [[#wm:class:TaskRepository]]
+participant "Database" as P_Database [[#wm:class:Database]]
+P_User -> P_CliController : run(['delete', '2'])
+activate P_CliController
+P_CliController -> P_CliController : parse_task_id('2')
+activate P_CliController
+P_CliController --> P_CliController : 2
+deactivate P_CliController
+P_CliController -> P_TaskService : get_task(2)
+activate P_TaskService
+P_TaskService -> P_TaskRepository : find_by_id(2)
+activate P_TaskRepository
+P_TaskRepository -> P_Database : connect()
+activate P_Database
+P_Database --> P_TaskRepository : sqlite3.Connection
+deactivate P_Database
+P_TaskRepository --> P_TaskService : Task | None
+deactivate P_TaskRepository
+alt task is None
+P_TaskService --> P_CliController : TaskNotFoundError('no task with ID 2')
+P_CliController --> P_User : Error: no task with ID 2; exit 1
+else task exists
+P_TaskService --> P_CliController : Task
+deactivate P_TaskService
+P_CliController -> P_User : confirm_delete(task) -> 'Delete task 2 'Buy milk'? [y/N]'
+P_User --> P_CliController : 'y'
+alt answer is y or yes
+P_CliController -> P_TaskService : delete_task(2)
+activate P_TaskService
+P_TaskService -> P_TaskRepository : delete(2)
+activate P_TaskRepository
+P_TaskRepository -> P_Database : connect()
+activate P_Database
+P_Database --> P_TaskRepository : sqlite3.Connection
+P_TaskRepository --> P_TaskService : None
+P_TaskService --> P_CliController : None
+P_CliController --> P_User : Deleted task 2; exit 0
+else any other answer, including empty input
+P_CliController --> P_User : Cancelled; exit 0
+deactivate P_CliController
+end
+end
+@enduml

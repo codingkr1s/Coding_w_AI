@@ -31,6 +31,11 @@
 
 Browser check of 11–15 on the mock server: `node frontend/scripts/wingman2-smoke.mjs` (see the header of the script).
 
+### Real model
+The default configuration uses the university's DeepSeek model on OpenRouter (`OPENROUTER_API_KEY` in `.env`). The Activity
+view shows the key's daily budget; when it is used up, AI steps stop with a clear message and nothing half-done is applied.
+A recorded real run of the whole script: `showcases/results/01-task-manager-real.md` (23 calls, 0.07 USD).
+
 ## Expected outputs
 Phase rail turns green step by step; Tests show N passed with runner "Docker"; Deployment shows "Verified" after a real run; Maintenance shows 0 structural differences after reconciliation.
 

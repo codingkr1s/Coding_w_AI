@@ -51,9 +51,22 @@ class LLMResponse:
 class ProviderError(Exception):
     """A provider could not complete a request. `retryable` marks transient failures."""
 
-    def __init__(self, message: str, *, retryable: bool = False):
+    def __init__(self, message: str, *, retryable: bool = False, retry_after: float | None = None):
         super().__init__(message)
         self.retryable = retryable
+        self.retry_after = retry_after   # seconds the provider asked us to wait (Retry-After), if any
+
+
+class QuotaExhaustedError(ProviderError):
+    """The provider's spending limit is reached (daily university budget, key limit, no credits).
+
+    Never retried and never answered by another model: the operation stops, completed artefacts stay, and the
+    developer continues after the reset (`resets_at`, ISO time, when the provider says it).
+    """
+
+    def __init__(self, message: str, *, resets_at: str | None = None):
+        super().__init__(message, retryable=False)
+        self.resets_at = resets_at
 
 
 class RefusalError(ProviderError):

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from pydantic import BaseModel, ValidationError
 
 from .anthropic_provider import AnthropicProvider
-from .base import LLMRequest, LLMResponse, Provider, ProviderError, Usage
+from .base import LLMRequest, LLMResponse, Provider, ProviderError, QuotaExhaustedError, Usage
 from .gemini_provider import GeminiProvider
 from .mock_provider import MockProvider
 from .ollama_provider import OllamaProvider
@@ -30,8 +30,18 @@ if TYPE_CHECKING:
 MAX_ATTEMPTS = 3          # per model: first try + repair/expansion attempts
 TRANSIENT_RETRIES = 2     # extra tries for rate limits / outages
 MAX_TOKENS_CEILING = 64000
+MAX_RETRY_WAIT_S = 30     # longest Retry-After we wait for inside one request
 
 EventSink = Callable[[dict[str, Any]], None]
+
+
+class ProviderQuotaError(LLMUnavailableError):
+    """The provider's spending limit is reached; the operation stops without trying other models."""
+
+    def __init__(self, message: str, resets_at: str | None = None):
+        super().__init__(message + " Nothing was applied by this step; completed work is kept. Continue after the "
+                         "budget resets" + (f" ({resets_at})" if resets_at else "") + ".")
+        self.resets_at = resets_at
 
 
 @dataclass
@@ -48,7 +58,7 @@ class LLMRouter:
         self.providers: dict[str, Provider] = providers or {
             "anthropic": AnthropicProvider(settings.anthropic_api_key),
             "gemini": GeminiProvider(settings.gemini_api_key),
-            "openrouter": OpenRouterProvider(settings.openrouter_api_key),
+            "openrouter": OpenRouterProvider(settings.openrouter_api_key, settings.openrouter_base_url),
             "ollama": OllamaProvider(settings.ollama_url),
             "mock": MockProvider(),
         }
@@ -59,6 +69,15 @@ class LLMRouter:
             ok, detail = await provider.status()
             result[name] = {"ok": ok, "detail": detail}
         return result
+
+    async def provider_budget(self) -> dict[str, Any] | None:
+        """The spending limit the provider reports for our key (OpenRouter only; no inference, no cost)."""
+        provider = self.providers.get("openrouter")
+        if provider is None or not hasattr(provider, "key_info"):
+            return None
+        if not any(spec.startswith("openrouter:") for chain in self.agent_models().values() for spec in chain):
+            return None
+        return await provider.key_info()
 
     def agent_models(self) -> dict[str, list[str]]:
         names = set(self.settings.agents) | {"coordinator", "analyst", "architect", "reviewer", "engineer", "tester", "devops"}
@@ -117,6 +136,11 @@ class LLMRouter:
                     stored = result.value.model_dump(mode="json") if isinstance(result.value, BaseModel) else result.value
                     scope.cache.put(cache_key, {"value": stored, "model": result.model, "agent": agent, "task": task})
                 return result
+            except QuotaExhaustedError as e:
+                # A spending limit (e.g. the university's daily budget) is not a reason to try another model.
+                _emit(on_event, {"type": "llm", "agent": agent, "task": task, "model": spec, "status": "failed",
+                                 "error": str(e)})
+                raise ProviderQuotaError(str(e), resets_at=e.resets_at) from e
             except ProviderError as e:
                 failures.append(f"{spec}: {e}")
                 _emit(on_event, {"type": "llm", "agent": agent, "task": task, "model": spec,
@@ -186,7 +210,9 @@ class LLMRouter:
             except ProviderError as e:
                 if not e.retryable or retry == TRANSIENT_RETRIES:
                     raise
-                await asyncio.sleep(2 ** (retry + 1))
+                # Respect Retry-After (capped: a long wait is better handled by the developer than by a hung job).
+                wait = min(e.retry_after, MAX_RETRY_WAIT_S) if e.retry_after is not None else 2 ** (retry + 1)
+                await asyncio.sleep(wait)
         raise AssertionError("unreachable")
 
 

@@ -1,0 +1,136 @@
+{
+  "findings": [
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-2 has TaskService loop over tasks calling Task.is_overdue(today) and then discards the result (returns plain list[Task]); the overdue marker is actually computed again in CliController.format_task. The loop is dead work and contradicts DD-5's placement of the rule. (found before the fix; not re-checked)",
+      "elements": [
+        "SEQ-2",
+        "TaskService.list_open_tasks",
+        "Task.is_overdue",
+        "CliController.format_task"
+      ],
+      "suggestion": "Remove the is_overdue loop from SEQ-2 and let format_task(task, today) own the marker, or return a (Task, is_overdue) pair from the service and drop the recomputation in the controller.",
+      "source": "llm"
+    },
+    {
+      "id": "L-4",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "The deployment (Docker image python:3.12-slim, ~/.wingman bind-mounted, Docker Engine required) contradicts REQ-13's 'clean Python 3.9 environment, no install step' and the single-user local-CLI assumption; Docker itself is an install prerequisite and the pinned 3.12 diverges from the stated 3.9 baseline. (found before the fix; not re-checked)",
+      "elements": [
+        "REQ-13",
+        "cli-container",
+        "user-machine",
+        "tech_stack"
+      ],
+      "suggestion": "Deploy as a plain Python 3.9+ package/script run directly on the user's machine (no container), or explicitly justify the container and align the stated minimum Python version.",
+      "source": "llm"
+    },
+    {
+      "id": "L-5",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "ID reuse is not prevented: the schema is unspecified and delete permanently removes rows, so SQLite can reuse the highest deleted rowid on the next insert, violating the assumption that task IDs are never reused (and REQ-10 AC3's spirit). (found before the fix; not re-checked)",
+      "elements": [
+        "REQ-10",
+        "REQ-7",
+        "TaskRepository.insert",
+        "Database.init_schema"
+      ],
+      "suggestion": "Specify the tasks table as 'id INTEGER PRIMARY KEY AUTOINCREMENT' in init_schema so IDs are monotonic even after deletes.",
+      "source": "llm"
+    },
+    {
+      "id": "L-6",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-4 never calls CliController.parse_task_id for the delete argument, unlike SEQ-3 for done, so REQ-8's non-numeric-ID case ('abc') is unimplemented for delete even though handle_delete lists REQ-8. (found before the fix; not re-checked)",
+      "elements": [
+        "SEQ-4",
+        "REQ-8",
+        "CliController.parse_task_id",
+        "CliController.handle_delete"
+      ],
+      "suggestion": "Add a parse_task_id('2') step at the start of SEQ-4 and show the ValidationError branch for non-numeric input.",
+      "source": "llm"
+    },
+    {
+      "id": "L-7",
+      "severity": "info",
+      "category": "completeness",
+      "message": "DD-2 says the ~/.wingman directory is created on first use, but no method owns that step: Database.connect only mentions creating the file, and sqlite3.connect fails if the parent directory is missing. (found before the fix; not re-checked)",
+      "elements": [
+        "DD-2",
+        "Database.connect",
+        "REQ-9"
+      ],
+      "suggestion": "Add an explicit step/method (e.g. Database.connect creating the parent directory with os.makedirs(exist_ok=True) and raising DatabaseError on failure) and reference it in SEQ-1.",
+      "source": "llm"
+    },
+    {
+      "id": "L-8",
+      "severity": "info",
+      "category": "quality",
+      "message": "Minor noise: 'getpass' is listed in the tech stack but is never used (confirmation uses input()), and TaskService.delete_task's description says 'after confirmation', which is a controller responsibility per DD-4. (found before the fix; not re-checked)",
+      "elements": [
+        "tech_stack",
+        "TaskService.delete_task",
+        "CliController.confirm_delete"
+      ],
+      "suggestion": "Drop getpass from the stack and reword delete_task to 'removes the task with the given ID; confirmation is handled by the controller'.",
+      "source": "llm"
+    }
+  ],
+  "summary": "All rule-based checks passed.",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-1"
+    ],
+    "REQ-3": [
+      "UC-1"
+    ],
+    "REQ-4": [
+      "UC-2"
+    ],
+    "REQ-5": [
+      "UC-2"
+    ],
+    "REQ-6": [
+      "UC-3"
+    ],
+    "REQ-7": [
+      "UC-4"
+    ],
+    "REQ-8": [
+      "UC-3",
+      "UC-4"
+    ],
+    "REQ-9": [
+      "UC-1"
+    ],
+    "REQ-10": [
+      "UC-2",
+      "UC-3"
+    ],
+    "REQ-11": [
+      "UC-2"
+    ],
+    "REQ-12": [
+      "UC-5"
+    ],
+    "REQ-13": [
+      "UC-5"
+    ],
+    "REQ-14": [
+      "UC-1",
+      "UC-2",
+      "UC-3",
+      "UC-4"
+    ]
+  }
+}

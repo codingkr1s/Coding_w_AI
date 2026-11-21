@@ -1,0 +1,47 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+node "cli-container\n<size:10>Docker image python:3.12-slim, entrypoint 'python -m taskcli'</size>" as N_1_cli_container <<container>> {
+  component "CliApplication" as D_1_CliApplication [[#wm:component:CliApplication]]
+  component "TaskCore" as D_1_TaskCore [[#wm:component:TaskCore]]
+  component "Persistence" as D_1_Persistence [[#wm:component:Persistence]]
+}
+node "user-machine\n<size:10>Docker Engine on the user's machine; ~/.wingman mounted into the container</size>" as N_2_user_machine {
+  database "TaskDatabase" as D_2_TaskDatabase [[#wm:component:TaskDatabase]]
+}
+D_1_CliApplication --> D_1_TaskCore : in-process Python calls
+D_1_TaskCore --> D_1_Persistence : in-process Python calls
+D_1_Persistence --> D_2_TaskDatabase : SQL over sqlite3
+@enduml

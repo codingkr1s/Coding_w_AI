@@ -1,0 +1,3120 @@
+{
+ "id": "CH-2",
+ "project_id": "task-manager",
+ "kind": "requirement",
+ "status": "completed",
+ "request": "Tasks should also have a priority (low, medium, high), default medium; higher priority comes first among tasks with the same due date.",
+ "created_at": 1795256399.8170671,
+ "updated_at": 1795256593.391798,
+ "base_versions": {
+  "requirements": 1,
+  "design": 3,
+  "code": 4
+ },
+ "understanding": "Added REQ-15 (task priority values low/medium/high with default medium and validation). Modified REQ-1 to accept an optional priority and added a default-medium acceptance criterion. Modified REQ-4 to sort by priority high-to-low within the same due date and added a tie-break acceptance criterion. Updated summary, assumptions, and out_of_scope to reflect priorities.",
+ "requirements_diff": {
+  "added": [
+   "REQ-15"
+  ],
+  "removed": [],
+  "changed": [
+   "REQ-1",
+   "REQ-4"
+  ]
+ },
+ "proposed_requirements": {
+  "summary": "A single-user command-line task manager written in Python with no web interface. The user adds tasks with an optional due date and priority (low, medium, high; default medium), lists open tasks, marks tasks done, and deletes tasks from the terminal. Tasks persist between runs in a SQLite database file in the user's home directory, and invalid input (empty titles, malformed dates, invalid priorities, unknown task IDs) is rejected with clear messages and non-zero exit status.",
+  "user_roles": [
+   {
+    "name": "User",
+    "description": "The single person who owns the tasks and runs the CLI commands on their own machine; no authentication or multi-user separation exists."
+   }
+  ],
+  "requirements": [
+   {
+    "id": "REQ-1",
+    "title": "Add a task",
+    "statement": "The system shall create a new open task from a title supplied on the command line, with an optional due date and an optional priority of low, medium or high.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given an empty task store, when the user runs the add command with title \"Buy milk\", then the system prints a confirmation containing the new task's numeric ID and exits with status 0.",
+     "Given an existing task store, when the user runs the add command with title \"File taxes\" and due date \"2025-04-15\", then the task is stored with that due date and appears in the open task list.",
+     "Given the user runs the add command with title \"Call plumber\" and no due date, then the task is stored with no due date and is listed after all dated tasks.",
+     "Given the user runs the add command with title \"Call plumber\" and no priority, when the command executes, then the task is stored with priority medium."
+    ],
+    "source": [
+     "description",
+     "developer request"
+    ]
+   },
+   {
+    "id": "REQ-2",
+    "title": "Reject empty task title",
+    "statement": "The system shall reject an add request whose title is empty or contains only whitespace, without creating a task.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given the user runs the add command with an empty title, when the command executes, then the system prints \"Error: task title must not be empty\" and exits with a non-zero status.",
+     "Given the user runs the add command with a title of only spaces, when the command executes, then no task is created and the open task list is unchanged.",
+     "Given a rejected add request, when the user lists open tasks afterwards, then the task count equals the count before the rejected request."
+    ],
+    "source": [
+     "description"
+    ]
+   },
+   {
+    "id": "REQ-3",
+    "title": "Validate due date format",
+    "statement": "The system shall accept due dates only in strict ISO format YYYY-MM-DD and reject any other value with a clear error message.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given the user runs the add command with due date \"15/04/2025\", when the command executes, then the system prints \"Error: due date must be in YYYY-MM-DD format\" and exits with a non-zero status.",
+     "Given the user runs the add command with due date \"2025-02-30\", when the command executes, then the system rejects it as an invalid date and no task is created.",
+     "Given the user runs the add command with due date \"2025-04-15\", when the command executes, then the task is created with due date 2025-04-15."
+    ],
+    "source": [
+     "Q2"
+    ]
+   },
+   {
+    "id": "REQ-4",
+    "title": "List open tasks sorted",
+    "statement": "The system shall list all open tasks sorted by due date ascending, with tasks that have no due date listed last, and within the same due date sorted by priority high to low.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given open tasks with due dates 2025-05-01, 2025-04-10 and no due date, when the user runs the list command, then the output order is 2025-04-10, 2025-05-01, then the undated task.",
+     "Given each listed task, when the list output is printed, then every line shows the task's numeric ID, title and due date (or a no-due-date marker).",
+     "Given no open tasks exist, when the user runs the list command, then the system prints \"No open tasks\" and exits with status 0.",
+     "Given two open tasks with the same due date 2025-04-10, one with priority high and one with priority low, when the user runs the list command, then the high-priority task is listed before the low-priority task."
+    ],
+    "source": [
+     "Q4",
+     "developer request"
+    ]
+   },
+   {
+    "id": "REQ-5",
+    "title": "Flag overdue tasks",
+    "statement": "The system shall mark tasks whose due date is earlier than the current local date as overdue in the list output.",
+    "type": "functional",
+    "priority": "should",
+    "acceptance_criteria": [
+     "Given an open task with due date 2025-01-01 and today is 2025-04-01, when the user runs the list command, then that task's line contains an overdue marker.",
+     "Given an open task with due date equal to today's date, when the user runs the list command, then that task is not marked overdue.",
+     "Given an open task with no due date, when the user runs the list command, then that task is not marked overdue."
+    ],
+    "source": [
+     "Q4"
+    ]
+   },
+   {
+    "id": "REQ-6",
+    "title": "Mark task done",
+    "statement": "The system shall mark the open task with the given numeric ID as done and remove it from the open task list.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given an open task with ID 3, when the user runs the done command with ID 3, then the system prints a confirmation and exits with status 0.",
+     "Given task ID 3 was just marked done, when the user runs the list command, then ID 3 does not appear in the output.",
+     "Given a task already marked done, when the user runs the done command with its ID again, then the system prints an error stating the task is not open and exits with a non-zero status."
+    ],
+    "source": [
+     "description",
+     "Q6"
+    ]
+   },
+   {
+    "id": "REQ-7",
+    "title": "Delete task with confirmation",
+    "statement": "The system shall delete the task with the given numeric ID only after the user confirms an interactive yes/no prompt.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given an open task with ID 2, when the user runs the delete command with ID 2 and answers \"y\" to the prompt, then the task is removed and a confirmation message is printed.",
+     "Given an open task with ID 2, when the user runs the delete command with ID 2 and answers \"n\" to the prompt, then the task still appears in the open task list and the command exits with status 0.",
+     "Given the delete prompt is shown, when it is displayed, then it includes the task's ID and title so the user knows what is being deleted."
+    ],
+    "source": [
+     "description",
+     "Q5"
+    ]
+   },
+   {
+    "id": "REQ-8",
+    "title": "Unknown task ID error",
+    "statement": "The system shall print a clear error and exit with a non-zero status when the done or delete command references a task ID that does not exist.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given no task with ID 99 exists, when the user runs the done command with ID 99, then the system prints \"Error: no task with ID 99\" and exits with a non-zero status.",
+     "Given no task with ID 99 exists, when the user runs the delete command with ID 99, then the system prints \"Error: no task with ID 99\" and exits with a non-zero status.",
+     "Given the user runs the done command with a non-numeric argument \"abc\", when the command executes, then the system prints an error stating the ID must be a number and exits with a non-zero status."
+    ],
+    "source": [
+     "Q7"
+    ]
+   },
+   {
+    "id": "REQ-9",
+    "title": "Persist tasks in SQLite",
+    "statement": "The system shall store all tasks in a SQLite database file at a fixed path in the user's home directory so that tasks survive program restarts.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given the user adds task \"Buy milk\" and the program exits, when the user starts the program again and lists open tasks, then \"Buy milk\" is present.",
+     "Given the database file does not exist on first run, when the user runs any command, then the system creates the database file and its schema automatically without error.",
+     "Given the database file exists, when the user runs the add command, then the new task is written to that same fixed-path file and no other location is used."
+    ],
+    "source": [
+     "description",
+     "Q1",
+     "Q8"
+    ]
+   },
+   {
+    "id": "REQ-10",
+    "title": "Retain completed tasks",
+    "statement": "The system shall keep completed tasks in the database with a done flag rather than deleting them.",
+    "type": "functional",
+    "priority": "should",
+    "acceptance_criteria": [
+     "Given an open task is marked done, when the database is inspected, then the task row still exists with its done flag set to true.",
+     "Given a completed task exists, when the user runs the list command, then only open tasks are shown and the completed task is omitted.",
+     "Given a completed task exists, when the user adds a new task, then the new task receives an ID greater than the completed task's ID."
+    ],
+    "source": [
+     "Q6",
+     "Q5"
+    ]
+   },
+   {
+    "id": "REQ-11",
+    "title": "Command response time",
+    "statement": "The system shall complete any single command (add, list, done, delete) within 1 second when the database contains up to 1,000 tasks.",
+    "type": "non-functional",
+    "priority": "should",
+    "acceptance_criteria": [
+     "Given a database seeded with 1,000 tasks, when the user runs the list command, then the command completes and prints output within 1 second.",
+     "Given a database seeded with 1,000 tasks, when the user runs the add command, then the command completes within 1 second."
+    ],
+    "source": [
+     "assumption"
+    ]
+   },
+   {
+    "id": "REQ-12",
+    "title": "Command help output",
+    "statement": "The system shall provide a help command that lists every supported command with its arguments and an example.",
+    "type": "non-functional",
+    "priority": "should",
+    "acceptance_criteria": [
+     "Given the user runs the help command, when it executes, then the output lists add, list, done and delete, each with its arguments and one example.",
+     "Given the user runs the program with an unrecognised command, when it executes, then the system prints an error naming the unknown command, points to the help command, and exits with a non-zero status."
+    ],
+    "source": [
+     "assumption"
+    ]
+   },
+   {
+    "id": "REQ-13",
+    "title": "Standard-library-only deployment",
+    "statement": "The system shall run on Python 3.9 or later using only the Python standard library, with no third-party dependencies to install.",
+    "type": "non-functional",
+    "priority": "should",
+    "acceptance_criteria": [
+     "Given a clean Python 3.9 environment with no packages installed, when the user runs the program, then all commands work without an install step.",
+     "Given the project source tree, when dependencies are inspected, then no third-party package is declared or imported."
+    ],
+    "source": [
+     "assumption"
+    ]
+   },
+   {
+    "id": "REQ-14",
+    "title": "Database error handling",
+    "statement": "The system shall print a clear error and exit with a non-zero status when the database file cannot be opened or written.",
+    "type": "non-functional",
+    "priority": "could",
+    "acceptance_criteria": [
+     "Given the database path is not writable, when the user runs the add command, then the system prints an error naming the database path and exits with a non-zero status.",
+     "Given a database file with corrupted content, when the user runs the list command, then the system prints an error stating the database could not be read and exits with a non-zero status."
+    ],
+    "source": [
+     "assumption"
+    ]
+   },
+   {
+    "id": "REQ-15",
+    "title": "Task priority values",
+    "statement": "The system shall accept only the priority values low, medium and high for a task and reject any other value with a clear error message.",
+    "type": "functional",
+    "priority": "must",
+    "acceptance_criteria": [
+     "Given the user runs the add command with priority \"urgent\", when the command executes, then the system prints \"Error: priority must be one of low, medium, high\" and exits with a non-zero status.",
+     "Given the user runs the add command with priority \"high\", when the command executes, then the task is stored with priority high and appears in the open task list.",
+     "Given the user runs the add command with no priority, when the command executes, then the task is stored with priority medium."
+    ],
+    "source": [
+     "developer request"
+    ]
+   }
+  ],
+  "assumptions": [
+   "The database file is stored at a fixed path ~/.wingman/tasks.db; no environment variable or --db flag overrides it (Q8).",
+   "Task IDs are integers assigned by the database, are never reused, and are shown in the list output (Q3).",
+   "\"Overdue\" means the due date is strictly before the current local date; tasks due today are not overdue (Q4).",
+   "The delete confirmation prompt accepts \"y\"/\"yes\" as confirmation and treats any other answer, including empty input, as cancellation.",
+   "The tool is single-user with no authentication, accounts, or concurrency control.",
+   "The program is invoked as a single CLI entry point with subcommands (add, list, done, delete, help).",
+   "Completed tasks are hidden from the list command and there is no command to view them in this version (Q5, Q6).",
+   "Python 3.9+ with only the standard library (sqlite3, argparse, datetime) is the target runtime.",
+   "Task priority is one of low, medium, high with default medium; among tasks with the same due date (including tasks with no due date), higher priority is listed first."
+  ],
+  "out_of_scope": [
+   "Web or graphical interface",
+   "Multiple users, accounts, or authentication",
+   "Editing an existing task's title or due date",
+   "Viewing, restoring, or un-deleting completed tasks",
+   "Recurring tasks, tags, or categories",
+   "Search, filter, or sort options beyond the default due-date and priority ordering",
+   "Reminders, notifications, or calendar integration",
+   "Data export, import, or sync between machines",
+   "Configurable database location via flag or environment variable",
+   "Undo of delete or done operations"
+  ]
+ },
+ "design_diff": {
+  "added": [
+   "class:Priority",
+   "DD-10"
+  ],
+  "removed": [],
+  "changed": [
+   "UC-1",
+   "UC-2",
+   "class:Task",
+   "class:TaskService",
+   "class:TaskRepository",
+   "class:Database",
+   "class:CliController",
+   "class:ValidationError",
+   "SEQ-1",
+   "SEQ-2",
+   "component:CliApplication",
+   "component:TaskCore",
+   "component:Persistence",
+   "DD-5"
+  ]
+ },
+ "unexpected_changes": {
+  "removed": [],
+  "changed": []
+ },
+ "proposed_design": {
+  "system_name": "Wingman Task CLI",
+  "architecture_style": "Layered command-line app: argparse controller → task service → repository → SQLite file",
+  "tech_stack": {
+   "language": "Python 3.12",
+   "interface": "cli",
+   "frameworks": [
+    "argparse",
+    "sqlite3",
+    "datetime",
+    "getpass (stdlib only)"
+   ],
+   "persistence": "SQLite via sqlite3 at fixed path ~/.wingman/tasks.db"
+  },
+  "actors": [
+   {
+    "name": "User",
+    "kind": "human",
+    "description": "The single person who owns the tasks and runs the CLI commands on their own machine; no authentication or multi-user separation exists."
+   }
+  ],
+  "use_cases": [
+   {
+    "id": "UC-1",
+    "name": "Add task",
+    "description": "The user creates a new open task from a title, an optional ISO due date and an optional priority (low, medium, high; default medium); blank titles, malformed dates and invalid priorities are rejected without creating a task, and database write failures are reported.",
+    "actors": [
+     "User"
+    ],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-2",
+     "REQ-3",
+     "REQ-9",
+     "REQ-14",
+     "REQ-15"
+    ],
+    "includes": [],
+    "extends": []
+   },
+   {
+    "id": "UC-2",
+    "name": "List open tasks",
+    "description": "The user views all open tasks sorted by due date ascending with undated tasks last and, within the same due date, priority high to low; each line shows ID, title, due date, priority and an overdue marker where applicable; unreadable databases are reported.",
+    "actors": [
+     "User"
+    ],
+    "requirement_ids": [
+     "REQ-4",
+     "REQ-5",
+     "REQ-10",
+     "REQ-11",
+     "REQ-14"
+    ],
+    "includes": [],
+    "extends": []
+   },
+   {
+    "id": "UC-3",
+    "name": "Mark task done",
+    "description": "The user marks an existing open task as done by its numeric ID; the task is retained with a done status and disappears from the open list.",
+    "actors": [
+     "User"
+    ],
+    "requirement_ids": [
+     "REQ-6",
+     "REQ-8",
+     "REQ-10",
+     "REQ-14"
+    ],
+    "includes": [],
+    "extends": []
+   },
+   {
+    "id": "UC-4",
+    "name": "Delete task",
+    "description": "The user deletes a task by its numeric ID after confirming an interactive yes/no prompt that shows the task's ID and title.",
+    "actors": [
+     "User"
+    ],
+    "requirement_ids": [
+     "REQ-7",
+     "REQ-8",
+     "REQ-14"
+    ],
+    "includes": [],
+    "extends": []
+   },
+   {
+    "id": "UC-5",
+    "name": "Show command help",
+    "description": "The user asks for help and receives every supported command with its arguments and an example; unknown commands produce an error pointing to help.",
+    "actors": [
+     "User"
+    ],
+    "requirement_ids": [
+     "REQ-12",
+     "REQ-13"
+    ],
+    "includes": [],
+    "extends": []
+   }
+  ],
+  "classes": [
+   {
+    "name": "Task",
+    "kind": "entity",
+    "description": "A single task row: title, optional due date, priority, status and creation timestamp.",
+    "attributes": [
+     {
+      "name": "id",
+      "type": "int",
+      "visibility": "public"
+     },
+     {
+      "name": "title",
+      "type": "str",
+      "visibility": "public"
+     },
+     {
+      "name": "due_date",
+      "type": "date | None",
+      "visibility": "public"
+     },
+     {
+      "name": "priority",
+      "type": "Priority",
+      "visibility": "public"
+     },
+     {
+      "name": "status",
+      "type": "TaskStatus",
+      "visibility": "public"
+     },
+     {
+      "name": "created_at",
+      "type": "datetime",
+      "visibility": "public"
+     }
+    ],
+    "methods": [
+     {
+      "name": "is_overdue",
+      "parameters": [
+       {
+        "name": "today",
+        "type": "date"
+       }
+      ],
+      "returns": "bool",
+      "description": "True when the task is open, has a due date strictly before today.",
+      "requirement_ids": [
+       "REQ-5"
+      ]
+     },
+     {
+      "name": "mark_done",
+      "parameters": [],
+      "returns": "None",
+      "description": "Sets the task status to DONE.",
+      "requirement_ids": [
+       "REQ-6",
+       "REQ-10"
+      ]
+     },
+     {
+      "name": "is_open",
+      "parameters": [],
+      "returns": "bool",
+      "description": "True when the task status is OPEN.",
+      "requirement_ids": [
+       "REQ-6",
+       "REQ-10"
+      ]
+     }
+    ],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-4",
+     "REQ-5",
+     "REQ-6",
+     "REQ-10",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "Priority",
+    "kind": "enum",
+    "description": "Task priority with a fixed high-to-low ordering used for same-due-date sorting; defaults to MEDIUM.",
+    "attributes": [],
+    "methods": [],
+    "enum_values": [
+     "LOW",
+     "MEDIUM",
+     "HIGH"
+    ],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-4",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "TaskStatus",
+    "kind": "enum",
+    "description": "Lifecycle status of a task; completed tasks are retained with DONE rather than deleted.",
+    "attributes": [],
+    "methods": [],
+    "enum_values": [
+     "OPEN",
+     "DONE"
+    ],
+    "requirement_ids": [
+     "REQ-6",
+     "REQ-10"
+    ]
+   },
+   {
+    "name": "TaskService",
+    "kind": "service",
+    "description": "Business rules: title, date and priority validation, task creation, sorted open listing, completion and deletion; propagates DatabaseError from the repository unchanged.",
+    "attributes": [
+     {
+      "name": "repository",
+      "type": "TaskRepository",
+      "visibility": "private"
+     }
+    ],
+    "methods": [
+     {
+      "name": "add_task",
+      "parameters": [
+       {
+        "name": "title",
+        "type": "str"
+       },
+       {
+        "name": "due_date_text",
+        "type": "str | None"
+       },
+       {
+        "name": "priority_text",
+        "type": "str | None"
+       }
+      ],
+      "returns": "Task",
+      "description": "Validates the title, optional ISO date and optional priority, then persists a new OPEN task with the given priority (MEDIUM when omitted); lets DatabaseError propagate when the write fails.",
+      "requirement_ids": [
+       "REQ-1",
+       "REQ-2",
+       "REQ-3",
+       "REQ-9",
+       "REQ-14",
+       "REQ-15"
+      ]
+     },
+     {
+      "name": "list_open_tasks",
+      "parameters": [],
+      "returns": "list[Task]",
+      "description": "Returns open tasks ordered by due date ascending with undated tasks last and, within the same due date, priority high to low; lets DatabaseError propagate when the query fails.",
+      "requirement_ids": [
+       "REQ-4",
+       "REQ-5",
+       "REQ-10",
+       "REQ-11",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "mark_done",
+      "parameters": [
+       {
+        "name": "task_id",
+        "type": "int"
+       }
+      ],
+      "returns": "Task",
+      "description": "Marks an existing open task as done; raises TaskNotFoundError or ValidationError otherwise, and lets DatabaseError propagate.",
+      "requirement_ids": [
+       "REQ-6",
+       "REQ-8",
+       "REQ-10",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "delete_task",
+      "parameters": [
+       {
+        "name": "task_id",
+        "type": "int"
+       }
+      ],
+      "returns": "None",
+      "description": "Permanently removes the task with the given ID after confirmation; lets DatabaseError propagate.",
+      "requirement_ids": [
+       "REQ-7",
+       "REQ-8",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "get_task",
+      "parameters": [
+       {
+        "name": "task_id",
+        "type": "int"
+       }
+      ],
+      "returns": "Task",
+      "description": "Loads a task by ID; raises TaskNotFoundError when it does not exist and lets DatabaseError propagate.",
+      "requirement_ids": [
+       "REQ-7",
+       "REQ-8",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "validate_title",
+      "parameters": [
+       {
+        "name": "title",
+        "type": "str"
+       }
+      ],
+      "returns": "str",
+      "description": "Strips the title and raises ValidationError when it is empty or whitespace only.",
+      "requirement_ids": [
+       "REQ-2"
+      ]
+     },
+     {
+      "name": "parse_due_date",
+      "parameters": [
+       {
+        "name": "text",
+        "type": "str"
+       }
+      ],
+      "returns": "date",
+      "description": "Parses a strict YYYY-MM-DD date, raising ValidationError for any other format or impossible date.",
+      "requirement_ids": [
+       "REQ-3"
+      ]
+     },
+     {
+      "name": "parse_priority",
+      "parameters": [
+       {
+        "name": "text",
+        "type": "str | None"
+       }
+      ],
+      "returns": "Priority",
+      "description": "Maps 'low', 'medium' or 'high' (case-insensitive) to Priority, returning MEDIUM when text is None; raises ValidationError('priority must be one of low, medium, high') for any other value.",
+      "requirement_ids": [
+       "REQ-15",
+       "REQ-1"
+      ]
+     }
+    ],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-2",
+     "REQ-3",
+     "REQ-4",
+     "REQ-5",
+     "REQ-6",
+     "REQ-7",
+     "REQ-8",
+     "REQ-10",
+     "REQ-11",
+     "REQ-14",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "TaskRepository",
+    "kind": "repository",
+    "description": "SQL mapping for tasks: insert, lookup, open-task query, update and delete. Every operation wraps sqlite3.Error in a DatabaseError carrying the database path.",
+    "attributes": [
+     {
+      "name": "database",
+      "type": "Database",
+      "visibility": "private"
+     }
+    ],
+    "methods": [
+     {
+      "name": "insert",
+      "parameters": [
+       {
+        "name": "task",
+        "type": "Task"
+       }
+      ],
+      "returns": "Task",
+      "description": "Inserts a task including its priority and returns it with the database-assigned ID; wraps sqlite3.Error in DatabaseError(message, path).",
+      "requirement_ids": [
+       "REQ-1",
+       "REQ-9",
+       "REQ-10",
+       "REQ-14",
+       "REQ-15"
+      ]
+     },
+     {
+      "name": "find_by_id",
+      "parameters": [
+       {
+        "name": "task_id",
+        "type": "int"
+       }
+      ],
+      "returns": "Task | None",
+      "description": "Returns the task with the given ID or None; wraps sqlite3.Error in DatabaseError(message, path).",
+      "requirement_ids": [
+       "REQ-6",
+       "REQ-7",
+       "REQ-8",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "find_open",
+      "parameters": [],
+      "returns": "list[Task]",
+      "description": "Selects OPEN tasks ordered by due date ascending with NULL due dates last, then by priority high to low; wraps sqlite3.Error in DatabaseError(message, path).",
+      "requirement_ids": [
+       "REQ-4",
+       "REQ-10",
+       "REQ-11",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "update",
+      "parameters": [
+       {
+        "name": "task",
+        "type": "Task"
+       }
+      ],
+      "returns": "Task",
+      "description": "Writes the task's current status, priority and fields back to its row; wraps sqlite3.Error in DatabaseError(message, path).",
+      "requirement_ids": [
+       "REQ-6",
+       "REQ-10",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "delete",
+      "parameters": [
+       {
+        "name": "task_id",
+        "type": "int"
+       }
+      ],
+      "returns": "None",
+      "description": "Deletes the row with the given ID; wraps sqlite3.Error in DatabaseError(message, path).",
+      "requirement_ids": [
+       "REQ-7",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "row_to_task",
+      "parameters": [
+       {
+        "name": "row",
+        "type": "tuple"
+       }
+      ],
+      "returns": "Task",
+      "description": "Maps a SQLite row (including priority) to a Task instance.",
+      "requirement_ids": [
+       "REQ-9",
+       "REQ-15"
+      ]
+     }
+    ],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-4",
+     "REQ-6",
+     "REQ-7",
+     "REQ-8",
+     "REQ-9",
+     "REQ-10",
+     "REQ-11",
+     "REQ-14",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "Database",
+    "kind": "repository",
+    "description": "Owns the sqlite3 connection to the fixed database file and creates the schema on first use.",
+    "attributes": [
+     {
+      "name": "path",
+      "type": "str",
+      "visibility": "private"
+     },
+     {
+      "name": "connection",
+      "type": "sqlite3.Connection | None",
+      "visibility": "private"
+     }
+    ],
+    "methods": [
+     {
+      "name": "connect",
+      "parameters": [],
+      "returns": "sqlite3.Connection",
+      "description": "Opens (creating if needed) the database file, raising DatabaseError when it cannot be opened.",
+      "requirement_ids": [
+       "REQ-9",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "init_schema",
+      "parameters": [],
+      "returns": "None",
+      "description": "Creates the tasks table (with a priority column defaulting to 'medium') and due-date index when they do not exist.",
+      "requirement_ids": [
+       "REQ-9"
+      ]
+     },
+     {
+      "name": "close",
+      "parameters": [],
+      "returns": "None",
+      "description": "Closes the connection if it is open.",
+      "requirement_ids": [
+       "REQ-9"
+      ]
+     }
+    ],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-9",
+     "REQ-14"
+    ]
+   },
+   {
+    "name": "CliController",
+    "kind": "controller",
+    "description": "argparse entry point: parses subcommands, calls the service, formats output and maps errors to exit codes.",
+    "attributes": [
+     {
+      "name": "service",
+      "type": "TaskService",
+      "visibility": "private"
+     },
+     {
+      "name": "parser",
+      "type": "argparse.ArgumentParser",
+      "visibility": "private"
+     }
+    ],
+    "methods": [
+     {
+      "name": "run",
+      "parameters": [
+       {
+        "name": "argv",
+        "type": "list[str]"
+       }
+      ],
+      "returns": "int",
+      "description": "Dispatches the subcommand and returns the process exit status; catches ValidationError, TaskNotFoundError and DatabaseError.",
+      "requirement_ids": [
+       "REQ-1",
+       "REQ-4",
+       "REQ-6",
+       "REQ-7",
+       "REQ-12",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "build_parser",
+      "parameters": [],
+      "returns": "argparse.ArgumentParser",
+      "description": "Builds the parser with add (--due, --priority), list, done, delete and help subcommands and examples.",
+      "requirement_ids": [
+       "REQ-12",
+       "REQ-15"
+      ]
+     },
+     {
+      "name": "handle_add",
+      "parameters": [
+       {
+        "name": "args",
+        "type": "argparse.Namespace"
+       }
+      ],
+      "returns": "int",
+      "description": "Calls add_task with title, due date and priority and prints the confirmation with the new ID.",
+      "requirement_ids": [
+       "REQ-1",
+       "REQ-2",
+       "REQ-3",
+       "REQ-14",
+       "REQ-15"
+      ]
+     },
+     {
+      "name": "handle_list",
+      "parameters": [
+       {
+        "name": "args",
+        "type": "argparse.Namespace"
+       }
+      ],
+      "returns": "int",
+      "description": "Prints the sorted open tasks or 'No open tasks'.",
+      "requirement_ids": [
+       "REQ-4",
+       "REQ-5",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "handle_done",
+      "parameters": [
+       {
+        "name": "args",
+        "type": "argparse.Namespace"
+       }
+      ],
+      "returns": "int",
+      "description": "Marks the given task done and prints a confirmation.",
+      "requirement_ids": [
+       "REQ-6",
+       "REQ-8",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "handle_delete",
+      "parameters": [
+       {
+        "name": "args",
+        "type": "argparse.Namespace"
+       }
+      ],
+      "returns": "int",
+      "description": "Loads the task via get_task, shows the confirmation prompt and deletes the task only on 'y'/'yes'.",
+      "requirement_ids": [
+       "REQ-7",
+       "REQ-8",
+       "REQ-14"
+      ]
+     },
+     {
+      "name": "handle_help",
+      "parameters": [
+       {
+        "name": "args",
+        "type": "argparse.Namespace"
+       }
+      ],
+      "returns": "int",
+      "description": "Prints every command with its arguments and one example.",
+      "requirement_ids": [
+       "REQ-12"
+      ]
+     },
+     {
+      "name": "confirm_delete",
+      "parameters": [
+       {
+        "name": "task",
+        "type": "Task"
+       }
+      ],
+      "returns": "bool",
+      "description": "Prompts 'Delete task <id> \"<title>\"? [y/N]' and returns True only for y/yes.",
+      "requirement_ids": [
+       "REQ-7"
+      ]
+     },
+     {
+      "name": "format_task",
+      "parameters": [
+       {
+        "name": "task",
+        "type": "Task"
+       },
+       {
+        "name": "today",
+        "type": "date"
+       }
+      ],
+      "returns": "str",
+      "description": "Renders one output line with ID, title, due date or no-due marker, priority and overdue marker.",
+      "requirement_ids": [
+       "REQ-4",
+       "REQ-5"
+      ]
+     },
+     {
+      "name": "parse_task_id",
+      "parameters": [
+       {
+        "name": "text",
+        "type": "str"
+       }
+      ],
+      "returns": "int",
+      "description": "Converts the ID argument to int, raising ValidationError for non-numeric input.",
+      "requirement_ids": [
+       "REQ-8"
+      ]
+     }
+    ],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-2",
+     "REQ-3",
+     "REQ-4",
+     "REQ-5",
+     "REQ-6",
+     "REQ-7",
+     "REQ-8",
+     "REQ-12",
+     "REQ-13",
+     "REQ-14",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "ValidationError",
+    "kind": "value",
+    "description": "Raised for empty titles, malformed dates, invalid priorities, non-numeric IDs and tasks that are not open.",
+    "attributes": [
+     {
+      "name": "message",
+      "type": "str",
+      "visibility": "public"
+     }
+    ],
+    "methods": [],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-2",
+     "REQ-3",
+     "REQ-6",
+     "REQ-8",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "TaskNotFoundError",
+    "kind": "value",
+    "description": "Raised when a done or delete command references an ID that does not exist.",
+    "attributes": [
+     {
+      "name": "message",
+      "type": "str",
+      "visibility": "public"
+     }
+    ],
+    "methods": [],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-8"
+    ]
+   },
+   {
+    "name": "DatabaseError",
+    "kind": "value",
+    "description": "Raised when the database file cannot be opened, read or written; carries the offending path. Raised by Database.connect and by every TaskRepository operation that catches sqlite3.Error.",
+    "attributes": [
+     {
+      "name": "message",
+      "type": "str",
+      "visibility": "public"
+     },
+     {
+      "name": "path",
+      "type": "str",
+      "visibility": "public"
+     }
+    ],
+    "methods": [],
+    "enum_values": [],
+    "requirement_ids": [
+     "REQ-14"
+    ]
+   }
+  ],
+  "relationships": [
+   {
+    "source": "CliController",
+    "target": "TaskService",
+    "kind": "association",
+    "label": "delegates commands to",
+    "source_multiplicity": "1",
+    "target_multiplicity": "1"
+   },
+   {
+    "source": "TaskService",
+    "target": "TaskRepository",
+    "kind": "association",
+    "label": "persists through",
+    "source_multiplicity": "1",
+    "target_multiplicity": "1"
+   },
+   {
+    "source": "TaskRepository",
+    "target": "Database",
+    "kind": "association",
+    "label": "reads and writes via",
+    "source_multiplicity": "1",
+    "target_multiplicity": "1"
+   },
+   {
+    "source": "TaskService",
+    "target": "Task",
+    "kind": "association",
+    "label": "creates and manages",
+    "source_multiplicity": "1",
+    "target_multiplicity": "*"
+   },
+   {
+    "source": "TaskRepository",
+    "target": "Task",
+    "kind": "association",
+    "label": "maps rows to",
+    "source_multiplicity": "1",
+    "target_multiplicity": "*"
+   },
+   {
+    "source": "Task",
+    "target": "TaskStatus",
+    "kind": "association",
+    "label": "has status",
+    "source_multiplicity": "1",
+    "target_multiplicity": "1"
+   },
+   {
+    "source": "Task",
+    "target": "Priority",
+    "kind": "association",
+    "label": "has priority",
+    "source_multiplicity": "1",
+    "target_multiplicity": "1"
+   },
+   {
+    "source": "TaskService",
+    "target": "Priority",
+    "kind": "dependency",
+    "label": "validates and assigns",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "TaskRepository",
+    "target": "Priority",
+    "kind": "dependency",
+    "label": "maps column to",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "CliController",
+    "target": "Priority",
+    "kind": "dependency",
+    "label": "formats",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "CliController",
+    "target": "ValidationError",
+    "kind": "dependency",
+    "label": "catches and reports",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "CliController",
+    "target": "TaskNotFoundError",
+    "kind": "dependency",
+    "label": "catches and reports",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "CliController",
+    "target": "DatabaseError",
+    "kind": "dependency",
+    "label": "catches and reports",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "TaskRepository",
+    "target": "DatabaseError",
+    "kind": "dependency",
+    "label": "wraps sqlite3.Error in",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   },
+   {
+    "source": "TaskService",
+    "target": "DatabaseError",
+    "kind": "dependency",
+    "label": "propagates",
+    "source_multiplicity": "",
+    "target_multiplicity": ""
+   }
+  ],
+  "sequences": [
+   {
+    "id": "SEQ-1",
+    "title": "Add task with optional due date and priority",
+    "use_case_ids": [
+     "UC-1"
+    ],
+    "participants": [
+     "User",
+     "CliController",
+     "TaskService",
+     "TaskRepository",
+     "Database"
+    ],
+    "steps": [
+     {
+      "kind": "call",
+      "source": "User",
+      "target": "CliController",
+      "text": "run(['add', 'Buy milk', '--due', '2025-04-15', '--priority', 'high'])"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "TaskService",
+      "text": "add_task('Buy milk', '2025-04-15', 'high')"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskService",
+      "text": "parse_due_date('2025-04-15')"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "TaskService",
+      "text": "date(2025, 4, 15)"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "title blank or due date not a valid YYYY-MM-DD date"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "ValidationError('due date must be in YYYY-MM-DD format')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: due date must be in YYYY-MM-DD format; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "title and due date valid"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskService",
+      "text": "parse_priority('high')"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "TaskService",
+      "text": "Priority.HIGH"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "priority not one of low, medium, high"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "ValidationError('priority must be one of low, medium, high')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: priority must be one of low, medium, high; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "priority valid or omitted (defaults to medium)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "text": "insert(task)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskRepository",
+      "target": "Database",
+      "text": "connect()"
+     },
+     {
+      "kind": "return",
+      "source": "Database",
+      "target": "TaskRepository",
+      "text": "sqlite3.Connection"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "sqlite3.Error raised (database file unwritable or corrupted)"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "DatabaseError('cannot write database', '/home/user/.wingman/tasks.db')"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "DatabaseError"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: cannot write database /home/user/.wingman/tasks.db; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "insert succeeded"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "Task(id=1, title='Buy milk', due_date=2025-04-15, priority=HIGH, status=OPEN)"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "Task"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Added task 1: Buy milk (due 2025-04-15, priority high); exit 0"
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     }
+    ]
+   },
+   {
+    "id": "SEQ-2",
+    "title": "List open tasks sorted by due date and priority",
+    "use_case_ids": [
+     "UC-2"
+    ],
+    "participants": [
+     "User",
+     "CliController",
+     "TaskService",
+     "TaskRepository",
+     "Database",
+     "Task"
+    ],
+    "steps": [
+     {
+      "kind": "call",
+      "source": "User",
+      "target": "CliController",
+      "text": "run(['list'])"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "TaskService",
+      "text": "list_open_tasks()"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "text": "find_open()"
+     },
+     {
+      "kind": "call",
+      "source": "TaskRepository",
+      "target": "Database",
+      "text": "connect()"
+     },
+     {
+      "kind": "return",
+      "source": "Database",
+      "target": "TaskRepository",
+      "text": "sqlite3.Connection"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "sqlite3.Error raised (database file corrupted or unreadable)"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "DatabaseError('database could not be read', '/home/user/.wingman/tasks.db')"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "DatabaseError"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: database could not be read: /home/user/.wingman/tasks.db; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "query succeeded"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "list[Task] ordered by due_date, undated last, then priority high→low"
+     },
+     {
+      "kind": "loop",
+      "source": "",
+      "target": "",
+      "text": "for each open task"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "Task",
+      "text": "is_overdue(today)"
+     },
+     {
+      "kind": "return",
+      "source": "Task",
+      "target": "TaskService",
+      "text": "bool"
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "list[Task]"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "no open tasks"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "No open tasks; exit 0"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "one or more open tasks"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "one line per task: ID, title, due date or '-', priority, OVERDUE marker; exit 0"
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     }
+    ]
+   },
+   {
+    "id": "SEQ-3",
+    "title": "Mark task done",
+    "use_case_ids": [
+     "UC-3"
+    ],
+    "participants": [
+     "User",
+     "CliController",
+     "TaskService",
+     "TaskRepository",
+     "Database",
+     "Task"
+    ],
+    "steps": [
+     {
+      "kind": "call",
+      "source": "User",
+      "target": "CliController",
+      "text": "run(['done', '3'])"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "CliController",
+      "text": "parse_task_id('3')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "CliController",
+      "text": "3"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "TaskService",
+      "text": "mark_done(3)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "text": "find_by_id(3)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskRepository",
+      "target": "Database",
+      "text": "connect()"
+     },
+     {
+      "kind": "return",
+      "source": "Database",
+      "target": "TaskRepository",
+      "text": "sqlite3.Connection"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "Task | None"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "task is None"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "TaskNotFoundError('no task with ID 3')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: no task with ID 3; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "task exists"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "task status is DONE"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "ValidationError('task 3 is not open')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: task 3 is not open; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "task status is OPEN"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "Task",
+      "text": "mark_done()"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "text": "update(task)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskRepository",
+      "target": "Database",
+      "text": "connect()"
+     },
+     {
+      "kind": "return",
+      "source": "Database",
+      "target": "TaskRepository",
+      "text": "sqlite3.Connection"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "Task(status=DONE)"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "Task"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Marked task 3 as done; exit 0"
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     }
+    ]
+   },
+   {
+    "id": "SEQ-4",
+    "title": "Delete task with confirmation",
+    "use_case_ids": [
+     "UC-4"
+    ],
+    "participants": [
+     "User",
+     "CliController",
+     "TaskService",
+     "TaskRepository",
+     "Database"
+    ],
+    "steps": [
+     {
+      "kind": "call",
+      "source": "User",
+      "target": "CliController",
+      "text": "run(['delete', '2'])"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "CliController",
+      "text": "parse_task_id('2')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "CliController",
+      "text": "2"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "TaskService",
+      "text": "get_task(2)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "text": "find_by_id(2)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskRepository",
+      "target": "Database",
+      "text": "connect()"
+     },
+     {
+      "kind": "return",
+      "source": "Database",
+      "target": "TaskRepository",
+      "text": "sqlite3.Connection"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "Task | None"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "task is None"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "TaskNotFoundError('no task with ID 2')"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Error: no task with ID 2; exit 1"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "task exists"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "Task"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "User",
+      "text": "confirm_delete(task) -> 'Delete task 2 \"Buy milk\"? [y/N]'"
+     },
+     {
+      "kind": "return",
+      "source": "User",
+      "target": "CliController",
+      "text": "'y'"
+     },
+     {
+      "kind": "alt",
+      "source": "",
+      "target": "",
+      "text": "answer is y or yes"
+     },
+     {
+      "kind": "call",
+      "source": "CliController",
+      "target": "TaskService",
+      "text": "delete_task(2)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "text": "delete(2)"
+     },
+     {
+      "kind": "call",
+      "source": "TaskRepository",
+      "target": "Database",
+      "text": "connect()"
+     },
+     {
+      "kind": "return",
+      "source": "Database",
+      "target": "TaskRepository",
+      "text": "sqlite3.Connection"
+     },
+     {
+      "kind": "return",
+      "source": "TaskRepository",
+      "target": "TaskService",
+      "text": "None"
+     },
+     {
+      "kind": "return",
+      "source": "TaskService",
+      "target": "CliController",
+      "text": "None"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Deleted task 2; exit 0"
+     },
+     {
+      "kind": "else",
+      "source": "",
+      "target": "",
+      "text": "any other answer, including empty input"
+     },
+     {
+      "kind": "return",
+      "source": "CliController",
+      "target": "User",
+      "text": "Cancelled; exit 0"
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     },
+     {
+      "kind": "end",
+      "source": "",
+      "target": "",
+      "text": ""
+     }
+    ]
+   }
+  ],
+  "components": [
+   {
+    "name": "CliApplication",
+    "kind": "cli",
+    "technology": "Python 3.12 argparse",
+    "description": "Command-line entry point: argument parsing, output formatting, confirmation prompt and exit codes.",
+    "classes": [
+     "CliController"
+    ],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-2",
+     "REQ-3",
+     "REQ-4",
+     "REQ-5",
+     "REQ-6",
+     "REQ-7",
+     "REQ-8",
+     "REQ-12",
+     "REQ-13",
+     "REQ-14",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "TaskCore",
+    "kind": "service",
+    "technology": "Python 3.12 standard library",
+    "description": "Domain model and business rules: validation, ordering, overdue detection and status transitions; propagates database failures.",
+    "classes": [
+     "Task",
+     "Priority",
+     "TaskStatus",
+     "TaskService",
+     "ValidationError",
+     "TaskNotFoundError"
+    ],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-2",
+     "REQ-3",
+     "REQ-4",
+     "REQ-5",
+     "REQ-6",
+     "REQ-8",
+     "REQ-10",
+     "REQ-14",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "Persistence",
+    "kind": "library",
+    "technology": "Python 3.12 sqlite3",
+    "description": "Connection management, schema creation and SQL mapping for tasks; translates every sqlite3.Error into a DatabaseError.",
+    "classes": [
+     "TaskRepository",
+     "Database",
+     "DatabaseError"
+    ],
+    "requirement_ids": [
+     "REQ-9",
+     "REQ-11",
+     "REQ-14",
+     "REQ-15"
+    ]
+   },
+   {
+    "name": "TaskDatabase",
+    "kind": "database",
+    "technology": "SQLite 3 file ~/.wingman/tasks.db",
+    "description": "Single-file relational store holding the tasks table; created automatically on first run.",
+    "classes": [],
+    "requirement_ids": [
+     "REQ-9",
+     "REQ-10",
+     "REQ-11",
+     "REQ-14"
+    ]
+   }
+  ],
+  "connectors": [
+   {
+    "source": "CliApplication",
+    "target": "TaskCore",
+    "label": "in-process Python calls"
+   },
+   {
+    "source": "TaskCore",
+    "target": "Persistence",
+    "label": "in-process Python calls"
+   },
+   {
+    "source": "Persistence",
+    "target": "TaskDatabase",
+    "label": "SQL over sqlite3"
+   }
+  ],
+  "deployment": [
+   {
+    "name": "cli-container",
+    "kind": "container",
+    "technology": "Docker image python:3.12-slim, entrypoint 'python -m taskcli'",
+    "components": [
+     "CliApplication",
+     "TaskCore",
+     "Persistence"
+    ]
+   },
+   {
+    "name": "user-machine",
+    "kind": "host",
+    "technology": "Docker Engine on the user's machine; ~/.wingman mounted into the container",
+    "components": [
+     "TaskDatabase"
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "id": "DD-1",
+    "title": "argparse subcommands instead of a third-party CLI framework",
+    "decision": "Implement the CLI as a single entry point with argparse subcommands add, list, done, delete and help.",
+    "rationale": "argparse ships with Python, satisfies the standard-library-only constraint, gives free help/usage text and returns non-zero status on parse errors.",
+    "alternatives": [
+     "click/typer: better ergonomics but a third-party dependency, violating REQ-13",
+     "Hand-rolled sys.argv parsing: more code and weaker error messages than argparse"
+    ],
+    "requirement_ids": [
+     "REQ-12",
+     "REQ-13",
+     "REQ-8"
+    ]
+   },
+   {
+    "id": "DD-2",
+    "title": "SQLite file at a fixed home-directory path",
+    "decision": "Store tasks in ~/.wingman/tasks.db using the stdlib sqlite3 module, creating the directory, file and schema on first use.",
+    "rationale": "Survives restarts without a server, needs no dependency, and a fixed path keeps the CLI free of configuration flags as required.",
+    "alternatives": [
+     "JSON file: simple but requires manual rewriting and offers no indexed ordering",
+     "Configurable path via --db or environment variable: explicitly out of scope"
+    ],
+    "requirement_ids": [
+     "REQ-9",
+     "REQ-14"
+    ]
+   },
+   {
+    "id": "DD-3",
+    "title": "Status enum with retained completed tasks",
+    "decision": "Model task state as a TaskStatus enum (OPEN, DONE) and update the row on completion instead of deleting it.",
+    "rationale": "Keeps history, guarantees IDs are never reused, and lets the list query filter on a single indexed column.",
+    "alternatives": [
+     "Boolean done flag: workable but less explicit and harder to extend",
+     "Hard delete on completion: loses history and contradicts REQ-10",
+     "Separate archive table: extra joins and migration for no user-visible benefit"
+    ],
+    "requirement_ids": [
+     "REQ-6",
+     "REQ-10"
+    ]
+   },
+   {
+    "id": "DD-4",
+    "title": "Layered controller / service / repository split",
+    "decision": "Keep parsing and formatting in CliController, rules in TaskService and SQL in TaskRepository over a Database connection wrapper.",
+    "rationale": "Each layer is testable in isolation: the tester can exercise validation and ordering without a terminal, and the repository can be swapped for an in-memory database.",
+    "alternatives": [
+     "Single script with inline SQL: fastest to write but untestable and mixes concerns",
+     "Active-record entities owning their own SQL: couples the domain model to sqlite3"
+    ],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-2",
+     "REQ-3",
+     "REQ-4",
+     "REQ-6",
+     "REQ-7",
+     "REQ-9"
+    ]
+   },
+   {
+    "id": "DD-5",
+    "title": "Sort in SQL, compute overdue in Python",
+    "decision": "Order open tasks with 'ORDER BY due_date IS NULL, due_date, CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END' and evaluate the overdue marker in Task.is_overdue against the local date.",
+    "rationale": "The database does the due-date and priority ordering efficiently for up to 1,000 tasks, while 'today' stays a runtime value that is easy to inject in tests.",
+    "alternatives": [
+     "Sort in Python after fetching all rows: fine at this scale but needless work",
+     "Compute overdue in SQL with date('now'): ties the rule to the database clock and complicates testing"
+    ],
+    "requirement_ids": [
+     "REQ-4",
+     "REQ-5",
+     "REQ-11"
+    ]
+   },
+   {
+    "id": "DD-6",
+    "title": "Typed exceptions mapped to exit codes in the controller",
+    "decision": "Raise ValidationError, TaskNotFoundError and DatabaseError from the lower layers and translate them to messages plus non-zero exit codes in CliController.run.",
+    "rationale": "Keeps error text consistent, lets the service stay free of printing, and makes each failure mode directly testable.",
+    "alternatives": [
+     "Returning result objects with error codes: more plumbing for a small CLI",
+     "Printing and calling sys.exit inside the service: untestable and mixes layers"
+    ],
+    "requirement_ids": [
+     "REQ-2",
+     "REQ-3",
+     "REQ-8",
+     "REQ-14"
+    ]
+   },
+   {
+    "id": "DD-7",
+    "title": "Translate sqlite3 errors at the repository boundary",
+    "decision": "Every TaskRepository operation (insert, find_by_id, find_open, update, delete) wraps its SQL in try/except sqlite3.Error and re-raises DatabaseError(message, database.path); TaskService and CliController never see a raw sqlite3 exception.",
+    "rationale": "Database.connect alone only covers open failures; corrupted files and unwritable paths surface later as sqlite3.DatabaseError/OperationalError during queries and writes. Catching them at the single SQL boundary gives REQ-14 a uniform, path-carrying error for every command and keeps the service layer free of sqlite3 imports.",
+    "alternatives": [
+     "Catch sqlite3.Error in CliController.run: leaks persistence details into the controller and misses service-level callers",
+     "Let sqlite3 exceptions propagate: produces tracebacks instead of the required clear message and non-zero exit",
+     "Check file writability up front: racy and does not detect corruption"
+    ],
+    "requirement_ids": [
+     "REQ-14",
+     "REQ-9"
+    ]
+   },
+   {
+    "id": "DD-8",
+    "title": "get_task raises TaskNotFoundError instead of returning None",
+    "decision": "TaskService.get_task returns a Task or raises TaskNotFoundError; it never returns None. CliController.handle_delete relies on that exception rather than branching on a None result.",
+    "rationale": "A single, explicit contract removes the contradiction between the class model and the delete sequence, and matches how mark_done already reports a missing ID, so both commands share one error path and one message format.",
+    "alternatives": [
+     "Return Task | None and branch in the controller: duplicates the not-found handling already implemented for done",
+     "Return a sentinel object: obscures the failure and complicates typing"
+    ],
+    "requirement_ids": [
+     "REQ-7",
+     "REQ-8"
+    ]
+   },
+   {
+    "id": "DD-9",
+    "title": "SQLite file instead of an in-memory task list",
+    "decision": "Persist tasks in a SQLite database file (~/.wingman/tasks.db) through TaskRepository and Database rather than holding tasks in an in-memory list that lives only for the duration of one process.",
+    "rationale": "Each CLI invocation is a separate short-lived process, so an in-memory list would lose every task the moment the command exits, breaking REQ-9's requirement that tasks survive restarts. SQLite also lets completed tasks be retained with a done flag and filtered by the list query (REQ-10) without loading and rewriting the whole collection, gives database-assigned, never-reused integer IDs, and keeps ordering by due date with NULLs last inside the query. It ships with the Python standard library, so REQ-13's no-third-party-dependency constraint still holds.",
+    "alternatives": [
+     "In-memory list: simplest to code but tasks vanish between runs, directly violating REQ-9",
+     "JSON file rewritten on every command: survives restarts but needs manual read-modify-write, offers no indexed ordering or atomic updates, and risks corruption on partial writes",
+     "pickle/shelve file: opaque format, no query support and unsafe to load from untrusted files",
+     "Client-server database (PostgreSQL, MySQL): requires a running server and a third-party driver, violating REQ-13 and the single-user, no-install scope"
+    ],
+    "requirement_ids": [
+     "REQ-9",
+     "REQ-10",
+     "REQ-11",
+     "REQ-13"
+    ]
+   },
+   {
+    "id": "DD-10",
+    "title": "Priority as an ordered enum stored as text with default medium",
+    "decision": "Model priority as a Priority enum (LOW, MEDIUM, HIGH) on Task, defaulting to MEDIUM; validate the CLI text in TaskService.parse_priority and store the lowercase value in a tasks.priority column; order same-due-date tasks in SQL with a CASE expression ranking high before medium before low.",
+    "rationale": "An enum makes the three allowed values explicit and keeps validation in one place, while storing text keeps the database readable and the schema simple. Doing the priority tie-break in the same ORDER BY as the due-date sort satisfies REQ-4 without a second pass and stays fast at 1,000 tasks.",
+    "alternatives": [
+     "Free-text priority column: allows invalid values and scatters validation",
+     "Integer rank 1-3: compact but opaque in the database and easy to misinterpret",
+     "Separate priority table: over-normalized for three fixed values"
+    ],
+    "requirement_ids": [
+     "REQ-1",
+     "REQ-4",
+     "REQ-15"
+    ]
+   }
+  ]
+ },
+ "impact": [
+  {
+   "id": "class:Priority",
+   "type": "class",
+   "label": "Priority",
+   "relation": "confirmed",
+   "reason": "added or changed by the proposal"
+  },
+  {
+   "id": "DD-10",
+   "type": "decision",
+   "label": "DD-10",
+   "relation": "confirmed",
+   "reason": "added or changed by the proposal"
+  },
+  {
+   "id": "REQ-1",
+   "type": "requirement",
+   "label": "Add a task",
+   "relation": "confirmed",
+   "reason": "changed by this change"
+  },
+  {
+   "id": "REQ-15",
+   "type": "requirement",
+   "label": "REQ-15",
+   "relation": "confirmed",
+   "reason": "added by this change"
+  },
+  {
+   "id": "REQ-4",
+   "type": "requirement",
+   "label": "List open tasks sorted",
+   "relation": "confirmed",
+   "reason": "changed by this change"
+  },
+  {
+   "id": "actor:User",
+   "type": "actor",
+   "label": "User",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:CliController",
+   "type": "class",
+   "label": "CliController",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:Database",
+   "type": "class",
+   "label": "Database",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:DatabaseError",
+   "type": "class",
+   "label": "DatabaseError",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:Task",
+   "type": "class",
+   "label": "Task",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:TaskNotFoundError",
+   "type": "class",
+   "label": "TaskNotFoundError",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:TaskRepository",
+   "type": "class",
+   "label": "TaskRepository",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:TaskService",
+   "type": "class",
+   "label": "TaskService",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:TaskStatus",
+   "type": "class",
+   "label": "TaskStatus",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:ValidationError",
+   "type": "class",
+   "label": "ValidationError",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "code:CliController",
+   "type": "code",
+   "label": "CliController (wingman_task_cli/controllers.py:43)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.format_task",
+   "type": "code",
+   "label": "CliController.format_task() (wingman_task_cli/controllers.py:270)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.handle_add",
+   "type": "code",
+   "label": "CliController.handle_add() (wingman_task_cli/controllers.py:177)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.handle_list",
+   "type": "code",
+   "label": "CliController.handle_list() (wingman_task_cli/controllers.py:189)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.run",
+   "type": "code",
+   "label": "CliController.run() (wingman_task_cli/controllers.py:57)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Database",
+   "type": "code",
+   "label": "Database (wingman_task_cli/repositories.py:23)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Task",
+   "type": "code",
+   "label": "Task (wingman_task_cli/models.py:29)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskRepository",
+   "type": "code",
+   "label": "TaskRepository (wingman_task_cli/repositories.py:114)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskRepository.find_open",
+   "type": "code",
+   "label": "TaskRepository.find_open() (wingman_task_cli/repositories.py:177)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskRepository.insert",
+   "type": "code",
+   "label": "TaskRepository.insert() (wingman_task_cli/repositories.py:129)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService",
+   "type": "code",
+   "label": "TaskService (wingman_task_cli/services.py:12)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.add_task",
+   "type": "code",
+   "label": "TaskService.add_task() (wingman_task_cli/services.py:25)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.list_open_tasks",
+   "type": "code",
+   "label": "TaskService.list_open_tasks() (wingman_task_cli/services.py:41)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:ValidationError",
+   "type": "code",
+   "label": "ValidationError (wingman_task_cli/models.py:70)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "component:CliApplication",
+   "type": "component",
+   "label": "CliApplication",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "component:Persistence",
+   "type": "component",
+   "label": "Persistence",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "component:TaskCore",
+   "type": "component",
+   "label": "TaskCore",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "DD-4",
+   "type": "decision",
+   "label": "Layered controller / service / repository split",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "DD-5",
+   "type": "decision",
+   "label": "Sort in SQL, compute overdue in Python",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "file:.dockerignore",
+   "type": "file",
+   "label": ".dockerignore",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:.env.example",
+   "type": "file",
+   "label": ".env.example",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:Dockerfile",
+   "type": "file",
+   "label": "Dockerfile",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:docker-compose.yml",
+   "type": "file",
+   "label": "docker-compose.yml",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:run.ps1",
+   "type": "file",
+   "label": "run.ps1",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:run.sh",
+   "type": "file",
+   "label": "run.sh",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "SEQ-1",
+   "type": "sequence",
+   "label": "Add task with optional due date",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "SEQ-2",
+   "type": "sequence",
+   "label": "List open tasks sorted by due date",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "SEQ-3",
+   "type": "sequence",
+   "label": "Mark task done",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "SEQ-4",
+   "type": "sequence",
+   "label": "Delete task with confirmation",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_prints_confirmation_with_id_and_exits_zero",
+   "type": "test",
+   "label": "test_add_prints_confirmation_with_id_and_exits_zero (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_with_due_date_appears_in_list",
+   "type": "test",
+   "label": "test_add_with_due_date_appears_in_list (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_list_empty_prints_no_open_tasks_and_exits_zero",
+   "type": "test",
+   "label": "test_list_empty_prints_no_open_tasks_and_exits_zero (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_list_line_shows_id_title_and_due_date",
+   "type": "test",
+   "label": "test_list_line_shows_id_title_and_due_date (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_list_line_shows_no_due_marker_for_undated_task",
+   "type": "test",
+   "label": "test_list_line_shows_no_due_marker_for_undated_task (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_list_orders_by_due_date_then_undated",
+   "type": "test",
+   "label": "test_list_orders_by_due_date_then_undated (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks",
+   "type": "test",
+   "label": "test_undated_task_listed_after_dated_tasks (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_repository.py::test_find_open_orders_by_due_date_with_undated_last",
+   "type": "test",
+   "label": "test_find_open_orders_by_due_date_with_undated_last (tests/unit/test_repository.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_add_task_creates_open_task_with_id",
+   "type": "test",
+   "label": "test_add_task_creates_open_task_with_id (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_add_task_with_due_date_is_listed",
+   "type": "test",
+   "label": "test_add_task_with_due_date_is_listed (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_add_task_without_due_date_is_listed_last",
+   "type": "test",
+   "label": "test_add_task_without_due_date_is_listed_last (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_list_open_tasks_empty",
+   "type": "test",
+   "label": "test_list_open_tasks_empty (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_list_open_tasks_sorted_by_due_date_with_undated_last",
+   "type": "test",
+   "label": "test_list_open_tasks_sorted_by_due_date_with_undated_last (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "UC-1",
+   "type": "use-case",
+   "label": "Add task",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "UC-2",
+   "type": "use-case",
+   "label": "List open tasks",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "code:CliController.build_parser",
+   "type": "code",
+   "label": "CliController.build_parser() (wingman_task_cli/controllers.py:97)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.confirm_delete",
+   "type": "code",
+   "label": "CliController.confirm_delete() (wingman_task_cli/controllers.py:258)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.handle_delete",
+   "type": "code",
+   "label": "CliController.handle_delete() (wingman_task_cli/controllers.py:213)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.handle_done",
+   "type": "code",
+   "label": "CliController.handle_done() (wingman_task_cli/controllers.py:203)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.handle_help",
+   "type": "code",
+   "label": "CliController.handle_help() (wingman_task_cli/controllers.py:227)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.parse_task_id",
+   "type": "code",
+   "label": "CliController.parse_task_id() (wingman_task_cli/controllers.py:281)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Database.close",
+   "type": "code",
+   "label": "Database.close() (wingman_task_cli/repositories.py:97)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Database.connect",
+   "type": "code",
+   "label": "Database.connect() (wingman_task_cli/repositories.py:37)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Database.init_schema",
+   "type": "code",
+   "label": "Database.init_schema() (wingman_task_cli/repositories.py:67)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:DatabaseError",
+   "type": "code",
+   "label": "DatabaseError (wingman_task_cli/models.py:100)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Task.is_open",
+   "type": "code",
+   "label": "Task.is_open() (wingman_task_cli/models.py:62)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Task.is_overdue",
+   "type": "code",
+   "label": "Task.is_overdue() (wingman_task_cli/models.py:41)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Task.mark_done",
+   "type": "code",
+   "label": "Task.mark_done() (wingman_task_cli/models.py:55)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskNotFoundError",
+   "type": "code",
+   "label": "TaskNotFoundError (wingman_task_cli/models.py:85)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.delete",
+   "type": "code",
+   "label": "TaskRepository.delete() (wingman_task_cli/repositories.py:230)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.find_by_id",
+   "type": "code",
+   "label": "TaskRepository.find_by_id() (wingman_task_cli/repositories.py:157)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.row_to_task",
+   "type": "code",
+   "label": "TaskRepository.row_to_task() (wingman_task_cli/repositories.py:245)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.update",
+   "type": "code",
+   "label": "TaskRepository.update() (wingman_task_cli/repositories.py:197)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskService.delete_task",
+   "type": "code",
+   "label": "TaskService.delete_task() (wingman_task_cli/services.py:66)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskService.get_task",
+   "type": "code",
+   "label": "TaskService.get_task() (wingman_task_cli/services.py:76)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskService.mark_done",
+   "type": "code",
+   "label": "TaskService.mark_done() (wingman_task_cli/services.py:52)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskService.parse_due_date",
+   "type": "code",
+   "label": "TaskService.parse_due_date() (wingman_task_cli/services.py:95)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskService.validate_title",
+   "type": "code",
+   "label": "TaskService.validate_title() (wingman_task_cli/services.py:86)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskStatus",
+   "type": "code",
+   "label": "TaskStatus (wingman_task_cli/models.py:15)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "component:TaskDatabase",
+   "type": "component",
+   "label": "TaskDatabase",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/controllers.py",
+   "type": "file",
+   "label": "wingman_task_cli/controllers.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/models.py",
+   "type": "file",
+   "label": "wingman_task_cli/models.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/repositories.py",
+   "type": "file",
+   "label": "wingman_task_cli/repositories.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/services.py",
+   "type": "file",
+   "label": "wingman_task_cli/services.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "UC-3",
+   "type": "use-case",
+   "label": "Mark task done",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "UC-4",
+   "type": "use-case",
+   "label": "Delete task",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "UC-5",
+   "type": "use-case",
+   "label": "Show command help",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  }
+ ],
+ "affected_files": [
+  ".dockerignore",
+  ".env.example",
+  "Dockerfile",
+  "docker-compose.yml",
+  "run.ps1",
+  "run.sh",
+  "wingman_task_cli/controllers.py",
+  "wingman_task_cli/models.py",
+  "wingman_task_cli/repositories.py",
+  "wingman_task_cli/services.py"
+ ],
+ "affected_classes": [
+  "CliController",
+  "Database",
+  "Priority",
+  "Task",
+  "TaskRepository",
+  "TaskService",
+  "ValidationError"
+ ],
+ "tests_to_run": [
+  "test:tests/integration/test_cli.py::test_add_prints_confirmation_with_id_and_exits_zero",
+  "test:tests/integration/test_cli.py::test_add_with_due_date_appears_in_list",
+  "test:tests/integration/test_cli.py::test_list_empty_prints_no_open_tasks_and_exits_zero",
+  "test:tests/integration/test_cli.py::test_list_line_shows_id_title_and_due_date",
+  "test:tests/integration/test_cli.py::test_list_line_shows_no_due_marker_for_undated_task",
+  "test:tests/integration/test_cli.py::test_list_orders_by_due_date_then_undated",
+  "test:tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks",
+  "test:tests/unit/test_repository.py::test_find_open_orders_by_due_date_with_undated_last",
+  "test:tests/unit/test_service.py::test_add_task_creates_open_task_with_id",
+  "test:tests/unit/test_service.py::test_add_task_with_due_date_is_listed",
+  "test:tests/unit/test_service.py::test_add_task_without_due_date_is_listed_last",
+  "test:tests/unit/test_service.py::test_list_open_tasks_empty",
+  "test:tests/unit/test_service.py::test_list_open_tasks_sorted_by_due_date_with_undated_last"
+ ],
+ "tests_to_write": [
+  "REQ-15"
+ ],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "wingman_task_cli/models.py",
+   "content": "\"\"\"Domain types for the wingman task CLI.\n\nThis module is the lowest layer of the application: it imports nothing from the\nother layers. It defines the task entity, its lifecycle status, its priority and\nthe custom exceptions used to report validation, lookup and database failures.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport enum\nfrom dataclasses import dataclass, field\nfrom datetime import date, datetime\n\n\nclass TaskStatus(enum.Enum):\n    \"\"\"Lifecycle status of a task.\n\n    Completed tasks are retained with the DONE status instead of being deleted\n    from the database, so their IDs are never reused.\n\n    [wingman: class:TaskStatus REQ-6 REQ-10]\n    \"\"\"\n\n    OPEN = \"OPEN\"\n    DONE = \"DONE\"\n\n\nclass Priority(enum.Enum):\n    \"\"\"Task priority with a fixed high-to-low ordering used for same-due-date sorting.\n\n    The default priority for a new task is MEDIUM. The ``rank`` property gives\n    the ordering used when two tasks share the same due date: higher priority\n    sorts first.\n\n    [wingman: class:Priority REQ-1 REQ-4 REQ-15]\n    \"\"\"\n\n    LOW = \"low\"\n    MEDIUM = \"medium\"\n    HIGH = \"high\"\n\n    @property\n    def rank(self) -> int:\n        \"\"\"Return the ordering rank (HIGH=3, MEDIUM=2, LOW=1).\n\n        [wingman: REQ-4 REQ-15]\n        \"\"\"\n        return _PRIORITY_RANK[self]\n\n\n#: Fixed high-to-low ordering used for same-due-date sorting.\n_PRIORITY_RANK: dict[Priority, int] = {\n    Priority.LOW: 1,\n    Priority.MEDIUM: 2,\n    Priority.HIGH: 3,\n}\n\n\n@dataclass\nclass Task:\n    \"\"\"A single task row: title, optional due date, priority, status and creation timestamp.\n\n    [wingman: class:Task REQ-1 REQ-4 REQ-5 REQ-6 REQ-10 REQ-15]\n    \"\"\"\n\n    id: int = 0\n    title: str = \"\"\n    due_date: date | None = None\n    priority: Priority = Priority.MEDIUM\n    status: TaskStatus = TaskStatus.OPEN\n    created_at: datetime = field(default_factory=datetime.now)\n\n    def is_overdue(self, today: date) -> bool:\n        \"\"\"Return True when the task is open and its due date is strictly before today.\n\n        Tasks without a due date, tasks due exactly today and tasks that are no\n        longer open are never overdue.\n\n        [wingman: REQ-5]\n        \"\"\"\n        if not self.is_open():\n            return False\n        if self.due_date is None:\n            return False\n        return self.due_date < today\n\n    def mark_done(self) -> None:\n        \"\"\"Set the task status to DONE, keeping the row for history.\n\n        [wingman: REQ-6 REQ-10]\n        \"\"\"\n        self.status = TaskStatus.DONE\n\n    def is_open(self) -> bool:\n        \"\"\"Return True when the task status is OPEN.\n\n        [wingman: REQ-6 REQ-10]\n        \"\"\"\n        return self.status is TaskStatus.OPEN\n\n\nclass ValidationError(Exception):\n    \"\"\"Raised for empty titles, malformed dates, invalid priorities, non-numeric IDs and non-open tasks.\n\n    [wingman: class:ValidationError REQ-2 REQ-3 REQ-6 REQ-8 REQ-15]\n    \"\"\"\n\n    def __init__(self, message: str) -> None:\n        \"\"\"Store the human readable error message on the exception.\n\n        [wingman: REQ-2 REQ-3 REQ-6 REQ-8 REQ-15]\n        \"\"\"\n        self.message = message\n        super().__init__(message)\n\n\nclass TaskNotFoundError(Exception):\n    \"\"\"Raised when a done or delete command references a task ID that does not exist.\n\n    [wingman: class:TaskNotFoundError REQ-8]\n    \"\"\"\n\n    def __init__(self, message: str) -> None:\n        \"\"\"Store the human readable error message on the exception.\n\n        [wingman: REQ-8]\n        \"\"\"\n        self.message = message\n        super().__init__(message)\n\n\nclass DatabaseError(Exception):\n    \"\"\"Raised when the database file cannot be opened, read or written.\n\n    Carries the offending database path so the CLI can name it in the error\n    message shown to the user.\n\n    [wingman: class:DatabaseError REQ-14]\n    \"\"\"\n\n    def __init__(self, message: str, path: str) -> None:\n        \"\"\"Store the error message and the database path on the exception.\n\n        [wingman: REQ-14]\n        \"\"\"\n        self.message = message\n        self.path = path\n        super().__init__(message)\n",
+   "diff": "--- a/wingman_task_cli/models.py\n+++ b/wingman_task_cli/models.py\n@@ -2,6 +2,6 @@\n \n This module is the lowest layer of the application: it imports nothing from the\n-other layers. It defines the task entity, its lifecycle status and the custom\n-exceptions used to report validation, lookup and database failures.\n+other layers. It defines the task entity, its lifecycle status, its priority and\n+the custom exceptions used to report validation, lookup and database failures.\n \"\"\"\n \n@@ -26,9 +26,40 @@\n \n \n+class Priority(enum.Enum):\n+    \"\"\"Task priority with a fixed high-to-low ordering used for same-due-date sorting.\n+\n+    The default priority for a new task is MEDIUM. The ``rank`` property gives\n+    the ordering used when two tasks share the same due date: higher priority\n+    sorts first.\n+\n+    [wingman: class:Priority REQ-1 REQ-4 REQ-15]\n+    \"\"\"\n+\n+    LOW = \"low\"\n+    MEDIUM = \"medium\"\n+    HIGH = \"high\"\n+\n+    @property\n+    def rank(self) -> int:\n+        \"\"\"Return the ordering rank (HIGH=3, MEDIUM=2, LOW=1).\n+\n+        [wingman: REQ-4 REQ-15]\n+        \"\"\"\n+        return _PRIORITY_RANK[self]\n+\n+\n+#: Fixed high-to-low ordering used for same-due-date sorting.\n+_PRIORITY_RANK: dict[Priority, int] = {\n+    Priority.LOW: 1,\n+    Priority.MEDIUM: 2,\n+    Priority.HIGH: 3,\n+}\n+\n+\n @dataclass\n class Task:\n-    \"\"\"A single task row: title, optional due date, status and creation timestamp.\n+    \"\"\"A single task row: title, optional due date, priority, status and creation timestamp.\n \n-    [wingman: class:Task REQ-1 REQ-4 REQ-5 REQ-6 REQ-10]\n+    [wingman: class:Task REQ-1 REQ-4 REQ-5 REQ-6 REQ-10 REQ-15]\n     \"\"\"\n \n@@ -36,4 +67,5 @@\n     title: str = \"\"\n     due_date: date | None = None\n+    priority: Priority = Priority.MEDIUM\n     status: TaskStatus = TaskStatus.OPEN\n     created_at: datetime = field(default_factory=datetime.now)\n@@ -69,7 +101,7 @@\n \n class ValidationError(Exception):\n-    \"\"\"Raised for empty titles, malformed dates, non-numeric IDs and non-open tasks.\n+    \"\"\"Raised for empty titles, malformed dates, invalid priorities, non-numeric IDs and non-open tasks.\n \n-    [wingman: class:ValidationError REQ-2 REQ-3 REQ-6 REQ-8]\n+    [wingman: class:ValidationError REQ-2 REQ-3 REQ-6 REQ-8 REQ-15]\n     \"\"\"\n \n@@ -77,5 +109,5 @@\n         \"\"\"Store the human readable error message on the exception.\n \n-        [wingman: REQ-2 REQ-3 REQ-6 REQ-8]\n+        [wingman: REQ-2 REQ-3 REQ-6 REQ-8 REQ-15]\n         \"\"\"\n         self.message = message\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "3933e24242ae61453297b5ab005dbbba6c117b6e3e2f5c1fffa852ec3bb2b273"
+  },
+  {
+   "path": "wingman_task_cli/repositories.py",
+   "content": "\"\"\"SQLite persistence layer for the Wingman task CLI.\n\nThis module owns the connection to the fixed database file\n(``~/.wingman/tasks.db``) and the SQL mapping between the ``tasks`` table\nand :class:`wingman_task_cli.models.Task` instances.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nimport sqlite3\nfrom datetime import date, datetime\n\nfrom wingman_task_cli.models import DatabaseError, Priority, Task, TaskStatus\n\n#: Fixed database location required by REQ-9 (no flag or env override).\nDEFAULT_DB_PATH: str = os.path.join(os.path.expanduser(\"~\"), \".wingman\", \"tasks.db\")\n\n#: Column list used by every SELECT so that row order matches row_to_task.\n_COLUMNS: str = \"id, title, due_date, priority, status, created_at\"\n\n#: SQL expression ordering priorities high to low for same-due-date sorting.\n_PRIORITY_ORDER: str = (\n    \"CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END\"\n)\n\n\nclass Database:\n    \"\"\"Owns the sqlite3 connection to the fixed database file and creates the schema on first use.\n\n    [wingman: class:Database REQ-9 REQ-14]\n    \"\"\"\n\n    def __init__(self, path: str | None = None) -> None:\n        \"\"\"Store the database path and start with no open connection.\n\n        [wingman: REQ-9]\n        \"\"\"\n        self._path: str = path if path is not None else DEFAULT_DB_PATH\n        self._connection: sqlite3.Connection | None = None\n\n    def connect(self) -> sqlite3.Connection:\n        \"\"\"Open (creating if needed) the database file, raising DatabaseError when it cannot be opened.\n\n        [wingman: REQ-9 REQ-14]\n        \"\"\"\n        if self._connection is not None:\n            return self._connection\n\n        directory = os.path.dirname(self._path)\n        try:\n            if directory:\n                os.makedirs(directory, exist_ok=True)\n            connection = sqlite3.connect(self._path)\n        except (sqlite3.Error, OSError) as exc:\n            raise DatabaseError(\n                f\"cannot open database: {exc}\", self._path\n            ) from exc\n\n        self._connection = connection\n        try:\n            self.init_schema()\n        except DatabaseError:\n            self._connection = None\n            try:\n                connection.close()\n            except sqlite3.Error:\n                pass\n            raise\n        return connection\n\n    def init_schema(self) -> None:\n        \"\"\"Create the tasks table (priority defaulting to 'medium') and due-date index when they do not exist.\n\n        [wingman: REQ-9]\n        \"\"\"\n        connection = self.connect()\n        try:\n            connection.execute(\n                \"\"\"\n                CREATE TABLE IF NOT EXISTS tasks (\n                    id INTEGER PRIMARY KEY AUTOINCREMENT,\n                    title TEXT NOT NULL,\n                    due_date TEXT,\n                    priority TEXT NOT NULL DEFAULT 'medium',\n                    status TEXT NOT NULL,\n                    created_at TEXT NOT NULL\n                )\n                \"\"\"\n            )\n            connection.execute(\n                \"CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks (due_date)\"\n            )\n            connection.execute(\n                \"CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks (status)\"\n            )\n            connection.commit()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"cannot initialise database schema: {exc}\", self._path\n            ) from exc\n\n    def close(self) -> None:\n        \"\"\"Close the connection if it is open.\n\n        [wingman: REQ-9]\n        \"\"\"\n        if self._connection is None:\n            return\n        connection = self._connection\n        self._connection = None\n        try:\n            connection.close()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"cannot close database: {exc}\", self._path\n            ) from exc\n\n\nclass TaskRepository:\n    \"\"\"SQL mapping for tasks: insert, lookup, open-task query, update and delete.\n\n    Every operation wraps sqlite3.Error in a DatabaseError carrying the database path.\n\n    [wingman: class:TaskRepository REQ-1 REQ-4 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14 REQ-15]\n    \"\"\"\n\n    def __init__(self, database: Database) -> None:\n        \"\"\"Keep the database handle used for every statement.\n\n        [wingman: REQ-9]\n        \"\"\"\n        self._database: Database = database\n\n    def insert(self, task: Task) -> Task:\n        \"\"\"Insert a task including its priority and return it with the database-assigned ID.\n\n        [wingman: REQ-1 REQ-9 REQ-10 REQ-14 REQ-15]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                \"INSERT INTO tasks (title, due_date, priority, status, created_at) \"\n                \"VALUES (?, ?, ?, ?, ?)\",\n                (\n                    task.title,\n                    task.due_date.isoformat() if task.due_date is not None else None,\n                    task.priority.value,\n                    task.status.name,\n                    task.created_at.isoformat(),\n                ),\n            )\n            connection.commit()\n            new_id = cursor.lastrowid\n        except sqlite3.Error as exc:\n            self._rollback(connection)\n            raise DatabaseError(\n                f\"cannot write database: {exc}\", self._database._path\n            ) from exc\n\n        task.id = int(new_id)\n        return task\n\n    def find_by_id(self, task_id: int) -> Task | None:\n        \"\"\"Return the task with the given ID or None.\n\n        [wingman: REQ-6 REQ-7 REQ-8 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                f\"SELECT {_COLUMNS} FROM tasks WHERE id = ?\", (task_id,)\n            )\n            row = cursor.fetchone()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"database could not be read: {exc}\", self._database._path\n            ) from exc\n\n        if row is None:\n            return None\n        return self.row_to_task(tuple(row))\n\n    def find_open(self) -> list[Task]:\n        \"\"\"Select OPEN tasks ordered by due date ascending with NULL due dates last, then priority high to low.\n\n        [wingman: REQ-4 REQ-10 REQ-11 REQ-14 REQ-15]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                f\"SELECT {_COLUMNS} FROM tasks WHERE status = ? \"\n                \"ORDER BY (due_date IS NULL) ASC, due_date ASC, \"\n                f\"{_PRIORITY_ORDER} ASC, id ASC\",\n                (TaskStatus.OPEN.name,),\n            )\n            rows = cursor.fetchall()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"database could not be read: {exc}\", self._database._path\n            ) from exc\n\n        return [self.row_to_task(tuple(row)) for row in rows]\n\n    def update(self, task: Task) -> Task:\n        \"\"\"Write the task's current status, priority and fields back to its row.\n\n        [wingman: REQ-6 REQ-10 REQ-14 REQ-15]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                \"UPDATE tasks SET title = ?, due_date = ?, priority = ?, status = ?, created_at = ? \"\n                \"WHERE id = ?\",\n                (\n                    task.title,\n                    task.due_date.isoformat() if task.due_date is not None else None,\n                    task.priority.value,\n                    task.status.name,\n                    task.created_at.isoformat(),\n                    task.id,\n                ),\n            )\n            connection.commit()\n            updated_rows = cursor.rowcount\n        except sqlite3.Error as exc:\n            self._rollback(connection)\n            raise DatabaseError(\n                f\"cannot write database: {exc}\", self._database._path\n            ) from exc\n\n        if updated_rows == 0:\n            raise DatabaseError(\n                f\"cannot write database: no task row with ID {task.id}\",\n                self._database._path,\n            )\n        return task\n\n    def delete(self, task_id: int) -> None:\n        \"\"\"Delete the row with the given ID.\n\n        [wingman: REQ-7 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            connection.execute(\"DELETE FROM tasks WHERE id = ?\", (task_id,))\n            connection.commit()\n        except sqlite3.Error as exc:\n            self._rollback(connection)\n            raise DatabaseError(\n                f\"cannot write database: {exc}\", self._database._path\n            ) from exc\n\n    def row_to_task(self, row: tuple) -> Task:\n        \"\"\"Map a SQLite row (including priority) to a Task instance.\n\n        [wingman: REQ-9 REQ-15]\n        \"\"\"\n        try:\n            task_id, title, due_date_text, priority_text, status_text, created_at_text = row\n        except (TypeError, ValueError) as exc:\n            raise DatabaseError(\n                f\"database could not be read: unexpected row shape {row!r}\",\n                self._database._path,\n            ) from exc\n\n        due_date: date | None = None\n        if due_date_text is not None:\n            try:\n                due_date = date.fromisoformat(str(due_date_text))\n            except ValueError as exc:\n                raise DatabaseError(\n                    f\"database could not be read: invalid due date {due_date_text!r}\",\n                    self._database._path,\n                ) from exc\n\n        try:\n            priority = Priority(str(priority_text).lower())\n        except ValueError as exc:\n            raise DatabaseError(\n                f\"database could not be read: unknown priority {priority_text!r}\",\n                self._database._path,\n            ) from exc\n\n        try:\n            status = TaskStatus[str(status_text)]\n        except KeyError:\n            try:\n                status = TaskStatus(status_text)\n            except ValueError as exc:\n                raise DatabaseError(\n                    f\"database could not be read: unknown status {status_text!r}\",\n                    self._database._path,\n                ) from exc\n\n        try:\n            created_at = datetime.fromisoformat(str(created_at_text))\n        except ValueError as exc:\n            raise DatabaseError(\n                f\"database could not be read: invalid created_at {created_at_text!r}\",\n                self._database._path,\n            ) from exc\n\n        return Task(\n            id=int(task_id),\n            title=str(title),\n            due_date=due_date,\n            priority=priority,\n            status=status,\n            created_at=created_at,\n        )\n\n    def _rollback(self, connection: sqlite3.Connection) -> None:\n        \"\"\"Roll back the current transaction, ignoring secondary failures.\n\n        [wingman: REQ-14]\n        \"\"\"\n        try:\n            connection.rollback()\n        except sqlite3.Error:\n            pass\n",
+   "diff": "--- a/wingman_task_cli/repositories.py\n+++ b/wingman_task_cli/repositories.py\n@@ -12,5 +12,5 @@\n from datetime import date, datetime\n \n-from wingman_task_cli.models import DatabaseError, Task, TaskStatus\n+from wingman_task_cli.models import DatabaseError, Priority, Task, TaskStatus\n \n #: Fixed database location required by REQ-9 (no flag or env override).\n@@ -18,5 +18,10 @@\n \n #: Column list used by every SELECT so that row order matches row_to_task.\n-_COLUMNS: str = \"id, title, due_date, status, created_at\"\n+_COLUMNS: str = \"id, title, due_date, priority, status, created_at\"\n+\n+#: SQL expression ordering priorities high to low for same-due-date sorting.\n+_PRIORITY_ORDER: str = (\n+    \"CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END\"\n+)\n \n \n@@ -66,5 +71,5 @@\n \n     def init_schema(self) -> None:\n-        \"\"\"Create the tasks table and due-date index when they do not exist.\n+        \"\"\"Create the tasks table (priority defaulting to 'medium') and due-date index when they do not exist.\n \n         [wingman: REQ-9]\n@@ -78,4 +83,5 @@\n                     title TEXT NOT NULL,\n                     due_date TEXT,\n+                    priority TEXT NOT NULL DEFAULT 'medium',\n                     status TEXT NOT NULL,\n                     created_at TEXT NOT NULL\n@@ -117,5 +123,5 @@\n     Every operation wraps sqlite3.Error in a DatabaseError carrying the database path.\n \n-    [wingman: class:TaskRepository REQ-1 REQ-4 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14]\n+    [wingman: class:TaskRepository REQ-1 REQ-4 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14 REQ-15]\n     \"\"\"\n \n@@ -128,16 +134,17 @@\n \n     def insert(self, task: Task) -> Task:\n-        \"\"\"Insert a task and return it with the database-assigned ID.\n-\n-        [wingman: REQ-1 REQ-9 REQ-10 REQ-14]\n+        \"\"\"Insert a task including its priority and return it with the database-assigned ID.\n+\n+        [wingman: REQ-1 REQ-9 REQ-10 REQ-14 REQ-15]\n         \"\"\"\n         connection = self._database.connect()\n         try:\n             cursor = connection.execute(\n-                \"INSERT INTO tasks (title, due_date, status, created_at) \"\n-                \"VALUES (?, ?, ?, ?)\",\n+                \"INSERT INTO tasks (title, due_date, priority, status, created_at) \"\n+                \"VALUES (?, ?, ?, ?, ?)\",\n                 (\n                     task.title,\n                     task.due_date.isoformat() if task.due_date is not None else None,\n+                    task.priority.value,\n                     task.status.name,\n                     task.created_at.isoformat(),\n@@ -176,7 +183,7 @@\n \n     def find_open(self) -> list[Task]:\n-        \"\"\"Select OPEN tasks ordered by due date ascending with NULL due dates last.\n-\n-        [wingman: REQ-4 REQ-10 REQ-11 REQ-14]\n+        \"\"\"Select OPEN tasks ordered by due date ascending with NULL due dates last, then priority high to low.\n+\n+        [wingman: REQ-4 REQ-10 REQ-11 REQ-14 REQ-15]\n         \"\"\"\n         connection = self._database.connect()\n@@ -184,5 +191,6 @@\n             cursor = connection.execute(\n                 f\"SELECT {_COLUMNS} FROM tasks WHERE status = ? \"\n-                \"ORDER BY (due_date IS NULL) ASC, due_date ASC, id ASC\",\n+                \"ORDER BY (due_date IS NULL) ASC, due_date ASC, \"\n+                f\"{_PRIORITY_ORDER} ASC, id ASC\",\n                 (TaskStatus.OPEN.name,),\n             )\n@@ -196,16 +204,17 @@\n \n     def update(self, task: Task) -> Task:\n-        \"\"\"Write the task's current status and fields back to its row.\n-\n-        [wingman: REQ-6 REQ-10 REQ-14]\n+        \"\"\"Write the task's current status, priority and fields back to its row.\n+\n+        [wingman: REQ-6 REQ-10 REQ-14 REQ-15]\n         \"\"\"\n         connection = self._database.connect()\n         try:\n             cursor = connection.execute(\n-                \"UPDATE tasks SET title = ?, due_date = ?, status = ?, created_at = ? \"\n+                \"UPDATE tasks SET title = ?, due_date = ?, priority = ?, status = ?, created_at = ? \"\n                 \"WHERE id = ?\",\n                 (\n                     task.title,\n                     task.due_date.isoformat() if task.due_date is not None else None,\n+                    task.priority.value,\n                     task.status.name,\n                     task.created_at.isoformat(),\n@@ -244,10 +253,10 @@\n \n     def row_to_task(self, row: tuple) -> Task:\n-        \"\"\"Map a SQLite row to a Task instance.\n-\n-        [wingman: REQ-9]\n-        \"\"\"\n-        try:\n-            task_id, title, due_date_text, status_text, created_at_text = row\n+        \"\"\"Map a SQLite row (including priority) to a Task instance.\n+\n+        [wingman: REQ-9 REQ-15]\n+        \"\"\"\n+        try:\n+            task_id, title, due_date_text, priority_text, status_text, created_at_text = row\n         except (TypeError, ValueError) as exc:\n             raise DatabaseError(\n@@ -267,4 +276,12 @@\n \n         try:\n+            priority = Priority(str(priority_text).lower())\n+        except ValueError as exc:\n+            raise DatabaseError(\n+                f\"database could not be read: unknown priority {priority_text!r}\",\n+                self._database._path,\n+            ) from exc\n+\n+        try:\n             status = TaskStatus[str(status_text)]\n         except KeyError:\n@@ -289,4 +306,5 @@\n             title=str(title),\n             due_date=due_date,\n+            priority=priority,\n             status=status,\n             created_at=created_at,\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "f35baa6a89afc7d01e8a3120ee1a42ffa56d6ed02b4775dae33314e990ab5ff1"
+  },
+  {
+   "path": "wingman_task_cli/services.py",
+   "content": "'''Business rules for the Wingman task CLI.'''\n\nfrom __future__ import annotations\n\nimport re\nfrom datetime import date, datetime\n\nfrom wingman_task_cli.models import (\n    Priority,\n    Task,\n    TaskNotFoundError,\n    TaskStatus,\n    ValidationError,\n)\nfrom wingman_task_cli.repositories import TaskRepository\n\n\nclass TaskService:\n    '''Business rules for task creation, listing, completion and deletion.\n\n    [wingman: class:TaskService REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-10 REQ-11 REQ-14 REQ-15]\n    '''\n\n    def __init__(self, repository: TaskRepository) -> None:\n        '''Create a service backed by the given repository.\n\n        [wingman: REQ-1 REQ-14]\n        '''\n        self._repository = repository\n\n    def add_task(\n        self,\n        title: str,\n        due_date_text: str | None,\n        priority_text: str | None = None,\n    ) -> Task:\n        '''Validate input and persist a new open task with the given priority.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-9 REQ-14 REQ-15]\n        '''\n        validated_title = self.validate_title(title)\n        due_date = self.parse_due_date(due_date_text) if due_date_text is not None else None\n        priority = self.parse_priority(priority_text)\n        task = Task(\n            id=0,\n            title=validated_title,\n            due_date=due_date,\n            priority=priority,\n            status=TaskStatus.OPEN,\n            created_at=datetime.now(),\n        )\n        return self._repository.insert(task)\n\n    def list_open_tasks(self) -> list[Task]:\n        '''Return open tasks ordered by due date, undated last, then priority high to low.\n\n        [wingman: REQ-4 REQ-5 REQ-10 REQ-11 REQ-14 REQ-15]\n        '''\n        tasks = self._repository.find_open()\n        return sorted(\n            tasks,\n            key=lambda task: (\n                task.due_date is None,\n                task.due_date or date.max,\n                -task.priority.rank,\n            ),\n        )\n\n    def mark_done(self, task_id: int) -> Task:\n        '''Mark an existing open task as done.\n\n        [wingman: REQ-6 REQ-8 REQ-10 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}')\n\n        if not task.is_open():\n            raise ValidationError(f'task {task_id} is not open')\n        task.mark_done()\n        return self._repository.update(task)\n\n    def delete_task(self, task_id: int) -> None:\n        '''Permanently remove the task with the given ID.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}')\n        self._repository.delete(task_id)\n\n    def get_task(self, task_id: int) -> Task:\n        '''Load a task by ID, raising when it does not exist.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}')\n        return task\n\n    def validate_title(self, title: str) -> str:\n        '''Strip the title and reject empty or whitespace-only values.\n\n        [wingman: REQ-2]\n        '''\n        if not isinstance(title, str) or not title.strip():\n            raise ValidationError('task title must not be empty')\n        return title.strip()\n\n    def parse_due_date(self, text: str) -> date:\n        '''Parse a strict YYYY-MM-DD date or raise ValidationError.\n\n        [wingman: REQ-3]\n        '''\n        if not isinstance(text, str) or re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', text) is None:\n            raise ValidationError('due date must be in YYYY-MM-DD format')\n        try:\n            return date.fromisoformat(text)\n        except ValueError as exc:\n            raise ValidationError('due date must be in YYYY-MM-DD format') from exc\n\n    def parse_priority(self, text: str | None) -> Priority:\n        '''Map low/medium/high (case-insensitive) to Priority, defaulting to MEDIUM.\n\n        [wingman: REQ-15 REQ-1]\n        '''\n        if text is None:\n            return Priority.MEDIUM\n        try:\n            return Priority(str(text).strip().lower())\n        except ValueError:\n            raise ValidationError('priority must be one of low, medium, high') from None\n",
+   "diff": "--- a/wingman_task_cli/services.py\n+++ b/wingman_task_cli/services.py\n@@ -6,5 +6,11 @@\n from datetime import date, datetime\n \n-from wingman_task_cli.models import Task, TaskNotFoundError, TaskStatus, ValidationError\n+from wingman_task_cli.models import (\n+    Priority,\n+    Task,\n+    TaskNotFoundError,\n+    TaskStatus,\n+    ValidationError,\n+)\n from wingman_task_cli.repositories import TaskRepository\n \n@@ -13,5 +19,5 @@\n     '''Business rules for task creation, listing, completion and deletion.\n \n-    [wingman: class:TaskService REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14]\n+    [wingman: class:TaskService REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-10 REQ-11 REQ-14 REQ-15]\n     '''\n \n@@ -23,15 +29,22 @@\n         self._repository = repository\n \n-    def add_task(self, title: str, due_date_text: str | None) -> Task:\n-        '''Validate input and persist a new open task.\n+    def add_task(\n+        self,\n+        title: str,\n+        due_date_text: str | None,\n+        priority_text: str | None = None,\n+    ) -> Task:\n+        '''Validate input and persist a new open task with the given priority.\n \n-        [wingman: REQ-1 REQ-2 REQ-3 REQ-9 REQ-14]\n+        [wingman: REQ-1 REQ-2 REQ-3 REQ-9 REQ-14 REQ-15]\n         '''\n         validated_title = self.validate_title(title)\n         due_date = self.parse_due_date(due_date_text) if due_date_text is not None else None\n+        priority = self.parse_priority(priority_text)\n         task = Task(\n             id=0,\n             title=validated_title,\n             due_date=due_date,\n+            priority=priority,\n             status=TaskStatus.OPEN,\n             created_at=datetime.now(),\n@@ -40,12 +53,16 @@\n \n     def list_open_tasks(self) -> list[Task]:\n-        '''Return open tasks ordered by due date, with undated tasks last.\n+        '''Return open tasks ordered by due date, undated last, then priority high to low.\n \n-        [wingman: REQ-4 REQ-5 REQ-10 REQ-11 REQ-14]\n+        [wingman: REQ-4 REQ-5 REQ-10 REQ-11 REQ-14 REQ-15]\n         '''\n         tasks = self._repository.find_open()\n         return sorted(\n             tasks,\n-            key=lambda task: (task.due_date is None, task.due_date or date.max),\n+            key=lambda task: (\n+                task.due_date is None,\n+                task.due_date or date.max,\n+                -task.priority.rank,\n+            ),\n         )\n \n@@ -57,6 +74,6 @@\n         task = self._repository.find_by_id(task_id)\n         if task is None:\n-            raise TaskNotFoundError(f'no task with ID {task_id}') # FIX: Handle unknown ID\n-        \n+            raise TaskNotFoundError(f'no task with ID {task_id}')\n+\n         if not task.is_open():\n             raise ValidationError(f'task {task_id} is not open')\n@@ -71,5 +88,5 @@\n         task = self._repository.find_by_id(task_id)\n         if task is None:\n-            raise TaskNotFoundError(f'no task with ID {task_id}') \n+            raise TaskNotFoundError(f'no task with ID {task_id}')\n         self._repository.delete(task_id)\n \n@@ -81,5 +98,5 @@\n         task = self._repository.find_by_id(task_id)\n         if task is None:\n-            raise TaskNotFoundError(f'no task with ID {task_id}') \n+            raise TaskNotFoundError(f'no task with ID {task_id}')\n         return task\n \n@@ -103,3 +120,15 @@\n             return date.fromisoformat(text)\n         except ValueError as exc:\n-            raise ValidationError('due date must be in YYYY-MM-DD format') from exc+            raise ValidationError('due date must be in YYYY-MM-DD format') from exc\n+\n+    def parse_priority(self, text: str | None) -> Priority:\n+        '''Map low/medium/high (case-insensitive) to Priority, defaulting to MEDIUM.\n+\n+        [wingman: REQ-15 REQ-1]\n+        '''\n+        if text is None:\n+            return Priority.MEDIUM\n+        try:\n+            return Priority(str(text).strip().lower())\n+        except ValueError:\n+            raise ValidationError('priority must be one of low, medium, high') from None\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "6d295d621235ca740629a100ce2b1ffdc0e6a1886126b7058a37a728894ac06b"
+  },
+  {
+   "path": "wingman_task_cli/controllers.py",
+   "content": "\"\"\"Command-line controller for the Wingman task manager.\n\nThis module is the CLI layer: it parses arguments with argparse, delegates the\nwork to :class:`wingman_task_cli.services.TaskService` and maps domain errors\nto human readable messages and process exit codes.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport sys\nfrom datetime import date\n\nfrom wingman_task_cli.models import (\n    DatabaseError,\n    Task,\n    TaskNotFoundError,\n    ValidationError,\n)\nfrom wingman_task_cli.services import TaskService\n\n\nclass _CliArgumentParser(argparse.ArgumentParser):\n    \"\"\"ArgumentParser that reports errors in the CLI's own style.\n\n    argparse's default behaviour prints a usage line and exits with status 2;\n    this subclass keeps the exit status but also points the user at the help\n    command, as required for unrecognised commands.\n    [wingman: class:_CliArgumentParser REQ-12]\n    \"\"\"\n\n    def error(self, message: str) -> None:  # type: ignore[override]\n        \"\"\"Print the usage, the error and a pointer to the help command.\n\n        [wingman: REQ-12]\n        \"\"\"\n        self.print_usage(sys.stderr)\n        print(f\"Error: {message}\", file=sys.stderr)\n        print(\"Run 'help' to see the available commands.\", file=sys.stderr)\n        raise SystemExit(2)\n\n\nclass CliController:\n    \"\"\"argparse entry point: parses subcommands, calls the service, formats output and maps errors to exit codes.\n\n    [wingman: class:CliController REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-12 REQ-13 REQ-14 REQ-15]\n    \"\"\"\n\n    def __init__(self, service: TaskService) -> None:\n        \"\"\"Store the service and build the argument parser.\n\n        [wingman: REQ-12]\n        \"\"\"\n        self.service: TaskService = service\n        self.parser: argparse.ArgumentParser = self.build_parser()\n\n    def run(self, argv: list[str]) -> int:\n        \"\"\"Dispatch the subcommand and return the process exit status.\n\n        Catches ValidationError, TaskNotFoundError and DatabaseError and turns\n        them into an error message on stderr plus a non-zero exit status.\n        [wingman: REQ-1 REQ-4 REQ-6 REQ-7 REQ-12 REQ-14]\n        \"\"\"\n        try:\n            args = self.parser.parse_args(argv)\n        except SystemExit as exc:  # argparse already printed its message\n            code = exc.code\n            if isinstance(code, int):\n                return code\n            return 1\n\n        handlers = {\n            \"add\": self.handle_add,\n            \"list\": self.handle_list,\n            \"done\": self.handle_done,\n            \"delete\": self.handle_delete,\n            \"help\": self.handle_help,\n        }\n        handler = handlers.get(args.command)\n        if handler is None:\n            print(f\"Error: unknown command '{args.command}'\", file=sys.stderr)\n            print(\"Run 'help' to see the available commands.\", file=sys.stderr)\n            return 2\n\n        try:\n            return handler(args)\n        except ValidationError as exc:\n            print(f\"Error: {exc.message}\", file=sys.stderr)\n            return 1\n        except TaskNotFoundError as exc:\n            print(f\"Error: {exc.message}\", file=sys.stderr)\n            return 1\n        except DatabaseError as exc:\n            print(f\"Error: {exc.message}: {exc.path}\", file=sys.stderr)\n            return 1\n\n    def build_parser(self) -> argparse.ArgumentParser:\n        \"\"\"Build the parser with add (--due, --priority), list, done, delete and help subcommands and examples.\n\n        [wingman: REQ-12 REQ-15]\n        \"\"\"\n        parser = _CliArgumentParser(\n            prog=\"wingman\",\n            description=\"A small single-user task manager backed by SQLite.\",\n            epilog=(\n                \"Examples:\\n\"\n                \"  wingman add \\\"Buy milk\\\" --due 2025-04-15 --priority high\\n\"\n                \"  wingman list\\n\"\n                \"  wingman done 3\\n\"\n                \"  wingman delete 2\\n\"\n                \"  wingman help\"\n            ),\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        subparsers = parser.add_subparsers(dest=\"command\", metavar=\"command\")\n        subparsers.required = True\n\n        add_parser = subparsers.add_parser(\n            \"add\",\n            help=\"Add a new open task\",\n            description=\"Add a new open task with an optional due date and priority.\",\n            epilog='Example: wingman add \"Buy milk\" --due 2025-04-15 --priority high',\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        add_parser.add_argument(\"title\", help=\"title of the new task\")\n        add_parser.add_argument(\n            \"--due\",\n            dest=\"due\",\n            default=None,\n            metavar=\"YYYY-MM-DD\",\n            help=\"optional due date in strict ISO format YYYY-MM-DD\",\n        )\n        add_parser.add_argument(\n            \"--priority\",\n            dest=\"priority\",\n            default=None,\n            metavar=\"low|medium|high\",\n            help=\"optional priority: low, medium or high (default medium)\",\n        )\n\n        list_parser = subparsers.add_parser(\n            \"list\",\n            help=\"List open tasks sorted by due date\",\n            description=\"List all open tasks ordered by due date, undated tasks last.\",\n            epilog=\"Example: wingman list\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        list_parser.add_argument(\n            \"--unused\",\n            dest=\"unused\",\n            nargs=\"?\",\n            default=None,\n            help=argparse.SUPPRESS,\n        )\n\n        done_parser = subparsers.add_parser(\n            \"done\",\n            help=\"Mark a task as done\",\n            description=\"Mark the open task with the given ID as done.\",\n            epilog=\"Example: wingman done 3\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        done_parser.add_argument(\"task_id\", help=\"numeric ID of the task\")\n\n        delete_parser = subparsers.add_parser(\n            \"delete\",\n            help=\"Delete a task after confirmation\",\n            description=\"Delete the task with the given ID after a yes/no prompt.\",\n            epilog=\"Example: wingman delete 2\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        delete_parser.add_argument(\"task_id\", help=\"numeric ID of the task\")\n\n        subparsers.add_parser(\n            \"help\",\n            help=\"Show every command with its arguments and an example\",\n            description=\"Show every command with its arguments and an example.\",\n            epilog=\"Example: wingman help\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n\n        return parser\n\n    def handle_add(self, args: argparse.Namespace) -> int:\n        \"\"\"Call add_task with title, due date and priority and print the confirmation with the new ID.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-14 REQ-15]\n        \"\"\"\n        task = self.service.add_task(args.title, args.due, args.priority)\n        if task.due_date is not None:\n            print(\n                f\"Added task {task.id}: {task.title} \"\n                f\"(due {task.due_date.isoformat()}, priority {task.priority.value})\"\n            )\n        else:\n            print(f\"Added task {task.id}: {task.title} (priority {task.priority.value})\")\n        return 0\n\n    def handle_list(self, args: argparse.Namespace) -> int:\n        \"\"\"Print the sorted open tasks or 'No open tasks'.\n\n        [wingman: REQ-4 REQ-5 REQ-14]\n        \"\"\"\n        tasks = self.service.list_open_tasks()\n        if not tasks:\n            print(\"No open tasks\")\n            return 0\n        today = date.today()\n        for task in tasks:\n            print(self.format_task(task, today))\n        return 0\n\n    def handle_done(self, args: argparse.Namespace) -> int:\n        \"\"\"Mark the given task done and print a confirmation.\n\n        [wingman: REQ-6 REQ-8 REQ-14]\n        \"\"\"\n        task_id = self.parse_task_id(args.task_id)\n        task = self.service.mark_done(task_id)\n        print(f\"Marked task {task.id} as done\")\n        return 0\n\n    def handle_delete(self, args: argparse.Namespace) -> int:\n        \"\"\"Load the task via get_task, show the confirmation prompt and delete the task only on 'y'/'yes'.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        \"\"\"\n        task_id = self.parse_task_id(args.task_id)\n        task = self.service.get_task(task_id)\n        if not self.confirm_delete(task):\n            print(\"Cancelled\")\n            return 0\n        self.service.delete_task(task_id)\n        print(f\"Deleted task {task_id}\")\n        return 0\n\n    def handle_help(self, args: argparse.Namespace) -> int:\n        \"\"\"Print every command with its arguments and one example.\n\n        [wingman: REQ-12]\n        \"\"\"\n        lines = [\n            \"Available commands:\",\n            \"\",\n            \"  add <title> [--due YYYY-MM-DD] [--priority low|medium|high]\",\n            \"      Add a new open task with an optional due date and priority.\",\n            '      Example: wingman add \"Buy milk\" --due 2025-04-15 --priority high',\n            \"\",\n            \"  list\",\n            \"      List open tasks sorted by due date, undated tasks last.\",\n            \"      Example: wingman list\",\n            \"\",\n            \"  done <id>\",\n            \"      Mark the open task with the given numeric ID as done.\",\n            \"      Example: wingman done 3\",\n            \"\",\n            \"  delete <id>\",\n            \"      Delete the task with the given numeric ID after confirmation.\",\n            \"      Example: wingman delete 2\",\n            \"\",\n            \"  help\",\n            \"      Show this help text.\",\n            \"      Example: wingman help\",\n        ]\n        print(\"\\n\".join(lines))\n        return 0\n\n    def confirm_delete(self, task: Task) -> bool:\n        \"\"\"Prompt 'Delete task <id> \"<title>\"? [y/N]' and return True only for y/yes.\n\n        [wingman: REQ-7]\n        \"\"\"\n        prompt = f'Delete task {task.id} \"{task.title}\"? [y/N] '\n        try:\n            answer = input(prompt)\n        except EOFError:\n            return False\n        return answer.strip().lower() in (\"y\", \"yes\")\n\n    def format_task(self, task: Task, today: date) -> str:\n        \"\"\"Render one output line with ID, title, due date or no-due marker, priority and overdue marker.\n\n        [wingman: REQ-4 REQ-5]\n        \"\"\"\n        due_text = task.due_date.isoformat() if task.due_date is not None else \"-\"\n        line = f\"{task.id}: {task.title} (due {due_text}) [{task.priority.value}]\"\n        if task.is_overdue(today):\n            line += \" OVERDUE\"\n        return line\n\n    def parse_task_id(self, text: str) -> int:\n        \"\"\"Convert the ID argument to int, raising ValidationError for non-numeric input.\n\n        [wingman: REQ-8]\n        \"\"\"\n        try:\n            return int(str(text).strip())\n        except (TypeError, ValueError):\n            raise ValidationError(f\"task ID must be a number: {text}\") from None\n",
+   "diff": "--- a/wingman_task_cli/controllers.py\n+++ b/wingman_task_cli/controllers.py\n@@ -44,5 +44,5 @@\n     \"\"\"argparse entry point: parses subcommands, calls the service, formats output and maps errors to exit codes.\n \n-    [wingman: class:CliController REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-12 REQ-13 REQ-14]\n+    [wingman: class:CliController REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-12 REQ-13 REQ-14 REQ-15]\n     \"\"\"\n \n@@ -96,7 +96,7 @@\n \n     def build_parser(self) -> argparse.ArgumentParser:\n-        \"\"\"Build the parser with add, list, done, delete and help subcommands and examples.\n-\n-        [wingman: REQ-12]\n+        \"\"\"Build the parser with add (--due, --priority), list, done, delete and help subcommands and examples.\n+\n+        [wingman: REQ-12 REQ-15]\n         \"\"\"\n         parser = _CliArgumentParser(\n@@ -105,5 +105,5 @@\n             epilog=(\n                 \"Examples:\\n\"\n-                \"  wingman add \\\"Buy milk\\\" --due 2025-04-15\\n\"\n+                \"  wingman add \\\"Buy milk\\\" --due 2025-04-15 --priority high\\n\"\n                 \"  wingman list\\n\"\n                 \"  wingman done 3\\n\"\n@@ -119,6 +119,6 @@\n             \"add\",\n             help=\"Add a new open task\",\n-            description=\"Add a new open task with an optional due date.\",\n-            epilog='Example: wingman add \"Buy milk\" --due 2025-04-15',\n+            description=\"Add a new open task with an optional due date and priority.\",\n+            epilog='Example: wingman add \"Buy milk\" --due 2025-04-15 --priority high',\n             formatter_class=argparse.RawDescriptionHelpFormatter,\n         )\n@@ -131,4 +131,11 @@\n             help=\"optional due date in strict ISO format YYYY-MM-DD\",\n         )\n+        add_parser.add_argument(\n+            \"--priority\",\n+            dest=\"priority\",\n+            default=None,\n+            metavar=\"low|medium|high\",\n+            help=\"optional priority: low, medium or high (default medium)\",\n+        )\n \n         list_parser = subparsers.add_parser(\n@@ -176,13 +183,16 @@\n \n     def handle_add(self, args: argparse.Namespace) -> int:\n-        \"\"\"Call add_task and print the confirmation with the new ID.\n-\n-        [wingman: REQ-1 REQ-2 REQ-3 REQ-14]\n-        \"\"\"\n-        task = self.service.add_task(args.title, args.due)\n+        \"\"\"Call add_task with title, due date and priority and print the confirmation with the new ID.\n+\n+        [wingman: REQ-1 REQ-2 REQ-3 REQ-14 REQ-15]\n+        \"\"\"\n+        task = self.service.add_task(args.title, args.due, args.priority)\n         if task.due_date is not None:\n-            print(f\"Added task {task.id}: {task.title} (due {task.due_date.isoformat()})\")\n+            print(\n+                f\"Added task {task.id}: {task.title} \"\n+                f\"(due {task.due_date.isoformat()}, priority {task.priority.value})\"\n+            )\n         else:\n-            print(f\"Added task {task.id}: {task.title}\")\n+            print(f\"Added task {task.id}: {task.title} (priority {task.priority.value})\")\n         return 0\n \n@@ -233,7 +243,7 @@\n             \"Available commands:\",\n             \"\",\n-            \"  add <title> [--due YYYY-MM-DD]\",\n-            \"      Add a new open task with an optional due date.\",\n-            '      Example: wingman add \"Buy milk\" --due 2025-04-15',\n+            \"  add <title> [--due YYYY-MM-DD] [--priority low|medium|high]\",\n+            \"      Add a new open task with an optional due date and priority.\",\n+            '      Example: wingman add \"Buy milk\" --due 2025-04-15 --priority high',\n             \"\",\n             \"  list\",\n@@ -269,10 +279,10 @@\n \n     def format_task(self, task: Task, today: date) -> str:\n-        \"\"\"Render one output line with ID, title, due date or no-due marker and overdue marker.\n+        \"\"\"Render one output line with ID, title, due date or no-due marker, priority and overdue marker.\n \n         [wingman: REQ-4 REQ-5]\n         \"\"\"\n         due_text = task.due_date.isoformat() if task.due_date is not None else \"-\"\n-        line = f\"{task.id}: {task.title} (due {due_text})\"\n+        line = f\"{task.id}: {task.title} (due {due_text}) [{task.priority.value}]\"\n         if task.is_overdue(today):\n             line += \" OVERDUE\"\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "2df9a66c01663e9fbf1c0444bbaa89836165497271617648fb0270ba5e672102"
+  }
+ ],
+ "code_base_version": 4,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795256593.353274,
+  "code_version": 6,
+  "tests_ran": true,
+  "runner": "docker",
+  "passed": 92,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "affected_requirements": {
+   "REQ-1": "verified",
+   "REQ-15": "verified",
+   "REQ-4": "verified"
+  },
+  "structural_differences": 0,
+  "note": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795256399.8170671,
+   "actor": "developer",
+   "action": "Requested a requirement change",
+   "detail": "Tasks should also have a priority (low, medium, high), default medium; higher priority comes first among tasks with the same due date.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256399.8246982,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256429.8399389,
+   "actor": "analyst",
+   "action": "Proposed requirement changes",
+   "detail": "added REQ-15; changed REQ-1, REQ-4",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256526.8852673,
+   "actor": "architect",
+   "action": "Proposed design changes",
+   "detail": "Added enum Priority (LOW, MEDIUM, HIGH). Task gained priority: Priority (default MEDIUM). TaskService.add_task gained priority_text and new parse_priority; TaskRepository.insert/find_open/row_to_task and Database.init_schema handle the priority column; find_open orders same-due-date tasks high→low. CliController add subcommand gained --priority and format_task shows it. UC-1 and SEQ-1/SEQ-2 updated; DD-5 updated and DD-10 added. REQ-15 added to affected requirement_ids.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256526.909872,
+   "actor": "reviewer",
+   "action": "Checked the proposed design (rule-based)",
+   "detail": "0 error(s), 0 warning(s); the AI review was not run (rules cover coverage and consistency; ask for an AI review if you want one)",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256526.971763,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "5 confirmed, 54 direct, 32 inferred; 10 file(s), 13 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795256526.971763,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Nothing has been applied yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256527.0455651,
+   "actor": "developer",
+   "action": "Approved the plan",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256527.1350663,
+   "actor": "system",
+   "action": "Wrote requirements v2",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256528.33991,
+   "actor": "system",
+   "action": "Wrote design v4 and re-rendered the diagrams",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256560.399592,
+   "actor": "engineer",
+   "action": "Proposed a targeted code change",
+   "detail": "4 of 4 module(s) changed",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256560.399592,
+   "actor": "system",
+   "action": "Code diff ready for your review",
+   "detail": "Requirements and design are applied. The code is unchanged until you approve the diff.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256560.460996,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "wingman_task_cli/models.py, wingman_task_cli/repositories.py, wingman_task_cli/services.py, wingman_task_cli/controllers.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256560.6150186,
+   "actor": "tool:writer",
+   "action": "Wrote 4 file(s) through the guarded writer",
+   "detail": "wingman_task_cli/models.py, wingman_task_cli/repositories.py, wingman_task_cli/services.py, wingman_task_cli/controllers.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256587.8440375,
+   "actor": "tester",
+   "action": "Wrote tests for REQ-15",
+   "detail": "tests/test_ch_2.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256587.8617203,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256593.353274,
+   "actor": "tool:pytest",
+   "action": "Tests: 92 passed, 0 failing",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256593.353274,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256593.3908038,
+   "actor": "system",
+   "action": "Completed",
+   "detail": "Tests pass and the code matches the design (structure).",
+   "status": "ok"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 1,
+   "design": 3,
+   "review": 2,
+   "code": 4,
+   "drift": 2,
+   "testrun": 3,
+   "deploy": 2,
+   "mutation": 1
+  },
+  "approved_versions": {
+   "requirements": 1,
+   "design": 3,
+   "code": 4,
+   "tests": 3,
+   "deploy": 2
+  },
+  "files": {
+   ".dockerignore": "__pycache__/\n.pytest_cache/\n.env\ntests/\n*.db\n",
+   ".env.example": "WINGMAN_TASKS_DB=/data/tasks.db\n",
+   "Dockerfile": "FROM python:3.12-slim\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /srv/app\nCOPY requirements.txt ./\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nENV WINGMAN_TASKS_DB=/data/tasks.db\nRUN useradd --system --uid 10001 app && mkdir -p /data && chown app /data\nVOLUME [\"/data\"]\nUSER app\nCMD [\"python\", \"-m\", \"wingman_task_cli\"]\n",
+   "docker-compose.yml": "services:\n  task-manager:\n    build: .\n    env_file:\n      - path: .env\n        required: false\n    volumes:\n      - app-data:/data\n    restart: unless-stopped\nvolumes:\n  app-data:\n",
+   "run.ps1": "$ErrorActionPreference = 'Stop'\nSet-Location $PSScriptRoot\nif (-not (Test-Path .env)) { Copy-Item .env.example .env }\ndocker compose up --build\n",
+   "run.sh": "#!/usr/bin/env sh\nset -e\ncd \"$(dirname \"$0\")\"\n[ -f .env ] || cp .env.example .env\ndocker compose up --build\n",
+   "wingman_task_cli/controllers.py": "\"\"\"Command-line controller for the Wingman task manager.\n\nThis module is the CLI layer: it parses arguments with argparse, delegates the\nwork to :class:`wingman_task_cli.services.TaskService` and maps domain errors\nto human readable messages and process exit codes.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport sys\nfrom datetime import date\n\nfrom wingman_task_cli.models import (\n    DatabaseError,\n    Task,\n    TaskNotFoundError,\n    ValidationError,\n)\nfrom wingman_task_cli.services import TaskService\n\n\nclass _CliArgumentParser(argparse.ArgumentParser):\n    \"\"\"ArgumentParser that reports errors in the CLI's own style.\n\n    argparse's default behaviour prints a usage line and exits with status 2;\n    this subclass keeps the exit status but also points the user at the help\n    command, as required for unrecognised commands.\n    [wingman: class:_CliArgumentParser REQ-12]\n    \"\"\"\n\n    def error(self, message: str) -> None:  # type: ignore[override]\n        \"\"\"Print the usage, the error and a pointer to the help command.\n\n        [wingman: REQ-12]\n        \"\"\"\n        self.print_usage(sys.stderr)\n        print(f\"Error: {message}\", file=sys.stderr)\n        print(\"Run 'help' to see the available commands.\", file=sys.stderr)\n        raise SystemExit(2)\n\n\nclass CliController:\n    \"\"\"argparse entry point: parses subcommands, calls the service, formats output and maps errors to exit codes.\n\n    [wingman: class:CliController REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-12 REQ-13 REQ-14]\n    \"\"\"\n\n    def __init__(self, service: TaskService) -> None:\n        \"\"\"Store the service and build the argument parser.\n\n        [wingman: REQ-12]\n        \"\"\"\n        self.service: TaskService = service\n        self.parser: argparse.ArgumentParser = self.build_parser()\n\n    def run(self, argv: list[str]) -> int:\n        \"\"\"Dispatch the subcommand and return the process exit status.\n\n        Catches ValidationError, TaskNotFoundError and DatabaseError and turns\n        them into an error message on stderr plus a non-zero exit status.\n        [wingman: REQ-1 REQ-4 REQ-6 REQ-7 REQ-12 REQ-14]\n        \"\"\"\n        try:\n            args = self.parser.parse_args(argv)\n        except SystemExit as exc:  # argparse already printed its message\n            code = exc.code\n            if isinstance(code, int):\n                return code\n            return 1\n\n        handlers = {\n            \"add\": self.handle_add,\n            \"list\": self.handle_list,\n            \"done\": self.handle_done,\n            \"delete\": self.handle_delete,\n            \"help\": self.handle_help,\n        }\n        handler = handlers.get(args.command)\n        if handler is None:\n            print(f\"Error: unknown command '{args.command}'\", file=sys.stderr)\n            print(\"Run 'help' to see the available commands.\", file=sys.stderr)\n            return 2\n\n        try:\n            return handler(args)\n        except ValidationError as exc:\n            print(f\"Error: {exc.message}\", file=sys.stderr)\n            return 1\n        except TaskNotFoundError as exc:\n            print(f\"Error: {exc.message}\", file=sys.stderr)\n            return 1\n        except DatabaseError as exc:\n            print(f\"Error: {exc.message}: {exc.path}\", file=sys.stderr)\n            return 1\n\n    def build_parser(self) -> argparse.ArgumentParser:\n        \"\"\"Build the parser with add, list, done, delete and help subcommands and examples.\n\n        [wingman: REQ-12]\n        \"\"\"\n        parser = _CliArgumentParser(\n            prog=\"wingman\",\n            description=\"A small single-user task manager backed by SQLite.\",\n            epilog=(\n                \"Examples:\\n\"\n                \"  wingman add \\\"Buy milk\\\" --due 2025-04-15\\n\"\n                \"  wingman list\\n\"\n                \"  wingman done 3\\n\"\n                \"  wingman delete 2\\n\"\n                \"  wingman help\"\n            ),\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        subparsers = parser.add_subparsers(dest=\"command\", metavar=\"command\")\n        subparsers.required = True\n\n        add_parser = subparsers.add_parser(\n            \"add\",\n            help=\"Add a new open task\",\n            description=\"Add a new open task with an optional due date.\",\n            epilog='Example: wingman add \"Buy milk\" --due 2025-04-15',\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        add_parser.add_argument(\"title\", help=\"title of the new task\")\n        add_parser.add_argument(\n            \"--due\",\n            dest=\"due\",\n            default=None,\n            metavar=\"YYYY-MM-DD\",\n            help=\"optional due date in strict ISO format YYYY-MM-DD\",\n        )\n\n        list_parser = subparsers.add_parser(\n            \"list\",\n            help=\"List open tasks sorted by due date\",\n            description=\"List all open tasks ordered by due date, undated tasks last.\",\n            epilog=\"Example: wingman list\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        list_parser.add_argument(\n            \"--unused\",\n            dest=\"unused\",\n            nargs=\"?\",\n            default=None,\n            help=argparse.SUPPRESS,\n        )\n\n        done_parser = subparsers.add_parser(\n            \"done\",\n            help=\"Mark a task as done\",\n            description=\"Mark the open task with the given ID as done.\",\n            epilog=\"Example: wingman done 3\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        done_parser.add_argument(\"task_id\", help=\"numeric ID of the task\")\n\n        delete_parser = subparsers.add_parser(\n            \"delete\",\n            help=\"Delete a task after confirmation\",\n            description=\"Delete the task with the given ID after a yes/no prompt.\",\n            epilog=\"Example: wingman delete 2\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n        delete_parser.add_argument(\"task_id\", help=\"numeric ID of the task\")\n\n        subparsers.add_parser(\n            \"help\",\n            help=\"Show every command with its arguments and an example\",\n            description=\"Show every command with its arguments and an example.\",\n            epilog=\"Example: wingman help\",\n            formatter_class=argparse.RawDescriptionHelpFormatter,\n        )\n\n        return parser\n\n    def handle_add(self, args: argparse.Namespace) -> int:\n        \"\"\"Call add_task and print the confirmation with the new ID.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-14]\n        \"\"\"\n        task = self.service.add_task(args.title, args.due)\n        if task.due_date is not None:\n            print(f\"Added task {task.id}: {task.title} (due {task.due_date.isoformat()})\")\n        else:\n            print(f\"Added task {task.id}: {task.title}\")\n        return 0\n\n    def handle_list(self, args: argparse.Namespace) -> int:\n        \"\"\"Print the sorted open tasks or 'No open tasks'.\n\n        [wingman: REQ-4 REQ-5 REQ-14]\n        \"\"\"\n        tasks = self.service.list_open_tasks()\n        if not tasks:\n            print(\"No open tasks\")\n            return 0\n        today = date.today()\n        for task in tasks:\n            print(self.format_task(task, today))\n        return 0\n\n    def handle_done(self, args: argparse.Namespace) -> int:\n        \"\"\"Mark the given task done and print a confirmation.\n\n        [wingman: REQ-6 REQ-8 REQ-14]\n        \"\"\"\n        task_id = self.parse_task_id(args.task_id)\n        task = self.service.mark_done(task_id)\n        print(f\"Marked task {task.id} as done\")\n        return 0\n\n    def handle_delete(self, args: argparse.Namespace) -> int:\n        \"\"\"Load the task via get_task, show the confirmation prompt and delete the task only on 'y'/'yes'.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        \"\"\"\n        task_id = self.parse_task_id(args.task_id)\n        task = self.service.get_task(task_id)\n        if not self.confirm_delete(task):\n            print(\"Cancelled\")\n            return 0\n        self.service.delete_task(task_id)\n        print(f\"Deleted task {task_id}\")\n        return 0\n\n    def handle_help(self, args: argparse.Namespace) -> int:\n        \"\"\"Print every command with its arguments and one example.\n\n        [wingman: REQ-12]\n        \"\"\"\n        lines = [\n            \"Available commands:\",\n            \"\",\n            \"  add <title> [--due YYYY-MM-DD]\",\n            \"      Add a new open task with an optional due date.\",\n            '      Example: wingman add \"Buy milk\" --due 2025-04-15',\n            \"\",\n            \"  list\",\n            \"      List open tasks sorted by due date, undated tasks last.\",\n            \"      Example: wingman list\",\n            \"\",\n            \"  done <id>\",\n            \"      Mark the open task with the given numeric ID as done.\",\n            \"      Example: wingman done 3\",\n            \"\",\n            \"  delete <id>\",\n            \"      Delete the task with the given numeric ID after confirmation.\",\n            \"      Example: wingman delete 2\",\n            \"\",\n            \"  help\",\n            \"      Show this help text.\",\n            \"      Example: wingman help\",\n        ]\n        print(\"\\n\".join(lines))\n        return 0\n\n    def confirm_delete(self, task: Task) -> bool:\n        \"\"\"Prompt 'Delete task <id> \"<title>\"? [y/N]' and return True only for y/yes.\n\n        [wingman: REQ-7]\n        \"\"\"\n        prompt = f'Delete task {task.id} \"{task.title}\"? [y/N] '\n        try:\n            answer = input(prompt)\n        except EOFError:\n            return False\n        return answer.strip().lower() in (\"y\", \"yes\")\n\n    def format_task(self, task: Task, today: date) -> str:\n        \"\"\"Render one output line with ID, title, due date or no-due marker and overdue marker.\n\n        [wingman: REQ-4 REQ-5]\n        \"\"\"\n        due_text = task.due_date.isoformat() if task.due_date is not None else \"-\"\n        line = f\"{task.id}: {task.title} (due {due_text})\"\n        if task.is_overdue(today):\n            line += \" OVERDUE\"\n        return line\n\n    def parse_task_id(self, text: str) -> int:\n        \"\"\"Convert the ID argument to int, raising ValidationError for non-numeric input.\n\n        [wingman: REQ-8]\n        \"\"\"\n        try:\n            return int(str(text).strip())\n        except (TypeError, ValueError):\n            raise ValidationError(f\"task ID must be a number: {text}\") from None\n",
+   "wingman_task_cli/models.py": "\"\"\"Domain types for the wingman task CLI.\n\nThis module is the lowest layer of the application: it imports nothing from the\nother layers. It defines the task entity, its lifecycle status and the custom\nexceptions used to report validation, lookup and database failures.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport enum\nfrom dataclasses import dataclass, field\nfrom datetime import date, datetime\n\n\nclass TaskStatus(enum.Enum):\n    \"\"\"Lifecycle status of a task.\n\n    Completed tasks are retained with the DONE status instead of being deleted\n    from the database, so their IDs are never reused.\n\n    [wingman: class:TaskStatus REQ-6 REQ-10]\n    \"\"\"\n\n    OPEN = \"OPEN\"\n    DONE = \"DONE\"\n\n\n@dataclass\nclass Task:\n    \"\"\"A single task row: title, optional due date, status and creation timestamp.\n\n    [wingman: class:Task REQ-1 REQ-4 REQ-5 REQ-6 REQ-10]\n    \"\"\"\n\n    id: int = 0\n    title: str = \"\"\n    due_date: date | None = None\n    status: TaskStatus = TaskStatus.OPEN\n    created_at: datetime = field(default_factory=datetime.now)\n\n    def is_overdue(self, today: date) -> bool:\n        \"\"\"Return True when the task is open and its due date is strictly before today.\n\n        Tasks without a due date, tasks due exactly today and tasks that are no\n        longer open are never overdue.\n\n        [wingman: REQ-5]\n        \"\"\"\n        if not self.is_open():\n            return False\n        if self.due_date is None:\n            return False\n        return self.due_date < today\n\n    def mark_done(self) -> None:\n        \"\"\"Set the task status to DONE, keeping the row for history.\n\n        [wingman: REQ-6 REQ-10]\n        \"\"\"\n        self.status = TaskStatus.DONE\n\n    def is_open(self) -> bool:\n        \"\"\"Return True when the task status is OPEN.\n\n        [wingman: REQ-6 REQ-10]\n        \"\"\"\n        return self.status is TaskStatus.OPEN\n\n\nclass ValidationError(Exception):\n    \"\"\"Raised for empty titles, malformed dates, non-numeric IDs and non-open tasks.\n\n    [wingman: class:ValidationError REQ-2 REQ-3 REQ-6 REQ-8]\n    \"\"\"\n\n    def __init__(self, message: str) -> None:\n        \"\"\"Store the human readable error message on the exception.\n\n        [wingman: REQ-2 REQ-3 REQ-6 REQ-8]\n        \"\"\"\n        self.message = message\n        super().__init__(message)\n\n\nclass TaskNotFoundError(Exception):\n    \"\"\"Raised when a done or delete command references a task ID that does not exist.\n\n    [wingman: class:TaskNotFoundError REQ-8]\n    \"\"\"\n\n    def __init__(self, message: str) -> None:\n        \"\"\"Store the human readable error message on the exception.\n\n        [wingman: REQ-8]\n        \"\"\"\n        self.message = message\n        super().__init__(message)\n\n\nclass DatabaseError(Exception):\n    \"\"\"Raised when the database file cannot be opened, read or written.\n\n    Carries the offending database path so the CLI can name it in the error\n    message shown to the user.\n\n    [wingman: class:DatabaseError REQ-14]\n    \"\"\"\n\n    def __init__(self, message: str, path: str) -> None:\n        \"\"\"Store the error message and the database path on the exception.\n\n        [wingman: REQ-14]\n        \"\"\"\n        self.message = message\n        self.path = path\n        super().__init__(message)\n",
+   "wingman_task_cli/repositories.py": "\"\"\"SQLite persistence layer for the Wingman task CLI.\n\nThis module owns the connection to the fixed database file\n(``~/.wingman/tasks.db``) and the SQL mapping between the ``tasks`` table\nand :class:`wingman_task_cli.models.Task` instances.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nimport sqlite3\nfrom datetime import date, datetime\n\nfrom wingman_task_cli.models import DatabaseError, Task, TaskStatus\n\n#: Fixed database location required by REQ-9 (no flag or env override).\nDEFAULT_DB_PATH: str = os.path.join(os.path.expanduser(\"~\"), \".wingman\", \"tasks.db\")\n\n#: Column list used by every SELECT so that row order matches row_to_task.\n_COLUMNS: str = \"id, title, due_date, status, created_at\"\n\n\nclass Database:\n    \"\"\"Owns the sqlite3 connection to the fixed database file and creates the schema on first use.\n\n    [wingman: class:Database REQ-9 REQ-14]\n    \"\"\"\n\n    def __init__(self, path: str | None = None) -> None:\n        \"\"\"Store the database path and start with no open connection.\n\n        [wingman: REQ-9]\n        \"\"\"\n        self._path: str = path if path is not None else DEFAULT_DB_PATH\n        self._connection: sqlite3.Connection | None = None\n\n    def connect(self) -> sqlite3.Connection:\n        \"\"\"Open (creating if needed) the database file, raising DatabaseError when it cannot be opened.\n\n        [wingman: REQ-9 REQ-14]\n        \"\"\"\n        if self._connection is not None:\n            return self._connection\n\n        directory = os.path.dirname(self._path)\n        try:\n            if directory:\n                os.makedirs(directory, exist_ok=True)\n            connection = sqlite3.connect(self._path)\n        except (sqlite3.Error, OSError) as exc:\n            raise DatabaseError(\n                f\"cannot open database: {exc}\", self._path\n            ) from exc\n\n        self._connection = connection\n        try:\n            self.init_schema()\n        except DatabaseError:\n            self._connection = None\n            try:\n                connection.close()\n            except sqlite3.Error:\n                pass\n            raise\n        return connection\n\n    def init_schema(self) -> None:\n        \"\"\"Create the tasks table and due-date index when they do not exist.\n\n        [wingman: REQ-9]\n        \"\"\"\n        connection = self.connect()\n        try:\n            connection.execute(\n                \"\"\"\n                CREATE TABLE IF NOT EXISTS tasks (\n                    id INTEGER PRIMARY KEY AUTOINCREMENT,\n                    title TEXT NOT NULL,\n                    due_date TEXT,\n                    status TEXT NOT NULL,\n                    created_at TEXT NOT NULL\n                )\n                \"\"\"\n            )\n            connection.execute(\n                \"CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks (due_date)\"\n            )\n            connection.execute(\n                \"CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks (status)\"\n            )\n            connection.commit()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"cannot initialise database schema: {exc}\", self._path\n            ) from exc\n\n    def close(self) -> None:\n        \"\"\"Close the connection if it is open.\n\n        [wingman: REQ-9]\n        \"\"\"\n        if self._connection is None:\n            return\n        connection = self._connection\n        self._connection = None\n        try:\n            connection.close()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"cannot close database: {exc}\", self._path\n            ) from exc\n\n\nclass TaskRepository:\n    \"\"\"SQL mapping for tasks: insert, lookup, open-task query, update and delete.\n\n    Every operation wraps sqlite3.Error in a DatabaseError carrying the database path.\n\n    [wingman: class:TaskRepository REQ-1 REQ-4 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14]\n    \"\"\"\n\n    def __init__(self, database: Database) -> None:\n        \"\"\"Keep the database handle used for every statement.\n\n        [wingman: REQ-9]\n        \"\"\"\n        self._database: Database = database\n\n    def insert(self, task: Task) -> Task:\n        \"\"\"Insert a task and return it with the database-assigned ID.\n\n        [wingman: REQ-1 REQ-9 REQ-10 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                \"INSERT INTO tasks (title, due_date, status, created_at) \"\n                \"VALUES (?, ?, ?, ?)\",\n                (\n                    task.title,\n                    task.due_date.isoformat() if task.due_date is not None else None,\n                    task.status.name,\n                    task.created_at.isoformat(),\n                ),\n            )\n            connection.commit()\n            new_id = cursor.lastrowid\n        except sqlite3.Error as exc:\n            self._rollback(connection)\n            raise DatabaseError(\n                f\"cannot write database: {exc}\", self._database._path\n            ) from exc\n\n        task.id = int(new_id)\n        return task\n\n    def find_by_id(self, task_id: int) -> Task | None:\n        \"\"\"Return the task with the given ID or None.\n\n        [wingman: REQ-6 REQ-7 REQ-8 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                f\"SELECT {_COLUMNS} FROM tasks WHERE id = ?\", (task_id,)\n            )\n            row = cursor.fetchone()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"database could not be read: {exc}\", self._database._path\n            ) from exc\n\n        if row is None:\n            return None\n        return self.row_to_task(tuple(row))\n\n    def find_open(self) -> list[Task]:\n        \"\"\"Select OPEN tasks ordered by due date ascending with NULL due dates last.\n\n        [wingman: REQ-4 REQ-10 REQ-11 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                f\"SELECT {_COLUMNS} FROM tasks WHERE status = ? \"\n                \"ORDER BY (due_date IS NULL) ASC, due_date ASC, id ASC\",\n                (TaskStatus.OPEN.name,),\n            )\n            rows = cursor.fetchall()\n        except sqlite3.Error as exc:\n            raise DatabaseError(\n                f\"database could not be read: {exc}\", self._database._path\n            ) from exc\n\n        return [self.row_to_task(tuple(row)) for row in rows]\n\n    def update(self, task: Task) -> Task:\n        \"\"\"Write the task's current status and fields back to its row.\n\n        [wingman: REQ-6 REQ-10 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            cursor = connection.execute(\n                \"UPDATE tasks SET title = ?, due_date = ?, status = ?, created_at = ? \"\n                \"WHERE id = ?\",\n                (\n                    task.title,\n                    task.due_date.isoformat() if task.due_date is not None else None,\n                    task.status.name,\n                    task.created_at.isoformat(),\n                    task.id,\n                ),\n            )\n            connection.commit()\n            updated_rows = cursor.rowcount\n        except sqlite3.Error as exc:\n            self._rollback(connection)\n            raise DatabaseError(\n                f\"cannot write database: {exc}\", self._database._path\n            ) from exc\n\n        if updated_rows == 0:\n            raise DatabaseError(\n                f\"cannot write database: no task row with ID {task.id}\",\n                self._database._path,\n            )\n        return task\n\n    def delete(self, task_id: int) -> None:\n        \"\"\"Delete the row with the given ID.\n\n        [wingman: REQ-7 REQ-14]\n        \"\"\"\n        connection = self._database.connect()\n        try:\n            connection.execute(\"DELETE FROM tasks WHERE id = ?\", (task_id,))\n            connection.commit()\n        except sqlite3.Error as exc:\n            self._rollback(connection)\n            raise DatabaseError(\n                f\"cannot write database: {exc}\", self._database._path\n            ) from exc\n\n    def row_to_task(self, row: tuple) -> Task:\n        \"\"\"Map a SQLite row to a Task instance.\n\n        [wingman: REQ-9]\n        \"\"\"\n        try:\n            task_id, title, due_date_text, status_text, created_at_text = row\n        except (TypeError, ValueError) as exc:\n            raise DatabaseError(\n                f\"database could not be read: unexpected row shape {row!r}\",\n                self._database._path,\n            ) from exc\n\n        due_date: date | None = None\n        if due_date_text is not None:\n            try:\n                due_date = date.fromisoformat(str(due_date_text))\n            except ValueError as exc:\n                raise DatabaseError(\n                    f\"database could not be read: invalid due date {due_date_text!r}\",\n                    self._database._path,\n                ) from exc\n\n        try:\n            status = TaskStatus[str(status_text)]\n        except KeyError:\n            try:\n                status = TaskStatus(status_text)\n            except ValueError as exc:\n                raise DatabaseError(\n                    f\"database could not be read: unknown status {status_text!r}\",\n                    self._database._path,\n                ) from exc\n\n        try:\n            created_at = datetime.fromisoformat(str(created_at_text))\n        except ValueError as exc:\n            raise DatabaseError(\n                f\"database could not be read: invalid created_at {created_at_text!r}\",\n                self._database._path,\n            ) from exc\n\n        return Task(\n            id=int(task_id),\n            title=str(title),\n            due_date=due_date,\n            status=status,\n            created_at=created_at,\n        )\n\n    def _rollback(self, connection: sqlite3.Connection) -> None:\n        \"\"\"Roll back the current transaction, ignoring secondary failures.\n\n        [wingman: REQ-14]\n        \"\"\"\n        try:\n            connection.rollback()\n        except sqlite3.Error:\n            pass\n",
+   "wingman_task_cli/services.py": "'''Business rules for the Wingman task CLI.'''\n\nfrom __future__ import annotations\n\nimport re\nfrom datetime import date, datetime\n\nfrom wingman_task_cli.models import Task, TaskNotFoundError, TaskStatus, ValidationError\nfrom wingman_task_cli.repositories import TaskRepository\n\n\nclass TaskService:\n    '''Business rules for task creation, listing, completion and deletion.\n\n    [wingman: class:TaskService REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14]\n    '''\n\n    def __init__(self, repository: TaskRepository) -> None:\n        '''Create a service backed by the given repository.\n\n        [wingman: REQ-1 REQ-14]\n        '''\n        self._repository = repository\n\n    def add_task(self, title: str, due_date_text: str | None) -> Task:\n        '''Validate input and persist a new open task.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-9 REQ-14]\n        '''\n        validated_title = self.validate_title(title)\n        due_date = self.parse_due_date(due_date_text) if due_date_text is not None else None\n        task = Task(\n            id=0,\n            title=validated_title,\n            due_date=due_date,\n            status=TaskStatus.OPEN,\n            created_at=datetime.now(),\n        )\n        return self._repository.insert(task)\n\n    def list_open_tasks(self) -> list[Task]:\n        '''Return open tasks ordered by due date, with undated tasks last.\n\n        [wingman: REQ-4 REQ-5 REQ-10 REQ-11 REQ-14]\n        '''\n        tasks = self._repository.find_open()\n        return sorted(\n            tasks,\n            key=lambda task: (task.due_date is None, task.due_date or date.max),\n        )\n\n    def mark_done(self, task_id: int) -> Task:\n        '''Mark an existing open task as done.\n\n        [wingman: REQ-6 REQ-8 REQ-10 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}') # FIX: Handle unknown ID\n        \n        if not task.is_open():\n            raise ValidationError(f'task {task_id} is not open')\n        task.mark_done()\n        return self._repository.update(task)\n\n    def delete_task(self, task_id: int) -> None:\n        '''Permanently remove the task with the given ID.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}') \n        self._repository.delete(task_id)\n\n    def get_task(self, task_id: int) -> Task:\n        '''Load a task by ID, raising when it does not exist.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}') \n        return task\n\n    def validate_title(self, title: str) -> str:\n        '''Strip the title and reject empty or whitespace-only values.\n\n        [wingman: REQ-2]\n        '''\n        if not isinstance(title, str) or not title.strip():\n            raise ValidationError('task title must not be empty')\n        return title.strip()\n\n    def parse_due_date(self, text: str) -> date:\n        '''Parse a strict YYYY-MM-DD date or raise ValidationError.\n\n        [wingman: REQ-3]\n        '''\n        if not isinstance(text, str) or re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', text) is None:\n            raise ValidationError('due date must be in YYYY-MM-DD format')\n        try:\n            return date.fromisoformat(text)\n        except ValueError as exc:\n            raise ValidationError('due date must be in YYYY-MM-DD format') from exc",
+   "tests/test_ch_2.py": null
+  },
+  "taken_at": 1795256527.0498343
+ },
+ "applied": [
+  "requirements v2",
+  "design v4",
+  "code v5 (4 file(s))",
+  "tests (tests/test_ch_2.py)"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 4,
+ "llm_cached": 0,
+ "source": "studio"
+}

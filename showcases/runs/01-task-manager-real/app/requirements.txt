@@ -1,0 +1,2 @@
+# No third-party dependencies: the application uses only the Python standard
+# library (argparse, sqlite3, datetime, getpass).

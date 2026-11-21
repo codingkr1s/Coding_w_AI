@@ -36,6 +36,7 @@ class Settings:
     default_agent: AgentModelConfig
     agents: dict[str, AgentModelConfig] = field(default_factory=dict)
     gemini_api_key: str | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     sandbox_image: str = "wingman-sandbox:1"
     allow_unsandboxed: bool = False  # run generated tests directly on the host (explicit opt-in only)
     budget: BudgetLimits = field(default_factory=BudgetLimits)
@@ -72,6 +73,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         plantuml_public_fallback=os.getenv("PLANTUML_PUBLIC_FALLBACK", "1") == "1",
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY") or None,
+        openrouter_base_url=(os.getenv("OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1").rstrip("/"),
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
         sandbox_image=os.getenv("WINGMAN_SANDBOX_IMAGE", "wingman-sandbox:1"),
         allow_unsandboxed=os.getenv("WINGMAN_ALLOW_UNSANDBOXED", "").strip() == "1",

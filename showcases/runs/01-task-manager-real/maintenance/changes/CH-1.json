@@ -1,0 +1,910 @@
+{
+ "id": "CH-1",
+ "project_id": "task-manager",
+ "kind": "bug",
+ "status": "completed",
+ "request": "Invalid input is accepted although the requirements say it must be rejected.",
+ "created_at": 1795256353.0681915,
+ "updated_at": 1795256378.5878866,
+ "base_versions": {
+  "requirements": 1,
+  "design": 3,
+  "code": 3
+ },
+ "understanding": "code defect: The `TaskService.mark_done` method in `wingman_task_cli/services.py` fails to handle cases where `self._repository.find_by_id(task_id)` returns `None` (i.e., the task ID does not exist). When `task` is `None`, the subsequent check `if not task.is_open():` raises an `AttributeError: 'NoneType' object has no attribute 'is_open'`, instead of raising the required `TaskNotFoundError` as mandated by REQ-8. The fix is to explicitly check if `task` is `None` and raise `TaskNotFoundError` if it is.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [
+  {
+   "id": "class:CliController",
+   "type": "class",
+   "label": "CliController",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:TaskNotFoundError",
+   "type": "class",
+   "label": "TaskNotFoundError",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:TaskRepository",
+   "type": "class",
+   "label": "TaskRepository",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:TaskService",
+   "type": "class",
+   "label": "TaskService",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "class:ValidationError",
+   "type": "class",
+   "label": "ValidationError",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController",
+   "type": "code",
+   "label": "CliController (wingman_task_cli/controllers.py:43)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.handle_add",
+   "type": "code",
+   "label": "CliController.handle_add() (wingman_task_cli/controllers.py:177)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.handle_delete",
+   "type": "code",
+   "label": "CliController.handle_delete() (wingman_task_cli/controllers.py:213)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.handle_done",
+   "type": "code",
+   "label": "CliController.handle_done() (wingman_task_cli/controllers.py:203)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CliController.parse_task_id",
+   "type": "code",
+   "label": "CliController.parse_task_id() (wingman_task_cli/controllers.py:281)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskNotFoundError",
+   "type": "code",
+   "label": "TaskNotFoundError (wingman_task_cli/models.py:85)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskRepository",
+   "type": "code",
+   "label": "TaskRepository (wingman_task_cli/repositories.py:114)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskRepository.find_by_id",
+   "type": "code",
+   "label": "TaskRepository.find_by_id() (wingman_task_cli/repositories.py:157)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService",
+   "type": "code",
+   "label": "TaskService (wingman_task_cli/services.py:12)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.add_task",
+   "type": "code",
+   "label": "TaskService.add_task() (wingman_task_cli/services.py:25)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.delete_task",
+   "type": "code",
+   "label": "TaskService.delete_task() (wingman_task_cli/services.py:65)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.get_task",
+   "type": "code",
+   "label": "TaskService.get_task() (wingman_task_cli/services.py:75)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.mark_done",
+   "type": "code",
+   "label": "TaskService.mark_done() (wingman_task_cli/services.py:52)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.parse_due_date",
+   "type": "code",
+   "label": "TaskService.parse_due_date() (wingman_task_cli/services.py:94)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:TaskService.validate_title",
+   "type": "code",
+   "label": "TaskService.validate_title() (wingman_task_cli/services.py:85)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:ValidationError",
+   "type": "code",
+   "label": "ValidationError (wingman_task_cli/models.py:70)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "component:CliApplication",
+   "type": "component",
+   "label": "CliApplication",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "component:TaskCore",
+   "type": "component",
+   "label": "TaskCore",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "DD-1",
+   "type": "decision",
+   "label": "argparse subcommands instead of a third-party CLI framework",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "DD-4",
+   "type": "decision",
+   "label": "Layered controller / service / repository split",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "DD-6",
+   "type": "decision",
+   "label": "Typed exceptions mapped to exit codes in the controller",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "DD-8",
+   "type": "decision",
+   "label": "get_task raises TaskNotFoundError instead of returning None",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "REQ-2",
+   "type": "requirement",
+   "label": "Reject empty task title",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "REQ-3",
+   "type": "requirement",
+   "label": "Validate due date format",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "REQ-8",
+   "type": "requirement",
+   "label": "Unknown task ID error",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_empty_title_prints_error_and_nonzero",
+   "type": "test",
+   "label": "test_add_empty_title_prints_error_and_nonzero (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_impossible_date_creates_no_task",
+   "type": "test",
+   "label": "test_add_impossible_date_creates_no_task (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_slash_date_prints_format_error",
+   "type": "test",
+   "label": "test_add_slash_date_prints_format_error (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_valid_iso_date_succeeds",
+   "type": "test",
+   "label": "test_add_valid_iso_date_succeeds (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_add_whitespace_title_creates_no_task",
+   "type": "test",
+   "label": "test_add_whitespace_title_creates_no_task (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_delete_unknown_id_prints_error",
+   "type": "test",
+   "label": "test_delete_unknown_id_prints_error (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_done_non_numeric_id_prints_error",
+   "type": "test",
+   "label": "test_done_non_numeric_id_prints_error (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_done_unknown_id_prints_error",
+   "type": "test",
+   "label": "test_done_unknown_id_prints_error (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/integration/test_cli.py::test_rejected_add_keeps_task_count",
+   "type": "test",
+   "label": "test_rejected_add_keeps_task_count (tests/integration/test_cli.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_repository.py::test_find_by_id_returns_none_for_unknown_id",
+   "type": "test",
+   "label": "test_find_by_id_returns_none_for_unknown_id (tests/unit/test_repository.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_add_task_rejects_empty_title",
+   "type": "test",
+   "label": "test_add_task_rejects_empty_title (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_add_task_rejects_whitespace_title_without_creating_task",
+   "type": "test",
+   "label": "test_add_task_rejects_whitespace_title_without_creating_task (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_add_task_with_invalid_due_date_creates_nothing",
+   "type": "test",
+   "label": "test_add_task_with_invalid_due_date_creates_nothing (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_delete_task_unknown_id_raises_task_not_found",
+   "type": "test",
+   "label": "test_delete_task_unknown_id_raises_task_not_found (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_get_task_unknown_id_raises_task_not_found",
+   "type": "test",
+   "label": "test_get_task_unknown_id_raises_task_not_found (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_mark_done_unknown_id_raises_task_not_found",
+   "type": "test",
+   "label": "test_mark_done_unknown_id_raises_task_not_found (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_parse_due_date_accepts_iso_date",
+   "type": "test",
+   "label": "test_parse_due_date_accepts_iso_date (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_parse_due_date_rejects_impossible_date",
+   "type": "test",
+   "label": "test_parse_due_date_rejects_impossible_date (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_parse_due_date_rejects_slash_format",
+   "type": "test",
+   "label": "test_parse_due_date_rejects_slash_format (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "test:tests/unit/test_service.py::test_rejected_add_does_not_change_task_count",
+   "type": "test",
+   "label": "test_rejected_add_does_not_change_task_count (tests/unit/test_service.py)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "UC-1",
+   "type": "use-case",
+   "label": "Add task",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "UC-3",
+   "type": "use-case",
+   "label": "Mark task done",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "UC-4",
+   "type": "use-case",
+   "label": "Delete task",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "actor:User",
+   "type": "actor",
+   "label": "User",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Database",
+   "type": "class",
+   "label": "Database",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "class:DatabaseError",
+   "type": "class",
+   "label": "DatabaseError",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "class:Task",
+   "type": "class",
+   "label": "Task",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:TaskStatus",
+   "type": "class",
+   "label": "TaskStatus",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.build_parser",
+   "type": "code",
+   "label": "CliController.build_parser() (wingman_task_cli/controllers.py:97)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.confirm_delete",
+   "type": "code",
+   "label": "CliController.confirm_delete() (wingman_task_cli/controllers.py:258)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.format_task",
+   "type": "code",
+   "label": "CliController.format_task() (wingman_task_cli/controllers.py:270)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.handle_help",
+   "type": "code",
+   "label": "CliController.handle_help() (wingman_task_cli/controllers.py:227)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.handle_list",
+   "type": "code",
+   "label": "CliController.handle_list() (wingman_task_cli/controllers.py:189)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CliController.run",
+   "type": "code",
+   "label": "CliController.run() (wingman_task_cli/controllers.py:57)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Database",
+   "type": "code",
+   "label": "Database (wingman_task_cli/repositories.py:23)",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "code:Database.close",
+   "type": "code",
+   "label": "Database.close() (wingman_task_cli/repositories.py:97)",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:Database.connect",
+   "type": "code",
+   "label": "Database.connect() (wingman_task_cli/repositories.py:37)",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:Database.init_schema",
+   "type": "code",
+   "label": "Database.init_schema() (wingman_task_cli/repositories.py:67)",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:DatabaseError",
+   "type": "code",
+   "label": "DatabaseError (wingman_task_cli/models.py:100)",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "code:Task",
+   "type": "code",
+   "label": "Task (wingman_task_cli/models.py:29)",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "code:Task.is_open",
+   "type": "code",
+   "label": "Task.is_open() (wingman_task_cli/models.py:62)",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:Task.is_overdue",
+   "type": "code",
+   "label": "Task.is_overdue() (wingman_task_cli/models.py:41)",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:Task.mark_done",
+   "type": "code",
+   "label": "Task.mark_done() (wingman_task_cli/models.py:55)",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:TaskRepository.delete",
+   "type": "code",
+   "label": "TaskRepository.delete() (wingman_task_cli/repositories.py:230)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.find_open",
+   "type": "code",
+   "label": "TaskRepository.find_open() (wingman_task_cli/repositories.py:177)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.insert",
+   "type": "code",
+   "label": "TaskRepository.insert() (wingman_task_cli/repositories.py:129)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.row_to_task",
+   "type": "code",
+   "label": "TaskRepository.row_to_task() (wingman_task_cli/repositories.py:245)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskRepository.update",
+   "type": "code",
+   "label": "TaskRepository.update() (wingman_task_cli/repositories.py:197)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskService.list_open_tasks",
+   "type": "code",
+   "label": "TaskService.list_open_tasks() (wingman_task_cli/services.py:41)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:TaskStatus",
+   "type": "code",
+   "label": "TaskStatus (wingman_task_cli/models.py:15)",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "component:Persistence",
+   "type": "component",
+   "label": "Persistence",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "component:TaskDatabase",
+   "type": "component",
+   "label": "TaskDatabase",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "file:.dockerignore",
+   "type": "file",
+   "label": ".dockerignore",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:.env.example",
+   "type": "file",
+   "label": ".env.example",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:Dockerfile",
+   "type": "file",
+   "label": "Dockerfile",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:docker-compose.yml",
+   "type": "file",
+   "label": "docker-compose.yml",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:run.ps1",
+   "type": "file",
+   "label": "run.ps1",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:run.sh",
+   "type": "file",
+   "label": "run.sh",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/controllers.py",
+   "type": "file",
+   "label": "wingman_task_cli/controllers.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/models.py",
+   "type": "file",
+   "label": "wingman_task_cli/models.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/repositories.py",
+   "type": "file",
+   "label": "wingman_task_cli/repositories.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "file:wingman_task_cli/services.py",
+   "type": "file",
+   "label": "wingman_task_cli/services.py",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "SEQ-1",
+   "type": "sequence",
+   "label": "Add task with optional due date",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "SEQ-2",
+   "type": "sequence",
+   "label": "List open tasks sorted by due date",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "SEQ-3",
+   "type": "sequence",
+   "label": "Mark task done",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "SEQ-4",
+   "type": "sequence",
+   "label": "Delete task with confirmation",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "UC-2",
+   "type": "use-case",
+   "label": "List open tasks",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "UC-5",
+   "type": "use-case",
+   "label": "Show command help",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  }
+ ],
+ "affected_files": [
+  "wingman_task_cli/controllers.py",
+  "wingman_task_cli/models.py",
+  "wingman_task_cli/repositories.py",
+  "wingman_task_cli/services.py"
+ ],
+ "affected_classes": [
+  "CliController",
+  "Database",
+  "DatabaseError",
+  "Task",
+  "TaskNotFoundError",
+  "TaskRepository",
+  "TaskService",
+  "TaskStatus",
+  "ValidationError"
+ ],
+ "tests_to_run": [
+  "test:tests/integration/test_cli.py::test_add_empty_title_prints_error_and_nonzero",
+  "test:tests/integration/test_cli.py::test_add_impossible_date_creates_no_task",
+  "test:tests/integration/test_cli.py::test_add_slash_date_prints_format_error",
+  "test:tests/integration/test_cli.py::test_add_valid_iso_date_succeeds",
+  "test:tests/integration/test_cli.py::test_add_whitespace_title_creates_no_task",
+  "test:tests/integration/test_cli.py::test_delete_unknown_id_prints_error",
+  "test:tests/integration/test_cli.py::test_done_non_numeric_id_prints_error",
+  "test:tests/integration/test_cli.py::test_done_unknown_id_prints_error",
+  "test:tests/integration/test_cli.py::test_rejected_add_keeps_task_count",
+  "test:tests/unit/test_repository.py::test_find_by_id_returns_none_for_unknown_id",
+  "test:tests/unit/test_service.py::test_add_task_rejects_empty_title",
+  "test:tests/unit/test_service.py::test_add_task_rejects_whitespace_title_without_creating_task",
+  "test:tests/unit/test_service.py::test_add_task_with_invalid_due_date_creates_nothing",
+  "test:tests/unit/test_service.py::test_delete_task_unknown_id_raises_task_not_found",
+  "test:tests/unit/test_service.py::test_get_task_unknown_id_raises_task_not_found",
+  "test:tests/unit/test_service.py::test_mark_done_unknown_id_raises_task_not_found",
+  "test:tests/unit/test_service.py::test_parse_due_date_accepts_iso_date",
+  "test:tests/unit/test_service.py::test_parse_due_date_rejects_impossible_date",
+  "test:tests/unit/test_service.py::test_parse_due_date_rejects_slash_format",
+  "test:tests/unit/test_service.py::test_rejected_add_does_not_change_task_count",
+  "tests/integration/test_cli.py::test_done_unknown_id_prints_error",
+  "tests/unit/test_service.py::test_mark_done_unknown_id_raises_task_not_found"
+ ],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [
+  "Hand-edited files are affected: wingman_task_cli/services.py. A code proposal for them shows your edits in the diff; nothing is overwritten silently."
+ ],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "wingman_task_cli/services.py",
+   "content": "'''Business rules for the Wingman task CLI.'''\n\nfrom __future__ import annotations\n\nimport re\nfrom datetime import date, datetime\n\nfrom wingman_task_cli.models import Task, TaskNotFoundError, TaskStatus, ValidationError\nfrom wingman_task_cli.repositories import TaskRepository\n\n\nclass TaskService:\n    '''Business rules for task creation, listing, completion and deletion.\n\n    [wingman: class:TaskService REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14]\n    '''\n\n    def __init__(self, repository: TaskRepository) -> None:\n        '''Create a service backed by the given repository.\n\n        [wingman: REQ-1 REQ-14]\n        '''\n        self._repository = repository\n\n    def add_task(self, title: str, due_date_text: str | None) -> Task:\n        '''Validate input and persist a new open task.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-9 REQ-14]\n        '''\n        validated_title = self.validate_title(title)\n        due_date = self.parse_due_date(due_date_text) if due_date_text is not None else None\n        task = Task(\n            id=0,\n            title=validated_title,\n            due_date=due_date,\n            status=TaskStatus.OPEN,\n            created_at=datetime.now(),\n        )\n        return self._repository.insert(task)\n\n    def list_open_tasks(self) -> list[Task]:\n        '''Return open tasks ordered by due date, with undated tasks last.\n\n        [wingman: REQ-4 REQ-5 REQ-10 REQ-11 REQ-14]\n        '''\n        tasks = self._repository.find_open()\n        return sorted(\n            tasks,\n            key=lambda task: (task.due_date is None, task.due_date or date.max),\n        )\n\n    def mark_done(self, task_id: int) -> Task:\n        '''Mark an existing open task as done.\n\n        [wingman: REQ-6 REQ-8 REQ-10 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}') # FIX: Handle unknown ID\n        \n        if not task.is_open():\n            raise ValidationError(f'task {task_id} is not open')\n        task.mark_done()\n        return self._repository.update(task)\n\n    def delete_task(self, task_id: int) -> None:\n        '''Permanently remove the task with the given ID.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}') \n        self._repository.delete(task_id)\n\n    def get_task(self, task_id: int) -> Task:\n        '''Load a task by ID, raising when it does not exist.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}') \n        return task\n\n    def validate_title(self, title: str) -> str:\n        '''Strip the title and reject empty or whitespace-only values.\n\n        [wingman: REQ-2]\n        '''\n        if not isinstance(title, str) or not title.strip():\n            raise ValidationError('task title must not be empty')\n        return title.strip()\n\n    def parse_due_date(self, text: str) -> date:\n        '''Parse a strict YYYY-MM-DD date or raise ValidationError.\n\n        [wingman: REQ-3]\n        '''\n        if not isinstance(text, str) or re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', text) is None:\n            raise ValidationError('due date must be in YYYY-MM-DD format')\n        try:\n            return date.fromisoformat(text)\n        except ValueError as exc:\n            raise ValidationError('due date must be in YYYY-MM-DD format') from exc",
+   "diff": "--- a/wingman_task_cli/services.py\n+++ b/wingman_task_cli/services.py\n@@ -57,5 +57,6 @@\n         task = self._repository.find_by_id(task_id)\n         if task is None:\n-            pass\n+            raise TaskNotFoundError(f'no task with ID {task_id}') # FIX: Handle unknown ID\n+        \n         if not task.is_open():\n             raise ValidationError(f'task {task_id} is not open')\n@@ -70,5 +71,5 @@\n         task = self._repository.find_by_id(task_id)\n         if task is None:\n-            raise TaskNotFoundError(f'no task with ID {task_id}')\n+            raise TaskNotFoundError(f'no task with ID {task_id}') \n         self._repository.delete(task_id)\n \n@@ -80,5 +81,5 @@\n         task = self._repository.find_by_id(task_id)\n         if task is None:\n-            raise TaskNotFoundError(f'no task with ID {task_id}')\n+            raise TaskNotFoundError(f'no task with ID {task_id}') \n         return task\n \n@@ -102,3 +103,3 @@\n             return date.fromisoformat(text)\n         except ValueError as exc:\n-            raise ValidationError('due date must be in YYYY-MM-DD format') from exc\n+            raise ValidationError('due date must be in YYYY-MM-DD format') from exc",
+   "hand_edited": true,
+   "new_file": false,
+   "base_sha": "68dcfcd21c61d35e03fa55bd0b77e035b5c5ffbbb926e620d47201106ad0b0e6"
+  }
+ ],
+ "code_base_version": 3,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795256378.5613523,
+  "code_version": 4,
+  "tests_ran": true,
+  "runner": "docker",
+  "passed": 67,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "affected_requirements": {
+   "REQ-2": "verified",
+   "REQ-3": "verified",
+   "REQ-8": "verified"
+  },
+  "structural_differences": 0,
+  "note": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795256353.068746,
+   "actor": "developer",
+   "action": "Reported a bug",
+   "detail": "Invalid input is accepted although the requirements say it must be rejected.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256353.0812533,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256353.1034083,
+   "actor": "tool:locate",
+   "action": "Matched the report to requirements",
+   "detail": "REQ-3 (43%), REQ-2 (14%)",
+   "status": "info"
+  },
+  {
+   "ts": 1795256357.8445072,
+   "actor": "tool:pytest",
+   "action": "Ran the tests to reproduce the bug",
+   "detail": "65 passed, 2 failing: test_done_unknown_id_prints_error, test_mark_done_unknown_id_raises_task_not_found",
+   "status": "warning"
+  },
+  {
+   "ts": 1795256373.5941095,
+   "actor": "tester",
+   "action": "Diagnosed the bug",
+   "detail": "code_defect; Modified `TaskService.mark_done` to raise `TaskNotFoundError` if `find_by_id` returns `None`, ensuring unknown IDs are rejected gracefully.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256373.6608577,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 53 direct, 45 inferred; 4 file(s), 20 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795256373.7125945,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256373.7678292,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "wingman_task_cli/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256373.8551967,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "wingman_task_cli/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256373.8679585,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256378.5613523,
+   "actor": "tool:pytest",
+   "action": "Tests: 67 passed, 0 failing",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256378.5613523,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795256378.5878866,
+   "actor": "system",
+   "action": "Completed",
+   "detail": "Tests pass and the code matches the design (structure).",
+   "status": "ok"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 1,
+   "design": 3,
+   "review": 2,
+   "code": 3,
+   "drift": 1,
+   "testrun": 2,
+   "deploy": 2
+  },
+  "approved_versions": {
+   "requirements": 1,
+   "design": 3,
+   "code": 1,
+   "tests": 1,
+   "deploy": 2
+  },
+  "files": {
+   "wingman_task_cli/services.py": "'''Business rules for the Wingman task CLI.'''\n\nfrom __future__ import annotations\n\nimport re\nfrom datetime import date, datetime\n\nfrom wingman_task_cli.models import Task, TaskNotFoundError, TaskStatus, ValidationError\nfrom wingman_task_cli.repositories import TaskRepository\n\n\nclass TaskService:\n    '''Business rules for task creation, listing, completion and deletion.\n\n    [wingman: class:TaskService REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-14]\n    '''\n\n    def __init__(self, repository: TaskRepository) -> None:\n        '''Create a service backed by the given repository.\n\n        [wingman: REQ-1 REQ-14]\n        '''\n        self._repository = repository\n\n    def add_task(self, title: str, due_date_text: str | None) -> Task:\n        '''Validate input and persist a new open task.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-9 REQ-14]\n        '''\n        validated_title = self.validate_title(title)\n        due_date = self.parse_due_date(due_date_text) if due_date_text is not None else None\n        task = Task(\n            id=0,\n            title=validated_title,\n            due_date=due_date,\n            status=TaskStatus.OPEN,\n            created_at=datetime.now(),\n        )\n        return self._repository.insert(task)\n\n    def list_open_tasks(self) -> list[Task]:\n        '''Return open tasks ordered by due date, with undated tasks last.\n\n        [wingman: REQ-4 REQ-5 REQ-10 REQ-11 REQ-14]\n        '''\n        tasks = self._repository.find_open()\n        return sorted(\n            tasks,\n            key=lambda task: (task.due_date is None, task.due_date or date.max),\n        )\n\n    def mark_done(self, task_id: int) -> Task:\n        '''Mark an existing open task as done.\n\n        [wingman: REQ-6 REQ-8 REQ-10 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            pass\n        if not task.is_open():\n            raise ValidationError(f'task {task_id} is not open')\n        task.mark_done()\n        return self._repository.update(task)\n\n    def delete_task(self, task_id: int) -> None:\n        '''Permanently remove the task with the given ID.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}')\n        self._repository.delete(task_id)\n\n    def get_task(self, task_id: int) -> Task:\n        '''Load a task by ID, raising when it does not exist.\n\n        [wingman: REQ-7 REQ-8 REQ-14]\n        '''\n        task = self._repository.find_by_id(task_id)\n        if task is None:\n            raise TaskNotFoundError(f'no task with ID {task_id}')\n        return task\n\n    def validate_title(self, title: str) -> str:\n        '''Strip the title and reject empty or whitespace-only values.\n\n        [wingman: REQ-2]\n        '''\n        if not isinstance(title, str) or not title.strip():\n            raise ValidationError('task title must not be empty')\n        return title.strip()\n\n    def parse_due_date(self, text: str) -> date:\n        '''Parse a strict YYYY-MM-DD date or raise ValidationError.\n\n        [wingman: REQ-3]\n        '''\n        if not isinstance(text, str) or re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', text) is None:\n            raise ValidationError('due date must be in YYYY-MM-DD format')\n        try:\n            return date.fromisoformat(text)\n        except ValueError as exc:\n            raise ValidationError('due date must be in YYYY-MM-DD format') from exc\n"
+  },
+  "taken_at": 1795256373.7678292
+ },
+ "applied": [
+  "code v4 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio"
+}

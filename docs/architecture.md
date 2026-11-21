@@ -216,6 +216,18 @@ keyed by agent, task, model chain, effort, prompt, messages and schema; identica
 "try again without cached answers" bypasses the cache. The LLM review of a design runs only when the design actually
 changed; the re-check after an automatic fix is rule-based.
 
+## OpenRouter / DeepSeek (university model)
+
+All agents use `openrouter:deepseek/deepseek-v4.1-flash-1017` with no fallback. `llm/openrouter_provider.py` follows the
+OpenRouter documentation: native strict `json_schema` output on endpoints that support it (`provider.require_parameters`),
+the schema also in the prompt, every reply validated against the Pydantic model by the router (at most 3 requests per
+schema, the validation errors are fed back on a repair). Reasoning: Wingman's per-agent effort maps one step lower to
+`reasoning.effort` with `exclude: true` (reasoning is billed as output; only the answer is used). Errors: a spending limit
+(402, or 403 with a budget `limit_source`) raises `QuotaExhaustedError` → `ProviderQuotaError`: no retry, no other model,
+the step stops with completed work kept; 408/429/5xx are retried at most twice, honouring `Retry-After` (capped at 30 s);
+errors inside a 200 body are errors. Cost comes from OpenRouter's `usage.cost`; the key's daily budget is read from
+`GET /key` (no inference) and shown in the budget panel. The key is only ever sent in the Authorization header.
+
 ## Known limitations (to revisit in the report)
 
 - Gemini structured output has not been verified against the real API yet (see the live smoke test). Very large

@@ -19,7 +19,7 @@ from .agents import AgentContext, Architect, Coordinator, DesignReviewer, Requir
 from .config import Settings
 from .llm import (
     BudgetExceededError, BudgetLimits, CallScope, LLMCache, LLMRouter, LLMUnavailableError, OperationState,
-    ProjectTotals,
+    ProjectTotals, ProviderQuotaError,
 )
 from .models.design import DesignModel
 from .models.project import PhaseState, ProjectMeta
@@ -272,6 +272,9 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
             await job(project)
         except BudgetExceededError as e:
             outcome, detail = "budget", str(e)
+            self._fail(project, phase, str(e))
+        except ProviderQuotaError as e:
+            outcome, detail = "quota", str(e)
             self._fail(project, phase, str(e))
         except LLMUnavailableError as e:
             outcome, detail = "failed", str(e)

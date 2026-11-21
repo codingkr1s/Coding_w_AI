@@ -58,3 +58,11 @@ Real-model (Gemini) evidence exists only for P1-P2 (three local projects); every
 - **Wingman 2.0:** requirement-level evidence (verified only by passing tests on the current code), architecture fitness F1-F10, bounded mutation testing (mock showcase: 5 of 6 injected defects caught, Docker). Real-model quality is still unmeasured.
 - Enforced: code must match the design (AST conformance with one repair round, blocking deviations gate approval), tests must tag requirements and every functional requirement must have one, deployment files pass static checks, optional real build.
 - Limits: the quality of LLM-written code and tests is **unmeasured**. The reference TaskFlow code used by the mock is hand-written.
+
+## Real-model evidence (DeepSeek via OpenRouter, 2026-11-21)
+
+Showcase 1 ran end to end on the university model: P1-P7, a bug report through the Change Studio and a requirement change
+propagated to design, code and tests; 23 model calls, 0.074 USD, 0 schema repairs. Details and the phase-by-phase table:
+`docs/WINGMAN_2_STATUS.md` ("Echter Lauf"), `showcases/results/01-task-manager-real.md`, artefacts in
+`showcases/runs/01-task-manager-real/`. Measured weakness: mutation score 3/6 (CLI entry point and exit code untested).
+Showcases 2 and 3 have not been run with the real model yet.

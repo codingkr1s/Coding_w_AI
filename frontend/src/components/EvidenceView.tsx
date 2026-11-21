@@ -46,7 +46,7 @@ export function EvidenceView({ state }: ViewProps) {
             <dt className="text-slate-500">Reused from cache</dt><dd className="text-slate-200">{e.llm.cached}</dd>
             <dt className="text-slate-500">Tokens in / out</dt><dd className="text-slate-200">{e.llm.input_tokens.toLocaleString()} / {e.llm.output_tokens.toLocaleString()}</dd>
             <dt className="text-slate-500">Cost</dt><dd className="text-slate-200">{e.llm.mode === "mock" ? "none (mock)" : formatCost(e.llm.usd)}{e.llm.usd_uncertain ? " (some prices unknown: lower bound)" : ""}</dd>
-            <dt className="text-slate-500">Models</dt><dd className="font-mono text-xs text-slate-300">{Object.entries(e.llm.models).map(([m, n]) => `${m} ×${n}`).join(", ") || "–"}</dd>
+            <dt className="text-slate-500">Models</dt><dd className="break-all font-mono text-xs text-slate-300">{Object.entries(e.llm.models).map(([m, n]) => `${m} ×${n}`).join(", ") || "–"}</dd>
           </dl>
           {Object.keys(e.llm.by_agent).length > 0 && (
             <table className="mt-4 w-full text-left text-xs">

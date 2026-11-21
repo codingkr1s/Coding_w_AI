@@ -1,0 +1,163 @@
+{
+  "findings": [
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-4 still models get_task as returning 'Task | None' and branches on 'task is None', directly contradicting DD-8 and the class model where get_task returns Task or raises TaskNotFoundError. Generated code from the sequence would reintroduce the None branch the decision removed.",
+      "elements": [
+        "SEQ-4",
+        "TaskService.get_task",
+        "DD-8",
+        "CliController.handle_delete"
+      ],
+      "suggestion": "Rewrite SEQ-4 so get_task returns Task and the not-found path is an exception return (TaskNotFoundError) to CliController, matching SEQ-3's style.",
+      "source": "llm"
+    },
+    {
+      "id": "L-2",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-12's second criterion (unknown command must be named, point to the help command, and exit non-zero) has no implementation: build_parser/handle_help only cover the help subcommand, and argparse's default 'invalid choice' error neither mentions the help command nor returns through CliController.run (it raises SystemExit, bypassing the int return contract).",
+      "elements": [
+        "REQ-12",
+        "CliController.build_parser",
+        "CliController.run",
+        "UC-5"
+      ],
+      "suggestion": "Override parser.error / add an unknown-command handler that prints 'Error: unknown command <x>. Run \"help\" for usage' and returns a non-zero status from run(); add a sequence for UC-5 covering both help and unknown-command paths.",
+      "source": "llm"
+    },
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "The deployment (Docker image python:3.12-slim with ~/.wingman bind-mounted) contradicts REQ-13's 'clean Python 3.9 environment, no install step' and REQ-9's fixed home path: inside the container ~ resolves to the container user's home, not the host's, so the 'fixed path' differs from the documented ~/.wingman/tasks.db.",
+      "elements": [
+        "REQ-13",
+        "REQ-9",
+        "cli-container",
+        "user-machine"
+      ],
+      "suggestion": "Drop the Docker container and deploy as a plain Python 3.9+ stdlib package run directly on the user's machine, or explicitly set HOME and document the mount so the path matches ~/.wingman/tasks.db.",
+      "source": "llm"
+    },
+    {
+      "id": "L-4",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Nothing in the schema design guarantees IDs are never reused: a plain INTEGER PRIMARY KEY assigns max(id)+1, so deleting the highest-ID task and adding a new one reuses that ID, contradicting the stated assumption and DD-3's claim. init_schema is described only as 'creates the tasks table'.",
+      "elements": [
+        "Database.init_schema",
+        "DD-3",
+        "REQ-10",
+        "TaskRepository.insert"
+      ],
+      "suggestion": "Specify the schema explicitly with 'id INTEGER PRIMARY KEY AUTOINCREMENT' (or a separate sequence table) so deleted IDs are never reassigned.",
+      "source": "llm"
+    },
+    {
+      "id": "L-5",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Database.connect is described as opening/creating the database file but not creating the ~/.wingman directory; on a first run where the directory does not exist, sqlite3 will fail to open the file. Only DD-2 mentions directory creation, and no method owns it.",
+      "elements": [
+        "Database.connect",
+        "REQ-9",
+        "DD-2"
+      ],
+      "suggestion": "State that Database.connect (or a small path-resolution helper) creates the parent directory with mkdir(parents=True, exist_ok=True) before opening the connection, and map failures to DatabaseError.",
+      "source": "llm"
+    },
+    {
+      "id": "L-6",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-2 has TaskService loop over tasks calling Task.is_overdue(today) and discarding the result, while the actual overdue marker is computed later in CliController.format_task. The sequence implies the service computes overdue state but nothing carries it to the output.",
+      "elements": [
+        "SEQ-2",
+        "TaskService.list_open_tasks",
+        "CliController.format_task",
+        "Task.is_overdue"
+      ],
+      "suggestion": "Remove the is_overdue loop from SEQ-2 and show the controller calling format_task(task, today) per task, which invokes Task.is_overdue once.",
+      "source": "llm"
+    },
+    {
+      "id": "L-7",
+      "severity": "info",
+      "category": "quality",
+      "message": "TaskService.delete_task is described as removing the task 'after confirmation', but confirmation is a controller concern (confirm_delete); the service also does not verify existence, so a direct call silently no-ops on an unknown ID.",
+      "elements": [
+        "TaskService.delete_task",
+        "CliController.confirm_delete",
+        "REQ-7",
+        "REQ-8"
+      ],
+      "suggestion": "Reword delete_task to 'removes the task with the given ID' and have it raise TaskNotFoundError when the row is absent, so the not-found contract holds regardless of caller.",
+      "source": "llm"
+    },
+    {
+      "id": "L-8",
+      "severity": "info",
+      "category": "completeness",
+      "message": "parse_due_date is only described as 'strict YYYY-MM-DD', but datetime.strptime('%Y-%m-%d') accepts non-zero-padded input like '2025-4-5', which REQ-3's strict-format rule should reject.",
+      "elements": [
+        "TaskService.parse_due_date",
+        "REQ-3"
+      ],
+      "suggestion": "Specify a regex ^\\d{4}-\\d{2}-\\d{2}$ check followed by date.fromisoformat/strptime, so both format and calendar validity are enforced.",
+      "source": "llm"
+    }
+  ],
+  "summary": "The design is well layered and covers most requirements, but SEQ-4 contradicts the get_task contract, the unknown-command path of REQ-12 is unimplemented, the Docker deployment conflicts with the stdlib-only/no-install and fixed-home-path requirements, and the schema does not guarantee non-reused IDs.",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-1"
+    ],
+    "REQ-3": [
+      "UC-1"
+    ],
+    "REQ-4": [
+      "UC-2"
+    ],
+    "REQ-5": [
+      "UC-2"
+    ],
+    "REQ-6": [
+      "UC-3"
+    ],
+    "REQ-7": [
+      "UC-4"
+    ],
+    "REQ-8": [
+      "UC-3",
+      "UC-4"
+    ],
+    "REQ-9": [
+      "UC-1"
+    ],
+    "REQ-10": [
+      "UC-2",
+      "UC-3"
+    ],
+    "REQ-11": [
+      "UC-2"
+    ],
+    "REQ-12": [
+      "UC-5"
+    ],
+    "REQ-13": [
+      "UC-5"
+    ],
+    "REQ-14": [
+      "UC-1",
+      "UC-2",
+      "UC-3",
+      "UC-4"
+    ]
+  }
+}

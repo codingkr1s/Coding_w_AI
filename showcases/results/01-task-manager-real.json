@@ -1,0 +1,557 @@
+{
+  "scenario": "01-task-manager",
+  "level": "small",
+  "mode": "real",
+  "note": "Real LLM run.",
+  "total_seconds": 607.8,
+  "llm": {
+    "calls": 23,
+    "input_tokens": 170498,
+    "output_tokens": 137696,
+    "cost_usd": 0.0738
+  },
+  "final_phases": {
+    "requirements": "approved",
+    "design": "approved",
+    "refinement": "approved",
+    "code": "approved",
+    "tests": "approved",
+    "deploy": "stale",
+    "maintenance": "approved"
+  },
+  "requirements": 15,
+  "code": {
+    "files": 24,
+    "deviations": 0,
+    "blocking_deviations": 0
+  },
+  "tests": {
+    "runner": "docker",
+    "ok": true,
+    "counts": {
+      "passed": 92,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "uncovered_requirements": [],
+    "attempt": 1
+  },
+  "mutation": {
+    "file": "wingman_task_cli/services.py",
+    "replaced": "raise TaskNotFoundError(f'no task with ID {task_id}')",
+    "with": "pass"
+  },
+  "deployment": {
+    "files": [
+      ".dockerignore",
+      ".env.example",
+      "Dockerfile",
+      "docker-compose.yml",
+      "run.ps1",
+      "run.sh"
+    ],
+    "verified_by_real_container_run": true,
+    "checks": {
+      "entrypoint module exists": "passed",
+      "requirements.txt present": "passed",
+      "health route exists in the code": "passed",
+      "Dockerfile is non-root and has a CMD": "passed",
+      "docker build": "passed",
+      "container starts and answers": "passed"
+    }
+  },
+  "drift_after_maintenance": {
+    "structural_items": 0,
+    "edited_files": []
+  },
+  "traceability": {
+    "requirements": 15,
+    "with_code": 15,
+    "with_tests": 15
+  },
+  "steps": [
+    {
+      "step": "P1 clarify",
+      "seconds": 6.7,
+      "error": null,
+      "phases": {
+        "requirements": "active",
+        "design": "locked",
+        "refinement": "locked",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.00125
+    },
+    {
+      "step": "P1 answer round 1 (defaults)",
+      "seconds": 6.0,
+      "error": null,
+      "phases": {
+        "requirements": "active",
+        "design": "locked",
+        "refinement": "locked",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.00012
+    },
+    {
+      "step": "P1 answer round 2 (defaults)",
+      "seconds": 18.5,
+      "error": null,
+      "phases": {
+        "requirements": "review",
+        "design": "locked",
+        "refinement": "locked",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0004
+    },
+    {
+      "step": "P1 approve requirements",
+      "seconds": 107.8,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "review",
+        "refinement": "active",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.01603
+    },
+    {
+      "step": "P3 design change (chat)",
+      "seconds": 59.2,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "review",
+        "refinement": "active",
+        "code": "locked",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.00818
+    },
+    {
+      "step": "P2/P3 approve design",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "active",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P4 generate code",
+      "seconds": 89.4,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "review",
+        "tests": "locked",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.01201
+    },
+    {
+      "step": "P4 approve code",
+      "seconds": 0.0,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "active",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 generate tests",
+      "seconds": 64.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "review",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.01086
+    },
+    {
+      "step": "P5 run tests",
+      "seconds": 5.2,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "review",
+        "deploy": "locked",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 approve tests",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "active",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P6 generate deployment files",
+      "seconds": 1.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "review",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.00074
+    },
+    {
+      "step": "P6 build and start container",
+      "seconds": 7.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "review",
+        "maintenance": "locked"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P6 approve deployment",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "approved",
+        "maintenance": "active"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 bug change: analyse",
+      "seconds": 20.7,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "failed",
+        "deploy": "approved",
+        "maintenance": "active"
+      },
+      "cost_usd_delta": 0.0023
+    },
+    {
+      "step": "P7 bug change: approve code diff",
+      "seconds": 4.9,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P5 bounded mutation testing",
+      "seconds": 21.2,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0
+    },
+    {
+      "step": "P7 requirement change: analyse",
+      "seconds": 127.2,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0124
+    },
+    {
+      "step": "P7 requirement change: approve plan",
+      "seconds": 33.4,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "stale",
+        "tests": "stale",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.00876
+    },
+    {
+      "step": "P7 requirement change: approve code diff",
+      "seconds": 33.0,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0008
+    },
+    {
+      "step": "P7 scan drift",
+      "seconds": 0.1,
+      "error": null,
+      "phases": {
+        "requirements": "approved",
+        "design": "approved",
+        "refinement": "approved",
+        "code": "approved",
+        "tests": "approved",
+        "deploy": "stale",
+        "maintenance": "approved"
+      },
+      "cost_usd_delta": 0.0
+    }
+  ],
+  "manual_interventions": "none by this script (answers: defaults)",
+  "bug_change": {
+    "id": "CH-1",
+    "kind": "bug",
+    "status": "completed",
+    "request": "Invalid input is accepted although the requirements say it must be rejected.",
+    "requirements_diff": {},
+    "design_diff": {},
+    "files_changed": [
+      "wingman_task_cli/services.py"
+    ],
+    "llm_calls": 3,
+    "cached": 0,
+    "error": "",
+    "verification": {
+      "ran_at": 1795256378.5613523,
+      "code_version": 4,
+      "tests_ran": true,
+      "runner": "docker",
+      "passed": 67,
+      "failed": 0,
+      "errors": 0,
+      "failing_tests": [],
+      "affected_requirements": {
+        "REQ-2": "verified",
+        "REQ-3": "verified",
+        "REQ-8": "verified"
+      },
+      "structural_differences": 0,
+      "note": ""
+    },
+    "impact": {
+      "confirmed": 0,
+      "direct": 53,
+      "inferred": 45
+    }
+  },
+  "change": {
+    "id": "CH-2",
+    "kind": "requirement",
+    "status": "completed",
+    "request": "Tasks should also have a priority (low, medium, high), default medium; higher priority comes first among tasks with the same due date.",
+    "requirements_diff": {
+      "added": [
+        "REQ-15"
+      ],
+      "removed": [],
+      "changed": [
+        "REQ-1",
+        "REQ-4"
+      ]
+    },
+    "design_diff": {
+      "added": [
+        "class:Priority",
+        "DD-10"
+      ],
+      "removed": [],
+      "changed": [
+        "UC-1",
+        "UC-2",
+        "class:Task",
+        "class:TaskService",
+        "class:TaskRepository",
+        "class:Database",
+        "class:CliController",
+        "class:ValidationError",
+        "SEQ-1",
+        "SEQ-2",
+        "component:CliApplication",
+        "component:TaskCore",
+        "component:Persistence",
+        "DD-5"
+      ]
+    },
+    "files_changed": [
+      "wingman_task_cli/models.py",
+      "wingman_task_cli/repositories.py",
+      "wingman_task_cli/services.py",
+      "wingman_task_cli/controllers.py"
+    ],
+    "llm_calls": 4,
+    "cached": 0,
+    "error": "",
+    "verification": {
+      "ran_at": 1795256593.353274,
+      "code_version": 6,
+      "tests_ran": true,
+      "runner": "docker",
+      "passed": 92,
+      "failed": 0,
+      "errors": 0,
+      "failing_tests": [],
+      "affected_requirements": {
+        "REQ-1": "verified",
+        "REQ-15": "verified",
+        "REQ-4": "verified"
+      },
+      "structural_differences": 0,
+      "note": ""
+    },
+    "impact": {
+      "confirmed": 5,
+      "direct": 54,
+      "inferred": 32
+    }
+  },
+  "mutation_testing": {
+    "sampled": 6,
+    "killed": 3,
+    "survived": 3,
+    "score": 0.5,
+    "runner": "docker",
+    "sites": 109
+  },
+  "verification": {
+    "summary": {
+      "verified": 15
+    },
+    "risks": [
+      "1 requirement(s) have fewer tests than acceptance criteria: REQ-13.",
+      "The mutation result is from an older code version."
+    ],
+    "fitness": {
+      "F1": "passed",
+      "F2": "passed",
+      "F3": "passed",
+      "F4": "passed",
+      "F5": "passed",
+      "F6": "passed",
+      "F7": "passed",
+      "F8": "passed",
+      "F9": "warning"
+    }
+  },
+  "model_config": {
+    "analyst": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "architect": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "coordinator": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "devops": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "engineer": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "reviewer": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "tester": [
+      "openrouter:deepseek/deepseek-v4.1-flash-1017"
+    ]
+  },
+  "budget": {
+    "max_calls_per_operation": 40,
+    "max_calls_per_project": 150,
+    "max_tokens_per_project": 4000000,
+    "max_usd_per_project": 3.0
+  },
+  "llm_cached": 0,
+  "cost_uncertain": false,
+  "date": "2026-11-21 11:23"
+}

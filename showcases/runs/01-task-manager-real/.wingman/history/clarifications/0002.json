@@ -1,0 +1,96 @@
+{
+  "rounds": [
+    {
+      "understanding": "The developer wants a single-user, terminal-based Python task manager that stores tasks persistently, supports add (with optional due date), list open tasks, mark done, and delete, and rejects empty titles with a clear error message.",
+      "questions": [
+        {
+          "id": "Q1",
+          "question": "How should tasks be persisted between runs?",
+          "why": "Choosing SQLite versus a plain file changes the storage layer, dependencies, and how concurrent/corrupt writes are handled.",
+          "options": [
+            "SQLite database file",
+            "JSON file in the user's home directory",
+            "Plain text/CSV file"
+          ],
+          "default": "SQLite database file in the user's home directory"
+        },
+        {
+          "id": "Q2",
+          "question": "What format should due dates be entered in, and how strictly should they be validated?",
+          "why": "Determines the parsing logic, accepted inputs, and error messages for invalid dates.",
+          "options": [
+            "Strict ISO format YYYY-MM-DD only",
+            "ISO plus common formats like DD/MM/YYYY and 'tomorrow'",
+            "Any free-text string stored as-is"
+          ],
+          "default": "Strict ISO format YYYY-MM-DD, rejected with a clear message if invalid"
+        },
+        {
+          "id": "Q3",
+          "question": "How does the user refer to a task when marking it done or deleting it?",
+          "why": "Affects the data model (stable IDs) and the command syntax for done/delete.",
+          "options": [
+            "Short numeric ID shown in the list",
+            "Exact task title",
+            "Partial title match with confirmation"
+          ],
+          "default": "Short numeric ID shown in the list output"
+        },
+        {
+          "id": "Q4",
+          "question": "How should the list command order and present tasks, including overdue ones?",
+          "why": "Defines sorting rules and output formatting, which are testable requirements.",
+          "options": [
+            "Sort by due date, undated last, flag overdue tasks",
+            "Sort by creation order, flag overdue tasks",
+            "Sort by due date only, no overdue flag"
+          ],
+          "default": "Sort by due date (undated last) and flag overdue tasks"
+        },
+        {
+          "id": "Q5",
+          "question": "Should deleting a task require confirmation, and should completed tasks remain visible anywhere?",
+          "why": "Determines whether delete is interactive and whether a separate 'list all/completed' view is needed.",
+          "options": [
+            "Confirm before delete; list shows only open tasks",
+            "No confirmation; list shows only open tasks",
+            "No confirmation; add a flag to also list completed tasks"
+          ],
+          "default": "Confirm before delete; list shows only open tasks"
+        }
+      ],
+      "answers": [
+        {
+          "question_id": "Q1",
+          "question": "How should tasks be persisted between runs?",
+          "answer": "SQLite database file in the user's home directory",
+          "used_default": true
+        },
+        {
+          "question_id": "Q2",
+          "question": "What format should due dates be entered in, and how strictly should they be validated?",
+          "answer": "Strict ISO format YYYY-MM-DD, rejected with a clear message if invalid",
+          "used_default": true
+        },
+        {
+          "question_id": "Q3",
+          "question": "How does the user refer to a task when marking it done or deleting it?",
+          "answer": "Short numeric ID shown in the list output",
+          "used_default": true
+        },
+        {
+          "question_id": "Q4",
+          "question": "How should the list command order and present tasks, including overdue ones?",
+          "answer": "Sort by due date (undated last) and flag overdue tasks",
+          "used_default": true
+        },
+        {
+          "question_id": "Q5",
+          "question": "Should deleting a task require confirmation, and should completed tasks remain visible anywhere?",
+          "answer": "Confirm before delete; list shows only open tasks",
+          "used_default": true
+        }
+      ]
+    }
+  ]
+}

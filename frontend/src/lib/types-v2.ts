@@ -233,6 +233,8 @@ export interface BudgetResponse {
   usage: CostMeter;
   cache: { enabled: boolean; entries: number };
   mock: boolean;
+  /** the provider's own spending limit for the key (e.g. the university's daily OpenRouter budget) */
+  provider: { limit_usd: number | null; remaining_usd: number | null; spent_today_usd: number | null; reset_interval: string | null; resets_at: string | null } | null;
 }
 
 export interface ShowcaseResult {
@@ -293,7 +295,7 @@ export interface OperationEvent {
   ts: number;
   op?: string;
   type: "operation";
-  status: "started" | "completed" | "failed" | "budget";
+  status: "started" | "completed" | "failed" | "budget" | "quota";
   label: string;
   phase: string;
   calls?: number;

@@ -525,17 +525,18 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
 
     # --- LLM budget and cache ---------------------------------------------------------------------
 
-    def budget_view(project: Project) -> dict:
+    async def budget_view(project: Project) -> dict:
         meta = project.meta()
         cache = orchestrator.llm_cache(project)
         return {"limits": orchestrator.budget_limits(project).as_dict(), "defaults": settings.budget.as_dict(),
                 "overrides": meta.budget, "usage": meta.cost.model_dump(),
                 "cache": {"enabled": cache is not None, "entries": cache.size() if cache else 0},
-                "mock": settings.force_mock}
+                "mock": settings.force_mock,
+                "provider": None if settings.force_mock else await router.provider_budget()}
 
     @app.get("/api/projects/{project_id}/budget")
     async def get_budget(project_id: str) -> dict:
-        return budget_view(project_or_404(project_id))
+        return await budget_view(project_or_404(project_id))
 
     @app.put("/api/projects/{project_id}/budget")
     async def put_budget(project_id: str, body: BudgetIn) -> dict:
@@ -545,7 +546,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         meta = project.meta()
         meta.budget = {k: v for k, v in body.model_dump().items() if v is not None}
         project.save_meta(meta)
-        return budget_view(project)
+        return await budget_view(project)
 
     @app.post("/api/projects/{project_id}/llm-cache/clear")
     async def clear_cache(project_id: str) -> dict:

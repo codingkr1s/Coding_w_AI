@@ -37,8 +37,8 @@ export function VerificationView({ state, goto }: ViewProps) {
       />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Requirements verified" value={`${data.summary.verified ?? 0} / ${data.requirements.filter((r) => r.type === "functional").length}`}
-          hint="functional, linked tests passed on the current code" tone={(data.summary.failing ?? 0) > 0 ? "rose" : "slate"} />
+        <Tile label="Requirements verified" value={`${data.requirements.filter((r) => r.type === "functional" && r.status === "verified").length} / ${data.requirements.filter((r) => r.type === "functional").length}`}
+          hint={`functional, linked tests passed on the current code${data.requirements.some((r) => r.type !== "functional" && r.status === "verified") ? `; plus ${data.requirements.filter((r) => r.type !== "functional" && r.status === "verified").length} non-functional with passing tests` : ""}`} tone={(data.summary.failing ?? 0) > 0 ? "rose" : "slate"} />
         <Tile label="Latest test run" value={data.tests ? `${data.tests.counts.passed ?? 0} passed · ${(data.tests.counts.failed ?? 0) + (data.tests.counts.error ?? 0)} failing` : "Not measured"}
           hint={data.tests ? `${data.tests.runner}, code v${data.tests.code_version}${data.tests.current ? "" : " (older than the code)"}` : "the tests never ran"} tone={data.tests && !data.tests.ok ? "rose" : "slate"} />
         <Tile label="Mutation score" value={data.mutation?.score != null ? `${Math.round(data.mutation.score * 100)} %` : "Not measured"}

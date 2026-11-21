@@ -1,0 +1,56 @@
+{
+  "findings": [],
+  "summary": "All rule-based checks passed.",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-1"
+    ],
+    "REQ-3": [
+      "UC-1"
+    ],
+    "REQ-4": [
+      "UC-2"
+    ],
+    "REQ-5": [
+      "UC-2"
+    ],
+    "REQ-6": [
+      "UC-3"
+    ],
+    "REQ-7": [
+      "UC-4"
+    ],
+    "REQ-8": [
+      "UC-3",
+      "UC-4"
+    ],
+    "REQ-9": [
+      "UC-1"
+    ],
+    "REQ-10": [
+      "UC-2",
+      "UC-3"
+    ],
+    "REQ-11": [
+      "UC-2"
+    ],
+    "REQ-12": [
+      "UC-5"
+    ],
+    "REQ-13": [
+      "UC-5"
+    ],
+    "REQ-14": [
+      "UC-1",
+      "UC-2",
+      "UC-3",
+      "UC-4"
+    ],
+    "REQ-15": [
+      "UC-1"
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "spec": {
+    "entrypoint": "wingman_task_cli",
+    "kind": "cli",
+    "port": 0,
+    "health_path": "",
+    "env_vars": [
+      "WINGMAN_TASKS_DB"
+    ],
+    "env_defaults": [
+      "WINGMAN_TASKS_DB=/data/tasks.db"
+    ],
+    "data_dir": "/data",
+    "smoke_command": "list"
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "wingman_task_cli/__main__.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "no health path declared"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": false,
+  "code_version": 3
+}

@@ -1,0 +1,124 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+skinparam classAttributeIconSize 0
+hide empty members
+class "Task" as C_Task <<entity>> [[#wm:class:Task]] {
+  + id: int
+  + title: str
+  + due_date: date | None
+  + priority: Priority
+  + status: TaskStatus
+  + created_at: datetime
+  + is_overdue(today: date): bool
+  + mark_done(): None
+  + is_open(): bool
+}
+enum "Priority" as C_Priority [[#wm:class:Priority]] {
+  LOW
+  MEDIUM
+  HIGH
+}
+enum "TaskStatus" as C_TaskStatus [[#wm:class:TaskStatus]] {
+  OPEN
+  DONE
+}
+class "TaskService" as C_TaskService <<service>> [[#wm:class:TaskService]] {
+  - repository: TaskRepository
+  + add_task(title: str, due_date_text: str | None, priority_text: str | None): Task
+  + list_open_tasks(): list[Task]
+  + mark_done(task_id: int): Task
+  + delete_task(task_id: int): None
+  + get_task(task_id: int): Task
+  + validate_title(title: str): str
+  + parse_due_date(text: str): date
+  + parse_priority(text: str | None): Priority
+}
+class "TaskRepository" as C_TaskRepository <<repository>> [[#wm:class:TaskRepository]] {
+  - database: Database
+  + insert(task: Task): Task
+  + find_by_id(task_id: int): Task | None
+  + find_open(): list[Task]
+  + update(task: Task): Task
+  + delete(task_id: int): None
+  + row_to_task(row: tuple): Task
+}
+class "Database" as C_Database <<repository>> [[#wm:class:Database]] {
+  - path: str
+  - connection: sqlite3.Connection | None
+  + connect(): sqlite3.Connection
+  + init_schema(): None
+  + close(): None
+}
+class "CliController" as C_CliController <<controller>> [[#wm:class:CliController]] {
+  - service: TaskService
+  - parser: argparse.ArgumentParser
+  + run(argv: list[str]): int
+  + build_parser(): argparse.ArgumentParser
+  + handle_add(args: argparse.Namespace): int
+  + handle_list(args: argparse.Namespace): int
+  + handle_done(args: argparse.Namespace): int
+  + handle_delete(args: argparse.Namespace): int
+  + handle_help(args: argparse.Namespace): int
+  + confirm_delete(task: Task): bool
+  + format_task(task: Task, today: date): str
+  + parse_task_id(text: str): int
+}
+class "ValidationError" as C_ValidationError <<value>> [[#wm:class:ValidationError]] {
+  + message: str
+}
+class "TaskNotFoundError" as C_TaskNotFoundError <<value>> [[#wm:class:TaskNotFoundError]] {
+  + message: str
+}
+class "DatabaseError" as C_DatabaseError <<value>> [[#wm:class:DatabaseError]] {
+  + message: str
+  + path: str
+}
+C_CliController "1" --> "1" C_TaskService : delegates commands to
+C_TaskService "1" --> "1" C_TaskRepository : persists through
+C_TaskRepository "1" --> "1" C_Database : reads and writes via
+C_TaskService "1" --> "*" C_Task : creates and manages
+C_TaskRepository "1" --> "*" C_Task : maps rows to
+C_Task "1" --> "1" C_TaskStatus : has status
+C_Task "1" --> "1" C_Priority : has priority
+C_TaskService ..> C_Priority : validates and assigns
+C_TaskRepository ..> C_Priority : maps column to
+C_CliController ..> C_Priority : formats
+C_CliController ..> C_ValidationError : catches and reports
+C_CliController ..> C_TaskNotFoundError : catches and reports
+C_CliController ..> C_DatabaseError : catches and reports
+C_TaskRepository ..> C_DatabaseError : wraps sqlite3.Error in
+C_TaskService ..> C_DatabaseError : propagates
+@enduml

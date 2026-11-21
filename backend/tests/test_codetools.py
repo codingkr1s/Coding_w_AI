@@ -258,3 +258,12 @@ def test_plantuml_is_only_published_on_localhost():
     from wingman.config import REPO_ROOT
     compose = (REPO_ROOT / "infra" / "docker-compose.yml").read_text(encoding="utf-8")
     assert '"127.0.0.1:18080:8080"' in compose
+
+
+def test_a_cli_tool_has_no_health_route_check_instead_of_a_fake_pass():
+    cli = DeploymentSpec(entrypoint="tool", kind="cli", port=0, health_path="", env_vars=[], env_defaults=[],
+                         data_dir="", smoke_command="list")
+    files = deploy.render_files(cli, "tool", "Tool")
+    checks = {c.name: c for c in deploy.static_checks(cli, {"requirements.txt": "x", "tool/__main__.py": "print(1)"}, files)}
+    assert checks["health route exists in the code"].status == "skipped"
+    assert "not applicable" in checks["health route exists in the code"].detail

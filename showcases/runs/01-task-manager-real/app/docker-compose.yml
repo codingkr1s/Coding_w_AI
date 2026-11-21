@@ -1,0 +1,11 @@
+services:
+  task-manager:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - app-data:/data
+    restart: unless-stopped
+volumes:
+  app-data:

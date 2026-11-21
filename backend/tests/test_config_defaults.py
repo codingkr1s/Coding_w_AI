@@ -1,4 +1,4 @@
-"""The shipped configuration: real Gemini by default, no silent fallbacks, root .env found from any directory."""
+"""The shipped configuration: the university DeepSeek model on OpenRouter by default, no silent fallbacks, root .env found from any directory."""
 
 import tomllib
 from pathlib import Path
@@ -16,14 +16,22 @@ def clean_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-def test_models_toml_parses_and_every_agent_resolves_to_gemini_only(clean_env, tmp_path):
+UNIVERSITY_MODEL = "openrouter:deepseek/deepseek-v4.1-flash-1017"
+
+
+def test_every_agent_uses_exactly_the_university_model_without_fallback(clean_env, tmp_path):
     tomllib.loads((REPO_ROOT / "config" / "models.toml").read_text(encoding="utf-8"))
     settings = load_settings(tmp_path / "missing.env")
     assert settings.force_mock is False
     for agent in AGENTS:
-        chain = settings.agent_config(agent).chain
-        assert chain and all(spec.startswith("gemini:") for spec in chain), (agent, chain)   # no paid/keyed fallbacks
-    assert settings.agent_config("unknown-agent").chain[0].startswith("gemini:")
+        assert settings.agent_config(agent).chain == [UNIVERSITY_MODEL], agent   # no other model, no paid fallback
+    assert settings.agent_config("unknown-agent").chain == [UNIVERSITY_MODEL]
+
+
+def test_shipped_budget_limits_for_the_first_real_showcase(clean_env, tmp_path):
+    budget = load_settings(tmp_path / "missing.env").budget
+    assert budget.max_calls_per_project == 150 and budget.max_usd_per_project == 3.0
+    assert budget.max_calls_per_operation is not None
 
 
 def test_without_a_key_gemini_is_reported_unavailable_not_replaced_by_mock(clean_env, tmp_path):

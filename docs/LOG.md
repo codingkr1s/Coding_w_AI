@@ -17,6 +17,24 @@ Template:
 
 ---
 
+## 2026-11-21: OpenRouter/DeepSeek and the first real end-to-end showcase  (Nevio, with Claude Code)
+
+- **Built:** OpenRouter adapter rewritten from the official docs (error kinds incl. errors in 200 bodies, budget stop
+  without retry or fallback, Retry-After, strict json_schema with require_parameters, reasoning effort, reported cost,
+  daily-budget read-out); all agents switched to the university model; 19 provider tests with recorded responses.
+- **AI tools and mode:** Claude Code (Opus 5.5), agentic; one real compatibility request, then one budget-guarded run.
+- **Worked well:** every one of 23 real responses validated against the Pydantic schemas on the first attempt, including the
+  full DesignModel and a 20k-token test suite; the whole lifecycle cost 0.074 USD.
+- **Failed / surprised us:** (1) the old adapter retried every 429 and every error in a 200 body and silently sent a second
+  request without the schema on any 400; (2) the deployment check reported "health route: passed" for a CLI tool;
+  (3) the verification tile counted non-functional requirements in the numerator ("15 / 11"); (4) mutation testing showed
+  the generated tests never exercise the CLI entry point or its exit code (3 of 6 defects survived).
+- **Decisions and why:** one model, no fallback (the university approved exactly this one); prompts unchanged because the
+  run needed no repairs; the budget stop keeps completed work and asks the developer to continue after the reset.
+- **Time / LLM cost:** about 10 minutes for the real run; 23 calls, 170k/138k tokens, 0.074 USD.
+
+---
+
 ## 2026-11-21: Wingman 2.0 – Change Studio, Verification, Blueprint, cost control  (Nevio, with Claude Code)
 
 - **Built:** `ChangePlan` with an explicit state machine and one flow for requirement, design, code-drift and bug

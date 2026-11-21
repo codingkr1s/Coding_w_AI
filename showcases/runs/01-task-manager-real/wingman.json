@@ -1,0 +1,80 @@
+{
+  "id": "task-manager",
+  "name": "Task Manager",
+  "description": "A command-line task manager for one person (Python, no web interface). From the terminal I can add a task with an optional due date, list my open tasks, mark a task as done and delete a task. Empty task titles must be rejected with a clear message, and my tasks must still be there the next time I start the program.",
+  "created_at": 1795255985.8677669,
+  "phases": {
+    "requirements": {
+      "status": "approved",
+      "updated_at": 1795256527.1309774,
+      "note": "Version 2 approved with CH-2"
+    },
+    "design": {
+      "status": "approved",
+      "updated_at": 1795256528.3256395,
+      "note": "Version 4 approved with CH-2"
+    },
+    "refinement": {
+      "status": "approved",
+      "updated_at": 1795256528.33991,
+      "note": "Design approved"
+    },
+    "code": {
+      "status": "approved",
+      "updated_at": 1795256587.8587124,
+      "note": "Updated by CH-2"
+    },
+    "tests": {
+      "status": "approved",
+      "updated_at": 1795256593.3742256,
+      "note": "92 passed after CH-2"
+    },
+    "deploy": {
+      "status": "stale",
+      "updated_at": 1795256378.5834742,
+      "note": "Code changed by CH-1; validate the container again"
+    },
+    "maintenance": {
+      "status": "approved",
+      "updated_at": 1795256593.5324597,
+      "note": "Code and design are in sync (structure)"
+    }
+  },
+  "cost": {
+    "usd": 0.07384999999999999,
+    "input_tokens": 170498,
+    "output_tokens": 137696,
+    "calls": 23,
+    "cached": 0,
+    "uncertain": false
+  },
+  "versions": {
+    "clarifications": 4,
+    "requirements": 2,
+    "design": 4,
+    "review": 3,
+    "code": 6,
+    "drift": 4,
+    "testrun": 4,
+    "deploy": 2,
+    "mutation": 1
+  },
+  "approved_versions": {
+    "requirements": 2,
+    "design": 4,
+    "code": 6,
+    "tests": 4,
+    "deploy": 2
+  },
+  "basis": {
+    "design": 2,
+    "code": 4,
+    "tests": 2
+  },
+  "job": null,
+  "repair_attempts": 0,
+  "budget": {
+    "max_usd_per_project": 3.0,
+    "max_calls_per_project": 150
+  }
+}

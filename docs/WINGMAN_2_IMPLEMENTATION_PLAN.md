@@ -113,3 +113,11 @@ Docker-Tests laufen, wenn Docker verfügbar ist. Browser-Durchlauf mit `scripts/
 | Blueprint | Knoten/Kanten = Trace-Graph; Status aus persistiertem Zustand; Impact direkt/abgeleitet/bestätigt unterscheidbar |
 | Verifikation | Requirement-Tabelle aus echtem Testlauf; Mutant wird erkannt; Struktur vs. Verhalten getrennt ausgewiesen |
 | Evidence | Nur gemessene Werte, sonst „Nicht gemessen“; Mock und Real getrennt |
+
+## Nachtrag 2026-11-21: Modellwechsel auf OpenRouter/DeepSeek
+
+Die Universität stellt einen OpenRouter-Schlüssel für `deepseek/deepseek-v4.1-flash-1017` mit 10 USD Tagesbudget bereit.
+Entscheidung: dieses Modell ist der einzige Standard für alle Agenten, ohne Fallback (kein stilles Umschalten auf ein
+nicht genehmigtes oder teureres Modell). Der bestehende Router, Cache, Budget-Manager und alle Schemas blieben unverändert;
+nur der OpenRouter-Adapter wurde nach der offiziellen Doku neu geschrieben (Fehlerarten, Strukturausgabe, Reasoning, Usage).
+Prompts wurden geprüft und nicht geändert: sie enthalten keine Gemini-Annahmen, und der echte Lauf brauchte 0 Reparaturen.

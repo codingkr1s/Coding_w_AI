@@ -1,0 +1,1888 @@
+{
+  "system_name": "Wingman Task CLI",
+  "architecture_style": "Layered command-line app: argparse controller → task service → repository → SQLite file",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "cli",
+    "frameworks": [
+      "argparse",
+      "sqlite3",
+      "datetime",
+      "getpass (stdlib only)"
+    ],
+    "persistence": "SQLite via sqlite3 at fixed path ~/.wingman/tasks.db"
+  },
+  "actors": [
+    {
+      "name": "User",
+      "kind": "human",
+      "description": "The single person who owns the tasks and runs the CLI commands on their own machine; no authentication or multi-user separation exists."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Add task",
+      "description": "The user creates a new open task from a title, an optional ISO due date and an optional priority (low, medium, high; default medium); blank titles, malformed dates and invalid priorities are rejected without creating a task, and database write failures are reported.",
+      "actors": [
+        "User"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-9",
+        "REQ-14",
+        "REQ-15"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "List open tasks",
+      "description": "The user views all open tasks sorted by due date ascending with undated tasks last and, within the same due date, priority high to low; each line shows ID, title, due date, priority and an overdue marker where applicable; unreadable databases are reported.",
+      "actors": [
+        "User"
+      ],
+      "requirement_ids": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-10",
+        "REQ-11",
+        "REQ-14"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Mark task done",
+      "description": "The user marks an existing open task as done by its numeric ID; the task is retained with a done status and disappears from the open list.",
+      "actors": [
+        "User"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-8",
+        "REQ-10",
+        "REQ-14"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-4",
+      "name": "Delete task",
+      "description": "The user deletes a task by its numeric ID after confirming an interactive yes/no prompt that shows the task's ID and title.",
+      "actors": [
+        "User"
+      ],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-8",
+        "REQ-14"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-5",
+      "name": "Show command help",
+      "description": "The user asks for help and receives every supported command with its arguments and an example; unknown commands produce an error pointing to help.",
+      "actors": [
+        "User"
+      ],
+      "requirement_ids": [
+        "REQ-12",
+        "REQ-13"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "Task",
+      "kind": "entity",
+      "description": "A single task row: title, optional due date, priority, status and creation timestamp.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "due_date",
+          "type": "date | None",
+          "visibility": "public"
+        },
+        {
+          "name": "priority",
+          "type": "Priority",
+          "visibility": "public"
+        },
+        {
+          "name": "status",
+          "type": "TaskStatus",
+          "visibility": "public"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "is_overdue",
+          "parameters": [
+            {
+              "name": "today",
+              "type": "date"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when the task is open, has a due date strictly before today.",
+          "requirement_ids": [
+            "REQ-5"
+          ]
+        },
+        {
+          "name": "mark_done",
+          "parameters": [],
+          "returns": "None",
+          "description": "Sets the task status to DONE.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-10"
+          ]
+        },
+        {
+          "name": "is_open",
+          "parameters": [],
+          "returns": "bool",
+          "description": "True when the task status is OPEN.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-10"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-10",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "Priority",
+      "kind": "enum",
+      "description": "Task priority with a fixed high-to-low ordering used for same-due-date sorting; defaults to MEDIUM.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-4",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "TaskStatus",
+      "kind": "enum",
+      "description": "Lifecycle status of a task; completed tasks are retained with DONE rather than deleted.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "OPEN",
+        "DONE"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-10"
+      ]
+    },
+    {
+      "name": "TaskService",
+      "kind": "service",
+      "description": "Business rules: title, date and priority validation, task creation, sorted open listing, completion and deletion; propagates DatabaseError from the repository unchanged.",
+      "attributes": [
+        {
+          "name": "repository",
+          "type": "TaskRepository",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "add_task",
+          "parameters": [
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "due_date_text",
+              "type": "str | None"
+            },
+            {
+              "name": "priority_text",
+              "type": "str | None"
+            }
+          ],
+          "returns": "Task",
+          "description": "Validates the title, optional ISO date and optional priority, then persists a new OPEN task with the given priority (MEDIUM when omitted); lets DatabaseError propagate when the write fails.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-9",
+            "REQ-14",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "list_open_tasks",
+          "parameters": [],
+          "returns": "list[Task]",
+          "description": "Returns open tasks ordered by due date ascending with undated tasks last and, within the same due date, priority high to low; lets DatabaseError propagate when the query fails.",
+          "requirement_ids": [
+            "REQ-4",
+            "REQ-5",
+            "REQ-10",
+            "REQ-11",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "mark_done",
+          "parameters": [
+            {
+              "name": "task_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Task",
+          "description": "Marks an existing open task as done; raises TaskNotFoundError or ValidationError otherwise, and lets DatabaseError propagate.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-8",
+            "REQ-10",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "delete_task",
+          "parameters": [
+            {
+              "name": "task_id",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Permanently removes the task with the given ID after confirmation; lets DatabaseError propagate.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "get_task",
+          "parameters": [
+            {
+              "name": "task_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Task",
+          "description": "Loads a task by ID; raises TaskNotFoundError when it does not exist and lets DatabaseError propagate.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "validate_title",
+          "parameters": [
+            {
+              "name": "title",
+              "type": "str"
+            }
+          ],
+          "returns": "str",
+          "description": "Strips the title and raises ValidationError when it is empty or whitespace only.",
+          "requirement_ids": [
+            "REQ-2"
+          ]
+        },
+        {
+          "name": "parse_due_date",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": "date",
+          "description": "Parses a strict YYYY-MM-DD date, raising ValidationError for any other format or impossible date.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "parse_priority",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str | None"
+            }
+          ],
+          "returns": "Priority",
+          "description": "Maps 'low', 'medium' or 'high' (case-insensitive) to Priority, returning MEDIUM when text is None; raises ValidationError('priority must be one of low, medium, high') for any other value.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-1"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-10",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "TaskRepository",
+      "kind": "repository",
+      "description": "SQL mapping for tasks: insert, lookup, open-task query, update and delete. Every operation wraps sqlite3.Error in a DatabaseError carrying the database path.",
+      "attributes": [
+        {
+          "name": "database",
+          "type": "Database",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "insert",
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Task"
+            }
+          ],
+          "returns": "Task",
+          "description": "Inserts a task including its priority and returns it with the database-assigned ID; wraps sqlite3.Error in DatabaseError(message, path).",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-9",
+            "REQ-10",
+            "REQ-14",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "find_by_id",
+          "parameters": [
+            {
+              "name": "task_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Task | None",
+          "description": "Returns the task with the given ID or None; wraps sqlite3.Error in DatabaseError(message, path).",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-7",
+            "REQ-8",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "find_open",
+          "parameters": [],
+          "returns": "list[Task]",
+          "description": "Selects OPEN tasks ordered by due date ascending with NULL due dates last, then by priority high to low; wraps sqlite3.Error in DatabaseError(message, path).",
+          "requirement_ids": [
+            "REQ-4",
+            "REQ-10",
+            "REQ-11",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "update",
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Task"
+            }
+          ],
+          "returns": "Task",
+          "description": "Writes the task's current status, priority and fields back to its row; wraps sqlite3.Error in DatabaseError(message, path).",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-10",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "delete",
+          "parameters": [
+            {
+              "name": "task_id",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Deletes the row with the given ID; wraps sqlite3.Error in DatabaseError(message, path).",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "row_to_task",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "tuple"
+            }
+          ],
+          "returns": "Task",
+          "description": "Maps a SQLite row (including priority) to a Task instance.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-15"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "Database",
+      "kind": "repository",
+      "description": "Owns the sqlite3 connection to the fixed database file and creates the schema on first use.",
+      "attributes": [
+        {
+          "name": "path",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "connection",
+          "type": "sqlite3.Connection | None",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "connect",
+          "parameters": [],
+          "returns": "sqlite3.Connection",
+          "description": "Opens (creating if needed) the database file, raising DatabaseError when it cannot be opened.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "init_schema",
+          "parameters": [],
+          "returns": "None",
+          "description": "Creates the tasks table (with a priority column defaulting to 'medium') and due-date index when they do not exist.",
+          "requirement_ids": [
+            "REQ-9"
+          ]
+        },
+        {
+          "name": "close",
+          "parameters": [],
+          "returns": "None",
+          "description": "Closes the connection if it is open.",
+          "requirement_ids": [
+            "REQ-9"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-14"
+      ]
+    },
+    {
+      "name": "CliController",
+      "kind": "controller",
+      "description": "argparse entry point: parses subcommands, calls the service, formats output and maps errors to exit codes.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "TaskService",
+          "visibility": "private"
+        },
+        {
+          "name": "parser",
+          "type": "argparse.ArgumentParser",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "run",
+          "parameters": [
+            {
+              "name": "argv",
+              "type": "list[str]"
+            }
+          ],
+          "returns": "int",
+          "description": "Dispatches the subcommand and returns the process exit status; catches ValidationError, TaskNotFoundError and DatabaseError.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-4",
+            "REQ-6",
+            "REQ-7",
+            "REQ-12",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "build_parser",
+          "parameters": [],
+          "returns": "argparse.ArgumentParser",
+          "description": "Builds the parser with add (--due, --priority), list, done, delete and help subcommands and examples.",
+          "requirement_ids": [
+            "REQ-12",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "handle_add",
+          "parameters": [
+            {
+              "name": "args",
+              "type": "argparse.Namespace"
+            }
+          ],
+          "returns": "int",
+          "description": "Calls add_task with title, due date and priority and prints the confirmation with the new ID.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-14",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "handle_list",
+          "parameters": [
+            {
+              "name": "args",
+              "type": "argparse.Namespace"
+            }
+          ],
+          "returns": "int",
+          "description": "Prints the sorted open tasks or 'No open tasks'.",
+          "requirement_ids": [
+            "REQ-4",
+            "REQ-5",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "handle_done",
+          "parameters": [
+            {
+              "name": "args",
+              "type": "argparse.Namespace"
+            }
+          ],
+          "returns": "int",
+          "description": "Marks the given task done and prints a confirmation.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-8",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "handle_delete",
+          "parameters": [
+            {
+              "name": "args",
+              "type": "argparse.Namespace"
+            }
+          ],
+          "returns": "int",
+          "description": "Loads the task via get_task, shows the confirmation prompt and deletes the task only on 'y'/'yes'.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "handle_help",
+          "parameters": [
+            {
+              "name": "args",
+              "type": "argparse.Namespace"
+            }
+          ],
+          "returns": "int",
+          "description": "Prints every command with its arguments and one example.",
+          "requirement_ids": [
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "confirm_delete",
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Task"
+            }
+          ],
+          "returns": "bool",
+          "description": "Prompts 'Delete task <id> \"<title>\"? [y/N]' and returns True only for y/yes.",
+          "requirement_ids": [
+            "REQ-7"
+          ]
+        },
+        {
+          "name": "format_task",
+          "parameters": [
+            {
+              "name": "task",
+              "type": "Task"
+            },
+            {
+              "name": "today",
+              "type": "date"
+            }
+          ],
+          "returns": "str",
+          "description": "Renders one output line with ID, title, due date or no-due marker, priority and overdue marker.",
+          "requirement_ids": [
+            "REQ-4",
+            "REQ-5"
+          ]
+        },
+        {
+          "name": "parse_task_id",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str"
+            }
+          ],
+          "returns": "int",
+          "description": "Converts the ID argument to int, raising ValidationError for non-numeric input.",
+          "requirement_ids": [
+            "REQ-8"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "ValidationError",
+      "kind": "value",
+      "description": "Raised for empty titles, malformed dates, invalid priorities, non-numeric IDs and tasks that are not open.",
+      "attributes": [
+        {
+          "name": "message",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-6",
+        "REQ-8",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "TaskNotFoundError",
+      "kind": "value",
+      "description": "Raised when a done or delete command references an ID that does not exist.",
+      "attributes": [
+        {
+          "name": "message",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-8"
+      ]
+    },
+    {
+      "name": "DatabaseError",
+      "kind": "value",
+      "description": "Raised when the database file cannot be opened, read or written; carries the offending path. Raised by Database.connect and by every TaskRepository operation that catches sqlite3.Error.",
+      "attributes": [
+        {
+          "name": "message",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "path",
+          "type": "str",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-14"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "CliController",
+      "target": "TaskService",
+      "kind": "association",
+      "label": "delegates commands to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "TaskService",
+      "target": "TaskRepository",
+      "kind": "association",
+      "label": "persists through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "TaskRepository",
+      "target": "Database",
+      "kind": "association",
+      "label": "reads and writes via",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "TaskService",
+      "target": "Task",
+      "kind": "association",
+      "label": "creates and manages",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "source": "TaskRepository",
+      "target": "Task",
+      "kind": "association",
+      "label": "maps rows to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "source": "Task",
+      "target": "TaskStatus",
+      "kind": "association",
+      "label": "has status",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Task",
+      "target": "Priority",
+      "kind": "association",
+      "label": "has priority",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "TaskService",
+      "target": "Priority",
+      "kind": "dependency",
+      "label": "validates and assigns",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "TaskRepository",
+      "target": "Priority",
+      "kind": "dependency",
+      "label": "maps column to",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "CliController",
+      "target": "Priority",
+      "kind": "dependency",
+      "label": "formats",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "CliController",
+      "target": "ValidationError",
+      "kind": "dependency",
+      "label": "catches and reports",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "CliController",
+      "target": "TaskNotFoundError",
+      "kind": "dependency",
+      "label": "catches and reports",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "CliController",
+      "target": "DatabaseError",
+      "kind": "dependency",
+      "label": "catches and reports",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "TaskRepository",
+      "target": "DatabaseError",
+      "kind": "dependency",
+      "label": "wraps sqlite3.Error in",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "TaskService",
+      "target": "DatabaseError",
+      "kind": "dependency",
+      "label": "propagates",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Add task with optional due date and priority",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "User",
+        "CliController",
+        "TaskService",
+        "TaskRepository",
+        "Database"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "User",
+          "target": "CliController",
+          "text": "run(['add', 'Buy milk', '--due', '2025-04-15', '--priority', 'high'])"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "TaskService",
+          "text": "add_task('Buy milk', '2025-04-15', 'high')"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskService",
+          "text": "parse_due_date('2025-04-15')"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "TaskService",
+          "text": "date(2025, 4, 15)"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "title blank or due date not a valid YYYY-MM-DD date"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "ValidationError('due date must be in YYYY-MM-DD format')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: due date must be in YYYY-MM-DD format; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "title and due date valid"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskService",
+          "text": "parse_priority('high')"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "TaskService",
+          "text": "Priority.HIGH"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "priority not one of low, medium, high"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "ValidationError('priority must be one of low, medium, high')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: priority must be one of low, medium, high; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "priority valid or omitted (defaults to medium)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskRepository",
+          "text": "insert(task)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskRepository",
+          "target": "Database",
+          "text": "connect()"
+        },
+        {
+          "kind": "return",
+          "source": "Database",
+          "target": "TaskRepository",
+          "text": "sqlite3.Connection"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "sqlite3.Error raised (database file unwritable or corrupted)"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "DatabaseError('cannot write database', '/home/user/.wingman/tasks.db')"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "DatabaseError"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: cannot write database /home/user/.wingman/tasks.db; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "insert succeeded"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "Task(id=1, title='Buy milk', due_date=2025-04-15, priority=HIGH, status=OPEN)"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "Task"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Added task 1: Buy milk (due 2025-04-15, priority high); exit 0"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "List open tasks sorted by due date and priority",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "User",
+        "CliController",
+        "TaskService",
+        "TaskRepository",
+        "Database",
+        "Task"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "User",
+          "target": "CliController",
+          "text": "run(['list'])"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "TaskService",
+          "text": "list_open_tasks()"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskRepository",
+          "text": "find_open()"
+        },
+        {
+          "kind": "call",
+          "source": "TaskRepository",
+          "target": "Database",
+          "text": "connect()"
+        },
+        {
+          "kind": "return",
+          "source": "Database",
+          "target": "TaskRepository",
+          "text": "sqlite3.Connection"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "sqlite3.Error raised (database file corrupted or unreadable)"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "DatabaseError('database could not be read', '/home/user/.wingman/tasks.db')"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "DatabaseError"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: database could not be read: /home/user/.wingman/tasks.db; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "query succeeded"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "list[Task] ordered by due_date, undated last, then priority high→low"
+        },
+        {
+          "kind": "loop",
+          "source": "",
+          "target": "",
+          "text": "for each open task"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "Task",
+          "text": "is_overdue(today)"
+        },
+        {
+          "kind": "return",
+          "source": "Task",
+          "target": "TaskService",
+          "text": "bool"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "list[Task]"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "no open tasks"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "No open tasks; exit 0"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "one or more open tasks"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "one line per task: ID, title, due date or '-', priority, OVERDUE marker; exit 0"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-3",
+      "title": "Mark task done",
+      "use_case_ids": [
+        "UC-3"
+      ],
+      "participants": [
+        "User",
+        "CliController",
+        "TaskService",
+        "TaskRepository",
+        "Database",
+        "Task"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "User",
+          "target": "CliController",
+          "text": "run(['done', '3'])"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "CliController",
+          "text": "parse_task_id('3')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "CliController",
+          "text": "3"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "TaskService",
+          "text": "mark_done(3)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskRepository",
+          "text": "find_by_id(3)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskRepository",
+          "target": "Database",
+          "text": "connect()"
+        },
+        {
+          "kind": "return",
+          "source": "Database",
+          "target": "TaskRepository",
+          "text": "sqlite3.Connection"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "Task | None"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "task is None"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "TaskNotFoundError('no task with ID 3')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: no task with ID 3; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "task exists"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "task status is DONE"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "ValidationError('task 3 is not open')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: task 3 is not open; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "task status is OPEN"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "Task",
+          "text": "mark_done()"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskRepository",
+          "text": "update(task)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskRepository",
+          "target": "Database",
+          "text": "connect()"
+        },
+        {
+          "kind": "return",
+          "source": "Database",
+          "target": "TaskRepository",
+          "text": "sqlite3.Connection"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "Task(status=DONE)"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "Task"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Marked task 3 as done; exit 0"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-4",
+      "title": "Delete task with confirmation",
+      "use_case_ids": [
+        "UC-4"
+      ],
+      "participants": [
+        "User",
+        "CliController",
+        "TaskService",
+        "TaskRepository",
+        "Database"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "User",
+          "target": "CliController",
+          "text": "run(['delete', '2'])"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "CliController",
+          "text": "parse_task_id('2')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "CliController",
+          "text": "2"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "TaskService",
+          "text": "get_task(2)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskRepository",
+          "text": "find_by_id(2)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskRepository",
+          "target": "Database",
+          "text": "connect()"
+        },
+        {
+          "kind": "return",
+          "source": "Database",
+          "target": "TaskRepository",
+          "text": "sqlite3.Connection"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "Task | None"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "task is None"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "TaskNotFoundError('no task with ID 2')"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Error: no task with ID 2; exit 1"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "task exists"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "Task"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "User",
+          "text": "confirm_delete(task) -> 'Delete task 2 \"Buy milk\"? [y/N]'"
+        },
+        {
+          "kind": "return",
+          "source": "User",
+          "target": "CliController",
+          "text": "'y'"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "answer is y or yes"
+        },
+        {
+          "kind": "call",
+          "source": "CliController",
+          "target": "TaskService",
+          "text": "delete_task(2)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskService",
+          "target": "TaskRepository",
+          "text": "delete(2)"
+        },
+        {
+          "kind": "call",
+          "source": "TaskRepository",
+          "target": "Database",
+          "text": "connect()"
+        },
+        {
+          "kind": "return",
+          "source": "Database",
+          "target": "TaskRepository",
+          "text": "sqlite3.Connection"
+        },
+        {
+          "kind": "return",
+          "source": "TaskRepository",
+          "target": "TaskService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "TaskService",
+          "target": "CliController",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Deleted task 2; exit 0"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "any other answer, including empty input"
+        },
+        {
+          "kind": "return",
+          "source": "CliController",
+          "target": "User",
+          "text": "Cancelled; exit 0"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "CliApplication",
+      "kind": "cli",
+      "technology": "Python 3.12 argparse",
+      "description": "Command-line entry point: argument parsing, output formatting, confirmation prompt and exit codes.",
+      "classes": [
+        "CliController"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "TaskCore",
+      "kind": "service",
+      "technology": "Python 3.12 standard library",
+      "description": "Domain model and business rules: validation, ordering, overdue detection and status transitions; propagates database failures.",
+      "classes": [
+        "Task",
+        "Priority",
+        "TaskStatus",
+        "TaskService",
+        "ValidationError",
+        "TaskNotFoundError"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-8",
+        "REQ-10",
+        "REQ-14",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "Persistence",
+      "kind": "library",
+      "technology": "Python 3.12 sqlite3",
+      "description": "Connection management, schema creation and SQL mapping for tasks; translates every sqlite3.Error into a DatabaseError.",
+      "classes": [
+        "TaskRepository",
+        "Database",
+        "DatabaseError"
+      ],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15"
+      ]
+    },
+    {
+      "name": "TaskDatabase",
+      "kind": "database",
+      "technology": "SQLite 3 file ~/.wingman/tasks.db",
+      "description": "Single-file relational store holding the tasks table; created automatically on first run.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-14"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "CliApplication",
+      "target": "TaskCore",
+      "label": "in-process Python calls"
+    },
+    {
+      "source": "TaskCore",
+      "target": "Persistence",
+      "label": "in-process Python calls"
+    },
+    {
+      "source": "Persistence",
+      "target": "TaskDatabase",
+      "label": "SQL over sqlite3"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "cli-container",
+      "kind": "container",
+      "technology": "Docker image python:3.12-slim, entrypoint 'python -m taskcli'",
+      "components": [
+        "CliApplication",
+        "TaskCore",
+        "Persistence"
+      ]
+    },
+    {
+      "name": "user-machine",
+      "kind": "host",
+      "technology": "Docker Engine on the user's machine; ~/.wingman mounted into the container",
+      "components": [
+        "TaskDatabase"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "argparse subcommands instead of a third-party CLI framework",
+      "decision": "Implement the CLI as a single entry point with argparse subcommands add, list, done, delete and help.",
+      "rationale": "argparse ships with Python, satisfies the standard-library-only constraint, gives free help/usage text and returns non-zero status on parse errors.",
+      "alternatives": [
+        "click/typer: better ergonomics but a third-party dependency, violating REQ-13",
+        "Hand-rolled sys.argv parsing: more code and weaker error messages than argparse"
+      ],
+      "requirement_ids": [
+        "REQ-12",
+        "REQ-13",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "SQLite file at a fixed home-directory path",
+      "decision": "Store tasks in ~/.wingman/tasks.db using the stdlib sqlite3 module, creating the directory, file and schema on first use.",
+      "rationale": "Survives restarts without a server, needs no dependency, and a fixed path keeps the CLI free of configuration flags as required.",
+      "alternatives": [
+        "JSON file: simple but requires manual rewriting and offers no indexed ordering",
+        "Configurable path via --db or environment variable: explicitly out of scope"
+      ],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-14"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Status enum with retained completed tasks",
+      "decision": "Model task state as a TaskStatus enum (OPEN, DONE) and update the row on completion instead of deleting it.",
+      "rationale": "Keeps history, guarantees IDs are never reused, and lets the list query filter on a single indexed column.",
+      "alternatives": [
+        "Boolean done flag: workable but less explicit and harder to extend",
+        "Hard delete on completion: loses history and contradicts REQ-10",
+        "Separate archive table: extra joins and migration for no user-visible benefit"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-10"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "Layered controller / service / repository split",
+      "decision": "Keep parsing and formatting in CliController, rules in TaskService and SQL in TaskRepository over a Database connection wrapper.",
+      "rationale": "Each layer is testable in isolation: the tester can exercise validation and ordering without a terminal, and the repository can be swapped for an in-memory database.",
+      "alternatives": [
+        "Single script with inline SQL: fastest to write but untestable and mixes concerns",
+        "Active-record entities owning their own SQL: couples the domain model to sqlite3"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "Sort in SQL, compute overdue in Python",
+      "decision": "Order open tasks with 'ORDER BY due_date IS NULL, due_date, CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END' and evaluate the overdue marker in Task.is_overdue against the local date.",
+      "rationale": "The database does the due-date and priority ordering efficiently for up to 1,000 tasks, while 'today' stays a runtime value that is easy to inject in tests.",
+      "alternatives": [
+        "Sort in Python after fetching all rows: fine at this scale but needless work",
+        "Compute overdue in SQL with date('now'): ties the rule to the database clock and complicates testing"
+      ],
+      "requirement_ids": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "DD-6",
+      "title": "Typed exceptions mapped to exit codes in the controller",
+      "decision": "Raise ValidationError, TaskNotFoundError and DatabaseError from the lower layers and translate them to messages plus non-zero exit codes in CliController.run.",
+      "rationale": "Keeps error text consistent, lets the service stay free of printing, and makes each failure mode directly testable.",
+      "alternatives": [
+        "Returning result objects with error codes: more plumbing for a small CLI",
+        "Printing and calling sys.exit inside the service: untestable and mixes layers"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-8",
+        "REQ-14"
+      ]
+    },
+    {
+      "id": "DD-7",
+      "title": "Translate sqlite3 errors at the repository boundary",
+      "decision": "Every TaskRepository operation (insert, find_by_id, find_open, update, delete) wraps its SQL in try/except sqlite3.Error and re-raises DatabaseError(message, database.path); TaskService and CliController never see a raw sqlite3 exception.",
+      "rationale": "Database.connect alone only covers open failures; corrupted files and unwritable paths surface later as sqlite3.DatabaseError/OperationalError during queries and writes. Catching them at the single SQL boundary gives REQ-14 a uniform, path-carrying error for every command and keeps the service layer free of sqlite3 imports.",
+      "alternatives": [
+        "Catch sqlite3.Error in CliController.run: leaks persistence details into the controller and misses service-level callers",
+        "Let sqlite3 exceptions propagate: produces tracebacks instead of the required clear message and non-zero exit",
+        "Check file writability up front: racy and does not detect corruption"
+      ],
+      "requirement_ids": [
+        "REQ-14",
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "DD-8",
+      "title": "get_task raises TaskNotFoundError instead of returning None",
+      "decision": "TaskService.get_task returns a Task or raises TaskNotFoundError; it never returns None. CliController.handle_delete relies on that exception rather than branching on a None result.",
+      "rationale": "A single, explicit contract removes the contradiction between the class model and the delete sequence, and matches how mark_done already reports a missing ID, so both commands share one error path and one message format.",
+      "alternatives": [
+        "Return Task | None and branch in the controller: duplicates the not-found handling already implemented for done",
+        "Return a sentinel object: obscures the failure and complicates typing"
+      ],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "DD-9",
+      "title": "SQLite file instead of an in-memory task list",
+      "decision": "Persist tasks in a SQLite database file (~/.wingman/tasks.db) through TaskRepository and Database rather than holding tasks in an in-memory list that lives only for the duration of one process.",
+      "rationale": "Each CLI invocation is a separate short-lived process, so an in-memory list would lose every task the moment the command exits, breaking REQ-9's requirement that tasks survive restarts. SQLite also lets completed tasks be retained with a done flag and filtered by the list query (REQ-10) without loading and rewriting the whole collection, gives database-assigned, never-reused integer IDs, and keeps ordering by due date with NULLs last inside the query. It ships with the Python standard library, so REQ-13's no-third-party-dependency constraint still holds.",
+      "alternatives": [
+        "In-memory list: simplest to code but tasks vanish between runs, directly violating REQ-9",
+        "JSON file rewritten on every command: survives restarts but needs manual read-modify-write, offers no indexed ordering or atomic updates, and risks corruption on partial writes",
+        "pickle/shelve file: opaque format, no query support and unsafe to load from untrusted files",
+        "Client-server database (PostgreSQL, MySQL): requires a running server and a third-party driver, violating REQ-13 and the single-user, no-install scope"
+      ],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-13"
+      ]
+    },
+    {
+      "id": "DD-10",
+      "title": "Priority as an ordered enum stored as text with default medium",
+      "decision": "Model priority as a Priority enum (LOW, MEDIUM, HIGH) on Task, defaulting to MEDIUM; validate the CLI text in TaskService.parse_priority and store the lowercase value in a tasks.priority column; order same-due-date tasks in SQL with a CASE expression ranking high before medium before low.",
+      "rationale": "An enum makes the three allowed values explicit and keeps validation in one place, while storing text keeps the database readable and the schema simple. Doing the priority tie-break in the same ORDER BY as the due-date sort satisfies REQ-4 without a second pass and stays fast at 1,000 tasks.",
+      "alternatives": [
+        "Free-text priority column: allows invalid values and scatters validation",
+        "Integer rank 1-3: compact but opaque in the database and easy to misinterpret",
+        "Separate priority table: over-normalized for three fixed values"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-4",
+        "REQ-15"
+      ]
+    }
+  ]
+}

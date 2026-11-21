@@ -1,0 +1,304 @@
+{
+  "files": [
+    {
+      "path": ".dockerignore",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": ".env.example",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "6e296172caf64552b2ed3551427bacda51ed96df884faab8ed2acfb1b7fd4e6c",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "Dockerfile",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "22ee4d5bbaf0fbeda51b459b5158695eb3fbf530d6930c2806a8c7028a9f1894",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "e08fd6933b2e3dbe415a74f4260f7526be9a4abb00ebbb2466b80f4865988214",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "docker-compose.yml",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "fafdea8c0794d0c9d9052485d58312e200d26195aecb0cfa0b9af85ccecddbfe",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "1be6a7d649db7a853f1c907216adc7a7c16f5c76648a5195c91d7c8fb2fa606c",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "run.ps1",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "run.sh",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "9a43003648d54ae514bfe086ec853c06014b20c40017eb96612f5875679c9809",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_cli.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e859626aa0a56303ff9ee63e0ed7b3d3724a0236802ee3a7008f77eb606124ef",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-12",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_models.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "7755791dff87df1489c6af0261487e8032d1502806446dc96a51aa34088eea90",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-5",
+        "REQ-6"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_packaging.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "99659a2732b03318d1e5af2a6f4bbc1af8d4f00e684f385220885ecb48c9a39d",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_repository.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "79ae0d24aeb517e08fa8556ddfbca4c1c913e5e7ca19220d1bbd4b5b2ed9d7a1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-14",
+        "REQ-4",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_service.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "d08f261251ddaa0ef22b2adcd6abcc7262c1358ebaa0e6522e68a3308fe91528",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-11",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "b35f38f9ccd7534c8abeeee3b14f53481680d829a62d5684eb3b9213d4a51061",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/__main__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "1004f559d9d82e8e6670e4d938ee681cf095e64f60a48fcd05acce0ec7ac3213",
+      "elements": [
+        "component:CliApplication",
+        "class:CliController",
+        "class:TaskService",
+        "class:TaskRepository",
+        "class:Database"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "2df9a66c01663e9fbf1c0444bbaa89836165497271617648fb0270ba5e672102",
+      "elements": [
+        "class:CliController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "3933e24242ae61453297b5ab005dbbba6c117b6e3e2f5c1fffa852ec3bb2b273",
+      "elements": [
+        "class:Task",
+        "class:TaskStatus",
+        "class:ValidationError",
+        "class:TaskNotFoundError",
+        "class:DatabaseError"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "f35baa6a89afc7d01e8a3120ee1a42ffa56d6ed02b4775dae33314e990ab5ff1",
+      "elements": [
+        "class:TaskRepository",
+        "class:Database"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "wingman_task_cli/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "6d295d621235ca740629a100ce2b1ffdc0e6a1886126b7058a37a728894ac06b",
+      "elements": [
+        "class:TaskService"
+      ],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 2
+    }
+  ],
+  "deviations": [],
+  "module_map": {
+    "Task": "wingman_task_cli/models.py",
+    "TaskStatus": "wingman_task_cli/models.py",
+    "ValidationError": "wingman_task_cli/models.py",
+    "TaskNotFoundError": "wingman_task_cli/models.py",
+    "DatabaseError": "wingman_task_cli/models.py",
+    "TaskRepository": "wingman_task_cli/repositories.py",
+    "Database": "wingman_task_cli/repositories.py",
+    "TaskService": "wingman_task_cli/services.py",
+    "CliController": "wingman_task_cli/controllers.py"
+  },
+  "known_extras": [],
+  "entrypoint": "wingman_task_cli",
+  "design_version": 3,
+  "requirements_version": 1,
+  "conflicts": []
+}

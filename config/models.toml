@@ -1,7 +1,7 @@
 # Which LLM each agent uses, written as an ordered fallback chain.
 #
 #   Format:     "provider:model"
-#   Providers:  gemini | anthropic | openrouter | ollama | mock
+#   Providers:  openrouter | gemini | anthropic | ollama | mock
 #
 # The router walks the chain from left to right and uses the first provider that
 # is configured (API key set / server running). If a call fails (rate limit,
@@ -11,15 +11,22 @@
 # Opus 5.5, and "anthropic:claude-haiku-5-5" is far cheaper still.
 # Change a chain here, restart the backend, done.
 
-# Every agent below inherits this chain: Gemini only, no fallback to other providers (so nothing can
-# silently switch to a provider that needs another key or costs money). Needs GEMINI_API_KEY in .env.
-# To change the model for ALL agents, edit this one line. gemini-2.5-flash is rejected for new API keys
-# ("no longer available to new users"); gemini-3.8-flash is the model the API itself recommends.
-# Cheaper alternative: "gemini:gemini-3.5-flash-lite". To use Claude again:
-# chain = ["anthropic:claude-opus-5-5", "ollama:qwen2.5-coder:14b"]
+# Every agent below inherits this chain: the university-approved model on OpenRouter, and nothing else.
+# No fallback to another provider or model, so nothing can silently switch to a model that was not approved or
+# that costs more. Needs OPENROUTER_API_KEY in .env (never commit it). "effort" becomes OpenRouter's
+# reasoning effort one step lower (see llm/openrouter_provider.py: low -> minimal, medium -> low, high -> medium).
+# Previous setup (Gemini): chain = ["gemini:gemini-3.8-flash"]
 [default]
-chain = ["gemini:gemini-3.8-flash"]
+chain = ["openrouter:deepseek/deepseek-v4.1-flash-1017"]
 effort = "medium"
+
+# Hard local limits, checked before every request (retries included). The provider's own limit (the
+# university's daily budget on the key) applies on top; reaching either stops the step safely.
+[budget]
+max_calls_per_operation = 40
+max_calls_per_project = 150
+max_tokens_per_project = 4000000
+max_usd_per_project = 3.0
 
 # Routes developer messages to the right agent: small, fast decisions.
 [agents.coordinator]

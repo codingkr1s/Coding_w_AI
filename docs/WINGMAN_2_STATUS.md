@@ -65,6 +65,38 @@ Backend 159 bestanden / 9 übersprungen; Frontend 34/34; `tsc` sauber; Docker 28
   Container gebaut und gestartet; Wartungsänderung → verification_failed (Mock-Developer liefert keinen Code, 2 strukturelle Abweichungen ehrlich gemeldet).
 - Während der Arbeit behobene eigene Regression: `run_tests`-Timeout band den Default zur Definitionszeit (Docker-Timeout-Test schlug fehl).
 
+### OpenRouter / DeepSeek (2026-11-21)
+- [x] `llm/openrouter_provider.py` neu: Fehlerklassifikation nach OpenRouter-Doku (402/Budget-403 = Limit erreicht, nie
+      wiederholt, kein Fallback; 401/403 Auth; 408/429/5xx transient mit `Retry-After`), Fehler im 200-Body,
+      `response_format: json_schema` strikt + `provider.require_parameters`, Reasoning-Effort-Mapping mit `exclude`,
+      Usage inkl. gemeldeter Kosten, `key_info()` liest das Tagesbudget ohne Inferenz. `OPENROUTER_BASE_URL` aus `.env`.
+- [x] Router: `ProviderQuotaError` stoppt sofort (Vorgangsstatus `quota`), Retry-After (max. 30 s) respektiert.
+- [x] `config/models.toml`: alle Agenten → `openrouter:deepseek/deepseek-v4.1-flash-1017`, kein Fallback; Budget 150 Aufrufe / 3 USD.
+- [x] UI: Provider-Tagesbudget im Budget-Panel; Status „provider budget used up“ im Inspector.
+- [x] Tests `test_openrouter_provider.py` (19, aufgezeichnete bereinigte Antworten), `test_config_defaults.py` angepasst.
+- [x] Durch den echten Lauf gefunden und behoben: Health-Check meldete bei CLI-Apps „passed“ (jetzt „skipped“, Test);
+      Verifikationskachel zählte nicht-funktionale Requirements im Zähler mit („15 / 11“); lange Modell-ID lief aus der Spalte.
+
+## Echter Lauf: Showcase 1 mit DeepSeek (2026-11-21)
+
+Modell: `openrouter:deepseek/deepseek-v4.1-flash-1017` (von der Universität vorgegeben), kein Fallback.
+Ergebnis: `showcases/results/01-task-manager-real.{json,md}`, alle Artefakte: `showcases/runs/01-task-manager-real/`.
+
+| Phase | Ergebnis | Evidenz |
+|---|---|---|
+| P1 | erfolgreich | 2 Rückfragerunden, 14 Requirements (später 15) mit Akzeptanzkriterien, alle Antworten beim 1. Versuch schemakonform |
+| P2 | erfolgreich | DesignModel v1: 9 Klassen, 5 Use Cases, 4 Sequenzen, 4 Komponenten, 6 Entscheidungen, Review fand blockierenden Fehler → 1 Architect-Revision → regelbasiert grün; Diagramme gerendert |
+| P3 | erfolgreich | Chat-Änderung „Designentscheidung SQLite statt In-Memory“ → DD-9; keine unerwarteten Änderungen/Löschungen; Freigabe ohne Override |
+| P4 | erfolgreich | 4 Schichten + Einstiegspunkt (`wingman_task_cli`, 949 Zeilen), 0 blockierende Abweichungen, Abweichungen offen als „info“ gemeldet |
+| P5 | erfolgreich | 67 generierte Tests grün in Docker; jedes funktionale Requirement verlinkt |
+| P5 Bug | erfolgreich | absichtlicher Defekt reproduziert (2 Tests rot), Diagnose korrekt (`mark_done` ohne None-Prüfung), Diff angewendet, 67/67 grün |
+| P5 Mutation | teilweise | 3 von 6 Mutanten erkannt: CLI-Einstieg (`__main__`) und Exit-Code werden von den Tests nicht geprüft |
+| P6 | erfolgreich | Image gebaut, Container `list` → Exit 0 („No open tasks“); nach den Änderungen korrekt als veraltet markiert |
+| P7 | erfolgreich | CH-2 Priorität: REQ-15 neu, REQ-1/REQ-4 geändert, Design v4 (+Priority, +DD-10), 4 Module gezielt geändert, Tests für REQ-15 ergänzt, 92/92 grün, 0 strukturelle Abweichungen |
+
+Nutzung: 23 Modellaufrufe, 170 498 Input- / 137 696 Output-Tokens, **0,0738 USD** (von OpenRouter gemeldet), 0 Wiederholungen,
+0 Schema-Reparaturen, 0 Budget-Unterbrechungen, 0 Cache-Treffer (jede Anfrage war neu), Laufzeit 608 s.
+
 ## Offen
 - [ ] **Echte Gemini-Läufe der drei Showcases** – wartet auf ausdrückliche Budget-Freigabe (Schätzung im Abschlussbericht).
 - [ ] UI-Browserprüfung der alten P4–P6-Ansichten über den Smoke-Test hinaus (manuell, `docs/BROWSER_CHECKLIST.md`).

@@ -45,6 +45,20 @@ export function BudgetPanel({ projectId, tick, busy }: { projectId: string; tick
         <span className="inline-flex items-center gap-1.5"><Gauge className="size-3.5" /> AI budget</span>
       </SectionTitle>
       {data.mock && <p className="mb-2 text-xs text-slate-500">Mock mode: canned answers, no cost. Limits still count calls.</p>}
+      {data.provider && data.provider.limit_usd != null && (
+        <div className="mb-3 rounded-md bg-[var(--surface-2)] p-2.5 text-xs text-slate-300">
+          <div className="flex items-center justify-between">
+            <span className="font-medium">Provider budget ({data.provider.reset_interval ?? "total"})</span>
+            <span>{formatCost(data.provider.spent_today_usd ?? 0)} of {formatCost(data.provider.limit_usd)} used</span>
+          </div>
+          <span className="mt-1 block h-1 overflow-hidden rounded bg-[var(--surface)]" aria-hidden>
+            <span className="block h-full bg-sky-500" style={{ width: `${Math.min(100, ((data.provider.spent_today_usd ?? 0) / data.provider.limit_usd) * 100)}%` }} />
+          </span>
+          <span className="mt-1 block text-slate-500">
+            Set by the key owner (e.g. the university). When it is used up, AI steps stop safely{data.provider.resets_at ? ` until ${new Date(data.provider.resets_at).toLocaleString()}` : ""}.
+          </span>
+        </div>
+      )}
       <div className="space-y-2.5">
         {FIELDS.map((f) => {
           const used = f.used(data.usage);
