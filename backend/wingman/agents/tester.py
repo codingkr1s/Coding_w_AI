@@ -34,16 +34,34 @@ class Tester(Agent):
                                + ". Return the full suite again including tests for these."))
         return await self.ask("tester.suite", prompt("tester"), "\n".join(parts), TestSuite, max_tokens=24000)
 
+    async def write_tests_for(self, design: DesignModel, requirements: RequirementsDoc, entry_note: str,
+                              target_ids: list[str], module_path: str) -> TestSuite:
+        """Incremental: tests only for the given requirements, as one new module. Existing tests stay untouched."""
+        self.activity(f"Writing tests for {', '.join(target_ids)}")
+        mapping = module_map(design)
+        targets = requirements.model_copy(update={"requirements": [r for r in requirements.requirements if r.id in target_ids]})
+        parts = [
+            block("Package", package_name(design)),
+            block("Tech stack", design.tech_stack.model_dump_json(indent=1)),
+            block("Requirements to test (ONLY these)", as_json(targets)),
+            block("Design contract", skeleton(design, list(mapping))),
+            block("Import paths", "\n".join(f"{n}: from {import_path(p)} import {n}" for n, p in mapping.items())),
+            block("Application entry", entry_note),
+            block("Output", f"Return exactly one file, {module_path}. Tag every test with its requirement id."),
+        ]
+        return await self.ask("tester.increment", prompt("tester"), "\n".join(parts), TestSuite, max_tokens=12000)
+
     async def diagnose(self, design: DesignModel, requirements: RequirementsDoc, report: TestReport,
-                       tools: ProjectTools, sources: dict[str, str]) -> Diagnosis:
+                       tools: ProjectTools, sources: dict[str, str], bug_report: str = "") -> Diagnosis:
         failed = [c for c in report.cases if c.outcome in ("failed", "error")]
         failures = "\n\n".join(
             f"{c.id} ({', '.join(c.requirement_ids) or 'no requirement'})\n{c.message}\n{c.traceback[-1500:]}"
             for c in failed[:8])
-        observations = await self._investigate(failures, tools)
+        observations = await self._investigate((bug_report + "\n\n" if bug_report else "") + failures, tools)
         wanted = {r for c in failed for r in c.requirement_ids}
         parts = [
-            block("Failing tests", failures or "(none)"),
+            *([block("Bug report from the developer", f'"""\n{bug_report}\n"""')] if bug_report else []),
+            block("Failing tests", failures or "(none: the existing tests do not reproduce the problem)"),
             block("Requirements involved", as_json(requirements.model_copy(update={
                 "requirements": [r for r in requirements.requirements if r.id in wanted] or requirements.requirements}))),
             block("Design contract", skeleton(design, list(module_map(design)))),

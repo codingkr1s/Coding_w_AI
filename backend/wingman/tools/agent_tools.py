@@ -48,4 +48,5 @@ class ProjectTools:
             result = "done"
         self.log.append({"tool": call.tool, "path": call.path})
         self.emit({"type": "activity", "agent": self.agent, "text": f"Tool {call.tool} {call.path}".strip()})
+        self.emit({"type": "tool", "agent": self.agent, "tool": call.tool, "path": call.path, "chars": len(result)})
         return result

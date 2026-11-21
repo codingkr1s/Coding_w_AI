@@ -60,6 +60,36 @@ def design_diff(old: DesignModel | None, new: DesignModel) -> dict[str, list[str
     }
 
 
+def _mentioned(ref: str, text: str) -> bool:
+    """Does the instruction name this element (id, name, or one of the words of its name)?"""
+    if ref.lower() in text:
+        return True
+    name = ref.split(":", 1)[-1]
+    words = re.findall(r"[a-z]+", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name).lower())
+    return name.lower() in text or any(w in text for w in words if len(w) > 3)
+
+
+def unrequested_changes(old: DesignModel, new: DesignModel, instruction: str,
+                        expected: set[str] | None = None) -> dict[str, list[str]]:
+    """Removed and modified elements that neither the instruction nor the expected impact names.
+
+    `expected` is the set of element ids a change is known to touch (from the trace graph). Elements that are only
+    edited because a referenced element was renamed are reported too: the developer decides, the tool cannot.
+    """
+    text = instruction.lower()
+    expected = expected or set()
+    diff = design_diff(old, new)
+    return {"removed": [ref for ref in diff["removed"] if ref not in expected and not _mentioned(ref, text)],
+            "changed": [ref for ref in diff["changed"] if ref not in expected and not _named(ref, text)]}
+
+
+def _named(ref: str, text: str) -> bool:
+    """Stricter than _mentioned: the id or the full name must appear. A request naming "Task" does not license edits
+    to "TaskRepository"; edits are easier to miss than removals."""
+    name = ref.split(":", 1)[-1].lower()
+    return ref.lower() in text or re.search(r"\b" + re.escape(name) + r"\b", text) is not None
+
+
 def unrequested_removals(old: DesignModel, new: DesignModel, instruction: str) -> list[str]:
     """Elements a revision removed although the instruction never names them (id, name or its words).
 

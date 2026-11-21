@@ -17,17 +17,24 @@ from typing import Any, Awaitable, Callable
 
 from .agents import AgentContext, Architect, Coordinator, DesignReviewer, RequirementsAnalyst
 from .config import Settings
-from .llm import LLMRouter, LLMUnavailableError
+from .llm import (
+    BudgetExceededError, BudgetLimits, CallScope, LLMCache, LLMRouter, LLMUnavailableError, OperationState,
+    ProjectTotals,
+)
 from .models.design import DesignModel
 from .models.project import PhaseState, ProjectMeta
 from .models.requirements import Answer, AnsweredRound, Clarifications, RequirementsDoc
 from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestions
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
+from .changes import ChangeMixin
 from .lifecycle import LifecycleMixin
+from .insights import InsightsMixin
+from .verify import VerificationMixin
 from .tools.docs import (
     describe_requirements_diff,
     design_diff,
+    unrequested_changes,
     unrequested_removals,
     highest_number,
     requirements_diff,
@@ -40,7 +47,7 @@ log = logging.getLogger("wingman")
 
 MAX_CLARIFICATION_ROUNDS = 2
 AUTO_FIX_ROUNDS = 1
-_PERSISTED_EVENTS = {"activity", "llm", "phase", "artefact"}
+_PERSISTED_EVENTS = {"activity", "llm", "phase", "artefact", "operation", "tool"}
 
 Job = Callable[[Project], Awaitable[None]]
 
@@ -61,7 +68,7 @@ class BusyError(Exception):
     """The agents are still working on this project."""
 
 
-class Orchestrator(LifecycleMixin):
+class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin):
     def __init__(self, settings: Settings, store: ProjectStore, bus: EventBus,
                  router: LLMRouter, renderer: PlantUMLRenderer):
         self.settings = settings
@@ -71,6 +78,8 @@ class Orchestrator(LifecycleMixin):
         self.renderer = renderer
         self._running: set[str] = set()
         self._tasks: dict[str, asyncio.Task] = {}
+        self._ops: dict[str, OperationState] = {}   # the operation (background job) each busy project runs
+        self._accounted: dict[str, tuple[int, int]] = {}  # op id -> (calls, cached) already added to a ChangePlan
 
     # --- entry points (called by the API; long work runs in the background) ---
 
@@ -241,30 +250,45 @@ class Orchestrator(LifecycleMixin):
         while (task := self._tasks.get(project_id)) is not None and not task.done():
             await task
 
-    def _launch(self, project_id: str, label: str, job: Job, phase: str = "") -> None:
+    def _launch(self, project_id: str, label: str, job: Job, phase: str = "", fresh: bool = False) -> str:
         if self.is_busy(project_id):
             raise BusyError("The agents are still working on the previous step; try again in a moment.")
         self._running.add(project_id)
+        op = OperationState(op_id=uuid.uuid4().hex[:8], label=label, fresh=fresh)
+        self._ops[project_id] = op
         self._tasks[project_id] = asyncio.create_task(self._run(project_id, label, job, phase))
+        return op.op_id
 
     async def _run(self, project_id: str, label: str, job: Job, phase: str = "") -> None:
         project = self.store.get(project_id)
         meta = project.meta()
-        meta.job = {"label": label, "phase": phase}  # persisted: a crash leaves a trace we can recover from
+        op = self._ops.get(project_id)
+        meta.job = {"label": label, "phase": phase, "op": op.op_id if op else ""}  # persisted: a crash leaves a trace
         project.save_meta(meta)
         self._publish(project, {"type": "busy", "busy": True, "label": label})
+        self._publish(project, {"type": "operation", "status": "started", "label": label, "phase": phase})
+        outcome, detail = "completed", ""
         try:
             await job(project)
+        except BudgetExceededError as e:
+            outcome, detail = "budget", str(e)
+            self._fail(project, phase, str(e))
         except LLMUnavailableError as e:
+            outcome, detail = "failed", str(e)
             self._fail(project, phase, str(e))
         except Exception as e:  # surface every failure in the chat instead of failing silently
             log.exception("job failed while %s", label)
+            outcome, detail = "failed", str(e)
             self._fail(project, phase, f"Something went wrong while {label}: {e}")
         finally:
             meta = project.meta()
             meta.job = None
             project.save_meta(meta)
+            calls, cached = (op.calls, op.cached) if op else (0, 0)
+            self._publish(project, {"type": "operation", "status": outcome, "label": label, "phase": phase,
+                                    "calls": calls, "cached": cached, "detail": detail[:300]})
             self._running.discard(project_id)
+            self._ops.pop(project_id, None)
             self._publish(project, {"type": "busy", "busy": False})
 
     def _fail(self, project: Project, phase: str, message: str) -> None:
@@ -483,15 +507,20 @@ class Orchestrator(LifecycleMixin):
         await self._save_design(project, revision.design, agent="architect", summary=revision.change_summary)
         architect.say(revision.change_summary, kind="changes",
                       payload={"artefact": "design", "diff": design_diff(design, revision.design)})
-        surprises = unrequested_removals(design, revision.design, instruction)
-        if surprises:
-            self._say(project, "system", "The Architect also **removed** elements your request did not mention: "
-                      + ", ".join(f"`{s}`" for s in surprises)
-                      + ". If that is not what you wanted, ask for them back, or open the previous design version "
-                      "in the history.", kind="notice", payload={"removed": surprises})
+        surprises = unrequested_changes(design, revision.design, instruction)
+        if surprises["removed"] or surprises["changed"]:
+            parts = []
+            if surprises["removed"]:
+                parts.append("**removed** " + ", ".join(f"`{s}`" for s in surprises["removed"]))
+            if surprises["changed"]:
+                parts.append("**modified** " + ", ".join(f"`{s}`" for s in surprises["changed"]))
+            self._say(project, "system", "The Architect also " + " and ".join(parts) + ", which your request did not "
+                      "mention. If that is not what you wanted, ask for them back, or open the previous design version "
+                      "in the history.", kind="notice", payload={"removed": surprises["removed"], "changed": surprises["changed"]})
         self._phase(project, "design", "review", "Changed; review again")
         # No auto-fix: if the developer's change breaks coverage, the developer decides what to do.
-        await self._review(project, auto_fix=False)
+        # No LLM review when nothing changed (the previous review still applies).
+        await self._review(project, auto_fix=False, semantic=any(design_diff(design, revision.design).values()))
 
     async def _explain_design(self, project: Project, question: str) -> None:
         architect = Architect(self._context(project))
@@ -499,13 +528,16 @@ class Orchestrator(LifecycleMixin):
         design = project.read("design", DesignModel)
         architect.say(await architect.explain(design, requirements, question))
 
-    async def _review(self, project: Project, *, auto_fix: bool) -> ReviewReport:
-        """Reviewer checks the design; blocking errors go back to the Architect (critic loop)."""
+    async def _review(self, project: Project, *, auto_fix: bool, semantic: bool = True) -> ReviewReport:
+        """Reviewer checks the design; blocking errors go back to the Architect (critic loop, at most AUTO_FIX_ROUNDS).
+
+        The semantic (LLM) review runs once; the re-check after a fix is rule-based, so a fix never costs a second review.
+        """
         ctx = self._context(project)
         reviewer, architect = DesignReviewer(ctx), Architect(ctx)
         requirements = project.read("requirements", RequirementsDoc)
         design = project.read("design", DesignModel)
-        report = await reviewer.review(design, requirements)
+        report = await reviewer.review(design, requirements, semantic=semantic)
 
         for _ in range(AUTO_FIX_ROUNDS if auto_fix else 0):
             if not report.errors:
@@ -524,7 +556,10 @@ class Orchestrator(LifecycleMixin):
             architect.say(revision.change_summary, kind="changes",
                           payload={"artefact": "design", "diff": design_diff(design, revision.design)})
             design = revision.design
-            report = await reviewer.review(design, requirements)
+            earlier_llm = [f.model_copy(update={"message": f"{f.message} (found before the fix; not re-checked)"})
+                           for f in report.findings if f.source == "llm" and f.severity != "error"]
+            report = await reviewer.review(design, requirements, semantic=False)
+            report.findings += earlier_llm
 
         version = project.write("review", report, agent="reviewer", summary=report.summary)
         self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
@@ -633,6 +668,15 @@ class Orchestrator(LifecycleMixin):
         elif decision.target == "architect" and not project.exists("design"):
             self._say(project, "coordinator", "There is no design yet. Approve the requirements first; "
                       "the Architect then creates the design.", kind="notice")
+        elif decision.intent == "change" and not rid and self._downstream_exists(project):
+            # Once a design is approved, a change can reach code and tests: it becomes a ChangePlan with an impact
+            # preview and explicit approvals instead of an immediate edit.
+            kind = "requirement" if decision.target == "analyst" else "design"
+            plan = self._new_plan(project, kind, decision.restated, "chat")
+            self._say(project, "coordinator", f"This change can affect approved work, so I opened **{plan.id}** in the "
+                      "Change Studio. The agents analyse its impact now; nothing is applied until you approve.",
+                      kind="notice", payload={"change_id": plan.id})
+            await self._analyze_change(project, plan.id)
         elif decision.target == "analyst":
             if decision.intent == "change" and rid:
                 await self._assist_suggest(project, rid, decision.restated)
@@ -649,6 +693,9 @@ class Orchestrator(LifecycleMixin):
             await self._revise_design(project, decision.restated)
         else:
             await self._explain_design(project, text)
+
+    def _downstream_exists(self, project: Project) -> bool:
+        return project.meta().phases["design"].status == "approved" or project.exists("code")
 
     async def _approve(self, project: Project, phase: str, override: str | None = None) -> None:
         meta = project.meta()
@@ -673,6 +720,16 @@ class Orchestrator(LifecycleMixin):
                 self._say(project, "system", "The design is out of date with the requirements. Approve the "
                           "requirements first so the changes are carried into the design.", kind="notice")
                 return
+            review = project.read("review", ReviewReport)
+            blocking = review.errors if review else []
+            if blocking and not override:
+                self._say(project, "system", f"The Design Reviewer reports {len(blocking)} blocking issue(s). Fix them (ask the "
+                          "Architect in the chat), or approve with an explicit override reason; the reason is recorded.",
+                          kind="notice", payload={"findings": [f.model_dump() for f in blocking]})
+                return
+            if blocking:
+                self._record_change(project, "override", f"Approved the design with {len(blocking)} blocking review "
+                                    f"finding(s): {override}")
             version = meta.versions["design"]
             meta.approved_versions["design"] = version
             project.save_meta(meta)
@@ -708,10 +765,29 @@ class Orchestrator(LifecycleMixin):
             say=lambda agent, text, kind="text", payload=None: self._say(project, agent, text, kind=kind,
                                                                          payload=payload),
             on_llm_event=self._llm_sink(project),
+            scope=self._scope(project),
         )
 
+    def budget_limits(self, project: Project) -> BudgetLimits:
+        return BudgetLimits.from_dict(project.meta().budget, self.settings.budget)
+
+    def llm_cache(self, project: Project) -> LLMCache | None:
+        return LLMCache(project.internal / "llm-cache") if self.settings.llm_cache else None
+
+    def _scope(self, project: Project) -> CallScope:
+        """Budget and cache for every AI call made inside the current operation of this project."""
+        operation = self._ops.get(project.id) or OperationState(op_id="direct", label="direct")
+
+        def totals() -> ProjectTotals:
+            cost = project.meta().cost
+            return ProjectTotals(calls=cost.calls, tokens=cost.input_tokens + cost.output_tokens, usd=cost.usd)
+
+        return CallScope(limits=self.budget_limits(project), operation=operation, totals=totals,
+                         cache=self.llm_cache(project), fresh=operation.fresh)
+
     def _publish(self, project: Project, event: dict[str, Any]) -> None:
-        event = {"id": uuid.uuid4().hex[:10], "ts": time.time(), **event}
+        op = self._ops.get(project.id)
+        event = {"id": uuid.uuid4().hex[:10], "ts": time.time(), **({"op": op.op_id} if op else {}), **event}
         if event["type"] in _PERSISTED_EVENTS:
             project.append_event(event)
         self.bus.publish(project.id, event)
@@ -738,8 +814,13 @@ class Orchestrator(LifecycleMixin):
                 meta.cost.input_tokens += event.get("input_tokens", 0)
                 meta.cost.output_tokens += event.get("output_tokens", 0)
                 meta.cost.usd += event.get("cost_usd", 0.0)
+                meta.cost.uncertain = meta.cost.uncertain or not event.get("cost_known", True)
                 project.save_meta(meta)
                 event = {**event, "total_usd": round(meta.cost.usd, 4)}
+            elif event.get("status") == "cached":
+                meta = project.meta()
+                meta.cost.cached += 1
+                project.save_meta(meta)
             self._publish(project, event)
         return sink
 

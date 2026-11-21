@@ -466,6 +466,7 @@ class LifecycleMixin:
         manifest, notes = self._store_files(project, files, infos, overwrite=False, origin="devops", manifest=manifest)
         self._save_manifest(project, manifest, "devops", f"Generated {len(files)} deployment files")
         report = DeployReport(spec=spec, files=sorted(files), checks=static_checks(spec, sources, files),
+                              code_version=project.meta().versions.get("code", 0),
                               commands=["docker compose up --build   # from the app/ folder",
                                         "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"])
         project.write("deploy", report, agent="devops", summary="Generated deployment files")
@@ -488,6 +489,7 @@ class LifecycleMixin:
         dynamic = await docker_checks(report.spec, writer.root, project.meta().name, self.settings.sandbox_image)
         report.checks = static + dynamic
         report.verified = bool(dynamic) and all(c.status == "passed" for c in dynamic)
+        report.code_version = project.meta().versions.get("code", 0)
         project.write("deploy", report, agent="devops", summary=f"validated: verified={report.verified}")
         self._publish(project, {"type": "artefact", "artefact": "deploy"})
         unavailable = any(c.status == "unavailable" for c in dynamic)

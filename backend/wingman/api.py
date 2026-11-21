@@ -20,6 +20,7 @@ from .models.code import CodeManifest, DeployReport, DriftReport, Proposal, Test
 from .models.requirements import Clarifications, RequirementsDoc
 from .models.requirements_ai import AiReview, Suggestions
 from .models.review import ReviewReport
+from .changes import ChangeError
 from .orchestrator import BusyError, Orchestrator, SuggestionError
 from .store import EventBus, Project, ProjectStore
 from .tools.codewriter import CodeWriter, UnsafePathError
@@ -84,6 +85,30 @@ class ImpactIn(BaseModel):
     seeds: list[str] = Field(min_length=1, max_length=20)
 
 
+class ChangeCreateIn(BaseModel):
+    kind: str = Field(pattern="^(requirement|design|code|bug)$")
+    text: str = Field(min_length=3, max_length=4000)
+
+
+class ChangeApproveIn(BaseModel):
+    resolution: str | None = Field(default=None, pattern="^(code_to_design|design_to_code|defer|close)$")
+
+
+class ReanalyzeIn(BaseModel):
+    fresh: bool = False      # ignore cached AI answers (an explicit "try again"); costs new calls
+
+
+class MutationIn(BaseModel):
+    limit: int = Field(default=10, ge=1, le=40)
+
+
+class BudgetIn(BaseModel):
+    max_calls_per_operation: int | None = Field(default=None, ge=1, le=1000)
+    max_calls_per_project: int | None = Field(default=None, ge=1, le=100_000)
+    max_tokens_per_project: int | None = Field(default=None, ge=1000, le=1_000_000_000)
+    max_usd_per_project: float | None = Field(default=None, ge=0.01, le=10_000)
+
+
 def create_app(settings: Settings | None = None, router: LLMRouter | None = None) -> FastAPI:
     settings = settings or load_settings()
     store = ProjectStore(settings.workspace)
@@ -98,6 +123,10 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
 
     @app.exception_handler(SuggestionError)
     async def suggestion_handler(_: Request, exc: SuggestionError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(ChangeError)
+    async def change_handler(_: Request, exc: ChangeError) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @app.exception_handler(BusyError)
@@ -399,6 +428,130 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     @app.post("/api/projects/{project_id}/maintenance/impact")
     async def impact(project_id: str, body: ImpactIn) -> dict:
         return orchestrator.impact_of(project_or_404(project_id), body.seeds)
+
+    # --- Change Impact Studio ------------------------------------------------------------------------
+
+    def plan_or_404(project: Project, change_id: str):
+        try:
+            return orchestrator.get_change(project, change_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Change not found") from None
+
+    @app.get("/api/projects/{project_id}/changes")
+    async def list_changes(project_id: str) -> list[dict]:
+        project = project_or_404(project_id)
+        return [p.model_dump(exclude={"proposed_design", "proposed_requirements", "snapshot", "code_changes"})
+                | {"code_files": len(p.code_changes)} for p in orchestrator.list_changes(project)]
+
+    @app.post("/api/projects/{project_id}/changes", status_code=202)
+    async def create_change(project_id: str, body: ChangeCreateIn) -> dict:
+        project_or_404(project_id)
+        return orchestrator.create_change(project_id, body.kind, body.text).model_dump(exclude={"snapshot"})
+
+    @app.get("/api/projects/{project_id}/changes/{change_id}")
+    async def get_change(project_id: str, change_id: str) -> dict:
+        plan = plan_or_404(project_or_404(project_id), change_id)
+        data = plan.model_dump()
+        snapshot = data.pop("snapshot", None)
+        data["restorable"] = bool(snapshot) and bool(plan.applied) and plan.status in ("completed", "verification_failed", "failed", "rejected")
+        return data
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/analyze", status_code=202)
+    async def reanalyze_change(project_id: str, change_id: str, body: ReanalyzeIn) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        orchestrator.reanalyze_change(project_id, change_id, body.fresh)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/approve", status_code=202)
+    async def approve_change(project_id: str, change_id: str, body: ChangeApproveIn) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        orchestrator.approve_change(project_id, change_id, body.resolution)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/approve-code", status_code=202)
+    async def approve_change_code(project_id: str, change_id: str) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        orchestrator.approve_change_code(project_id, change_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/reject")
+    async def reject_change(project_id: str, change_id: str) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        return {"status": orchestrator.reject_change(project_id, change_id).status}
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/restore", status_code=202)
+    async def restore_change(project_id: str, change_id: str) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        orchestrator.restore_change(project_id, change_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/repair", status_code=202)
+    async def repair_change(project_id: str, change_id: str) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        orchestrator.repair_change(project_id, change_id)
+        return {"accepted": True}
+
+    # --- Living Blueprint, version comparison, Evidence Lab -----------------------------------------
+
+    @app.get("/api/projects/{project_id}/blueprint")
+    async def get_blueprint(project_id: str) -> dict:
+        return orchestrator.blueprint_of(project_or_404(project_id))
+
+    @app.get("/api/projects/{project_id}/compare")
+    async def compare(project_id: str, artefact: str, a: int, b: int) -> dict:
+        project = project_or_404(project_id)
+        try:
+            return orchestrator.compare_versions(project, artefact, a, b)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from None
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Version not found") from None
+
+    @app.get("/api/projects/{project_id}/evidence")
+    async def get_evidence(project_id: str) -> dict:
+        return orchestrator.evidence_of(project_or_404(project_id))
+
+    # --- Verification Engine -----------------------------------------------------------------------
+
+    @app.get("/api/projects/{project_id}/verification")
+    async def get_verification(project_id: str) -> dict:
+        return orchestrator.verification_of(project_or_404(project_id))
+
+    @app.post("/api/projects/{project_id}/verification/mutation", status_code=202)
+    async def run_mutation(project_id: str, body: MutationIn) -> dict:
+        project_or_404(project_id)
+        orchestrator.run_mutation(project_id, body.limit)
+        return {"accepted": True}
+
+    # --- LLM budget and cache ---------------------------------------------------------------------
+
+    def budget_view(project: Project) -> dict:
+        meta = project.meta()
+        cache = orchestrator.llm_cache(project)
+        return {"limits": orchestrator.budget_limits(project).as_dict(), "defaults": settings.budget.as_dict(),
+                "overrides": meta.budget, "usage": meta.cost.model_dump(),
+                "cache": {"enabled": cache is not None, "entries": cache.size() if cache else 0},
+                "mock": settings.force_mock}
+
+    @app.get("/api/projects/{project_id}/budget")
+    async def get_budget(project_id: str) -> dict:
+        return budget_view(project_or_404(project_id))
+
+    @app.put("/api/projects/{project_id}/budget")
+    async def put_budget(project_id: str, body: BudgetIn) -> dict:
+        project = project_or_404(project_id)
+        if orchestrator.is_busy(project_id):
+            raise HTTPException(status_code=409, detail="The agents are still working; change the budget afterwards.")
+        meta = project.meta()
+        meta.budget = {k: v for k, v in body.model_dump().items() if v is not None}
+        project.save_meta(meta)
+        return budget_view(project)
+
+    @app.post("/api/projects/{project_id}/llm-cache/clear")
+    async def clear_cache(project_id: str) -> dict:
+        project = project_or_404(project_id)
+        cache = orchestrator.llm_cache(project)
+        return {"removed": cache.clear() if cache else 0}
 
     @app.get("/api/projects/{project_id}/history")
     async def get_history(project_id: str) -> list[dict]:

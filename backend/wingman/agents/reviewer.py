@@ -14,6 +14,7 @@ class DesignReviewer(Agent):
     title = "Design Reviewer"
 
     async def review(self, design: DesignModel, requirements: RequirementsDoc, *, semantic: bool = True) -> ReviewReport:
+        """Rule checks always run (deterministic, free). The LLM review only runs when `semantic` is True."""
         self.activity("Checking coverage and cross-diagram consistency")
         findings, coverage = check_design(design, requirements)
         summary = _rule_summary(findings)

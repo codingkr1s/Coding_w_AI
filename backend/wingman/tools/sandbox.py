@@ -100,8 +100,10 @@ def docker_command(image: str, workdir: str, name: str) -> list[str]:
     ]
 
 
-async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path) -> RawRun:
+async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path, timeout: float | None = None,
+                    extra_args: tuple[str, ...] = ()) -> RawRun:
     """Copy the application to a temporary directory and run pytest there."""
+    timeout = TEST_TIMEOUT_S if timeout is None else timeout  # read at call time (tests patch the module constant)
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="wingman-run-") as tmp:
         work = Path(tmp) / "app"
@@ -110,14 +112,14 @@ async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path) -> 
             name = f"wingman-test-{uuid.uuid4().hex[:10]}"
             # The container user (65534) must be able to write the junit file into the mounted copy.
             _open_permissions(work)
-            code, out, timed_out = await _exec(*docker_command(settings.sandbox_image, str(work), name),
-                                               timeout=TEST_TIMEOUT_S)
+            code, out, timed_out = await _exec(*docker_command(settings.sandbox_image, str(work), name), *extra_args,
+                                               timeout=timeout)
             if timed_out:
                 await _exec("docker", "kill", name, timeout=10)
         elif status.runner == "local-unsandboxed":
             env = {k: v for k, v in os.environ.items() if k in ("PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE")}
             env["PYTHONDONTWRITEBYTECODE"] = "1"
-            code, out, timed_out = await _exec(sys.executable, *_PYTEST, timeout=TEST_TIMEOUT_S, env=env, cwd=str(work))
+            code, out, timed_out = await _exec(sys.executable, *_PYTEST, *extra_args, timeout=timeout, env=env, cwd=str(work))
         else:
             raise RuntimeError(status.detail)
         junit_path = work / ".wingman-junit.xml"

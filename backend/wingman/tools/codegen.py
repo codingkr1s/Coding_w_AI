@@ -54,7 +54,9 @@ def skeleton(design: DesignModel, class_names: list[str]) -> str:
     by_name = {c.name: c for c in design.classes}
     lines: list[str] = []
     for name in class_names:
-        cls = by_name[name]
+        cls = by_name.get(name)
+        if cls is None:  # a class the design no longer has: nothing to contract
+            continue
         lines.append(_class_contract(cls))
         for rel in design.relationships:
             if rel.source == name:
@@ -77,7 +79,9 @@ def element_requirements(design: DesignModel, class_names: list[str]) -> dict[st
     by_name = {c.name: c for c in design.classes}
     result = {}
     for name in class_names:
-        cls = by_name[name]
+        cls = by_name.get(name)
+        if cls is None:
+            continue
         result[f"class:{name}"] = sorted({*cls.requirement_ids, *(r for m in cls.methods for r in m.requirement_ids)})
     return result
 

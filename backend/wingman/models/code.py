@@ -137,6 +137,7 @@ class DeployReport(BaseModel):
     checks: list[DeployCheck] = []
     commands: list[str] = []
     verified: bool = False       # True only when the container was built, started and answered
+    code_version: int = 0        # the code version these files and checks belong to
 
 
 class DriftItem(BaseModel):

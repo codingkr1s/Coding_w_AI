@@ -1,0 +1,848 @@
+"""Change Impact Studio: the ChangePlan lifecycle, mixed into the Orchestrator.
+
+One flow for every kind of change:
+
+    request -> analysis (agents only where needed, impact from the trace graph) -> developer approves the plan
+    -> requirements/design written through the normal versioned paths -> targeted code proposal (only affected modules)
+    -> developer approves the diff -> guarded write -> verification (tests in the sandbox + structural drift)
+
+Principles: nothing consequential is written without an explicit approval; every approval re-checks the artefact
+versions the plan was based on (optimistic locking -> `conflict`); a snapshot taken before the first write makes
+every applied change restorable; a failure after a partial write says exactly what was written (`partial`).
+"""
+
+from __future__ import annotations
+
+import re
+import time
+
+from .agents import Architect, DesignReviewer, RequirementsAnalyst
+from .agents.developer import Developer
+from .agents.tester import Tester
+from .models.change import ChangePlan, ChangeStep, CodeChange, ImpactItem, Snapshot, Verification
+from .models.code import CodeManifest, DriftReport, TestReport
+from .models.design import DesignModel
+from .models.requirements import RequirementsDoc
+from .models.review import ReviewReport
+from .store import Project
+from .store.project_store import _atomic_write
+from .tools.agent_tools import ProjectTools
+from .tools.codegen import module_map, package_name, sanitize_path
+from .tools.codetrace import impact
+from .tools.codewriter import CodeWriter, sha
+from .tools.design_rules import check_design
+from .tools.docs import describe_requirements_diff, design_diff, requirements_diff, unrequested_changes
+from .tools.drift import compare_design_code, parse_sources
+from .tools.locate import relevant_requirements
+from .tools.pyast import requirement_markers
+
+CHANGES_DIR = "maintenance/changes"
+MAX_REPAIR_ROUNDS = 2
+DESIGN_KINDS = ("use-case", "class", "sequence", "component", "decision", "actor")
+
+
+class ChangeError(Exception):
+    """The requested change action is not possible in the plan's current state (reported as HTTP 409)."""
+
+
+def _type_of(ref: str) -> str:
+    if re.fullmatch(r"REQ-\d+", ref):
+        return "requirement"
+    if re.fullmatch(r"UC-\d+", ref):
+        return "use-case"
+    if re.fullmatch(r"SEQ-\d+", ref):
+        return "sequence"
+    if re.fullmatch(r"DD-\d+", ref):
+        return "decision"
+    return ref.split(":", 1)[0] if ":" in ref else "element"
+
+
+class ChangeMixin:
+    # ------------------------------------------------------------------ storage
+
+    def _plan_path(self, project: Project, change_id: str):
+        if not re.fullmatch(r"CH-\d+", change_id):
+            raise KeyError(change_id)
+        return project.dir / CHANGES_DIR / f"{change_id}.json"
+
+    def list_changes(self, project: Project) -> list[ChangePlan]:
+        folder = project.dir / CHANGES_DIR
+        plans = []
+        for path in folder.glob("CH-*.json") if folder.exists() else []:
+            try:
+                plans.append(ChangePlan.model_validate_json(path.read_text(encoding="utf-8")))
+            except ValueError:
+                continue
+        return sorted(plans, key=lambda p: int(p.id.split("-")[1]), reverse=True)
+
+    def get_change(self, project: Project, change_id: str) -> ChangePlan:
+        path = self._plan_path(project, change_id)
+        if not path.exists():
+            raise KeyError(change_id)
+        return ChangePlan.model_validate_json(path.read_text(encoding="utf-8"))
+
+    def _save_plan(self, project: Project, plan: ChangePlan) -> None:
+        plan.updated_at = time.time()
+        _atomic_write(self._plan_path(project, plan.id), plan.model_dump_json(indent=1))
+        self._publish(project, {"type": "artefact", "artefact": "change", "change_id": plan.id, "status": plan.status})
+
+    def _step(self, plan: ChangePlan, actor: str, action: str, detail: str = "", status: str = "ok") -> None:
+        plan.steps.append(ChangeStep(ts=time.time(), actor=actor, action=action, detail=detail[:2000], status=status))  # type: ignore[arg-type]
+
+    def _move(self, project: Project, plan: ChangePlan, status: str, actor: str, action: str, detail: str = "",
+              step_status: str = "ok") -> None:
+        if not plan.can_move_to(status):
+            raise ChangeError(f"{plan.id} is {plan.status.replace('_', ' ')}; it cannot move to {status.replace('_', ' ')}.")
+        plan.status = status  # type: ignore[assignment]
+        self._step(plan, actor, action, detail, step_status)
+        self._save_plan(project, plan)
+
+    def _account(self, project: Project, plan: ChangePlan) -> None:
+        """Add the AI calls of the current operation to the plan (only the part not added yet)."""
+        op = self._ops.get(project.id)
+        if op is None:
+            return
+        done_calls, done_cached = self._accounted.get(op.op_id, (0, 0))
+        plan.llm_calls += op.calls - done_calls
+        plan.llm_cached += op.cached - done_cached
+        self._accounted[op.op_id] = (op.calls, op.cached)
+
+    # ------------------------------------------------------------------ entry points (called by the API)
+
+    def create_change(self, project_id: str, kind: str, text: str, source: str = "studio") -> ChangePlan:
+        from .orchestrator import BusyError
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        plan = self._new_plan(project, kind, text, source)
+        self._launch(project_id, f"analysing change {plan.id}", lambda p: self._analyze_change(p, plan.id),
+                     phase="maintenance" if project.meta().phases["maintenance"].status != "locked" else "")
+        return plan
+
+    def _new_plan(self, project: Project, kind: str, text: str, source: str) -> ChangePlan:
+        if kind not in ("requirement", "design", "code", "bug"):
+            raise ChangeError(f"Unknown change kind '{kind}'.")
+        existing = self.list_changes(project)
+        number = max((int(p.id.split("-")[1]) for p in existing), default=0) + 1
+        now = time.time()
+        plan = ChangePlan(id=f"CH-{number}", project_id=project.id, kind=kind, request=text.strip(),  # type: ignore[arg-type]
+                          created_at=now, updated_at=now, source=source)
+        self._step(plan, "developer", {"requirement": "Requested a requirement change", "design": "Requested a design change",
+                                       "code": "Asked to reconcile code and design", "bug": "Reported a bug"}[kind], text[:500])
+        self._save_plan(project, plan)
+        return plan
+
+    def reanalyze_change(self, project_id: str, change_id: str, fresh: bool = False) -> None:
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if not plan.can_move_to("analyzing"):
+            raise ChangeError(f"{plan.id} cannot be analysed again while it is {plan.status.replace('_', ' ')}.")
+        self._launch(project_id, f"re-analysing change {plan.id}", lambda p: self._analyze_change(p, change_id), fresh=fresh)
+
+    def approve_change(self, project_id: str, change_id: str, resolution: str | None = None) -> None:
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if plan.status != "awaiting_approval":
+            raise ChangeError(f"{plan.id} is not waiting for approval (it is {plan.status.replace('_', ' ')}).")
+        if plan.kind == "code" and resolution not in plan.resolution_options:
+            raise ChangeError("Choose how to resolve the differences: " + ", ".join(plan.resolution_options))
+        self._launch(project_id, f"applying change {plan.id}", lambda p: self._apply_change(p, change_id, resolution))
+
+    def approve_change_code(self, project_id: str, change_id: str) -> None:
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if plan.status != "awaiting_code_approval":
+            raise ChangeError(f"{plan.id} has no code change waiting for approval.")
+        self._launch(project_id, f"applying the code of {plan.id}", lambda p: self._apply_change_code(p, change_id))
+
+    def reject_change(self, project_id: str, change_id: str) -> ChangePlan:
+        from .orchestrator import BusyError
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if plan.status not in ("draft", "awaiting_approval", "awaiting_code_approval"):
+            raise ChangeError(f"{plan.id} cannot be rejected while it is {plan.status.replace('_', ' ')}.")
+        detail = ("The requirement/design part stays applied; only the code proposal was declined. Restore the change "
+                  "to undo everything." if plan.status == "awaiting_code_approval" and plan.applied else "Nothing was applied.")
+        self._move(project, plan, "rejected", "developer", "Rejected the proposal", detail, "info")
+        self._record_change(project, "change_rejected", f"{plan.id} rejected: {plan.request[:150]}")
+        return plan
+
+    def restore_change(self, project_id: str, change_id: str) -> None:
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if plan.snapshot is None or not plan.applied:
+            raise ChangeError(f"{plan.id} has not written anything, so there is nothing to restore.")
+        if not plan.can_move_to("restored") and plan.status not in ("rejected",):
+            raise ChangeError(f"{plan.id} cannot be restored while it is {plan.status.replace('_', ' ')}.")
+        self._launch(project_id, f"restoring the state before {plan.id}", lambda p: self._restore_change(p, change_id))
+
+    def repair_change(self, project_id: str, change_id: str) -> None:
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if plan.status != "verification_failed":
+            raise ChangeError("Only a change whose verification failed can be repaired.")
+        if plan.repair_rounds >= MAX_REPAIR_ROUNDS:
+            raise ChangeError(f"The repair limit ({MAX_REPAIR_ROUNDS} rounds) is reached. Look at the failures yourself, "
+                              "or restore the change.")
+        self._launch(project_id, f"diagnosing the failures of {plan.id}", lambda p: self._repair_change(p, change_id))
+
+    # ------------------------------------------------------------------ analysis
+
+    async def _analyze_change(self, project: Project, change_id: str) -> None:
+        plan = self.get_change(project, change_id)
+        self._move(project, plan, "analyzing", "system", "Analysis started")
+        meta = project.meta()
+        plan.base_versions = {k: meta.versions.get(k, 0) for k in ("requirements", "design", "code")}
+        plan.error, plan.risks, plan.findings, plan.code_changes = "", [], [], []
+        try:
+            if plan.kind == "requirement":
+                await self._analyze_requirement(project, plan)
+            elif plan.kind == "design":
+                await self._analyze_design(project, plan)
+            elif plan.kind == "code":
+                self._analyze_code(project, plan)
+            else:
+                await self._analyze_bug(project, plan)
+        except Exception as e:
+            plan.error = str(e)[:500] or e.__class__.__name__
+            self._account(project, plan)
+            self._move(project, plan, "failed", "system", "Analysis failed", plan.error, "failed")
+            raise
+        self._account(project, plan)
+        target = "awaiting_code_approval" if plan.code_changes else "awaiting_approval"
+        self._move(project, plan, target, "system", "Plan ready for your review",
+                   "Nothing has been applied yet." if target == "awaiting_approval" else "Code diff ready; nothing written yet.")
+        self._say(project, "system", f"**{plan.id}** is ready for review in the Change Studio. Nothing has been applied yet.",
+                  kind="notice", payload={"change_id": plan.id})
+
+    async def _analyze_requirement(self, project: Project, plan: ChangePlan) -> None:
+        from .orchestrator import _unique_ids
+        doc = project.read("requirements", RequirementsDoc)
+        if doc is None:
+            raise ChangeError("There are no requirements yet; describe the idea in P1 first.")
+        next_id = self.next_requirement_number(project)
+        revision = await RequirementsAnalyst(self._context(project)).revise(doc, plan.request, next_id)
+        new_doc = _unique_ids(revision.document, start=next_id)
+        plan.proposed_requirements = new_doc
+        plan.requirements_diff = requirements_diff(doc, new_doc)
+        plan.understanding = revision.change_summary
+        changed = plan.requirements_diff
+        self._step(plan, "analyst", "Proposed requirement changes", _diff_line(changed) or "no requirement changes")
+        if not any(changed.values()):
+            plan.risks.append("The Analyst proposed no change to the requirements. Re-phrase the request, or reject it.")
+            self._plan_impact(project, plan, [], set())
+            return
+        design = project.read("design", DesignModel)
+        if design is not None:
+            description = describe_requirements_diff(changed, doc, new_doc)
+            revision_d = await Architect(self._context(project)).revise(design, new_doc, (
+                "The requirements are about to change as follows:\n" + description
+                + "\nUpdate the design so it realizes the new requirements. Change only what these changes need."))
+            self._set_design_proposal(project, plan, design, revision_d.design, new_doc,
+                                      plan.request + "\n" + description, revision_d.change_summary)
+        # Seeds: changed/removed requirements plus the existing design elements the proposal edits, so an added
+        # requirement still shows the code and tests that sit behind the classes it touches.
+        seeds = changed["changed"] + changed["removed"] + plan.design_diff.get("changed", []) + plan.design_diff.get("removed", [])
+        self._plan_impact(project, plan, seeds, _design_refs(plan.design_diff))
+
+    async def _analyze_design(self, project: Project, plan: ChangePlan) -> None:
+        design = project.read("design", DesignModel)
+        requirements = project.read("requirements", RequirementsDoc)
+        if design is None or requirements is None:
+            raise ChangeError("There is no design yet; approve the requirements first.")
+        revision = await Architect(self._context(project)).revise(design, requirements, plan.request)
+        plan.understanding = revision.change_summary
+        self._set_design_proposal(project, plan, design, revision.design, requirements, plan.request, revision.change_summary)
+        seeds = [ref for ref in plan.design_diff.get("changed", []) + plan.design_diff.get("removed", [])]
+        self._plan_impact(project, plan, seeds, _design_refs(plan.design_diff))
+
+    def _set_design_proposal(self, project: Project, plan: ChangePlan, old: DesignModel, new: DesignModel,
+                             requirements: RequirementsDoc, instruction: str, summary: str) -> None:
+        plan.proposed_design = new
+        plan.design_diff = design_diff(old, new)
+        self._step(plan, "architect", "Proposed design changes", summary)
+        expected = self._expected_design_refs(project, plan)
+        plan.unexpected_changes = unrequested_changes(old, new, instruction, expected)
+        if any(plan.unexpected_changes.values()):
+            names = plan.unexpected_changes["removed"] + plan.unexpected_changes["changed"]
+            plan.risks.append("The Architect also touched elements the request does not name: " + ", ".join(names)
+                              + ". Check them in the design diff before approving.")
+            self._step(plan, "tool:revision-guard", "Flagged unrequested design edits", ", ".join(names), "warning")
+        findings, _ = check_design(new, requirements)
+        plan.findings = [f.model_dump() for f in findings]
+        errors = [f for f in findings if f.severity == "error"]
+        self._step(plan, "reviewer", "Checked the proposed design (rule-based)",
+                   f"{len(errors)} error(s), {sum(f.severity == 'warning' for f in findings)} warning(s); the AI review was "
+                   "not run (rules cover coverage and consistency; ask for an AI review if you want one)",
+                   "warning" if errors else "ok")
+        if errors:
+            plan.risks.append(f"The proposed design has {len(errors)} blocking review finding(s): "
+                              + "; ".join(f.message for f in errors[:3]))
+
+    def _expected_design_refs(self, project: Project, plan: ChangePlan) -> set[str]:
+        """Design elements the trace graph links to the requirements the change touches (they may legitimately change)."""
+        seeds = plan.requirements_diff.get("changed", []) + plan.requirements_diff.get("removed", [])
+        if not seeds:
+            return set()
+        trace = self.trace_of(project)
+        known = {n["id"] for n in trace["nodes"]}
+        result = impact(trace, [s for s in seeds if s in known])
+        return {item["id"] for items in result["affected"].values() for item in items}
+
+    def _analyze_code(self, project: Project, plan: ChangePlan) -> None:
+        if self._manifest(project) is None:
+            raise ChangeError("There is no generated code yet.")
+        report = self._scan_drift(project, quiet=True)
+        actionable = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"]
+        plan.findings = [i.model_dump() for i in report.items if i.severity != "info" or i.kind == "file_edited"]
+        plan.understanding = (f"{len(actionable)} structural difference(s) between the design and the code, "
+                              f"{len(report.edited_files)} file(s) edited by hand. Structure only: behaviour inside methods "
+                              "is checked by the tests, not by this comparison.")
+        self._step(plan, "tool:drift", "Compared design and code (AST)", plan.understanding,
+                   "warning" if actionable or report.edited_files else "ok")
+        plan.affected_files = sorted({i.path for i in report.items if i.path})
+        plan.affected_classes = sorted({i.element.split(".")[0].removeprefix("class:") for i in actionable})
+        plan.resolution_options = (["code_to_design", "design_to_code", "defer"] if actionable or report.edited_files
+                                   else ["defer"])
+        if not actionable and not report.edited_files:
+            plan.risks.append("Code and design already match (structure). Close this change with “Defer”.")
+        seeds = [f"file:{p}" for p in plan.affected_files] + [f"class:{c}" for c in plan.affected_classes]
+        self._plan_impact(project, plan, seeds, set())
+
+    async def _analyze_bug(self, project: Project, plan: ChangePlan) -> None:
+        manifest = self._manifest(project)
+        if manifest is None:
+            raise ChangeError("There is no generated code to fix yet.")
+        design, requirements = self._inputs(project)
+        located = relevant_requirements(requirements, plan.request)
+        self._step(plan, "tool:locate", "Matched the report to requirements",
+                   ", ".join(f"{rid} ({score:.0%})" for rid, score in located) or "no requirement matches the wording", "info")
+        report: TestReport = await self._run_tests(project)
+        failing = [c for c in report.cases if c.outcome in ("failed", "error")]
+        if report.error:
+            self._step(plan, "tool:pytest", "Could not run the tests", report.error, "warning")
+            plan.risks.append("The tests could not run, so the bug was not reproduced: " + report.error)
+        else:
+            self._step(plan, "tool:pytest", "Ran the tests to reproduce the bug",
+                       f"{report.counts['passed']} passed, {len(failing)} failing" + (": " + ", ".join(c.name for c in failing[:5]) if failing else ""),
+                       "warning" if failing else "info")
+            if not failing:
+                plan.risks.append("No existing test fails. The bug is not reproduced by the tests; the diagnosis relies on "
+                                  "the description and the code. Add a test for it after the fix.")
+        tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
+        source_paths = {f.path for f in manifest.files if f.kind == "source" and f.path.endswith(".py")}
+        shown = {p: t for p, t in self._sources(project).items() if p in source_paths}
+        diag = await Tester(self._context(project)).diagnose(design, requirements, report, tools, shown, bug_report=plan.request)
+        plan.understanding = f"{diag.classification.replace('_', ' ')}: {diag.explanation}"
+        self._step(plan, "tester", "Diagnosed the bug", f"{diag.classification}; {diag.fix_summary}",
+                   "ok" if diag.files else "warning")
+        seeds = [rid for rid, _ in located] + [c.requirement_ids[0] for c in failing if c.requirement_ids]
+        self._plan_impact(project, plan, sorted(set(seeds)), set())
+        plan.affected_files = sorted({*plan.affected_files, *diag.suspect_files})
+        plan.tests_to_run = sorted({*plan.tests_to_run, *(c.id for c in failing)})
+        self._set_code_changes(project, plan, {f.path: f.content for f in diag.files
+                                                if diag.classification in ("code_defect", "test_defect")}, "")
+        if not plan.code_changes:
+            plan.resolution_options = ["close"]
+            plan.risks.append("No code change is proposed (" + diag.classification.replace("_", " ") + "). "
+                              + ("Close the report, or change the design/requirements instead." if diag.classification != "environment"
+                                 else "The environment needs attention; see the explanation."))
+
+    # ------------------------------------------------------------------ impact (deterministic)
+
+    def _plan_impact(self, project: Project, plan: ChangePlan, seeds: list[str], confirmed: set[str]) -> None:
+        trace = self.trace_of(project)
+        nodes = {n["id"]: n for n in trace["nodes"]}
+        known = [s for s in seeds if s in nodes]
+        result = impact(trace, known) if known else {"affected": {}}
+        items: dict[str, ImpactItem] = {}
+        for rid in [*plan.requirements_diff.get("added", []), *plan.requirements_diff.get("changed", []),
+                    *plan.requirements_diff.get("removed", [])]:
+            verb = "added" if rid in plan.requirements_diff.get("added", []) else "removed" if rid in plan.requirements_diff.get("removed", []) else "changed"
+            items[rid] = ImpactItem(id=rid, type="requirement", label=nodes.get(rid, {}).get("label", rid), relation="confirmed",
+                                    reason=f"{verb} by this change")
+        for seed in known:
+            if seed not in items:
+                items[seed] = ImpactItem(id=seed, type=nodes[seed]["type"], label=nodes[seed]["label"], relation="direct",
+                                         reason="named by the request or the analysis")
+        for group in result["affected"].values():
+            for item in group:
+                if item["id"] in items:
+                    continue
+                relation = "confirmed" if item["id"] in confirmed else item["relation"]
+                items[item["id"]] = ImpactItem(id=item["id"], type=nodes[item["id"]]["type"], label=item["label"],
+                                               relation=relation,  # type: ignore[arg-type]
+                                               reason="changed by the proposal" if relation == "confirmed" else
+                                               f"linked to the change ({'explicit reference' if relation == 'direct' else f'{item['distance']} links away'})")
+        for ref in confirmed:
+            if ref not in items:
+                items[ref] = ImpactItem(id=ref, type=_type_of(ref), label=ref.split(":", 1)[-1], relation="confirmed",
+                                        reason="added or changed by the proposal")
+        plan.impact = sorted(items.values(), key=lambda i: ({"confirmed": 0, "direct": 1, "inferred": 2}[i.relation], i.type, i.id))
+
+        # Code and tests the change reaches. Classes come from the design diff (confirmed) and the code nodes the trace
+        # reaches; files come from the module map, so new classes land in the module of their layer.
+        manifest = self._manifest(project)
+        current = project.read("design", DesignModel)
+        changed_classes = {ref.removeprefix("class:") for ref in confirmed if ref.startswith("class:")}
+        reached = {i.id.removeprefix("code:").split(".")[0] for i in plan.impact if i.type == "code"}
+        if plan.kind != "code":
+            plan.affected_classes = sorted(changed_classes | (reached if plan.kind == "bug" else set()))
+        maps = [module_map(d) for d in (current, plan.proposed_design) if d is not None]
+        files = {m[c] for m in maps for c in plan.affected_classes if c in m}
+        files |= {i.id.removeprefix("file:") for i in plan.impact if i.type == "file" and i.relation != "inferred"}
+        if manifest is not None:
+            known_files = {f.path for f in manifest.files}
+            plan.affected_files = sorted({*plan.affected_files, *(f for f in files if f in known_files or f.endswith(".py"))})
+            disk = CodeWriter(project).disk_hashes()
+            edited = [f.path for f in manifest.files if f.path in plan.affected_files and disk.get(f.path) not in (None, f.sha256)]
+            if edited:
+                plan.risks.append("Hand-edited files are affected: " + ", ".join(edited)
+                                  + ". A code proposal for them shows your edits in the diff; nothing is overwritten silently.")
+        req_ids = set(plan.requirements_diff.get("changed", [])) | set(plan.requirements_diff.get("removed", [])) | \
+            {i.id for i in plan.impact if i.type == "requirement"}
+        plan.tests_to_run = sorted({i.id for i in plan.impact if i.type == "test"}
+                                   | {t for t in self._tests_for(project, req_ids)})
+        proposed = plan.proposed_requirements or project.read("requirements", RequirementsDoc)
+        functional = {r.id for r in proposed.requirements if r.type == "functional"} if proposed else set()
+        plan.tests_to_write = sorted(r for r in plan.requirements_diff.get("added", []) if r in functional)
+        if manifest is not None and plan.kind in ("requirement", "design") and plan.requirements_diff.get("changed"):
+            stale = [t for t in plan.tests_to_run if any(r in t for r in plan.requirements_diff["changed"])]
+            if stale:
+                plan.risks.append("Tests linked to changed requirements may assert the old behaviour; they run after the change.")
+        self._step(plan, "tool:trace", "Computed the impact from the trace graph",
+                   f"{sum(i.relation == 'confirmed' for i in plan.impact)} confirmed, "
+                   f"{sum(i.relation == 'direct' for i in plan.impact)} direct, {sum(i.relation == 'inferred' for i in plan.impact)} inferred; "
+                   f"{len(plan.affected_files)} file(s), {len(plan.tests_to_run)} test(s) to run", "info")
+
+    def _tests_for(self, project: Project, requirement_ids: set[str]) -> list[str]:
+        manifest = self._manifest(project)
+        if manifest is None or not requirement_ids:
+            return []
+        sources = self._sources(project)
+        found = []
+        for f in manifest.files:
+            if f.kind == "test" and f.path in sources:
+                for name, rids in requirement_markers(sources[f.path]).items():
+                    if requirement_ids & set(rids):
+                        found.append(f"test:{f.path}::{name}")
+        return found
+
+    # ------------------------------------------------------------------ applying the plan
+
+    def _check_base(self, project: Project, plan: ChangePlan, names: tuple[str, ...]) -> list[str]:
+        meta = project.meta()
+        return [f"{n} v{plan.base_versions.get(n, 0)} → v{meta.versions.get(n, 0)}" for n in names
+                if meta.versions.get(n, 0) != plan.base_versions.get(n, 0)]
+
+    def _take_snapshot(self, project: Project, plan: ChangePlan, paths: list[str]) -> None:
+        writer = CodeWriter(project)
+        meta = project.meta()
+        if plan.snapshot is None:
+            plan.snapshot = Snapshot(versions=dict(meta.versions), approved_versions=dict(meta.approved_versions),
+                                     taken_at=time.time())
+        for path in paths:
+            if path not in plan.snapshot.files:
+                try:
+                    plan.snapshot.files[path] = writer.read(path)
+                except Exception:  # unsafe or unreadable path: never snapshot (and never written either)
+                    continue
+
+    async def _apply_change(self, project: Project, change_id: str, resolution: str | None) -> None:
+        plan = self.get_change(project, change_id)
+        conflicts = self._check_base(project, plan, ("requirements", "design", "code"))
+        if conflicts:
+            plan.error = "The project changed since this plan was made: " + ", ".join(conflicts) + ". Nothing was applied."
+            self._move(project, plan, "conflict", "system", "Version conflict detected", plan.error, "failed")
+            self._say(project, "system", f"{plan.id}: {plan.error} Analyse it again to get a current plan.", kind="notice")
+            return
+        plan.resolution = resolution or ""
+        self._move(project, plan, "applying", "developer", "Approved the plan",
+                   f"resolution: {resolution}" if resolution else "")
+        self._take_snapshot(project, plan, plan.affected_files)
+        try:
+            if plan.kind == "code":
+                await self._apply_resolution(project, plan, resolution or "defer")
+                return
+            if plan.kind == "bug":  # approval of a bug without a code change closes it
+                self._finish(project, plan, "completed", "Closed without a code change", plan.understanding)
+                return
+            await self._write_proposals(project, plan)
+            if self._manifest(project) is None:
+                meta = project.meta()
+                if meta.phases["code"].status in ("locked", "stale"):
+                    self._phase(project, "code", "active", "Ready to generate code")
+                self._finish(project, plan, "completed", "Applied",
+                             "No code exists yet, so nothing else needed changing. Generate the code in P4.")
+                return
+            await self._propose_code(project, plan)
+            if plan.code_changes:
+                self._account(project, plan)
+                self._move(project, plan, "awaiting_code_approval", "system", "Code diff ready for your review",
+                           "Requirements and design are applied. The code is unchanged until you approve the diff.")
+                self._say(project, "system", f"**{plan.id}**: the code change is ready for review in the Change Studio.",
+                          kind="notice", payload={"change_id": plan.id})
+            else:
+                await self._verify_change(project, plan)
+        except Exception as e:
+            self._fail_plan(project, plan, e)
+            raise
+
+    def _fail_plan(self, project: Project, plan: ChangePlan, error: Exception) -> None:
+        plan.error = str(error)[:500] or error.__class__.__name__
+        plan.partial = bool(plan.applied)
+        self._account(project, plan)
+        detail = (f"Written before the failure: {', '.join(plan.applied)}. Restore the change to return to the state before it."
+                  if plan.applied else "Nothing was written.")
+        if plan.can_move_to("failed"):
+            self._move(project, plan, "failed", "system", "Failed: " + plan.error[:160], detail, "failed")
+        else:
+            self._step(plan, "system", "Failed: " + plan.error[:160], detail, "failed")
+            plan.status = "failed"  # type: ignore[assignment]
+            self._save_plan(project, plan)
+
+    async def _write_proposals(self, project: Project, plan: ChangePlan) -> None:
+        """Requirements and design are written through the normal versioned paths, and count as approved."""
+        meta = project.meta()
+        if plan.proposed_requirements is not None and any(plan.requirements_diff.values()):
+            version = self._save_requirements(project, plan.proposed_requirements, agent="analyst",
+                                              summary=f"{plan.id}: {plan.understanding}"[:200])
+            meta = project.meta()
+            meta.approved_versions["requirements"] = version
+            project.save_meta(meta)
+            self._phase(project, "requirements", "approved", f"Version {version} approved with {plan.id}")
+            plan.applied.append(f"requirements v{version}")
+            self._step(plan, "system", f"Wrote requirements v{version}")
+            self._save_plan(project, plan)
+        if plan.proposed_design is not None and any(plan.design_diff.values()):
+            version = await self._save_design(project, plan.proposed_design, agent="architect",
+                                              summary=f"{plan.id}: {plan.understanding}"[:200])
+            requirements = project.read("requirements", RequirementsDoc)
+            report = await DesignReviewer(self._context(project)).review(plan.proposed_design, requirements, semantic=False)
+            project.write("review", report, agent="reviewer", summary=f"{plan.id}: {report.summary}")
+            meta = project.meta()
+            meta.approved_versions["design"] = version
+            project.save_meta(meta)
+            self._phase(project, "design", "approved", f"Version {version} approved with {plan.id}")
+            self._phase(project, "refinement", "approved", "Design approved")
+            plan.applied.append(f"design v{version}")
+            self._step(plan, "system", f"Wrote design v{version} and re-rendered the diagrams",
+                       f"{len(report.errors)} rule finding(s) of severity error" if report.errors else "")
+            self._save_plan(project, plan)
+
+    async def _propose_code(self, project: Project, plan: ChangePlan) -> None:
+        """Targeted code change: only the modules of the affected classes, with only their requirements."""
+        design, requirements = self._inputs(project)
+        classes = [c for c in plan.affected_classes if c in {k.name for k in design.classes}]
+        mapping = module_map(design)
+        paths = sorted({mapping[c] for c in classes if c in mapping}
+                       | {p for p in plan.affected_files if p.endswith(".py") and not p.startswith("tests/")})
+        if not paths:
+            self._step(plan, "system", "No module needs a code change", "The change touches no class of the design.", "info")
+            return
+        writer = CodeWriter(project)
+        files = {p: (writer.read(p) or "") for p in paths}
+        instruction = ("Implement this approved change, touching as little as possible.\nRequest: " + plan.request
+                       + "\nWhat changed in the design: " + _diff_line(plan.design_diff)
+                       + ("\nRequirement changes: " + _diff_line(plan.requirements_diff) if any(plan.requirements_diff.values()) else ""))
+        out = await Developer(self._context(project)).revise(design, requirements, files, instruction, classes or list(mapping))
+        self._set_code_changes(project, plan, {f.path: f.content for f in out.files}, package_name(design))
+        if out.deviations:
+            plan.risks.append("The Developer reports deviations: " + "; ".join(d.message for d in out.deviations[:4]))
+        self._step(plan, "engineer", "Proposed a targeted code change",
+                   f"{len(plan.code_changes)} of {len(paths)} module(s) changed" if plan.code_changes
+                   else "The Developer returned no file changes", "ok" if plan.code_changes else "warning")
+
+    def _set_code_changes(self, project: Project, plan: ChangePlan, files: dict[str, str], package: str) -> None:
+        writer = CodeWriter(project)
+        manifest = self._manifest(project) or CodeManifest()
+        recorded = {f.path: f.sha256 for f in manifest.files}
+        disk = writer.disk_hashes()
+        changes = []
+        for raw, content in files.items():
+            path = sanitize_path(raw, package) if package else sanitize_path(raw, "")
+            if not path:
+                plan.risks.append(f"{raw}: unsafe path, ignored")
+                continue
+            try:
+                before = writer.read(path)
+            except Exception:
+                plan.risks.append(f"{raw}: unsafe path, ignored")
+                continue
+            if before is not None and sha(before) == sha(content):
+                continue
+            changes.append(CodeChange(path=path, content=content, diff=writer.preview(path, content), new_file=before is None,
+                                      base_sha=sha(before) if before is not None else "",
+                                      hand_edited=before is not None and disk.get(path) not in (None, recorded.get(path))))
+        plan.code_changes = changes
+        plan.code_base_version = project.meta().versions.get("code", 0)
+        if changes:
+            design = project.read("design", DesignModel)
+            merged = {**self._sources(project), **{c.path: c.content for c in changes}}
+            src = {p: t for p, t in merged.items() if p.endswith(".py") and not p.startswith("tests/")}
+            left = [i for i in compare_design_code(design, parse_sources(src), set(manifest.known_extras))
+                    if i.severity == "error"] if design else []
+            plan.code_note = (f"After this diff the code would match the design structurally."
+                              if not left else f"After this diff {len(left)} blocking structural difference(s) would remain: "
+                              + "; ".join(i.detail for i in left[:4]))
+            if left:
+                plan.risks.append(plan.code_note)
+
+    async def _apply_change_code(self, project: Project, change_id: str) -> None:
+        plan = self.get_change(project, change_id)
+        meta = project.meta()
+        if meta.versions.get("code", 0) != plan.code_base_version:
+            plan.error = (f"The code changed since the diff was made (v{plan.code_base_version} → v{meta.versions.get('code', 0)}). "
+                          "Nothing was written.")
+            self._move(project, plan, "conflict", "system", "Version conflict detected", plan.error, "failed")
+            return
+        writer = CodeWriter(project)
+        for change in plan.code_changes:  # a file edited after the diff was shown would otherwise be overwritten unseen
+            current = writer.read(change.path)
+            now = sha(current) if current is not None else ""
+            if now != change.base_sha:
+                plan.error = f"{change.path} changed after the diff was made. Nothing was written; analyse the change again."
+                self._move(project, plan, "conflict", "system", "File changed after review", plan.error, "failed")
+                return
+        self._move(project, plan, "applying", "developer", "Approved the code diff",
+                   ", ".join(c.path for c in plan.code_changes))
+        self._take_snapshot(project, plan, [c.path for c in plan.code_changes])
+        try:
+            manifest = self._manifest(project) or CodeManifest()
+            existing = {f.path: f for f in manifest.files}
+            files = {c.path: c.content for c in plan.code_changes}
+            infos = {p: {"kind": existing[p].kind, "layer": existing[p].layer, "elements": existing[p].elements,
+                         "requirement_ids": existing[p].requirement_ids} if p in existing else
+                     {"kind": "test" if p.startswith("tests/") else "source", "layer": "change", "elements": [], "requirement_ids": []}
+                     for p in files}
+            origin = "tester" if plan.kind == "bug" else "maintainer"
+            manifest, notes = self._store_files(project, files, infos, overwrite=True, origin=origin, manifest=manifest)
+            design = project.read("design", DesignModel)
+            src = {p: t for p, t in self._sources(project).items() if p.endswith(".py") and not p.startswith("tests/")}
+            if design is not None:
+                from .models.code import Deviation
+                manifest.deviations = [Deviation(element=i.element, severity=i.severity, message=i.detail)
+                                       for i in compare_design_code(design, parse_sources(src), set(manifest.known_extras))
+                                       if i.severity == "error"]
+            version = self._save_manifest(project, manifest, origin, f"{plan.id}: {plan.request}"[:200])
+            meta = project.meta()
+            meta.basis["code"] = meta.versions.get("design", 0)
+            meta.approved_versions["code"] = version
+            project.save_meta(meta)
+            plan.applied.append(f"code v{version} ({len(files)} file(s))")
+            self._step(plan, "tool:writer", f"Wrote {len(files)} file(s) through the guarded writer",
+                       "; ".join(notes) if notes else ", ".join(files))
+            self._save_plan(project, plan)
+            if plan.tests_to_write and any(f.kind == "test" for f in manifest.files):
+                await self._write_change_tests(project, plan)
+            self._phase(project, "code", "approved", f"Updated by {plan.id}")
+            await self._verify_change(project, plan)
+        except Exception as e:
+            self._fail_plan(project, plan, e)
+            raise
+
+    async def _write_change_tests(self, project: Project, plan: ChangePlan) -> None:
+        design, requirements = self._inputs(project)
+        manifest = self._manifest(project)
+        module = f"tests/test_{plan.id.lower().replace('-', '_')}.py"
+        entry = f"Entry point: {manifest.entrypoint}. Interface: {design.tech_stack.interface}."
+        suite = await Tester(self._context(project)).write_tests_for(design, requirements, entry, plan.tests_to_write, module)
+        files = {}
+        for f in suite.files:
+            path = sanitize_path(f.path, "")
+            if path and path.startswith("tests/") and path.endswith(".py") and not path.endswith("conftest.py"):
+                files[path] = f.content
+        if not files:
+            self._step(plan, "tester", "Wrote no new tests", "The Tester returned no test file for "
+                       + ", ".join(plan.tests_to_write) + "; these requirements stay unverified.", "warning")
+            return
+        self._take_snapshot(project, plan, list(files))
+        infos = {p: {"kind": "test", "layer": "tests", "elements": [],
+                     "requirement_ids": sorted({r for ids in requirement_markers(t).values() for r in ids})} for p, t in files.items()}
+        manifest, notes = self._store_files(project, files, infos, overwrite=False, origin="tester", manifest=manifest)
+        version = self._save_manifest(project, manifest, "tester", f"{plan.id}: tests for {', '.join(plan.tests_to_write)}")
+        plan.applied.append(f"tests ({', '.join(files)})")
+        self._step(plan, "tester", f"Wrote tests for {', '.join(plan.tests_to_write)}", ", ".join(files) + (f"; {'; '.join(notes)}" if notes else ""))
+        meta = project.meta()
+        meta.approved_versions["code"] = version
+        project.save_meta(meta)
+
+    async def _apply_resolution(self, project: Project, plan: ChangePlan, resolution: str) -> None:
+        if resolution == "defer":
+            self._record_change(project, "defer", f"{plan.id}: reconciliation deferred")
+            self._finish(project, plan, "completed", "Deferred", "The differences stay listed in Maintenance; nothing changed.")
+            return
+        if resolution == "code_to_design":
+            await self._reconcile(project, "code_to_design", None)
+            plan.applied.append(f"design v{project.meta().versions.get('design', 0)} (from code)")
+            self._step(plan, "tool:drift", "Updated the design from the code (deterministic, no AI)")
+            self._save_plan(project, plan)
+            await self._verify_change(project, plan)
+            return
+        # design_to_code: a targeted Developer proposal, reviewed as a diff like every other code change
+        report = project.read("drift", DriftReport)
+        items = [i for i in report.structural if i.severity != "info"] if report else []
+        plan.affected_classes = sorted({i.element.split(".")[0].removeprefix("class:") for i in items})
+        await self._propose_code(project, plan)
+        if plan.code_changes:
+            self._account(project, plan)
+            self._move(project, plan, "awaiting_code_approval", "system", "Code diff ready for your review")
+        else:
+            self._finish(project, plan, "verification_failed", "No code change proposed",
+                         "The Developer returned no file change, so the differences remain. Try again, or update the design from the code.",
+                         "warning")
+
+    # ------------------------------------------------------------------ verification and restore
+
+    async def _verify_change(self, project: Project, plan: ChangePlan) -> None:
+        self._move(project, plan, "verifying", "system", "Verification started")
+        manifest = self._manifest(project)
+        has_tests = manifest is not None and any(f.kind == "test" for f in manifest.files)
+        report = await self._run_tests(project) if has_tests else None
+        drift = self._scan_drift(project, quiet=True) if manifest is not None else None
+        structural = len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]) if drift else 0
+        meta = project.meta()
+        v = Verification(ran_at=time.time(), code_version=meta.versions.get("code", 0), structural_differences=structural)
+        rids = set(plan.requirements_diff.get("added", [])) | set(plan.requirements_diff.get("changed", [])) | \
+            {i.id for i in plan.impact if i.type == "requirement"}
+        if report is not None:
+            counts = report.counts
+            v.tests_ran = bool(report.cases)
+            v.runner, v.passed, v.failed, v.errors = report.runner, counts["passed"], counts["failed"], counts["error"]
+            v.failing_tests = [c.id for c in report.cases if c.outcome in ("failed", "error")]
+            for rid in sorted(rids):
+                cases = [c for c in report.cases if rid in c.requirement_ids]
+                v.affected_requirements[rid] = ("unverified" if not cases else
+                                                "failing" if any(c.outcome in ("failed", "error") for c in cases) else "verified")
+            if report.error:
+                v.note = report.error
+        else:
+            v.affected_requirements = {rid: "unverified" for rid in sorted(rids)}
+            v.note = "No tests exist yet, so behaviour is unverified." if manifest is not None else "No code exists yet."
+        plan.verification = v
+        self._step(plan, "tool:pytest" if report else "system",
+                   f"Tests: {v.passed} passed, {v.failed + v.errors} failing" if v.tests_ran else "No tests ran",
+                   v.note, "ok" if v.tests_ran and not (v.failed or v.errors) else "warning")
+        self._step(plan, "tool:drift", f"Structure: {structural} difference(s) between design and code", "",
+                   "ok" if not structural else "warning")
+        failed = (report is not None and v.tests_ran and (v.failed or v.errors)) or structural > 0
+        if report is not None and report.ok:
+            meta = project.meta()
+            meta.approved_versions["tests"] = meta.versions.get("testrun", 0)
+            project.save_meta(meta)
+            self._phase(project, "tests", "approved", f"{v.passed} passed after {plan.id}")
+        self._mark_stale(project, ["deploy"], f"Code changed by {plan.id}; validate the container again")
+        self._record_change(project, f"change_{plan.kind}", f"{plan.id}: {plan.request[:180]}",
+                            artefacts=plan.applied)
+        self._account(project, plan)
+        if failed:
+            self._finish(project, plan, "verification_failed", "Verification failed",
+                         (f"{v.failed + v.errors} test(s) fail. " if v.failed or v.errors else "")
+                         + (f"{structural} structural difference(s) remain. " if structural else "")
+                         + "Repair it (the Tester diagnoses the failures), or restore the previous state.", "warning")
+        else:
+            self._finish(project, plan, "completed", "Completed",
+                         "Tests pass and the code matches the design (structure)." if v.tests_ran else v.note)
+
+    def _finish(self, project: Project, plan: ChangePlan, status: str, action: str, detail: str, step_status: str = "ok") -> None:
+        self._move(project, plan, status, "system", action, detail, step_status)
+        self._say(project, "system", f"**{plan.id}** {action.lower()}. {detail}",
+                  kind="approval" if status == "completed" else "notice", payload={"change_id": plan.id})
+
+    async def _repair_change(self, project: Project, change_id: str) -> None:
+        plan = self.get_change(project, change_id)
+        plan.repair_rounds += 1
+        self._move(project, plan, "analyzing", "system", f"Repair round {plan.repair_rounds}")
+        try:
+            design, requirements = self._inputs(project)
+            report = project.read("testrun", TestReport)
+            manifest = self._manifest(project)
+            tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
+            source_paths = {f.path for f in manifest.files if f.kind in ("source", "test") and f.path.endswith(".py")}
+            shown = {p: t for p, t in self._sources(project).items() if p in source_paths and
+                     (p in plan.affected_files or not p.startswith("tests/"))}
+            diag = await Tester(self._context(project)).diagnose(design, requirements, report or TestReport(runner="unavailable"),
+                                                                 tools, shown, bug_report=f"After change {plan.id} ({plan.request}).")
+            self._step(plan, "tester", "Diagnosed the failures", f"{diag.classification}: {diag.explanation}"[:600],
+                       "ok" if diag.files else "warning")
+            self._set_code_changes(project, plan, {f.path: f.content for f in diag.files
+                                                    if diag.classification in ("code_defect", "test_defect")}, "")
+        except Exception as e:
+            self._fail_plan(project, plan, e)
+            raise
+        self._account(project, plan)
+        if plan.code_changes:
+            self._move(project, plan, "awaiting_code_approval", "system", "Repair diff ready for your review")
+        else:  # the applied state is unchanged: back to "verification failed", never a generic failure
+            plan.error = "The Tester proposed no file change. Look at the failures yourself, or restore the change."
+            self._move(project, plan, "verification_failed", "system", "No repair proposed", plan.error, "warning")
+
+    async def _restore_change(self, project: Project, change_id: str) -> None:
+        plan = self.get_change(project, change_id)
+        snap = plan.snapshot
+        meta = project.meta()
+        restored: list[str] = []
+        if snap.versions.get("requirements") and meta.versions.get("requirements") != snap.versions["requirements"]:
+            old = project.version("requirements", snap.versions["requirements"], RequirementsDoc)
+            if old is not None:
+                v = self._save_requirements(project, old, agent="developer", summary=f"Restored the state before {plan.id}")
+                restored.append(f"requirements v{v}")
+                if snap.approved_versions.get("requirements") == snap.versions["requirements"]:
+                    meta = project.meta()
+                    meta.approved_versions["requirements"] = v
+                    project.save_meta(meta)
+                    self._phase(project, "requirements", "approved", f"Restored before {plan.id}")
+        if snap.versions.get("design") and project.meta().versions.get("design") != snap.versions["design"]:
+            old_design = project.version("design", snap.versions["design"], DesignModel)
+            if old_design is not None:
+                v = await self._save_design(project, old_design, agent="developer", summary=f"Restored the state before {plan.id}")
+                restored.append(f"design v{v}")
+                old_review = project.version("review", snap.versions.get("review", 0), ReviewReport) if snap.versions.get("review") else None
+                if old_review is not None:
+                    project.write("review", old_review, agent="developer", summary=f"Restored before {plan.id}")
+                if snap.approved_versions.get("design") == snap.versions["design"]:
+                    meta = project.meta()
+                    meta.approved_versions["design"] = v
+                    project.save_meta(meta)
+                    self._phase(project, "design", "approved", f"Restored before {plan.id}")
+                    self._phase(project, "refinement", "approved", "Design approved")
+        if snap.files:
+            writer = CodeWriter(project)
+            for path, content in snap.files.items():
+                if content is None:
+                    try:
+                        target = writer.resolve(path)
+                    except Exception:
+                        continue
+                    if target.exists():
+                        target.unlink()
+                        project.remove_file(writer.project_relative(path))
+                        restored.append(f"removed {path}")
+                else:
+                    project.write_file(writer.project_relative(path), content)
+                    restored.append(path)
+            old_manifest = project.version("code", snap.versions.get("code", 0), CodeManifest) if snap.versions.get("code") else None
+            if old_manifest is not None:
+                v = project.write("code", old_manifest, agent="developer", summary=f"Restored the state before {plan.id}")
+                restored.append(f"code manifest v{v}")
+                meta = project.meta()
+                meta.approved_versions["code"] = v
+                project.save_meta(meta)
+            self._mark_stale(project, ["tests", "deploy"], f"Restored the state before {plan.id}; re-run the tests")
+            self._phase(project, "code", "review", f"Restored the state before {plan.id}")
+            self._scan_drift(project, quiet=True)
+        self._record_change(project, "restore", f"Restored the state before {plan.id}", artefacts=restored)
+        self._move(project, plan, "restored", "developer", "Restored the previous state", ", ".join(restored) or "nothing differed")
+        self._say(project, "system", f"Restored the state before **{plan.id}**: {', '.join(restored) or 'nothing differed'}.",
+                  kind="notice", payload={"change_id": plan.id})
+
+
+def _diff_line(diff: dict[str, list[str]]) -> str:
+    return "; ".join(f"{k} {', '.join(v)}" for k, v in diff.items() if v)
+
+
+def _design_refs(diff: dict[str, list[str]]) -> set[str]:
+    return {ref for kind in ("added", "changed", "removed") for ref in diff.get(kind, [])}
+

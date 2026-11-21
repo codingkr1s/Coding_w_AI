@@ -58,15 +58,23 @@ class Developer(Agent):
     async def revise(self, design: DesignModel, requirements: RequirementsDoc, files: dict[str, str],
                      instruction: str, class_names: list[str]) -> ModuleOutput:
         self.activity(f"Updating {', '.join(files)}")
+        relevant = relevant_requirements(design, requirements, class_names)
         parts = [
             block("Package", package_name(design)),
             block("Design contract of the affected classes", skeleton(design, class_names) or "(none)"),
-            block("Requirements", as_json(requirements)),
+            block("Requirements of these classes", as_json(relevant)),
             block("Current files", "\n\n".join(f"#### {p}\n```python\n{t}\n```" for p, t in files.items())),
             block("What to do", instruction),
         ]
         return await self.ask("developer.revise", prompt("developer_revise"), "\n".join(parts), ModuleOutput,
                               max_tokens=24000)
+
+
+def relevant_requirements(design: DesignModel, requirements: RequirementsDoc, class_names: list[str]) -> RequirementsDoc:
+    """Only the requirements the given classes realise (context minimisation). Falls back to all when none are linked."""
+    wanted = {rid for ids in element_requirements(design, class_names).values() for rid in ids}
+    subset = [r for r in requirements.requirements if r.id in wanted]
+    return requirements.model_copy(update={"requirements": subset}) if subset else requirements
 
 
 def as_json_list(items: list[dict]) -> str:
