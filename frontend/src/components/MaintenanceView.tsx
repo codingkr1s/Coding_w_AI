@@ -22,12 +22,34 @@ const KIND = {
   syntax_error: "Syntax error",
 } as Record<string, string>;
 
-export function MaintenanceView({ state, selected, onSelect }: ViewProps) {
+export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) {
   const projectId = state.meta!.id;
   const phase = state.meta!.phases.maintenance;
   const { data } = useRemote(() => api.maintenance(projectId), state.tick);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
-  const [change, setChange] = useState("");
+  const [resolveError, setResolveError] = useState<string | null>(null);
+  const openStudio = (kind: string) => {
+    try {
+      sessionStorage.setItem("wingman-new-change", kind);
+    } catch {
+      /* ignore */
+    }
+    goto("changes");
+  };
+  const resolveTracked = async () => {
+    setResolveError(null);
+    try {
+      const plan = await api.createChange(projectId, "code", "Reconcile the differences between design and code.");
+      try {
+        sessionStorage.setItem("wingman-open-change", plan.id);
+      } catch {
+        /* ignore */
+      }
+      goto("changes");
+    } catch (e) {
+      setResolveError((e as Error).message);
+    }
+  };
   const [seed, setSeed] = useState("");
   const [impact, setImpact] = useState<ImpactResult | null>(null);
   const [impactError, setImpactError] = useState<string | null>(null);
@@ -88,29 +110,14 @@ export function MaintenanceView({ state, selected, onSelect }: ViewProps) {
       />
 
       <Card className="mb-5 p-4">
-        <SectionTitle>Request a change</SectionTitle>
-        <p className="mb-2 text-xs text-slate-500">
-          Describe it in plain words. The Analyst updates the requirements, Wingman shows what is affected, and you approve each step on the way to the design, code and tests.
+        <SectionTitle>Change something</SectionTitle>
+        <p className="mb-3 text-sm text-slate-400">
+          Every change goes through the Change Studio: Wingman shows what it affects, proposes the edits as diffs, and verifies the result with the tests. Nothing is applied before you approve.
         </p>
-        <div className="flex gap-2">
-          <textarea
-            value={change}
-            onChange={(e) => setChange(e.target.value)}
-            rows={2}
-            placeholder="e.g. Tasks should also have a priority (low, medium, high)"
-            aria-label="Change request"
-            className="min-h-[44px] flex-1 resize-y rounded-lg bg-[var(--surface-2)] px-3 py-2 text-sm text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:outline-none focus:ring-indigo-400/50"
-          />
-          <Button
-            variant="primary"
-            disabled={state.busy || change.trim().length < 3}
-            onClick={() => {
-              void api.changeRequest(projectId, change.trim());
-              setChange("");
-            }}
-          >
-            <Send className="size-4" /> Submit
-          </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => openStudio("requirement")}><Send className="size-4" /> Request a feature or requirement change</Button>
+          <Button onClick={() => openStudio("bug")}>Report a bug</Button>
+          <Button onClick={() => openStudio("design")}>Change the design</Button>
         </div>
         <NextSteps state={state} />
       </Card>
@@ -165,8 +172,19 @@ export function MaintenanceView({ state, selected, onSelect }: ViewProps) {
           )}
           {drift && <p className="mt-3 text-xs text-slate-500">{drift.note}</p>}
 
+          {(actionable.length > 0 || (drift?.edited_files.length ?? 0) > 0) && (
+            <div className="mt-4 border-t border-white/[0.06] pt-4">
+              <Button variant="primary" disabled={state.busy} onClick={resolveTracked}>
+                <ArrowLeftRight className="size-4" /> Resolve as a tracked change
+              </Button>
+              <span className="ml-2 text-xs text-slate-500">Choose which side wins, review the diff, and the tests verify the result. Restorable.</span>
+              {resolveError && <p className="mt-2 text-sm text-rose-300">{resolveError}</p>}
+            </div>
+          )}
           {actionable.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
+            <details className="mt-3">
+              <summary className="cursor-pointer text-xs text-slate-500">Advanced: reconcile only the selected items directly</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="text-sm text-slate-300">Reconcile {accept.length} selected:</span>
               <Button disabled={state.busy || !accept.length} onClick={() => api.reconcile(projectId, "code_to_design", accept)}>
                 <ArrowLeftRight className="size-4" /> Update design from code
@@ -178,6 +196,7 @@ export function MaintenanceView({ state, selected, onSelect }: ViewProps) {
                 <Clock className="size-4" /> Decide later
               </Button>
             </div>
+            </details>
           )}
         </Card>
 

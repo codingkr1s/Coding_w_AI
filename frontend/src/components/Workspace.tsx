@@ -1,15 +1,18 @@
 import { ArrowRight, ChevronRight, Cpu, Loader2, MessagesSquare, PanelRightClose, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { attentionFor, PHASE_META } from "../lib/phase";
 import type { AssistAction, Health } from "../lib/types";
 import { useProject } from "../lib/useProject";
 import { ActivityView } from "./ActivityView";
-import { BlueprintView } from "./BlueprintView";
+import { api } from "../lib/api";
+import { useRemote } from "../lib/useRemote";
+import { ChangeStudioView } from "./ChangeStudioView";
 import { ChatPanel } from "./ChatPanel";
 import { CodeView } from "./CodeView";
 import { DeployView } from "./DeployView";
 import { DesignView } from "./DesignView";
+import { EvidenceView } from "./EvidenceView";
 import { Logo } from "./Logo";
 import { MaintenanceView } from "./MaintenanceView";
 import { PhaseRail } from "./PhaseRail";
@@ -19,6 +22,13 @@ import { ThemeToggle } from "./ThemeToggle";
 import { TraceDrawer } from "./TraceDrawer";
 import { TraceView } from "./TraceView";
 import { Button, cn, EmptyState, formatCost } from "./ui";
+import { VerificationView } from "./VerificationView";
+
+// React Flow is only needed for the blueprint: load it on demand to keep the first page small.
+const BlueprintView = lazy(() => import("./BlueprintView").then((m) => ({ default: m.BlueprintView })));
+
+/** Cross-phase views: they show their own status, so the phase "next step" banner is not repeated there. */
+const CROSS_VIEWS = new Set(["changes", "blueprint", "verify", "evidence", "activity", "trace"]);
 
 /** The person's own choice, if they ever made one. Null means "no preference": the app picks a sensible default. */
 function storedAgentsPref(): boolean | null {
@@ -48,6 +58,8 @@ export function Workspace({
   const [assistOpen, setAssistOpen] = useState(false); // opened by "Improve with AI"; does not overwrite the saved preference
   const [chatContext, setChatContext] = useState<string | null>(null);
   const goto = (target: string) => navigate(projectId, target);
+  const changes = useRemote(() => api.changes(projectId), state.tick).data ?? [];
+  const pendingChanges = changes.filter((c) => c.status === "awaiting_approval" || c.status === "awaiting_code_approval").length;
 
   const setAgents = (open: boolean) => {
     setAgentsPref(open);
@@ -126,22 +138,40 @@ export function Workspace({
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <PhaseRail meta={state.meta} view={view} onNavigate={goto} />
+        <PhaseRail meta={state.meta} view={view} onNavigate={goto} pendingChanges={pendingChanges} />
 
         <main className="relative min-w-0 flex-1 overflow-hidden">
           <div className="h-full overflow-y-auto">
-            {view !== "requirements" && attention.kind !== "done" && !(attention.view === view && attention.kind === "working") && (
+            {pendingChanges > 0 && view !== "changes" && (
+              <div className="mx-4 mt-4 flex items-center gap-3 rounded-lg bg-amber-500/[0.08] px-4 py-2.5 text-sm ring-1 ring-inset ring-amber-400/30" role="status">
+                <span className="min-w-0 flex-1 text-slate-100">
+                  {pendingChanges === 1 ? "A change is ready for your review." : `${pendingChanges} changes are ready for your review.`}{" "}
+                  <span className="text-slate-400">Nothing has been applied yet.</span>
+                </span>
+                <Button size="sm" variant="secondary" onClick={() => goto("changes")}>
+                  Open Change Studio <ArrowRight className="size-3.5" />
+                </Button>
+              </div>
+            )}
+            {view !== "requirements" && !CROSS_VIEWS.has(view) && attention.kind !== "done" && !(attention.view === view && attention.kind === "working") && (
               <NextStep attention={attention} here={attention.view === view} busy={state.busy} label={state.busyLabel} onGo={() => goto(attention.view)} />
             )}
             {view === "requirements" && <RequirementsView {...shared} />}
             {(view === "design" || view === "review") && <DesignView {...shared} initialTab={view === "review" ? "review" : undefined} />}
-            {view === "blueprint" && <BlueprintView {...shared} />}
+            {view === "blueprint" && (
+              <Suspense fallback={<div className="grid h-60 place-items-center"><Loader2 className="size-5 animate-spin text-slate-500" /></div>}>
+                <BlueprintView {...shared} />
+              </Suspense>
+            )}
             {view === "trace" && <TraceView {...shared} />}
             {view === "activity" && <ActivityView {...shared} health={health} />}
             {view === "code" && <CodeView {...shared} />}
             {view === "tests" && <TestsView {...shared} />}
             {view === "deploy" && <DeployView {...shared} />}
             {view === "maintenance" && <MaintenanceView {...shared} />}
+            {view === "changes" && <ChangeStudioView {...shared} />}
+            {view === "verify" && <VerificationView {...shared} />}
+            {view === "evidence" && <EvidenceView {...shared} />}
           </div>
           {selected && <TraceDrawer refId={selected} state={state} onSelect={setSelected} onClose={() => setSelected(null)} />}
         </main>

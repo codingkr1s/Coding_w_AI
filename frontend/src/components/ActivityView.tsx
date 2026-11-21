@@ -1,6 +1,8 @@
 import { History, Route } from "lucide-react";
 
 import { agentMeta } from "../lib/agents";
+import { BudgetPanel } from "./BudgetPanel";
+import { OperationsInspector } from "./OperationsInspector";
 import type { Health } from "../lib/types";
 import { ViewHeader } from "./ViewHeader";
 import { Badge, Card, cn, formatCost, SectionTitle, timeAgo } from "./ui";
@@ -9,7 +11,8 @@ import type { ViewProps } from "./Workspace";
 export function ActivityView({ state, health }: ViewProps & { health: Health | null }) {
   const calls = [...state.calls].reverse();
   const ok = state.calls.filter((c) => c.status === "ok");
-  const failed = state.calls.length - ok.length;
+  const cached = state.calls.filter((c) => c.status === "cached").length;
+  const failed = state.calls.length - ok.length - cached;
   const tokens = ok.reduce((n, c) => n + (c.input_tokens ?? 0) + (c.output_tokens ?? 0), 0);
   const seconds = ok.reduce((n, c) => n + (c.seconds ?? 0), 0);
 
@@ -22,10 +25,17 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        <Stat label="LLM calls" value={String(ok.length)} hint={failed ? `${failed} failed (fallback used)` : "no failures"} />
+        <Stat label="LLM calls" value={String(ok.length)} hint={`${failed ? `${failed} failed` : "no failures"}${cached ? ` · ${cached} reused from cache` : ""}`} />
         <Stat label="Tokens" value={tokens.toLocaleString()} />
         <Stat label="Cost" value={formatCost(state.meta?.cost.usd ?? 0)} />
         <Stat label="Model time" value={`${seconds.toFixed(0)} s`} />
+      </div>
+
+      <div className="mb-5 grid gap-5 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <OperationsInspector ops={state.ops} calls={state.calls} busy={state.busy} />
+        </div>
+        <BudgetPanel projectId={state.meta!.id} tick={state.tick} busy={state.busy} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -60,7 +70,7 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
                         {c.status === "ok" ? `${c.input_tokens?.toLocaleString()} / ${c.output_tokens?.toLocaleString()}` : "–"}
                       </td>
                       <td className="px-2 py-1.5 text-slate-400">{c.seconds !== undefined ? `${c.seconds}s` : "–"}</td>
-                      <td className="px-2 py-1.5 text-slate-400">{c.status === "ok" ? formatCost(c.cost_usd ?? 0) : <Badge tone="rose">failed</Badge>}</td>
+                      <td className="px-2 py-1.5 text-slate-400">{c.status === "ok" ? formatCost(c.cost_usd ?? 0) : c.status === "cached" ? <Badge tone="emerald">cached</Badge> : <Badge tone="rose">failed</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -116,7 +126,7 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
           <ol className="relative space-y-3 border-l border-white/[0.08] pl-5">
             {[...state.history].reverse().map((h, i) => (
               <li key={i} className="relative">
-                <span className={cn("absolute -left-[25px] top-1.5 size-2 rounded-full ring-4 ring-[#0d0f16]", agentMeta(h.agent).dot)} />
+                <span className={cn("absolute -left-[25px] top-1.5 size-2 rounded-full ring-4 ring-[var(--bg)]", agentMeta(h.agent).dot)} />
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Badge tone="indigo">
                     {h.artefact} v{h.version}

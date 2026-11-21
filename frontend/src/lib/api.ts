@@ -1,4 +1,12 @@
 import type {
+  BlueprintResponse,
+  BudgetLimits,
+  BudgetResponse,
+  ChangeKind,
+  ChangePlan,
+  CompareResponse,
+  EvidenceResponse,
+  VerificationResponse,
   AssistAction,
   ChatMessage,
   CodeResponse,
@@ -98,4 +106,30 @@ export const api = {
   history: (id: string) => request<HistoryEntry[]>(`/api/projects/${id}/history`),
   activity: (id: string) => request<Record<string, unknown>[]>(`/api/projects/${id}/activity`),
   diagramUrl: (id: string, name: string, version: number) => `/api/projects/${id}/diagrams/${name}.svg?v=${version}`,
+
+  // Change Impact Studio
+  changes: (id: string) => request<ChangePlan[]>(`/api/projects/${id}/changes`),
+  change: (id: string, changeId: string) => request<ChangePlan>(`/api/projects/${id}/changes/${changeId}`),
+  createChange: (id: string, kind: ChangeKind, text: string) => request<ChangePlan>(`/api/projects/${id}/changes`, post({ kind, text })),
+  reanalyzeChange: (id: string, changeId: string, fresh = false) => request(`/api/projects/${id}/changes/${changeId}/analyze`, post({ fresh })),
+  approveChange: (id: string, changeId: string, resolution?: string) =>
+    request(`/api/projects/${id}/changes/${changeId}/approve`, post({ resolution: resolution ?? null })),
+  approveChangeCode: (id: string, changeId: string) => request(`/api/projects/${id}/changes/${changeId}/approve-code`, post()),
+  rejectChange: (id: string, changeId: string) => request<{ status: string }>(`/api/projects/${id}/changes/${changeId}/reject`, post()),
+  restoreChange: (id: string, changeId: string) => request(`/api/projects/${id}/changes/${changeId}/restore`, post()),
+  repairChange: (id: string, changeId: string) => request(`/api/projects/${id}/changes/${changeId}/repair`, post()),
+
+  // Verification, blueprint, evidence
+  verification: (id: string) => request<VerificationResponse>(`/api/projects/${id}/verification`),
+  runMutation: (id: string, limit = 10) => request(`/api/projects/${id}/verification/mutation`, post({ limit })),
+  blueprint: (id: string) => request<BlueprintResponse>(`/api/projects/${id}/blueprint`),
+  compare: (id: string, artefact: "requirements" | "design", a: number, b: number) =>
+    request<CompareResponse>(`/api/projects/${id}/compare?artefact=${artefact}&a=${a}&b=${b}`),
+  evidence: (id: string) => request<EvidenceResponse>(`/api/projects/${id}/evidence`),
+
+  // LLM budget and cache
+  budget: (id: string) => request<BudgetResponse>(`/api/projects/${id}/budget`),
+  saveBudget: (id: string, limits: Partial<BudgetLimits>) =>
+    request<BudgetResponse>(`/api/projects/${id}/budget`, { method: "PUT", body: JSON.stringify(limits) }),
+  clearCache: (id: string) => request<{ removed: number }>(`/api/projects/${id}/llm-cache/clear`, post()),
 };

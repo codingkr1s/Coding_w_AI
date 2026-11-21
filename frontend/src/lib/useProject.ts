@@ -7,6 +7,8 @@ import type {
   DesignResponse,
   HistoryEntry,
   LLMCall,
+  OperationEvent,
+  ToolEvent,
   ProjectMeta,
   RequirementsDoc,
   RequirementsResponse,
@@ -31,6 +33,8 @@ export interface ProjectState {
   trace: Trace | null;
   history: HistoryEntry[];
   calls: LLMCall[];
+  /** operations (background jobs) and tool executions, oldest first: the Activity inspector groups them by op id */
+  ops: (OperationEvent | ToolEvent)[];
   activity: Activity | null;
   connected: boolean;
   error: string | null;
@@ -52,6 +56,7 @@ export function useProject(projectId: string) {
   const [trace, setTrace] = useState<Trace | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [calls, setCalls] = useState<LLMCall[]>([]);
+  const [ops, setOps] = useState<(OperationEvent | ToolEvent)[]>([]);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +85,7 @@ export function useProject(projectId: string) {
     alive.current = true;
     setChat([]);
     setCalls([]);
+    setOps([]);
     setNotFound(false);
 
     Promise.all([
@@ -89,9 +95,10 @@ export function useProject(projectId: string) {
       loadTrace(),
       loadHistory(),
       api.chat(projectId).then(setChat),
-      api.activity(projectId).then((events) =>
-        setCalls(events.filter((e) => e.type === "llm") as unknown as LLMCall[]),
-      ),
+      api.activity(projectId).then((events) => {
+        setCalls(events.filter((e) => e.type === "llm") as unknown as LLMCall[]);
+        setOps(events.filter((e) => e.type === "operation" || e.type === "tool") as unknown as (OperationEvent | ToolEvent)[]);
+      }),
     ]).catch(report);
 
     const source = new EventSource(`/api/projects/${projectId}/events`);
@@ -119,6 +126,13 @@ export function useProject(projectId: string) {
           if (event.status === "ok" && event.total_usd !== undefined) {
             setMeta((m) => (m ? { ...m, cost: { ...m.cost, usd: event.total_usd!, calls: m.cost.calls + 1 } } : m));
           }
+          if (event.status === "cached") {
+            setMeta((m) => (m ? { ...m, cost: { ...m.cost, cached: (m.cost.cached ?? 0) + 1 } } : m));
+          }
+          break;
+        case "operation":
+        case "tool":
+          setOps((prev) => [...prev.slice(-400), event]);
           break;
         case "phase":
           setTick((t) => t + 1);
@@ -131,7 +145,7 @@ export function useProject(projectId: string) {
           const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
           if (event.artefact === "requirements" || event.artefact === "clarifications" || event.artefact === "suggestions" || event.artefact === "airreview") loads.push(loadRequirements());
           if (event.artefact === "design" || event.artefact === "review") loads.push(loadDesign());
-          if (event.artefact !== "clarifications" && event.artefact !== "suggestions" && event.artefact !== "airreview") loads.push(loadTrace());
+          if (!["clarifications", "suggestions", "airreview", "change", "mutation"].includes(event.artefact)) loads.push(loadTrace());
           Promise.all(loads).catch(report);
           break;
         }
@@ -194,6 +208,7 @@ export function useProject(projectId: string) {
     trace,
     history,
     calls,
+    ops,
     activity,
     connected,
     error,

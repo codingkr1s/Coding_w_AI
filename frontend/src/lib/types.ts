@@ -1,4 +1,7 @@
 // Mirrors the Pydantic models in backend/wingman/models.
+import type { OperationEvent, ToolEvent } from "./types-v2";
+
+export * from "./types-v2";
 
 export type PhaseId = "requirements" | "design" | "refinement" | "code" | "tests" | "deploy" | "maintenance";
 export type PhaseStatus = "locked" | "active" | "review" | "approved" | "stale" | "failed" | "blocked";
@@ -14,6 +17,8 @@ export interface CostMeter {
   input_tokens: number;
   output_tokens: number;
   calls: number;
+  cached?: number;
+  uncertain?: boolean;
 }
 
 export interface ProjectMeta {
@@ -262,7 +267,8 @@ export interface LLMCall {
   agent: string;
   task: string;
   model: string;
-  status: "ok" | "failed";
+  status: "ok" | "failed" | "cached";
+  op?: string;
   attempt?: number;
   input_tokens?: number;
   output_tokens?: number;
@@ -286,7 +292,9 @@ export type WingmanEvent =
   | { type: "activity"; agent: string; text: string; ts: number }
   | ({ type: "llm" } & LLMCall)
   | { type: "phase"; phase: PhaseId; status: PhaseStatus; note: string }
-  | { type: "artefact"; artefact: string; version?: number };
+  | { type: "artefact"; artefact: string; version?: number; change_id?: string; status?: string }
+  | OperationEvent
+  | ToolEvent;
 
 // --- P4-P7 -----------------------------------------------------------------------
 

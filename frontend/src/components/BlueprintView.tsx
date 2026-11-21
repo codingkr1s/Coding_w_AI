@@ -1,289 +1,445 @@
-import { AlertTriangle, ArrowUpRight, Check, ChevronLeft, ChevronRight, ListTree, Waypoints } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import "@xyflow/react/dist/style.css";
 
-import { nodeKind } from "../lib/refs";
-import type { Trace, TraceEdge, TraceNode, TraceRow } from "../lib/types";
+import { Background, Controls, Handle, MiniMap, Position, ReactFlow, type Edge, type Node, type NodeProps, type ReactFlowInstance } from "@xyflow/react";
+import { ArrowUpRight, Check, Crosshair, GitCompareArrows, ListTree, RotateCcw, Search, Waypoints, X } from "lucide-react";
+import { memo, useEffect, useMemo, useState } from "react";
+
+import { api } from "../lib/api";
+import { COLUMNS, layout, NODE_H, NODE_W, overlay, reach, visibleEdges, visibleNodes, type GraphOptions, type Highlight } from "../lib/graph";
+import { KIND_LABEL } from "../lib/refs";
+import { STATUS_META, statusMeta } from "../lib/status";
+import type { BlueprintNode, BlueprintResponse, CompareResponse, ImpactItem, TraceNode, TraceRow } from "../lib/types";
+import { useRemote } from "../lib/useRemote";
+import { StatusIcon, StatusPill } from "./StatusPill";
 import { ViewHeader } from "./ViewHeader";
-import { Badge, Card, cn, EmptyState, FIELD, RefChip } from "./ui";
+import { Badge, Button, Card, cn, EmptyState, FIELD, RefChip, SectionTitle } from "./ui";
 import type { ViewProps } from "./Workspace";
 
-/**
- * Living Blueprint: pick a requirement and follow it through the design into code and tests.
- * Every node and every line comes from the stored trace graph (requirement ids on use cases, classes, methods,
- * code symbols found by AST, and @pytest.mark.requirement markers on tests). A missing link is shown as a gap, never filled in.
- */
+const VIEW_FOR: Record<string, string> = { requirement: "requirements", "use-case": "design", class: "design", sequence: "design", component: "design", decision: "design", actor: "design", file: "code", code: "code", test: "tests" };
+const STRIPE: Record<string, string> = { requirement: "#0ea5e9", "use-case": "#8b5cf6", decision: "#f59e0b", actor: "#ec4899", class: "#10b981", sequence: "#6366f1", component: "#14b8a6", file: "#f97316", code: "#84cc16", test: "#06b6d4" };
+const HIGHLIGHT_RING: Record<Highlight, string> = { selected: "ring-2 ring-[var(--accent)]", confirmed: "ring-2 ring-violet-500", direct: "ring-2 ring-amber-500", inferred: "ring-2 ring-dashed ring-amber-400/70" };
+const LARGE = 160;
 
-interface Col {
-  key: string;
-  title: string;
-  hint: string;
-  ids: string[];
-  empty: string;
-  stripe: string;
+type Overlay = { kind: "none" } | { kind: "selection" } | { kind: "change"; id: string };
+
+interface ArtifactData extends Record<string, unknown> {
+  node: BlueprintNode;
+  highlight?: Highlight;
+  dim: boolean;
 }
 
-const NODE_W = 176;
-const NODE_H = 46;
-const GAP_Y = 10;
-const COL_X = [0, 214, 428, 642];
-const TOP = 34;
+const ArtifactNode = memo(function ArtifactNode({ data }: NodeProps<Node<ArtifactData>>) {
+  const { node, highlight, dim } = data;
+  const meta = statusMeta(node.status);
+  return (
+    <div
+      className={cn("flex overflow-hidden rounded-lg bg-[var(--surface)] text-left shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line-strong)] transition-opacity",
+        highlight && HIGHLIGHT_RING[highlight], dim && "opacity-35")}
+      style={{ width: NODE_W, height: NODE_H }}
+      title={`${node.id}\n${meta.label}: ${node.reasons[0] ?? meta.hint}`}
+    >
+      <Handle type="target" position={Position.Left} className="!size-1.5 !border-0 !bg-slate-400" />
+      <span className="w-1 shrink-0" style={{ background: STRIPE[node.type] ?? "#94a3b8" }} />
+      <div className="min-w-0 flex-1 px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate font-mono text-[10px] text-slate-500">{node.type === "requirement" || /^(UC|SEQ|DD)-/.test(node.id) ? node.id : KIND_LABEL[node.type] ?? node.type}</span>
+          <span className={cn("ml-auto inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] font-medium", toneText(meta.tone))}>
+            <StatusIcon status={node.status} className="size-2.5" /> {meta.label}
+          </span>
+        </div>
+        <div className="truncate text-[13px] font-medium text-slate-100">{shortLabel(node)}</div>
+      </div>
+      <Handle type="source" position={Position.Right} className="!size-1.5 !border-0 !bg-slate-400" />
+    </div>
+  );
+});
 
-const STRIPE = { requirement: "bg-sky-500", "use-case": "bg-violet-500", class: "bg-emerald-500", file: "bg-orange-500", test: "bg-cyan-500" } as Record<string, string>;
-const VIEW_FOR: Record<string, string> = { requirement: "requirements", "use-case": "design", class: "design", sequence: "design", component: "design", decision: "design", file: "code", code: "code", test: "tests" };
+const ColumnNode = memo(function ColumnNode({ data }: NodeProps<Node<{ title: string; count: number }>>) {
+  return (
+    <div className="flex items-baseline gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500" style={{ width: NODE_W }}>
+      {data.title} <span className="font-normal normal-case tracking-normal">{data.count}</span>
+    </div>
+  );
+});
 
-function columns(row: TraceRow): Col[] {
-  return [
-    { key: "req", title: "Requirement", hint: "What was asked for", ids: [row.id], empty: "", stripe: STRIPE.requirement },
-    { key: "design", title: "Design", hint: "Use cases and classes that realise it", ids: [...row.use_cases, ...row.classes.map((c) => `class:${c}`)], empty: "No use case or class references this requirement yet.", stripe: STRIPE.class },
-    { key: "code", title: "Code", hint: "Files that implement those classes", ids: row.code.map((f) => `file:${f}`), empty: "No code yet. Generate it in P4 once the design is approved.", stripe: STRIPE.file },
-    { key: "tests", title: "Tests", hint: "Tests tagged with this requirement", ids: row.tests, empty: "No test verifies this requirement.", stripe: STRIPE.test },
-  ];
+const NODE_TYPES = { artifact: ArtifactNode, column: ColumnNode };
+
+function toneText(tone: string): string {
+  return { emerald: "bg-emerald-500/10 text-emerald-700", rose: "bg-rose-500/10 text-rose-600", amber: "bg-amber-500/10 text-amber-700", violet: "bg-violet-500/10 text-violet-600", sky: "bg-sky-500/10 text-sky-700", slate: "bg-slate-500/10 text-slate-500" }[tone] ?? "";
 }
 
-function labelOf(id: string, nodes: Map<string, TraceNode>): string {
-  const n = nodes.get(id);
-  if (n) return id.startsWith("file:") ? n.label.split("/").pop()! : id.startsWith("test:") ? n.label.replace(/ \(.*\)$/, "") : n.label;
-  return id.includes(":") ? id.split(":").slice(1).join(":") : id;
+function shortLabel(n: TraceNode): string {
+  if (n.type === "file") return n.label.split("/").pop() ?? n.label;
+  if (n.type === "test") return n.label.replace(/ \(.*\)$/, "");
+  return n.label;
+}
+
+function useDocTheme(): "light" | "dark" {
+  const read = () => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+  const [theme, setTheme] = useState<"light" | "dark">(read);
+  useEffect(() => {
+    const obs = new MutationObserver(() => setTheme(read()));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => obs.disconnect();
+  }, []);
+  return theme;
 }
 
 export function BlueprintView({ state, selected, onSelect, goto }: ViewProps) {
-  const trace = state.trace;
-  const rows = trace?.matrix ?? [];
-  const [pick, setPick] = useState<string | null>(null);
-  const [mode, setMode] = useState<"graph" | "list">("graph");
-  const [gapsOnly, setGapsOnly] = useState(false);
+  const projectId = state.meta!.id;
+  const { data, error } = useRemote(() => api.blueprint(projectId), state.tick);
+  const changes = useRemote(() => api.changes(projectId), state.tick).data ?? [];
+  const [mode, setMode] = useState<"graph" | "list" | "compare">("graph");
   const [focus, setFocus] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [options, setOptions] = useState<GraphOptions>({ symbols: false, context: false, query: "" });
+  const [ov, setOv] = useState<Overlay>(() => {
+    try {
+      const id = sessionStorage.getItem("wingman-overlay");
+      if (id) {
+        sessionStorage.removeItem("wingman-overlay");
+        return { kind: "change", id };
+      }
+    } catch {
+      /* ignore */
+    }
+    return { kind: "none" };
+  });
+  const planId = ov.kind === "change" ? ov.id : null;
+  const [planImpact, setPlanImpact] = useState<ImpactItem[] | null>(null);
+  useEffect(() => {
+    if (!planId) {
+      setPlanImpact(null);
+      return;
+    }
+    let alive = true;
+    api.change(projectId, planId).then((p) => alive && setPlanImpact(p.impact)).catch(() => alive && setPlanImpact(null));
+    return () => {
+      alive = false;
+    };
+  }, [projectId, planId, state.tick]);
 
-  const nodes = useMemo(() => new Map((trace?.nodes ?? []).map((n) => [n.id, n])), [trace]);
-  if (!trace || rows.length === 0) {
+  if (error) return <EmptyState icon={<X className="size-5" />} title="The blueprint could not be loaded">{error}</EmptyState>;
+  if (!data) return <div className="grid h-60 place-items-center text-sm text-slate-500">Loading the blueprint…</div>;
+  if (data.nodes.length === 0) {
     return (
-      <EmptyState icon={<Waypoints className="size-5" />} title="Nothing to follow yet">
+      <EmptyState icon={<Waypoints className="size-5" />} title="Nothing to show yet">
         The blueprint is built from the stored links between requirements, design, code and tests. It appears once requirements exist.
       </EmptyState>
     );
   }
 
-  const full = (r: TraceRow) => r.use_cases.length + r.classes.length > 0 && r.code.length > 0 && r.tests.length > 0;
-  const gaps = (r: TraceRow) => (r.type === "functional" ? ["design", "code", "tests"].filter((k) => (k === "design" ? r.use_cases.length + r.classes.length === 0 : k === "code" ? r.code.length === 0 : r.tests.length === 0)) : []);
-  const visible = gapsOnly ? rows.filter((r) => gaps(r).length > 0) : rows;
-  const row = rows.find((r) => r.id === pick) ?? visible[0] ?? rows[0];
-  const index = visible.findIndex((r) => r.id === row.id);
-  const step = (d: number) => {
-    const next = visible[index + d];
-    if (next) { setPick(next.id); setFocus(null); }
-  };
-  const withCode = rows.filter((r) => r.code.length).length;
-  const withTests = rows.filter((r) => r.tests.length).length;
-
   return (
-    <div className="mx-auto max-w-[1280px] px-6 py-6">
+    <div className="mx-auto max-w-[1500px] px-6 py-6">
       <ViewHeader
-        code="C5"
+        code="C2 · C5"
         title="Living Blueprint"
-        subtitle="Follow any requirement through the design into code and tests. Every link shown is stored in the project; missing links are shown as gaps."
+        subtitle="How requirements connect to the UML design, the code and the tests, with the real status of each artefact. Every line is a stored link."
         actions={
           <div className="flex rounded-lg p-0.5 ring-1 ring-inset ring-[var(--line-strong)]" role="group" aria-label="View mode">
-            {(["graph", "list"] as const).map((m) => (
+            {([["graph", Waypoints, "Graph"], ["list", ListTree, "Matrix"], ["compare", GitCompareArrows, "Compare versions"]] as const).map(([m, Icon, label]) => (
               <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium", mode === m ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-slate-400 hover:text-slate-200")}>
-                {m === "graph" ? <Waypoints className="size-3.5" /> : <ListTree className="size-3.5" />} {m === "graph" ? "Graph" : "List"}
+                <Icon className="size-3.5" /> {label}
               </button>
             ))}
           </div>
         }
       />
-
-      <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-400">
-        <span><b className="text-slate-100">{rows.filter(full).length}</b> of {rows.length} requirements are linked through design, code and tests</span>
-        <span>{withCode} with code</span>
-        <span>{withTests} with tests</span>
-      </div>
-
-      {mode === "list" ? (
-        <ListMode rows={rows} nodes={nodes} onSelect={onSelect} selected={selected} gaps={gaps} />
-      ) : (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => step(-1)} disabled={index <= 0} aria-label="Previous requirement" className="grid size-9 place-items-center rounded-md ring-1 ring-inset ring-[var(--line-strong)] hover:bg-[var(--surface-2)] disabled:opacity-40">
-              <ChevronLeft className="size-4" />
-            </button>
-            <select aria-label="Requirement" value={row.id} onChange={(e) => { setPick(e.target.value); setFocus(null); }} className={cn(FIELD.replace("w-full", ""), "min-w-[260px] max-w-full flex-1 sm:max-w-md")}>
-              {visible.map((r) => (
-                <option key={r.id} value={r.id}>{`${r.id} · ${r.title}${gaps(r).length ? `  (gaps: ${gaps(r).join(", ")})` : ""}`}</option>
-              ))}
-            </select>
-            <button onClick={() => step(1)} disabled={index >= visible.length - 1} aria-label="Next requirement" className="grid size-9 place-items-center rounded-md ring-1 ring-inset ring-[var(--line-strong)] hover:bg-[var(--surface-2)] disabled:opacity-40">
-              <ChevronRight className="size-4" />
-            </button>
-            <span className="flex items-center gap-1 text-xs text-slate-500" aria-label={gaps(row).length ? `Gaps: ${gaps(row).join(", ")}` : "No gaps"}>
-              {(["design", "code", "tests"] as const).map((k) => (
-                <span key={k} className={cn("rounded-full px-2 py-0.5 ring-1 ring-inset", gaps(row).includes(k) ? "text-slate-500 ring-[var(--line-strong)]" : "bg-emerald-500/10 text-emerald-700 ring-emerald-500/30")}>
-                  {gaps(row).includes(k) ? `no ${k}` : k}
-                </span>
-              ))}
-            </span>
-            <label className="ml-auto flex items-center gap-2 text-xs text-slate-400">
-              <input type="checkbox" checked={gapsOnly} onChange={(e) => setGapsOnly(e.target.checked)} /> Only requirements with gaps
-            </label>
-          </div>
-          <div className="min-w-0 space-y-4">
-            <Card className="p-4">
-              <Graph row={row} trace={trace} nodes={nodes} focus={focus} onFocus={setFocus} />
-              <p className="mt-3 text-[11px] text-slate-500">Solid lines are stored links; the dashed line means “verifies”. Click a node to inspect it and highlight its links.</p>
-            </Card>
-            <Details id={focus ?? row.id} trace={trace} nodes={nodes} onSelect={onSelect} selected={selected} onOpen={(view) => goto(view)} />
-          </div>
-        </div>
+      <Summary data={data} />
+      {mode === "list" && <ListMode rows={data.matrix} onSelect={onSelect} selected={selected} />}
+      {mode === "compare" && <CompareMode projectId={projectId} versions={data.versions} onSelect={onSelect} selected={selected} />}
+      {mode === "graph" && (
+        <GraphMode data={data} focus={focus} setFocus={setFocus} picked={picked} setPicked={setPicked} options={options} setOptions={setOptions}
+          ov={ov} setOv={setOv} changes={changes.filter((c) => c.impact.length > 0)} planImpact={planImpact} onSelect={onSelect} goto={goto} />
       )}
     </div>
   );
 }
 
-function Graph({ row, trace, nodes, focus, onFocus }: { row: TraceRow; trace: Trace; nodes: Map<string, TraceNode>; focus: string | null; onFocus: (id: string | null) => void }) {
-  const cols = columns(row);
-  const rowsMax = Math.max(1, ...cols.map((c) => Math.max(1, c.ids.length)));
-  const height = TOP + rowsMax * (NODE_H + GAP_Y);
-  const width = COL_X[3] + NODE_W;
-  const pos = new Map<string, { x: number; y: number }>();
-  cols.forEach((c, ci) => {
-    const n = Math.max(1, c.ids.length);
-    const startY = TOP + ((rowsMax - n) * (NODE_H + GAP_Y)) / 2;
-    c.ids.forEach((id, i) => pos.set(id, { x: COL_X[ci], y: startY + i * (NODE_H + GAP_Y) }));
-  });
+function Summary({ data }: { data: BlueprintResponse }) {
+  const reqs = data.nodes.filter((n) => n.type === "requirement");
+  const count = (s: string) => reqs.filter((n) => n.status === s).length;
+  return (
+    <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-400">
+      <span><b className="text-slate-100">{count("verified")}</b> of {reqs.length} requirements verified by passing tests</span>
+      {count("failing") > 0 && <span className="text-rose-300">{count("failing")} failing</span>}
+      {count("modified") > 0 && <span>{count("modified")} modified since approval</span>}
+      {count("missing") > 0 && <span>{count("missing")} without design</span>}
+      <span className="text-slate-500">requirements v{data.versions.requirements} · design v{data.versions.design || "–"} · code v{data.versions.code || "–"}</span>
+    </div>
+  );
+}
 
-  // Real edges only: requirement -> use case / class (stored), class -> file (via code symbols found in the AST), test -> requirement.
-  const edgeSet = new Map<string, { a: string; b: string; label: string }>();
-  const add = (a: string, b: string, label: string) => pos.has(a) && pos.has(b) && edgeSet.set(`${a}>${b}`, { a, b, label });
-  for (const e of trace.edges) {
-    if (e.target === row.id && (e.kind === "realizes" || e.kind === "supports" || e.kind === "implements")) {
-      if (e.source.startsWith("UC-")) add(row.id, e.source, "realizes");
-      if (e.source.startsWith("class:")) add(row.id, e.source, e.kind);
-      if (e.source.startsWith("code:")) {
-        const cls = `class:${e.source.slice(5).split(".")[0]}`;
-        add(row.id, cls, "implements");
-      }
+function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptions, ov, setOv, changes, planImpact, onSelect, goto }: {
+  data: BlueprintResponse; focus: string | null; setFocus: (id: string | null) => void; picked: string | null; setPicked: (id: string | null) => void;
+  options: GraphOptions; setOptions: (o: GraphOptions) => void; ov: Overlay; setOv: (o: Overlay) => void;
+  changes: { id: string; request: string }[]; planImpact: ImpactItem[] | null; onSelect: (id: string) => void; goto: (view: string) => void;
+}) {
+  const theme = useDocTheme();
+  const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
+  const types = useMemo(() => new Map(data.nodes.map((n) => [n.id, n.type])), [data.nodes]);
+  const shown = useMemo(() => visibleNodes(data.nodes, data.edges, options, focus), [data.nodes, data.edges, options, focus]);
+  const shownIds = useMemo(() => new Set(shown.map((n) => n.id)), [shown]);
+  const positions = useMemo(() => layout(shown), [shown]);
+
+  const highlights = useMemo(() => {
+    if (ov.kind === "change" && planImpact) return overlay(planImpact, picked);
+    if (ov.kind === "selection" && picked) {
+      const dist = reach(data.edges, types, [picked]);
+      return overlay([...dist.entries()].filter(([id, d]) => d > 0 && id !== picked).map(([id, d]) => ({ id, relation: d === 1 ? "direct" : "inferred" })), picked);
     }
-    if (e.kind === "verifies" && e.target === row.id) add(e.source, row.id, "verifies");
-  }
-  const fileOfCode = new Map<string, string>();
-  for (const e of trace.edges) if (e.kind === "contains" && e.source.startsWith("file:") && e.target.startsWith("code:")) fileOfCode.set(e.target, e.source);
-  for (const e of trace.edges) {
-    if (e.kind === "implements" && e.source.startsWith("code:") && e.target.startsWith("class:")) {
-      const file = fileOfCode.get(e.source);
-      if (file) add(e.target, file, "implemented in");
-    }
-  }
-  const edges = [...edgeSet.values()];
-  const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+    return overlay([], picked);
+  }, [ov, planImpact, picked, data.edges, types]);
+  const dimming = ov.kind !== "none" && highlights.size > 1;
+
+  const nodes = useMemo(() => {
+    const artifacts: Node[] = shown.map((n) => ({ id: n.id, type: "artifact", position: positions.get(n.id)!, data: { node: n, highlight: highlights.get(n.id), dim: dimming && !highlights.has(n.id) }, draggable: false }));
+    // Column titles live inside the canvas so they pan and zoom with the nodes.
+    const headers: Node[] = COLUMNS.filter((c) => shown.some((n) => Math.min(4, n.layer) === c.layer)).map((c) => ({
+      id: `column:${c.layer}`, type: "column", position: { x: c.layer * (NODE_W + 90), y: -40 }, selectable: false, draggable: false, focusable: false,
+      data: { title: c.title, count: shown.filter((n) => Math.min(4, n.layer) === c.layer).length },
+    }));
+    return [...headers, ...artifacts];
+  }, [shown, positions, highlights, dimming]);
+  const edges: Edge[] = useMemo(
+    () => visibleEdges(data.edges, shownIds).map((e) => {
+      const lit = highlights.has(e.source) && highlights.has(e.target);
+      return {
+        id: `${e.source}>${e.target}>${e.kind}`, source: positions.get(e.source)!.x <= positions.get(e.target)!.x ? e.source : e.target,
+        target: positions.get(e.source)!.x <= positions.get(e.target)!.x ? e.target : e.source, label: lit ? e.kind : undefined,
+        style: { stroke: lit ? "var(--accent)" : "var(--line-strong)", strokeWidth: lit ? 1.8 : 1, strokeDasharray: e.kind === "verifies" ? "4 3" : undefined, opacity: dimming && !lit ? 0.25 : 0.9 },
+        labelStyle: { fontSize: 10 }, focusable: false,
+      };
+    }),
+    [data.edges, shownIds, highlights, positions, dimming],
+  );
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () => setScale(Math.min(1, el.clientWidth / width));
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [width]);
-  const active = (e: { a: string; b: string }) => focus === null || e.a === focus || e.b === focus;
-  const path = (a: string, b: string) => {
-    const pa = pos.get(a)!, pb = pos.get(b)!;
-    const forward = pa.x < pb.x;
-    const x1 = forward ? pa.x + NODE_W : pa.x, x2 = forward ? pb.x : pb.x + NODE_W;
-    const y1 = pa.y + NODE_H / 2, y2 = pb.y + NODE_H / 2;
-    const dx = Math.max(40, Math.abs(x2 - x1) / 2) * (forward ? 1 : -1);
-    return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
-  };
+    // Fit, but never below a readable zoom: large graphs start at the top-left and are panned instead.
+    flow?.fitView({ padding: 0.08, duration: 0, minZoom: 0.55, maxZoom: 1 });
+    if (flow && flow.getZoom() <= 0.56) flow.setViewport({ x: 16, y: 56, zoom: 0.55 });
+  }, [flow, shown.length, focus]);
+
+  const node = picked ? data.nodes.find((n) => n.id === picked) ?? null : null;
+  const reqs = data.nodes.filter((n) => n.type === "requirement");
 
   return (
-    <div ref={box} className="w-full" style={{ height: height * scale }}>
-    <div className="relative origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
-      {cols.map((c, ci) => (
-        <div key={c.key} className="absolute text-xs" style={{ left: COL_X[ci], top: 0, width: NODE_W }}>
-          <div className="font-semibold uppercase tracking-wider text-slate-500">{c.title}</div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Blueprint controls">
+        <select aria-label="Focus on a requirement" value={focus ?? ""} onChange={(e) => { setFocus(e.target.value || null); setPicked(e.target.value || null); }} className={cn(FIELD.replace("w-full", ""), "max-w-xs")}>
+          <option value="">All requirements</option>
+          {reqs.map((r) => <option key={r.id} value={r.id}>{`${r.id} · ${r.label}`}</option>)}
+        </select>
+        <label className="relative">
+          <span className="sr-only">Search</span>
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-500" aria-hidden />
+          <input className={cn(FIELD.replace("w-full", ""), "w-48 pl-8")} placeholder="Search id or name" value={options.query} onChange={(e) => setOptions({ ...options, query: e.target.value })} />
+        </label>
+        <select aria-label="Highlight" value={ov.kind === "change" ? ov.id : ov.kind} onChange={(e) => setOv(e.target.value === "none" ? { kind: "none" } : e.target.value === "selection" ? { kind: "selection" } : { kind: "change", id: e.target.value })} className={cn(FIELD.replace("w-full", ""), "max-w-xs")}>
+          <option value="none">No impact overlay</option>
+          <option value="selection">Impact of the selected node</option>
+          {changes.map((c) => <option key={c.id} value={c.id}>{`Impact of ${c.id}: ${c.request.slice(0, 40)}`}</option>)}
+        </select>
+        <label className="flex items-center gap-1.5 text-xs text-slate-400"><input type="checkbox" checked={options.symbols} onChange={(e) => setOptions({ ...options, symbols: e.target.checked })} /> Methods</label>
+        <label className="flex items-center gap-1.5 text-xs text-slate-400"><input type="checkbox" checked={options.context} onChange={(e) => setOptions({ ...options, context: e.target.checked })} /> Actors & decisions</label>
+        <Button size="sm" variant="ghost" onClick={() => { setFocus(null); setPicked(null); setOv({ kind: "none" }); setOptions({ symbols: false, context: false, query: "" }); }}>
+          <RotateCcw className="size-3.5" /> Reset view
+        </Button>
+      </div>
+
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="relative h-[620px] overflow-hidden">
+          {shown.length === 0 ? (
+            <EmptyState icon={<Search className="size-5" />} title="Nothing matches">Change the search or the filters.</EmptyState>
+          ) : (
+            <ReactFlow
+              nodes={nodes} edges={edges} nodeTypes={NODE_TYPES} onInit={(f) => setFlow(f as unknown as ReactFlowInstance)} colorMode={theme} minZoom={0.15} maxZoom={1.6}
+              nodesDraggable={false} nodesConnectable={false} elementsSelectable onNodeClick={(_, n) => n.type === "artifact" && setPicked(n.id)} onPaneClick={() => setPicked(null)}
+              proOptions={{ hideAttribution: true }} fitView
+            >
+              <Background gap={24} size={1} />
+              <Controls showInteractive={false} position="bottom-left" />
+              {shown.length > 40 && <MiniMap pannable zoomable nodeColor={(n) => (n.type === "artifact" ? STRIPE[(n.data as ArtifactData).node.type] ?? "#94a3b8" : "transparent")} />}
+            </ReactFlow>
+          )}
+          {shown.length > LARGE && !focus && (
+            <div className="absolute bottom-3 right-3 z-10 rounded-md bg-[var(--surface)] px-3 py-2 text-xs text-slate-400 shadow ring-1 ring-[var(--line)]">
+              {shown.length} nodes: pick a requirement above to focus.
+            </div>
+          )}
+        </Card>
+        <div className="space-y-3">
+          {node ? (
+            <Details node={node} data={data} onPick={setPicked} onSelect={onSelect} goto={goto}
+              onFocus={() => { setFocus(node.id); }} onImpact={() => setOv({ kind: "selection" })} />
+          ) : (
+            <Card className="p-4 text-sm text-slate-400">
+              <h2 className="mb-1 font-medium text-slate-200">How to read this</h2>
+              <ul className="list-disc space-y-1 pl-4">
+                <li>Columns go from requirements (left) to tests (right). Lines are stored links.</li>
+                <li>Click a node to see its status, why it has that status, and what it connects to.</li>
+                <li>Use the highlight menu to see what a node or a pending change reaches.</li>
+                <li>Scroll or pinch to zoom, drag the background to pan.</li>
+              </ul>
+            </Card>
+          )}
+          <Legend overlayOn={ov.kind !== "none"} />
         </div>
-      ))}
-      <svg className="pointer-events-none absolute inset-0" width={width} height={height} aria-hidden>
-        {edges.map((e) => (
-          <path key={`${e.a}>${e.b}`} d={path(e.a, e.b)} fill="none" strokeWidth={active(e) ? 1.75 : 1} className={cn("transition-all", active(e) ? "stroke-[var(--accent)]" : "stroke-[var(--line-strong)]")} strokeDasharray={e.label === "verifies" ? "4 3" : undefined} opacity={active(e) ? 0.9 : 0.5}>
-            <title>{`${labelOf(e.a, nodes)} ${e.label} ${labelOf(e.b, nodes)}`}</title>
-          </path>
-        ))}
-      </svg>
-      {cols.map((c, ci) =>
-        c.ids.length === 0 ? (
-          <div key={c.key} className="absolute flex items-center rounded-lg px-3 text-xs leading-snug text-slate-500 ring-1 ring-dashed ring-inset ring-[var(--line-strong)]" style={{ left: COL_X[ci], top: TOP + ((rowsMax - 1) * (NODE_H + GAP_Y)) / 2, width: NODE_W, height: NODE_H + 8 }}>
-            <AlertTriangle className="mr-2 size-3.5 shrink-0 text-amber-500" />
-            {c.empty}
-          </div>
-        ) : (
-          c.ids.map((id) => {
-            const p = pos.get(id)!;
-            const kind = nodeKind(id) === "unknown" ? "test" : nodeKind(id);
-            const on = focus === id;
-            return (
-              <button key={id} onClick={() => onFocus(on ? null : id)} className={cn("absolute flex items-stretch overflow-hidden rounded-lg bg-[var(--surface)] text-left shadow-[var(--shadow)] ring-1 ring-inset transition-shadow hover:ring-[var(--accent)]/60", on ? "ring-2 ring-[var(--accent)]" : "ring-[var(--line-strong)]")} style={{ left: p.x, top: p.y, width: NODE_W, height: NODE_H }} aria-pressed={on} title={nodes.get(id)?.detail || id}>
-                <span className={cn("w-1 shrink-0", STRIPE[kind] ?? STRIPE.test)} />
-                <span className="min-w-0 flex-1 px-2.5 py-1.5">
-                  <span className="block truncate font-mono text-[10px] text-slate-500">{id.startsWith("file:") ? "file" : id.startsWith("test:") ? "test" : id.startsWith("class:") ? "class" : id}</span>
-                  <span className="block truncate text-[13px] font-medium text-slate-100">{labelOf(id, nodes)}</span>
-                </span>
-              </button>
-            );
-          })
-        ),
-      )}
-    </div>
+      </div>
     </div>
   );
 }
 
-function Details({ id, trace, nodes, onSelect, selected, onOpen }: { id: string; trace: Trace; nodes: Map<string, TraceNode>; onSelect: (id: string) => void; selected: string | null; onOpen: (view: string) => void }) {
-  const node = nodes.get(id);
-  const kind = nodeKind(id);
-  const related: { dir: string; other: string; kind: string }[] = [];
-  trace.edges.forEach((e: TraceEdge) => {
-    if (e.source === id) related.push({ dir: "to", other: e.target, kind: e.kind });
-    else if (e.target === id) related.push({ dir: "from", other: e.source, kind: e.kind });
-  });
-  const symbols = id.startsWith("file:") ? trace.edges.filter((e) => e.source === id && e.kind === "contains").map((e) => e.target) : [];
-  const view = VIEW_FOR[kind] ?? "design";
+function Details({ node, data, onPick, onSelect, goto, onFocus, onImpact }: {
+  node: BlueprintNode; data: BlueprintResponse; onPick: (id: string) => void; onSelect: (id: string) => void; goto: (view: string) => void; onFocus: () => void; onImpact: () => void;
+}) {
+  const links = data.edges.filter((e) => e.source === node.id || e.target === node.id);
+  const label = (id: string) => data.nodes.find((n) => n.id === id)?.label ?? id;
+  const view = VIEW_FOR[node.type] ?? "design";
   return (
-    <Card className="self-start p-4" aria-live="polite">
+    <Card className="p-4" aria-live="polite">
       <div className="flex items-center gap-2">
-        <Badge tone="slate">{kind === "unknown" ? "item" : kind}</Badge>
-        <span className="min-w-0 truncate font-mono text-xs text-slate-500">{id}</span>
+        <Badge tone="slate">{KIND_LABEL[node.type] ?? node.type}</Badge>
+        <StatusPill status={node.status} />
       </div>
-      <h3 className="mt-2 text-sm font-semibold leading-snug text-slate-100">{node?.label ?? id}</h3>
-      {node?.detail && <p className="mt-1 text-sm leading-relaxed text-slate-400">{node.detail}</p>}
-      {symbols.length > 0 && (
-        <div className="mt-3">
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Symbols found in the file</div>
-          <ul className="space-y-0.5 text-xs text-slate-300">{symbols.map((s) => <li key={s} className="truncate font-mono">{s.replace("code:", "")}</li>)}</ul>
-        </div>
-      )}
-      <div className="mt-3">
-        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Stored links ({related.length})</div>
-        {related.length === 0 ? (
-          <p className="text-sm text-slate-500">No stored links.</p>
-        ) : (
-          <ul className="max-h-56 space-y-1 overflow-y-auto">
-            {related.map((r, i) => (
+      <h2 className="mt-2 text-sm font-semibold leading-snug text-slate-100">{node.label}</h2>
+      <p className="font-mono text-[11px] text-slate-500">{node.id}</p>
+      {node.detail && <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{node.detail}</p>}
+      <div className="mt-3 rounded-md bg-[var(--surface-2)] p-2.5 text-xs text-slate-300">
+        <span className="font-medium">Why “{statusMeta(node.status).label}”: </span>
+        {node.reasons.length ? node.reasons.join("; ") : statusMeta(node.status).hint}
+      </div>
+      <SectionTitle>{`Links (${links.length})`}</SectionTitle>
+      {links.length === 0 ? <p className="text-xs text-slate-500">No stored links.</p> : (
+        <ul className="max-h-56 space-y-1 overflow-y-auto">
+          {links.map((e, i) => {
+            const other = e.source === node.id ? e.target : e.source;
+            return (
               <li key={i} className="flex items-center gap-1.5 text-xs text-slate-400">
-                <span className="w-[96px] shrink-0">{r.dir === "to" ? r.kind : `${r.kind} ←`}</span>
-                <RefChip id={r.other} onSelect={onSelect} active={selected === r.other} />
+                <span className="w-24 shrink-0 truncate">{e.source === node.id ? e.kind : `${e.kind} ←`}</span>
+                <button className="min-w-0 truncate text-left text-slate-200 hover:underline" onClick={() => onPick(other)} title={other}>{label(other)}</button>
               </li>
-            ))}
-          </ul>
-        )}
+            );
+          })}
+        </ul>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => { onSelect(node.id); goto(view); }}>
+          Open in {view} <ArrowUpRight className="size-3.5" />
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onFocus}><Crosshair className="size-3.5" /> Focus</Button>
+        <Button size="sm" variant="ghost" onClick={onImpact}><Waypoints className="size-3.5" /> Impact</Button>
       </div>
-      <button onClick={() => onOpen(view)} className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline">
-        Open in {view === "design" ? "Design" : view === "code" ? "Code" : view === "tests" ? "Tests" : "Requirements"} <ArrowUpRight className="size-3.5" />
-      </button>
     </Card>
   );
 }
 
-function ListMode({ rows, nodes, onSelect, selected, gaps }: { rows: TraceRow[]; nodes: Map<string, TraceNode>; onSelect: (id: string) => void; selected: string | null; gaps: (r: TraceRow) => string[] }) {
+function Legend({ overlayOn }: { overlayOn: boolean }) {
+  const shown = ["verified", "failing", "approved", "modified", "stale", "inconsistent", "missing", "unverified", "draft"] as const;
+  return (
+    <Card className="p-4">
+      <SectionTitle>Legend</SectionTitle>
+      <ul className="space-y-1.5 text-xs text-slate-400">
+        {shown.map((s) => (
+          <li key={s} className="flex items-start gap-2"><StatusPill status={s} /><span className="pt-0.5">{STATUS_META[s].hint}</span></li>
+        ))}
+      </ul>
+      {overlayOn && (
+        <ul className="mt-3 space-y-1 border-t border-[var(--line)] pt-3 text-xs text-slate-400">
+          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-violet-500" /> changed by the proposal (confirmed)</li>
+          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-amber-500" /> directly linked</li>
+          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-dashed ring-amber-400/70" /> possibly affected (inferred, not certain)</li>
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function CompareMode({ projectId, versions, onSelect, selected }: { projectId: string; versions: Record<string, number>; onSelect: (id: string) => void; selected: string | null }) {
+  const [artefact, setArtefact] = useState<"requirements" | "design">("design");
+  const latest = versions[artefact] ?? 0;
+  const [a, setA] = useState(Math.max(1, latest - 1));
+  const [b, setB] = useState(latest);
+  const [result, setResult] = useState<CompareResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setA(Math.max(1, (versions[artefact] ?? 1) - 1));
+    setB(versions[artefact] ?? 1);
+  }, [artefact, versions]);
+  useEffect(() => {
+    if (!a || !b || a === b) { setResult(null); return; }
+    api.compare(projectId, artefact, a, b).then((r) => { setResult(r); setError(null); }).catch((e: Error) => setError(e.message));
+  }, [projectId, artefact, a, b]);
+  const options = Array.from({ length: latest }, (_, i) => i + 1);
+  if (latest < 2) return <EmptyState icon={<GitCompareArrows className="size-5" />} title="Only one version so far">Versions appear here as requirements and design change.</EmptyState>;
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <select aria-label="Artefact" value={artefact} onChange={(e) => setArtefact(e.target.value as "requirements" | "design")} className={cn(FIELD.replace("w-full", ""), "w-40")}>
+          <option value="design">Design</option>
+          <option value="requirements">Requirements</option>
+        </select>
+        <select aria-label="From version" value={a} onChange={(e) => setA(Number(e.target.value))} className={cn(FIELD.replace("w-full", ""), "w-24")}>{options.map((v) => <option key={v} value={v}>v{v}</option>)}</select>
+        <span className="text-slate-500">→</span>
+        <select aria-label="To version" value={b} onChange={(e) => setB(Number(e.target.value))} className={cn(FIELD.replace("w-full", ""), "w-24")}>{options.map((v) => <option key={v} value={v}>v{v}</option>)}</select>
+      </div>
+      {error && <p className="mt-3 text-sm text-rose-300">{error}</p>}
+      {result && (
+        <div className="mt-4 space-y-4">
+          {result.b_meta && <p className="text-xs text-slate-500">v{result.b}: {result.b_meta.summary} ({result.b_meta.agent})</p>}
+          <div className="grid gap-4 sm:grid-cols-3">
+            {(["added", "changed", "removed"] as const).map((k) => (
+              <div key={k}>
+                <div className="mb-1 text-xs font-medium capitalize text-slate-400">{k} ({result.diff[k].length})</div>
+                <div className="flex flex-wrap gap-1">{result.diff[k].length ? result.diff[k].map((id) => <RefChip key={id} id={id} onSelect={onSelect} active={selected === id} />) : <span className="text-xs text-slate-500">none</span>}</div>
+              </div>
+            ))}
+          </div>
+          {(result.relationships.added.length > 0 || result.relationships.removed.length > 0) && (
+            <div>
+              <div className="mb-1 text-xs font-medium text-slate-400">Relationships</div>
+              <ul className="space-y-0.5 font-mono text-xs">
+                {result.relationships.added.map((r) => <li key={r} className="text-emerald-300">+ {r}</li>)}
+                {result.relationships.removed.map((r) => <li key={r} className="text-rose-300">− {r}</li>)}
+              </ul>
+            </div>
+          )}
+          {result.diff.changed.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-slate-400">What changed in modified elements</div>
+              {result.diff.changed.map((id) => <FieldDiff key={id} id={id} before={result.details[id]?.before} after={result.details[id]?.after} />)}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function FieldDiff({ id, before, after }: { id: string; before?: Record<string, unknown>; after?: Record<string, unknown> }) {
+  if (!before || !after) return null;
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+  return (
+    <div className="rounded-lg bg-[var(--surface-2)] p-3 text-xs">
+      <div className="mb-1 font-mono text-slate-300">{id}</div>
+      {keys.map((k) => (
+        <div key={k} className="mt-1">
+          <span className="font-medium text-slate-400">{k}: </span>
+          <span className="text-rose-300 line-through">{summarise(before[k])}</span> <span className="text-emerald-300">{summarise(after[k])}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function summarise(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.map((v) => (typeof v === "object" && v && "name" in v ? String((v as { name: string }).name) : typeof v === "string" ? v : JSON.stringify(v))).join(", ") || "(none)";
+  }
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+function ListMode({ rows, onSelect, selected }: { rows: TraceRow[]; onSelect: (id: string) => void; selected: string | null }) {
+  const gaps = (r: TraceRow) => (r.type === "functional" ? ["design", "code", "tests"].filter((k) => (k === "design" ? r.use_cases.length + r.classes.length === 0 : k === "code" ? r.code.length === 0 : r.tests.length === 0)) : []);
   return (
     <Card className="overflow-x-auto">
       <table className="w-full min-w-[820px] text-left text-sm">
@@ -304,8 +460,8 @@ function ListMode({ rows, nodes, onSelect, selected, gaps }: { rows: TraceRow[];
               </th>
               <Cell ids={r.use_cases} onSelect={onSelect} selected={selected} />
               <Cell ids={r.classes.map((c) => `class:${c}`)} onSelect={onSelect} selected={selected} />
-              <Cell ids={r.code.map((f) => `file:${f}`)} onSelect={onSelect} selected={selected} nodes={nodes} />
-              <Cell ids={r.tests} onSelect={onSelect} selected={selected} nodes={nodes} />
+              <Cell ids={r.code.map((f) => `file:${f}`)} onSelect={onSelect} selected={selected} />
+              <Cell ids={r.tests} onSelect={onSelect} selected={selected} />
               <td className="px-3 py-2.5 text-xs">
                 {gaps(r).length === 0 ? <span className="inline-flex items-center gap-1 text-emerald-600"><Check className="size-3.5" /> none</span> : <span className="text-amber-300">{gaps(r).join(", ")}</span>}
               </td>
@@ -317,7 +473,7 @@ function ListMode({ rows, nodes, onSelect, selected, gaps }: { rows: TraceRow[];
   );
 }
 
-function Cell({ ids, onSelect, selected }: { ids: string[]; onSelect: (id: string) => void; selected: string | null; nodes?: Map<string, TraceNode> }) {
+function Cell({ ids, onSelect, selected }: { ids: string[]; onSelect: (id: string) => void; selected: string | null }) {
   return (
     <td className="px-3 py-2.5">
       {ids.length === 0 ? <span className="text-xs text-slate-500">none</span> : <div className="flex flex-wrap gap-1">{ids.map((id) => <RefChip key={id} id={id} onSelect={onSelect} active={selected === id} />)}</div>}

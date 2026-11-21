@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import type { SandboxStatus, TestCase } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
+import { GateDialog } from "./GateDialog";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, cn, EmptyState, RefChip, SectionTitle } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -23,6 +24,7 @@ export function TestsView({ state, actions, selected, onSelect }: ViewProps) {
   const { data } = useRemote(() => api.tests(projectId), state.tick);
   const sandbox = useRemote<SandboxStatus>(() => api.sandbox(), state.tick).data;
   const [open, setOpen] = useState<string | null>(null);
+  const [gate, setGate] = useState(false);
 
   const report = data?.report ?? null;
   const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "test_fix" ? data.proposal : null;
@@ -45,7 +47,7 @@ export function TestsView({ state, actions, selected, onSelect }: ViewProps) {
               <Play className="size-4" /> Run tests
             </Button>
             {report?.ok && phase.status !== "approved" && (
-              <Button onClick={() => actions.approve("tests")} disabled={state.busy}>
+              <Button onClick={() => setGate(true)} disabled={state.busy}>
                 <CircleCheckBig className="size-4" /> Approve
               </Button>
             )}
@@ -162,6 +164,26 @@ export function TestsView({ state, actions, selected, onSelect }: ViewProps) {
             </Card>
           </div>
         </>
+      )}
+      {gate && report && (
+        <GateDialog
+          info={{
+            title: "Approve the test results?",
+            action: "Approve tests",
+            happens: "The DevOps agent can then prepare the deployment files for this code version.",
+            verified: [`${data?.counts?.passed ?? 0} test(s) passed (${report.runner}, code v${report.code_version})`],
+            notVerified: [
+              ...(report.uncovered.length ? [`No test for: ${report.uncovered.join(", ")}`] : []),
+              "Test strength: run mutation testing in Verification to measure it",
+            ],
+            undo: "Any later code change marks the tests out of date again.",
+          }}
+          onCancel={() => setGate(false)}
+          onConfirm={() => {
+            setGate(false);
+            void actions.approve("tests");
+          }}
+        />
       )}
     </div>
   );

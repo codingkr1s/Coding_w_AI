@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { resolveRef } from "../lib/refs";
 import type { DesignModel, Finding, ReviewReport, Trace } from "../lib/types";
 import { DiagramViewer } from "./DiagramViewer";
+import { GateDialog } from "./GateDialog";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, cn, EmptyState, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -22,6 +23,7 @@ import type { ViewProps } from "./Workspace";
 export function DesignView({ state, actions, selected, onSelect, initialTab }: ViewProps & { initialTab?: string }) {
   const [tab, setTab] = useState(initialTab ?? "use-cases");
   const [sequence, setSequence] = useState<string | null>(null);
+  const [gate, setGate] = useState(false);
   useEffect(() => {
     if (initialTab) setTab(initialTab);
   }, [initialTab]);
@@ -69,7 +71,7 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
         version={design.version}
         actions={
           status === "review" && (
-            <Button variant="primary" onClick={() => actions.approve("design")} disabled={state.busy}>
+            <Button variant="primary" onClick={() => setGate(true)} disabled={state.busy}>
               <CircleCheckBig className="size-4" /> Approve design
             </Button>
           )
@@ -126,6 +128,30 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
       {tab === "review" && <ReviewPanel review={review} trace={state.trace} onSelect={onSelect} />}
       {view && !["decisions", "review"].includes(tab) && (
         <DiagramViewer projectId={meta.id} view={view} version={design.version} selected={selected} onSelect={onSelect} />
+      )}
+      {gate && (
+        <GateDialog
+          info={{
+            title: `Approve design v${design.version}?`,
+            action: `Approve design v${design.version}`,
+            happens: meta.versions.code
+              ? "This version becomes the contract for the code. If the code was built from an older design, it is marked out of date and the Change Studio can update it."
+              : "This version becomes the contract for the code: the Developer implements exactly these classes and signatures in P4.",
+            changes: [`${model.classes.length} classes, ${model.use_cases.length} use cases, ${model.sequences.length} sequences, ${model.decisions.length} decisions`],
+            verified: [
+              `Rule checks: ${errors} error(s), ${warnings} warning(s)`,
+              ...(review?.findings.some((f) => f.source === "llm") ? ["AI design review ran on this version"] : []),
+            ],
+            notVerified: ["Behaviour: nothing is implemented or tested yet", ...(review?.findings.some((f) => f.source === "llm") ? [] : ["No AI review for this version (rule checks only)"])],
+            undo: "You can change the design later (chat or Change Studio). Every version stays in the history.",
+            blockers: review?.findings.filter((f) => f.severity === "error").map((f) => f.message) ?? [],
+          }}
+          onCancel={() => setGate(false)}
+          onConfirm={(reason) => {
+            setGate(false);
+            void actions.approve("design", reason);
+          }}
+        />
       )}
     </div>
   );

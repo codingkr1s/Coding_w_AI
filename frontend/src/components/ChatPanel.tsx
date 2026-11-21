@@ -237,6 +237,9 @@ function StatusGroup({ messages }: { messages: ChatMessage[] }) {
   );
 }
 
+/** Where an artefact named in a chat message is shown. */
+const ARTEFACT_VIEW: Record<string, string> = { requirements: "requirements", design: "design", code: "code", tests: "tests", testrun: "tests", deploy: "deploy", mutation: "verify", drift: "maintenance" };
+
 function Message({
   message,
   interactive,
@@ -333,8 +336,16 @@ function Message({
             <ReviewSummary payload={message.payload as ReviewPayload} onSelect={onSelect} />
           )}
           {message.kind === "artefact" && (
-            <Button size="sm" className="mt-3" onClick={() => goto(message.payload.artefact === "design" ? "design" : "requirements")}>
+            <Button size="sm" className="mt-3" onClick={() => goto(ARTEFACT_VIEW[message.payload.artefact as string] ?? "requirements")}>
               Open {message.payload.artefact} <ArrowRight className="size-3.5" />
+            </Button>
+          )}
+          {typeof message.payload.change_id === "string" && (
+            <Button size="sm" className="mt-3" onClick={() => {
+              try { sessionStorage.setItem("wingman-open-change", message.payload.change_id); } catch { /* ignore */ }
+              goto("changes");
+            }}>
+              Open {message.payload.change_id} in the Change Studio <ArrowRight className="size-3.5" />
             </Button>
           )}
           {message.kind === "review" && (

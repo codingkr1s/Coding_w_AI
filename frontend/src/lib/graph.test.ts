@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { layout, NODE_H, NODE_W, overlay, reach, ROW_GAP, visibleEdges, visibleNodes } from "./graph.ts";
+import type { BlueprintNode, TraceEdge } from "./types.ts";
+
+const node = (id: string, type: BlueprintNode["type"], layer: number, label = id): BlueprintNode => ({ id, type, label, detail: "", status: "approved", reasons: [], layer });
+
+const nodes: BlueprintNode[] = [
+  node("REQ-1", "requirement", 0, "Add task"),
+  node("REQ-2", "requirement", 0, "Delete task"),
+  node("REQ-10", "requirement", 0, "Persist"),
+  node("UC-1", "use-case", 1),
+  node("class:Task", "class", 2),
+  node("class:TaskService", "class", 2),
+  node("code:TaskService.add", "code", 3),
+  node("file:app/services.py", "file", 3),
+  node("test:t.py::test_add", "test", 4),
+  node("actor:User", "actor", 1),
+];
+const edge = (source: string, target: string, kind = "x"): TraceEdge => ({ source, target, kind, detail: "" });
+const edges: TraceEdge[] = [
+  edge("UC-1", "REQ-1", "realizes"),
+  edge("UC-1", "REQ-2", "realizes"),
+  edge("class:TaskService", "REQ-1", "implements"),
+  edge("code:TaskService.add", "class:TaskService", "implements"),
+  edge("file:app/services.py", "code:TaskService.add", "contains"),
+  edge("test:t.py::test_add", "REQ-1", "verifies"),
+  edge("actor:User", "UC-1", "participates in"),
+];
+
+test("method symbols, actors and decisions are hidden unless asked for", () => {
+  const shown = visibleNodes(nodes, edges, { symbols: false, context: false, query: "" }, null).map((n) => n.id);
+  assert.ok(!shown.includes("code:TaskService.add"));
+  assert.ok(!shown.includes("actor:User"));
+  assert.equal(visibleNodes(nodes, edges, { symbols: true, context: true, query: "" }, null).length, nodes.length);
+});
+
+test("focus shows the neighbourhood without crossing other requirements", () => {
+  const shown = new Set(visibleNodes(nodes, edges, { symbols: true, context: true, query: "" }, "REQ-1").map((n) => n.id));
+  assert.ok(shown.has("UC-1") && shown.has("class:TaskService") && shown.has("test:t.py::test_add") && shown.has("file:app/services.py"));
+  assert.ok(!shown.has("REQ-2"), "REQ-2 is only reachable through UC-1 and is another requirement");
+});
+
+test("reach reports distances from the seed", () => {
+  const types = new Map(nodes.map((n) => [n.id, n.type]));
+  const d = reach(edges, types, ["REQ-1"]);
+  assert.equal(d.get("REQ-1"), 0);
+  assert.equal(d.get("class:TaskService"), 1);
+  assert.equal(d.get("code:TaskService.add"), 2);
+});
+
+test("layout puts layers in columns and sorts ids naturally", () => {
+  const pos = layout(nodes.filter((n) => n.type === "requirement" || n.type === "class"));
+  assert.equal(pos.get("REQ-1")!.x, 0);
+  assert.equal(pos.get("class:Task")!.x, 2 * (NODE_W + 90));
+  assert.deepEqual([pos.get("REQ-1")!.y, pos.get("REQ-2")!.y, pos.get("REQ-10")!.y], [0, NODE_H + ROW_GAP, 2 * (NODE_H + ROW_GAP)]);
+});
+
+test("edges are kept only between visible nodes", () => {
+  const visible = new Set(["UC-1", "REQ-1"]);
+  assert.deepEqual(visibleEdges([...edges, edges[0]], visible).map((e) => `${e.source}>${e.target}`), ["UC-1>REQ-1"]);
+});
+
+test("search filters by id and label", () => {
+  const shown = visibleNodes(nodes, edges, { symbols: false, context: false, query: "delete" }, null).map((n) => n.id);
+  assert.deepEqual(shown, ["REQ-2"]);
+});
+
+test("overlay keeps the strongest relation and marks the selection", () => {
+  const map = overlay([{ id: "a", relation: "inferred" }, { id: "a", relation: "confirmed" }, { id: "b", relation: "direct" }], "c");
+  assert.equal(map.get("a"), "confirmed");
+  assert.equal(map.get("b"), "direct");
+  assert.equal(map.get("c"), "selected");
+});

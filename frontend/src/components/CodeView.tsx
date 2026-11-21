@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 import { useRemote } from "../lib/useRemote";
 import { CodeBlock } from "./CodeBlock";
+import { GateDialog } from "./GateDialog";
 import { ViewHeader, Banner } from "./ViewHeader";
 import { Badge, Button, Card, cn, EmptyState, RefChip, SectionTitle } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -19,6 +20,7 @@ export function CodeView({ state, actions, selected, onSelect }: ViewProps) {
   const [content, setContent] = useState("");
   const [draft, setDraft] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [gate, setGate] = useState(false);
 
   const files = data?.files ?? [];
   const current = files.find((f) => f.path === path) ?? null;
@@ -108,11 +110,7 @@ export function CodeView({ state, actions, selected, onSelect }: ViewProps) {
               <Button
                 variant="primary"
                 disabled={state.busy || phase.status === "stale"}
-                onClick={() => {
-                  const reason = blocking.length ? window.prompt(`${blocking.length} blocking deviation(s) from the design. Reason to approve anyway (recorded):`) : undefined;
-                  if (blocking.length && !reason) return;
-                  void actions.approve("code", reason ?? undefined);
-                }}
+                onClick={() => setGate(true)}
               >
                 <CircleCheckBig className="size-4" /> Approve code
               </Button>
@@ -241,6 +239,25 @@ export function CodeView({ state, actions, selected, onSelect }: ViewProps) {
           )}
         </div>
       </div>
+      {gate && (
+        <GateDialog
+          info={{
+            title: `Approve code v${data?.version ?? ""}?`,
+            action: "Approve code",
+            happens: "The Tester derives tests from the requirements and runs them against this code in the sandbox.",
+            changes: [`${files.length} files from design v${manifest.design_version}`],
+            verified: [blocking.length ? `${blocking.length} blocking deviation(s) from the design` : "Structure matches the design (AST comparison)"],
+            notVerified: ["Behaviour: no tests have run against this version yet", ...(edited.length ? [`${edited.length} file(s) edited by hand`] : [])],
+            undo: "Approval can be revisited: editing the code or the design reopens it. Every version stays in the history.",
+            blockers: blocking.map((d) => `${d.element}: ${d.message}`),
+          }}
+          onCancel={() => setGate(false)}
+          onConfirm={(reason) => {
+            setGate(false);
+            void actions.approve("code", reason);
+          }}
+        />
+      )}
     </div>
   );
 }

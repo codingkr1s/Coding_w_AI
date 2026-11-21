@@ -1,0 +1,313 @@
+// Wingman 2.0: changes, verification, blueprint, evidence, budget. Mirrors backend/wingman/models/change.py,
+// models/verification.py and the read models in insights.py / verify.py.
+import type { CostMeter, DesignModel, HistoryEntry, RequirementsDoc, TraceEdge, TraceNode, TraceRow } from "./types";
+
+export type ChangeKind = "requirement" | "design" | "code" | "bug";
+export type ChangeStatus =
+  | "draft"
+  | "analyzing"
+  | "awaiting_approval"
+  | "applying"
+  | "awaiting_code_approval"
+  | "verifying"
+  | "completed"
+  | "verification_failed"
+  | "failed"
+  | "rejected"
+  | "conflict"
+  | "restored";
+
+export interface ChangeStep {
+  ts: number;
+  actor: string;
+  action: string;
+  detail: string;
+  status: "ok" | "warning" | "failed" | "info";
+}
+
+export interface ImpactItem {
+  id: string;
+  type: string;
+  label: string;
+  relation: "confirmed" | "direct" | "inferred";
+  reason: string;
+}
+
+export interface CodeChange {
+  path: string;
+  content: string;
+  diff: string;
+  hand_edited: boolean;
+  new_file: boolean;
+}
+
+export interface ChangeVerification {
+  ran_at: number;
+  code_version: number;
+  tests_ran: boolean;
+  runner: string;
+  passed: number;
+  failed: number;
+  errors: number;
+  failing_tests: string[];
+  affected_requirements: Record<string, "verified" | "failing" | "unverified">;
+  structural_differences: number;
+  note: string;
+}
+
+export interface ElementDiff {
+  added?: string[];
+  changed?: string[];
+  removed?: string[];
+}
+
+export interface ChangePlan {
+  id: string;
+  kind: ChangeKind;
+  status: ChangeStatus;
+  request: string;
+  created_at: number;
+  updated_at: number;
+  base_versions: Record<string, number>;
+  understanding: string;
+  requirements_diff: ElementDiff;
+  proposed_requirements?: RequirementsDoc | null;
+  design_diff: ElementDiff;
+  unexpected_changes: { removed?: string[]; changed?: string[] };
+  proposed_design?: DesignModel | null;
+  impact: ImpactItem[];
+  affected_files: string[];
+  affected_classes: string[];
+  tests_to_run: string[];
+  tests_to_write: string[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  findings: Record<string, any>[];
+  risks: string[];
+  resolution_options: string[];
+  resolution: string;
+  code_changes?: CodeChange[];
+  code_files?: number;
+  code_note: string;
+  verification: ChangeVerification | null;
+  repair_rounds: number;
+  steps: ChangeStep[];
+  applied: string[];
+  partial: boolean;
+  error: string;
+  llm_calls: number;
+  llm_cached: number;
+  source: string;
+  restorable?: boolean;
+}
+
+export interface FitnessCheck {
+  id: string;
+  title: string;
+  status: "passed" | "failed" | "warning" | "not_run";
+  detail: string;
+  items: string[];
+}
+
+export interface Mutant {
+  id: string;
+  file: string;
+  line: number;
+  operator: string;
+  original: string;
+  mutated: string;
+  outcome: "killed" | "survived" | "timeout" | "error";
+  killed_by: string[];
+  requirement_ids: string[];
+  seconds: number;
+  detail: string;
+}
+
+export interface MutationResult {
+  ran_at: number;
+  code_version: number;
+  runner: string;
+  candidates: number;
+  mutants: Mutant[];
+  limit: number;
+  timeout_s: number;
+  error: string;
+  note: string;
+  killed: number;
+  survived: number;
+  score: number | null;
+  current: boolean;
+}
+
+export type RequirementEvidence = "verified" | "failing" | "stale" | "not_run" | "unverified" | "n/a";
+
+export interface RequirementRow {
+  id: string;
+  title: string;
+  type: string;
+  priority: string;
+  criteria: string[];
+  tests: string[];
+  results: { id: string; name: string; outcome: string; message: string }[];
+  passed: number;
+  failed: number;
+  status: RequirementEvidence;
+  thin: boolean;
+  run_code_version: number | null;
+}
+
+export interface TestsSummary {
+  runner: string;
+  ok: boolean;
+  counts: Record<string, number>;
+  code_version: number;
+  current: boolean;
+  started_at: number;
+  duration: number;
+  error: string;
+}
+
+export interface VerificationResponse {
+  code_version: number;
+  requirements: RequirementRow[];
+  summary: Partial<Record<RequirementEvidence, number>>;
+  tests: TestsSummary | null;
+  fitness: FitnessCheck[];
+  mutation: MutationResult | null;
+  structure: { differences: number; edited_files: string[]; scanned_at: number } | null;
+  deploy: { verified: boolean; code_version: number; current: boolean } | null;
+  risks: string[];
+  legend: string;
+}
+
+export type BlueprintStatus =
+  | "verified"
+  | "failing"
+  | "approved"
+  | "modified"
+  | "stale"
+  | "inconsistent"
+  | "missing"
+  | "unverified"
+  | "draft"
+  | "not_run"
+  | "n/a";
+
+export interface BlueprintNode extends TraceNode {
+  status: BlueprintStatus;
+  reasons: string[];
+  layer: number;
+}
+
+export interface BlueprintResponse {
+  nodes: BlueprintNode[];
+  edges: TraceEdge[];
+  matrix: TraceRow[];
+  versions: Record<string, number>;
+  approved: Record<string, number>;
+  legend: Record<string, string>;
+}
+
+export interface CompareResponse {
+  artefact: string;
+  a: number;
+  b: number;
+  diff: { added: string[]; changed: string[]; removed: string[] };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  details: Record<string, { before?: any; after?: any }>;
+  relationships: { added: string[]; removed: string[] };
+  a_meta?: HistoryEntry;
+  b_meta?: HistoryEntry;
+}
+
+export interface BudgetLimits {
+  max_calls_per_operation: number | null;
+  max_calls_per_project: number | null;
+  max_tokens_per_project: number | null;
+  max_usd_per_project: number | null;
+}
+
+export interface BudgetResponse {
+  limits: BudgetLimits;
+  defaults: BudgetLimits;
+  overrides: Partial<BudgetLimits>;
+  usage: CostMeter;
+  cache: { enabled: boolean; entries: number };
+  mock: boolean;
+}
+
+export interface ShowcaseResult {
+  file: string;
+  scenario: string;
+  level: string;
+  mode: string;
+  date?: string;
+  total_seconds?: number;
+  llm?: { calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  tests?: any;
+  deployment_verified?: boolean;
+  final_phases?: Record<string, string>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  verification?: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  change?: any;
+  note?: string;
+}
+
+export interface EvidenceResponse {
+  project: { id: string; name: string; created_at: number; phases: Record<string, string>; versions: Record<string, number> };
+  llm: {
+    mode: "none" | "mock" | "real" | "mixed";
+    calls: number;
+    cached: number;
+    input_tokens: number;
+    output_tokens: number;
+    usd: number;
+    usd_uncertain: boolean;
+    failed_calls: number;
+    models: Record<string, number>;
+    by_agent: Record<string, { calls: number; input_tokens: number; output_tokens: number; usd: number }>;
+  };
+  requirements: { total: number; functional: number; verified: number; with_tests: number };
+  code: { files: number | null; source_files: number | null; test_files: number | null };
+  tests: TestsSummary | null;
+  fitness: { passed: number; failed: number; total: number };
+  mutation: { score: number | null; killed: number; survived: number; sampled: number; current: boolean } | null;
+  deploy: VerificationResponse["deploy"];
+  structure: VerificationResponse["structure"];
+  changes: {
+    total: number;
+    by_status: Record<string, number>;
+    by_kind: Record<string, number>;
+    llm_calls: number;
+    cached: number;
+    items: { id: string; kind: ChangeKind; status: ChangeStatus; request: string; llm_calls: number; verification: ChangeVerification | null }[];
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  overrides: Record<string, any>[];
+  showcases: ShowcaseResult[];
+}
+
+export interface OperationEvent {
+  id: string;
+  ts: number;
+  op?: string;
+  type: "operation";
+  status: "started" | "completed" | "failed" | "budget";
+  label: string;
+  phase: string;
+  calls?: number;
+  cached?: number;
+  detail?: string;
+}
+
+export interface ToolEvent {
+  id: string;
+  ts: number;
+  op?: string;
+  type: "tool";
+  agent: string;
+  tool: string;
+  path: string;
+  outcome?: string;
+}

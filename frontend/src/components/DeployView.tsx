@@ -1,7 +1,10 @@
 import { AlertTriangle, Check, CircleCheckBig, Container, Hammer, Rocket, X } from "lucide-react";
 
 import { api } from "../lib/api";
+import { useState } from "react";
+
 import { useRemote } from "../lib/useRemote";
+import { GateDialog } from "./GateDialog";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, EmptyState, SectionTitle } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -14,6 +17,7 @@ export function DeployView({ state, actions }: ViewProps) {
   const testsApproved = state.meta!.phases.tests.status === "approved";
   const { data } = useRemote(() => api.deploy(projectId), state.tick);
   const report = data?.report ?? null;
+  const [gate, setGate] = useState(false);
 
   return (
     <div className="px-8 py-8">
@@ -33,7 +37,7 @@ export function DeployView({ state, actions }: ViewProps) {
               </Button>
             )}
             {report && phase.status !== "approved" && (
-              <Button onClick={() => actions.approve("deploy")} disabled={state.busy}>
+              <Button onClick={() => setGate(true)} disabled={state.busy}>
                 <CircleCheckBig className="size-4" /> Approve
               </Button>
             )}
@@ -114,6 +118,24 @@ export function DeployView({ state, actions }: ViewProps) {
             </div>
           </div>
         </>
+      )}
+      {gate && report && (
+        <GateDialog
+          info={{
+            title: "Approve the deployment?",
+            action: "Approve deployment",
+            happens: "Maintenance becomes active: changes, bug reports and drift go through the Change Studio from here on.",
+            changes: [`${report.files.length} deployment file(s)`],
+            verified: report.verified ? ["The image was built, the container started and answered"] : [],
+            notVerified: report.verified ? [] : ["No container has been built and started for this code yet"],
+            undo: "A later code change marks the deployment out of date; validate it again then.",
+          }}
+          onCancel={() => setGate(false)}
+          onConfirm={() => {
+            setGate(false);
+            void actions.approve("deploy");
+          }}
+        />
       )}
     </div>
   );

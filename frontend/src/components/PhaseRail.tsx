@@ -3,9 +3,11 @@ import {
   ClipboardList,
   Code,
   FlaskConical,
+  GitCompareArrows,
+  Microscope,
+  ShieldCheck,
   type LucideIcon,
   MessagesSquare,
-  Network,
   Rocket,
   Shapes,
   Waypoints,
@@ -26,19 +28,24 @@ export const PHASES: { id: PhaseId; code: string; label: string; icon: LucideIco
 ];
 
 const EXTRA = [
+  { view: "changes", label: "Change Studio", icon: GitCompareArrows },
   { view: "blueprint", label: "Living Blueprint", icon: Waypoints },
-  { view: "trace", label: "Traceability", icon: Network },
-  { view: "activity", label: "Activity & history", icon: ActivityIcon },
+  { view: "verify", label: "Verification", icon: ShieldCheck },
+  { view: "evidence", label: "Evidence Lab", icon: Microscope },
+  { view: "activity", label: "Activity & budget", icon: ActivityIcon },
 ];
 
 export function PhaseRail({
   meta,
   view,
   onNavigate,
+  pendingChanges = 0,
 }: {
   meta: ProjectMeta;
   view: string;
   onNavigate: (view: string) => void;
+  /** change plans waiting for the developer's approval */
+  pendingChanges?: number;
 }) {
   return (
     <nav className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-3 max-md:w-14" aria-label="Phases">
@@ -74,6 +81,7 @@ export function PhaseRail({
       })}
 
       <div className="mx-2 my-3 border-t border-white/[0.06]" />
+      <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 max-md:hidden">Across phases</div>
       {EXTRA.map(({ view: target, label, icon: Icon }) => (
         <button
           key={target}
@@ -87,6 +95,11 @@ export function PhaseRail({
         >
           <Icon className={cn("size-4", view === target ? "text-[var(--accent)]" : "text-slate-500")} />
           <span className="max-md:hidden">{label}</span>
+          {target === "changes" && pendingChanges > 0 && (
+            <span className="ml-auto rounded-full bg-amber-500/15 px-1.5 text-[11px] font-medium text-amber-300 max-md:hidden" aria-label={`${pendingChanges} waiting for your approval`}>
+              {pendingChanges}
+            </span>
+          )}
         </button>
       ))}
     </nav>
