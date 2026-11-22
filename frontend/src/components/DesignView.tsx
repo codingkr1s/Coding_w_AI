@@ -62,7 +62,7 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto max-w-6xl px-6 py-6">
       <ViewHeader
         code="P2 · P3"
         title="Design"

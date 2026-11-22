@@ -23,9 +23,8 @@ export function TraceView({ state, selected, onSelect }: ViewProps) {
   rows.forEach((r) => counts[r.status]++);
 
   return (
-    <div className="px-8 py-8">
+    <div className="mx-auto max-w-[1280px] px-6 py-6">
       <ViewHeader
-        code="C5"
         title="Traceability"
         subtitle="Every requirement, followed through use cases, classes, sequences and components (code and tests join in P4/P5). Click any id to see its full trace."
       />

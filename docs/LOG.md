@@ -17,6 +17,44 @@ Template:
 
 ---
 
+## 2026-11-21: UX redesign – one next step, calm by default  (Nevio, with Claude Code)
+
+- **Built:** a deterministic presentation layer (one status vocabulary, one "next step", context-aware assistant
+  suggestions, mock/real provenance), a project Overview as the landing page, grouped navigation, an assistant that is
+  closed by default, a code review with one issue summary and an issue drawer, a free-text-first change flow with a
+  deterministic intent guess, a requirement-path view of the Living Blueprint (the full graph is still available, now
+  with barycenter ordering), and verification details in tabs. New checks: axe-core on 13 views in both themes, keyboard
+  journeys, a count of primary buttons per view. Docs: `UX_REDESIGN_STRATEGY.md`, `UX_REDESIGN_PROGRESS.md`,
+  `UX_VALIDATION_REPORT.md`.
+- **Worked well:** four read-only research subagents (UX research, code audit, design system, accessibility) before any
+  code was written; the screenshot loop found what tests could not (the overview recommended "Review code" despite a
+  blocker).
+- **Failed / surprised us:** the skip link used `href="#…"` and left the project, because the app routes by hash; the
+  light-mode warning colour and the dark-mode accent failed contrast on tinted surfaces; the intent guess missed "is
+  accepted, but it must be rejected" until the browser journey exposed it.
+- **Decisions and why:** status translation lives in the frontend (no backend status migration); no new runtime
+  dependency (graph ordering is hand-written); the backend now derives a file's elements from the AST, so mock code
+  is no longer credited with design classes it does not implement.
+- **Time / LLM cost:** no model calls (mock server only).
+
+---
+
+## 2026-11-21: Closing the verification gap  (Nevio, with Claude Code)
+
+- **Built:** deterministic test-quality analysis (criterion markers, entry-point evidence, prioritised gaps), stronger
+  Tester prompt with entry-point facts, "close these gaps" change, explained mutation survivors with a reviewed
+  "equivalent" verdict, automatic deployment revalidation after every change, a verification view that keeps six
+  properties apart. 14 new tests; no model call.
+- **Worked well:** running the surviving mutants by hand separated real gaps (the entry point was never executed) from a
+  mutant that is equivalent with respect to the requirement ("non-zero" exit).
+- **Failed / surprised us:** deployment validation reused the static checks from generation time, so a fixed check
+  still showed the old result; the verification wording change broke the browser script's text check.
+- **Decisions and why:** criterion coverage needs an explicit marker; wording-based mapping is shown as "inferred", never
+  as evidence; a mutation score is shown together with what it cannot prove.
+- **Time / LLM cost:** no model calls.
+
+---
+
 ## 2026-11-21: OpenRouter/DeepSeek and the first real end-to-end showcase  (Nevio, with Claude Code)
 
 - **Built:** OpenRouter adapter rewritten from the official docs (error kinds incl. errors in 200 bodies, budget stop

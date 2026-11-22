@@ -23,6 +23,20 @@
   --on-accent: #ffffff;
   --code-bg: #f6f6f4;
   --shadow: 0 1px 2px rgba(15, 18, 34, 0.05);
+  --shadow-overlay: 0 16px 40px rgba(15, 18, 34, 0.14);
+  /* text levels and status colours (contrast >= 4.5:1 on every surface, see docs/UX_VALIDATION_REPORT.md) */
+  --ink-2: #475467;
+  --ink-3: #5d6678;
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.08);
+  --warning: #92400e;
+  --warning-soft: rgba(180, 83, 9, 0.09);
+  --danger: #be123c;
+  --danger-soft: rgba(190, 18, 60, 0.08);
+  --info: #0369a1;
+  --info-soft: rgba(3, 105, 161, 0.08);
+  --neutral-soft: rgba(15, 18, 34, 0.05);
+  --rail-w: 236px;
 }
 
 html[data-theme="dark"] {
@@ -33,11 +47,26 @@ html[data-theme="dark"] {
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
   --ink: #e8eaf0;
-  --accent: #7b70f2;
-  --accent-soft: rgba(123, 112, 242, 0.14);
-  --on-accent: #ffffff;
+  --accent: #8f86ff;
+  --accent-soft: rgba(143, 134, 255, 0.14);
+  --on-accent: #0b0d13;
   --code-bg: #0b0d13;
   --shadow: none;
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --ink-2: #b4bacb;
+  --ink-3: #8a93a6;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.12);
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.12);
+  --neutral-soft: rgba(255, 255, 255, 0.05);
+  /* small grey text needs more contrast on dark surfaces than Tailwind's default slate-500 gives */
+  --color-slate-500: #8a93a6;
+  --color-slate-600: #6b7386;
 }
 
 html:not([data-theme="dark"]) {
@@ -47,7 +76,7 @@ html:not([data-theme="dark"]) {
   --color-slate-200: #1f2937;
   --color-slate-300: #374151;
   --color-slate-400: #4b5563;
-  --color-slate-500: #667085;
+  --color-slate-500: #5d6678;
   --color-slate-600: #98a2b3;
   --color-slate-700: #d0d5dd;
   --color-slate-800: #e4e7ec;
@@ -82,7 +111,8 @@ html:not([data-theme="dark"]) {
   --color-violet-300: #6d28d9;
   --color-violet-200: #5b21b6;
   --color-amber-400: #d97706;
-  --color-amber-300: #b45309;
+  --color-amber-300: #92400e;
+  --color-amber-700: #92400e;
   --color-amber-200: #92400e;
   --color-emerald-400: #059669;
   --color-emerald-300: #047857;
@@ -131,7 +161,9 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 6px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,7 +172,90 @@ body {
   *::after {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
+  .pulse-dot,
+  .animate-spin {
+    animation: none !important;
+  }
+}
+
+/* --- application shell -------------------------------------------------------------------------------------
+   top bar / rail / main / assistant. The assistant is docked from 1280px, an overlay below. The rail turns into
+   icons below 1100px; below 900px it is a sheet opened from the top bar. */
+.shell {
+  display: grid;
+  height: 100%;
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--assist-w, 0px);
+  grid-template-areas: "top top top" "rail main assist";
+}
+.shell[data-assist="docked"] {
+  --assist-w: 360px;
+}
+@media (max-width: 1439px) {
+  .shell[data-assist="docked"] {
+    --assist-w: 340px;
+  }
+}
+@media (max-width: 1279px) {
+  .shell[data-assist="docked"] {
+    --assist-w: 0px;
+  }
+}
+@media (max-width: 1099px) {
+  .shell {
+    --rail-w: 64px;
+  }
+}
+@media (max-width: 899px) {
+  .shell {
+    --rail-w: 0px;
+  }
+}
+.shell-top {
+  grid-area: top;
+}
+.shell-rail {
+  grid-area: rail;
+  min-width: 0;
+}
+.shell-main {
+  grid-area: main;
+  min-width: 0;
+}
+.shell-assist {
+  grid-area: assist;
+  min-width: 0;
+}
+
+/* status colours as utilities (they follow the theme) */
+.tone-success { color: var(--success); }
+.tone-warning { color: var(--warning); }
+.tone-danger { color: var(--danger); }
+.tone-info { color: var(--info); }
+.tone-accent { color: var(--accent); }
+.tone-neutral { color: var(--ink-3); }
+.bg-tone-success { background: var(--success-soft); }
+.bg-tone-warning { background: var(--warning-soft); }
+.bg-tone-danger { background: var(--danger-soft); }
+.bg-tone-info { background: var(--info-soft); }
+.bg-tone-accent { background: var(--accent-soft); }
+.bg-tone-neutral { background: var(--neutral-soft); }
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -40px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+}
+.skip-link:focus {
+  top: 8px;
 }
 
 /* Scrollbars */
@@ -230,4 +345,17 @@ body {
 }
 .fade-up {
   animation: fade-up 220ms ease-out;
+}
+
+/* rail: icons only between 900 and 1099px (labels stay available through aria-label) */
+@media (max-width: 1099px) and (min-width: 900px) {
+  .shell-rail .rail-label {
+    display: none;
+  }
+}
+
+/* headings receive focus programmatically after navigation (for screen readers); they are not controls */
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus {
+  outline: none;
 }

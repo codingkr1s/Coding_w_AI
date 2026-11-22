@@ -2,7 +2,7 @@
 // says what is going on. Derived only from the plan's persisted status.
 import type { ChangeKind, ChangePlan, ChangeStatus } from "./types";
 
-export const CHANGE_STEPS = ["Request", "Impact", "Proposal", "Approval", "Execution", "Verification"] as const;
+export const CHANGE_STEPS = ["Understand", "Impact", "Review", "Apply", "Verify"] as const;
 
 export type StepState = "working" | "waiting" | "done" | "failed" | "stopped";
 
@@ -16,27 +16,26 @@ export function positionOf(plan: Pick<ChangePlan, "status" | "applied">): FlowPo
   const s: ChangeStatus = plan.status;
   switch (s) {
     case "draft":
-      return { current: 0, state: "working" };
     case "analyzing":
-      return { current: 1, state: "working" };
+      return { current: 0, state: "working" };          // understanding the request and computing its impact
     case "awaiting_approval":
     case "awaiting_code_approval":
-      return { current: 3, state: "waiting" };
+      return { current: 2, state: "waiting" };
     case "applying":
-      return { current: 4, state: "working" };
+      return { current: 3, state: "working" };
     case "verifying":
-      return { current: 5, state: "working" };
+      return { current: 4, state: "working" };
     case "completed":
-      return { current: 5, state: "done" };
+      return { current: 4, state: "done" };
     case "verification_failed":
-      return { current: 5, state: "failed" };
+      return { current: 4, state: "failed" };
     case "failed":
-      return { current: plan.applied.length ? 4 : 1, state: "failed" };
+      return { current: plan.applied.length ? 3 : 0, state: "failed" };
     case "conflict":
     case "rejected":
-      return { current: 3, state: "stopped" };
+      return { current: 2, state: "stopped" };
     case "restored":
-      return { current: 5, state: "stopped" };
+      return { current: 4, state: "stopped" };
   }
 }
 
@@ -144,6 +143,7 @@ export const KIND_LABEL: Record<ChangeKind, string> = {
   design: "Design change",
   code: "Code ↔ design reconciliation",
   bug: "Bug report",
+  tests: "Test improvement",
 };
 
 export const STATUS_TEXT: Record<ChangeStatus, string> = {

@@ -20,7 +20,7 @@ export function DeployView({ state, actions }: ViewProps) {
   const [gate, setGate] = useState(false);
 
   return (
-    <div className="px-8 py-8">
+    <div className="mx-auto max-w-[1280px] px-6 py-6">
       <ViewHeader
         code="P6"
         title="Deployment"

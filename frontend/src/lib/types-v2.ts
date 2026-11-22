@@ -2,7 +2,7 @@
 // models/verification.py and the read models in insights.py / verify.py.
 import type { CostMeter, DesignModel, HistoryEntry, RequirementsDoc, TraceEdge, TraceNode, TraceRow } from "./types";
 
-export type ChangeKind = "requirement" | "design" | "code" | "bug";
+export type ChangeKind = "requirement" | "design" | "code" | "bug" | "tests";
 export type ChangeStatus =
   | "draft"
   | "analyzing"
@@ -52,6 +52,7 @@ export interface ChangeVerification {
   failing_tests: string[];
   affected_requirements: Record<string, "verified" | "failing" | "unverified">;
   structural_differences: number;
+  deployment?: "validated" | "failed" | "unavailable" | "not_applicable";
   note: string;
 }
 
@@ -115,11 +116,16 @@ export interface Mutant {
   operator: string;
   original: string;
   mutated: string;
-  outcome: "killed" | "survived" | "timeout" | "error";
+  outcome: "killed" | "survived" | "timeout" | "error" | "invalid";
   killed_by: string[];
   requirement_ids: string[];
   seconds: number;
   detail: string;
+  function: string;
+  affects: string[];
+  hint: string;
+  verdict: "" | "equivalent" | "gap";
+  verdict_reason: string;
 }
 
 export interface MutationResult {
@@ -134,6 +140,7 @@ export interface MutationResult {
   note: string;
   killed: number;
   survived: number;
+  equivalent?: number;
   score: number | null;
   current: boolean;
 }
@@ -176,7 +183,48 @@ export interface VerificationResponse {
   structure: { differences: number; edited_files: string[]; scanned_at: number } | null;
   deploy: { verified: boolean; code_version: number; current: boolean } | null;
   risks: string[];
+  quality: TestQuality;
   legend: string;
+}
+
+export interface CriterionCoverage {
+  requirement_id: string;
+  index: number;
+  text: string;
+  tests: string[];
+  mapping: "marker" | "inferred" | "none";
+  status: "passed" | "failed" | "not_run" | "stale" | "no_test";
+}
+
+export interface EntryPointEvidence {
+  interface: string;
+  run_command: string;
+  env_vars: string[];
+  exercised: boolean;
+  via: string[];
+  exit_codes: boolean;
+  output: boolean;
+  error_paths: boolean;
+  persistence_across_runs: boolean;
+  http_status: boolean;
+}
+
+export interface QualityGap {
+  kind: string;
+  severity: "high" | "medium" | "low";
+  detail: string;
+  requirement_id: string;
+  criterion: number;
+  location: string;
+}
+
+export interface TestQuality {
+  criteria: CriterionCoverage[];
+  entry: EntryPointEvidence | null;
+  gaps: QualityGap[];
+  by_marker: number;
+  inferred: number;
+  summary: string;
 }
 
 export type BlueprintStatus =

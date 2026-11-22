@@ -2,7 +2,8 @@ import { ArrowRight, CircleAlert, CircleCheck, Plus, Server, X } from "lucide-re
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "../lib/api";
-import { attentionFor, approvedCount, PHASE_META } from "../lib/phase";
+import { approvedCount, PHASE_META } from "../lib/phase";
+import { nextAction } from "../lib/presentation";
 import type { Health, ProjectMeta } from "../lib/types";
 import { Logo } from "./Logo";
 import { ProgressSteps } from "./ProgressSteps";
@@ -25,7 +26,7 @@ export function Home({ health, navigate }: { health: Health | null; navigate: (i
     api.projects().then(setProjects).catch(() => setProjects([]));
   }, []);
 
-  const withAttention = (projects ?? []).map((meta) => ({ meta, attention: attentionFor(meta) }));
+  const withAttention = (projects ?? []).map((meta) => ({ meta, attention: nextAction({ meta, busy: !!meta.job, jobPhase: meta.job?.phase }) }));
   const waiting = withAttention.filter((p) => p.attention.needsYou);
 
   return (
@@ -93,7 +94,7 @@ export function Home({ health, navigate }: { health: Health | null; navigate: (i
               </h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {withAttention.map(({ meta, attention }) => (
-                  <ProjectCard key={meta.id} meta={meta} next={attention.title} needsYou={attention.needsYou} onOpen={() => navigate(meta.id, attention.view)} />
+                  <ProjectCard key={meta.id} meta={meta} next={attention.title} needsYou={attention.needsYou} onOpen={() => navigate(meta.id, "overview")} />
                 ))}
               </div>
             </section>

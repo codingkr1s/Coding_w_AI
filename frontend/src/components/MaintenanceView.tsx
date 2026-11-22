@@ -86,7 +86,7 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
 
   if (!hasCode) {
     return (
-      <div className="px-8 py-8">
+      <div className="mx-auto max-w-[1280px] px-6 py-6">
         <ViewHeader code="P7" title="Maintenance" subtitle="Keep requirements, design, code and tests consistent as things change." status={phase.status} />
         <EmptyState icon={<Wrench className="size-5" />} title="Generate code first">
           Once code exists, Wingman watches it for drift against the design and propagates requirement changes through every artefact.
@@ -96,7 +96,7 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto max-w-6xl px-6 py-6">
       <ViewHeader
         code="P7"
         title="Maintenance"
@@ -115,7 +115,8 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
           Every change goes through the Change Studio: Wingman shows what it affects, proposes the edits as diffs, and verifies the result with the tests. Nothing is applied before you approve.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => openStudio("requirement")}><Send className="size-4" /> Request a feature or requirement change</Button>
+          {/* one primary action per screen: drift to resolve takes precedence over a new request */}
+          <Button variant={actionable.length > 0 || (drift?.edited_files.length ?? 0) > 0 ? "secondary" : "primary"} onClick={() => openStudio("requirement")}><Send className="size-4" aria-hidden /> Request a feature or requirement change</Button>
           <Button onClick={() => openStudio("bug")}>Report a bug</Button>
           <Button onClick={() => openStudio("design")}>Change the design</Button>
         </div>

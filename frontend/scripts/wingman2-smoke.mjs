@@ -122,11 +122,15 @@ const go = async (view) => {
 
 // 1. Change Studio: a requirement change, analysed, approved, verified, restored
 await go("changes");
-check("studio: empty state offers the change form", await waitText(/What do you want to change\?/, "change form"));
+check("studio: empty state offers the change form", await waitText(/What would you like to change\?/, "change form"));
 await page.type("#change-text", "Tasks get a priority (low, medium, high); higher priority first.");
+check("studio: request classified as a requirement change", await waitText(/handle this as\s*Requirement or feature/, "intent guess"));
 await shot("01-studio-new");
 check("studio: analyse starts", await clickWhenReady("^Analyse the change"));
 check("studio: plan ready, nothing applied", await waitText(/The plan is ready for your review\. Nothing has been applied yet\./, "plan ready"));
+check("studio: impact summarised in one sentence", /This change affects/.test(await text()));
+await clickWhenReady("^Show the affected artefacts");
+await sleep(300);
 const t1 = await text();
 check("studio: impact groups shown", /Changed by this proposal/.test(t1) && /Possibly affected/.test(t1));
 check("studio: requirement diff shows REQ-11", /REQ-11/.test(t1) && /added/.test(t1));
@@ -153,8 +157,8 @@ const broken = good.replace(/if not title:\r?\n\s+raise ValueError\("The title m
 check("bug: deliberate defect injected", broken !== good);
 fs.writeFileSync(services, broken);
 await clickWhenReady("New change");
-await clickWhenReady("Bug report");
 await page.type("#change-text", "A task with an empty title is accepted, but it must be rejected.");
+check("bug: request recognised as a bug report", await waitText(/handle this as\s*Bug report/, "bug guess"));
 await clickWhenReady("^Analyse the change");
 check("bug: code diff proposed, nothing written", await waitText(/Review the proposed code diff\. No file is written until you approve\./, "bug diff", 120000));
 const t3 = await text();
@@ -169,6 +173,9 @@ await shot("06-bug-verified");
 
 // 3. Living Blueprint
 await go("blueprint");
+check("blueprint: requirement path is the default", await waitText(/What implements it\?/, "path mode") && /How is it tested\?/.test(await text()));
+await shot("07a-blueprint-path");
+await clickWhenReady("^Full graph");
 check("blueprint: graph rendered", await page.waitForSelector(".react-flow__node-artifact", { timeout: 20000 }).then(() => true).catch(() => false));
 const nodeCount = await page.$$eval(".react-flow__node-artifact", (n) => n.length);
 check("blueprint: real nodes", nodeCount >= 10, `${nodeCount} nodes`);
@@ -189,10 +196,17 @@ check("blueprint: comparison lists differences", /added \(\d+\)/i.test(await tex
 
 // 4. Verification: requirement evidence and bounded mutation testing
 await go("verify");
+check("verification: summary first", await waitText(/test quality \(deterministic analysis\)/i, "summary"));
+const vtext = await text();
+check("verification: one honest headline", /All executed tests pass|No test has run|Some executed tests fail/.test(vtext));
+check("verification: properties kept apart", /Acceptance criteria with a passing test/.test(vtext) && /Injected defects detected/.test(vtext) && /Deployment validated/.test(vtext));
+check("verification: test-quality analysis shown", /test quality \(deterministic analysis\)/i.test(vtext));
+await clickWhenReady("^Requirements [(]");
 check("verification: requirement table", await waitText(/requirement-level evidence/i, "table"));
+await clickWhenReady("^Test strength");
 await page.select("select", "5").catch(() => {});
 check("verification: mutation testing starts", await clickWhenReady("^Run mutation testing"));
-check("verification: mutation result", await waitText(/sampled defects caught/, "mutation", 240000));
+check("verification: mutation result", await waitText(/judged defects caught/, "mutation", 240000));
 await shot("08-verification");
 
 // 5. Evidence Lab and Activity inspector

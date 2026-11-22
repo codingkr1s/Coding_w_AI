@@ -51,7 +51,7 @@ export function CodeBlock({ code, path, className }: { code: string; path?: stri
   const isPython = !path || path.endsWith(".py");
   return (
     <div className={cn("flex overflow-auto rounded-xl bg-[var(--code-bg)] font-mono text-[12.5px] leading-[1.6] ring-1 ring-white/[0.07]", className)}>
-      <pre aria-hidden className="select-none border-r border-white/[0.06] px-3 py-3 text-right text-slate-600">
+      <pre aria-hidden className="select-none border-r border-white/[0.06] px-3 py-3 text-right text-slate-500">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
       </pre>
       <pre className="min-w-0 flex-1 px-4 py-3 text-slate-300" tabIndex={0} aria-label={path ? `Source of ${path}` : "Source code"}>

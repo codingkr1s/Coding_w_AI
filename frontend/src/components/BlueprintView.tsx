@@ -1,11 +1,11 @@
 import "@xyflow/react/dist/style.css";
 
 import { Background, Controls, Handle, MiniMap, Position, ReactFlow, type Edge, type Node, type NodeProps, type ReactFlowInstance } from "@xyflow/react";
-import { ArrowUpRight, Check, Crosshair, GitCompareArrows, ListTree, RotateCcw, Search, Waypoints, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, CircleDashed, Crosshair, GitCompareArrows, ListTree, Network, RotateCcw, Route, Search, Waypoints, X } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
 
 import { api } from "../lib/api";
-import { COLUMNS, layout, NODE_H, NODE_W, overlay, reach, visibleEdges, visibleNodes, type GraphOptions, type Highlight } from "../lib/graph";
+import { COLUMNS, NODE_H, NODE_W, naturalCompare, orderedLayout, overlay, reach, requirementPath, visibleEdges, visibleNodes, type GraphOptions, type Highlight, type RequirementPath } from "../lib/graph";
 import { KIND_LABEL } from "../lib/refs";
 import { STATUS_META, statusMeta } from "../lib/status";
 import type { BlueprintNode, BlueprintResponse, CompareResponse, ImpactItem, TraceNode, TraceRow } from "../lib/types";
@@ -65,7 +65,8 @@ const ColumnNode = memo(function ColumnNode({ data }: NodeProps<Node<{ title: st
 const NODE_TYPES = { artifact: ArtifactNode, column: ColumnNode };
 
 function toneText(tone: string): string {
-  return { emerald: "bg-emerald-500/10 text-emerald-700", rose: "bg-rose-500/10 text-rose-600", amber: "bg-amber-500/10 text-amber-700", violet: "bg-violet-500/10 text-violet-600", sky: "bg-sky-500/10 text-sky-700", slate: "bg-slate-500/10 text-slate-500" }[tone] ?? "";
+  // theme-aware status colours (the old fixed shades were unreadable in dark mode)
+  return { emerald: "bg-tone-success tone-success", rose: "bg-tone-danger tone-danger", amber: "bg-tone-warning tone-warning", violet: "bg-tone-accent tone-accent", sky: "bg-tone-info tone-info", slate: "bg-tone-neutral tone-neutral" }[tone] ?? "";
 }
 
 function shortLabel(n: TraceNode): string {
@@ -89,7 +90,13 @@ export function BlueprintView({ state, selected, onSelect, goto }: ViewProps) {
   const projectId = state.meta!.id;
   const { data, error } = useRemote(() => api.blueprint(projectId), state.tick);
   const changes = useRemote(() => api.changes(projectId), state.tick).data ?? [];
-  const [mode, setMode] = useState<"graph" | "list" | "compare">("graph");
+  const [mode, setMode] = useState<"path" | "graph" | "list" | "compare">(() => {
+    try {
+      return sessionStorage.getItem("wingman-overlay") ? "graph" : "path";   // "show impact" links open the full graph
+    } catch {
+      return "path";
+    }
+  });
   const [focus, setFocus] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [options, setOptions] = useState<GraphOptions>({ symbols: false, context: false, query: "" });
@@ -132,12 +139,11 @@ export function BlueprintView({ state, selected, onSelect, goto }: ViewProps) {
   return (
     <div className="mx-auto max-w-[1500px] px-6 py-6">
       <ViewHeader
-        code="C2 · C5"
         title="Living Blueprint"
-        subtitle="How requirements connect to the UML design, the code and the tests, with the real status of each artefact. Every line is a stored link."
+        subtitle="Pick a requirement and follow it into the design, the code and the tests. The full graph is there when you need the whole picture."
         actions={
           <div className="flex rounded-lg p-0.5 ring-1 ring-inset ring-[var(--line-strong)]" role="group" aria-label="View mode">
-            {([["graph", Waypoints, "Graph"], ["list", ListTree, "Matrix"], ["compare", GitCompareArrows, "Compare versions"]] as const).map(([m, Icon, label]) => (
+            {([["path", Route, "Requirement path"], ["graph", Network, "Full graph"], ["list", ListTree, "Matrix"], ["compare", GitCompareArrows, "Compare versions"]] as const).map(([m, Icon, label]) => (
               <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium", mode === m ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-slate-400 hover:text-slate-200")}>
                 <Icon className="size-3.5" /> {label}
               </button>
@@ -146,6 +152,7 @@ export function BlueprintView({ state, selected, onSelect, goto }: ViewProps) {
         }
       />
       <Summary data={data} />
+      {mode === "path" && <PathMode data={data} onSelect={onSelect} goto={goto} />}
       {mode === "list" && <ListMode rows={data.matrix} onSelect={onSelect} selected={selected} />}
       {mode === "compare" && <CompareMode projectId={projectId} versions={data.versions} onSelect={onSelect} selected={selected} />}
       {mode === "graph" && (
@@ -180,7 +187,7 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
   const types = useMemo(() => new Map(data.nodes.map((n) => [n.id, n.type])), [data.nodes]);
   const shown = useMemo(() => visibleNodes(data.nodes, data.edges, options, focus), [data.nodes, data.edges, options, focus]);
   const shownIds = useMemo(() => new Set(shown.map((n) => n.id)), [shown]);
-  const positions = useMemo(() => layout(shown), [shown]);
+  const positions = useMemo(() => orderedLayout(shown, data.edges), [shown, data.edges]);
 
   const highlights = useMemo(() => {
     if (ov.kind === "change" && planImpact) return overlay(planImpact, picked);
@@ -207,7 +214,7 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
       return {
         id: `${e.source}>${e.target}>${e.kind}`, source: positions.get(e.source)!.x <= positions.get(e.target)!.x ? e.source : e.target,
         target: positions.get(e.source)!.x <= positions.get(e.target)!.x ? e.target : e.source, label: lit ? e.kind : undefined,
-        style: { stroke: lit ? "var(--accent)" : "var(--line-strong)", strokeWidth: lit ? 1.8 : 1, strokeDasharray: e.kind === "verifies" ? "4 3" : undefined, opacity: dimming && !lit ? 0.25 : 0.9 },
+        style: { stroke: lit ? "var(--accent)" : "var(--line-strong)", strokeWidth: lit ? 1.8 : 1, strokeDasharray: e.kind === "verifies" ? "4 3" : undefined, opacity: lit ? 0.95 : dimming || highlights.size > 0 ? 0.15 : 0.45 },
         labelStyle: { fontSize: 10 }, focusable: false,
       };
     }),
@@ -253,7 +260,8 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
           ) : (
             <ReactFlow
               nodes={nodes} edges={edges} nodeTypes={NODE_TYPES} onInit={(f) => setFlow(f as unknown as ReactFlowInstance)} colorMode={theme} minZoom={0.15} maxZoom={1.6}
-              nodesDraggable={false} nodesConnectable={false} elementsSelectable onNodeClick={(_, n) => n.type === "artifact" && setPicked(n.id)} onPaneClick={() => setPicked(null)}
+              nodesDraggable={false} nodesConnectable={false} elementsSelectable onNodeClick={(_, n) => n.type === "artifact" && setPicked(n.id)}
+              onSelectionChange={({ nodes: sel }) => { const n = sel.find((x) => x.type === "artifact"); if (n) setPicked(n.id); }} onPaneClick={() => setPicked(null)}
               proOptions={{ hideAttribution: true }} fitView
             >
               <Background gap={24} size={1} />
@@ -285,6 +293,118 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
           <Legend overlayOn={ov.kind !== "none"} />
         </div>
       </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ requirement path (default)
+
+const PATH_COLUMNS: { key: keyof RequirementPath; title: string; empty: string }[] = [
+  { key: "useCases", title: "Use cases", empty: "No use case realises it yet." },
+  { key: "design", title: "Design", empty: "No class or component is linked to it." },
+  { key: "code", title: "Code", empty: "No code implements it yet." },
+  { key: "tests", title: "Tests", empty: "No test is tagged with it." },
+];
+
+const ATTENTION = new Set(["failing", "missing", "inconsistent", "stale", "modified"]);
+
+function PathMode({ data, onSelect, goto }: { data: BlueprintResponse; onSelect: (id: string) => void; goto: (view: string) => void }) {
+  const requirements = useMemo(() => data.nodes.filter((n) => n.type === "requirement").sort((a, b) => naturalCompare(a.id, b.id)), [data.nodes]);
+  const byId = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes]);
+  const [picked, setPicked] = useState<string | null>(() => requirements.find((r) => ATTENTION.has(r.status))?.id ?? requirements[0]?.id ?? null);
+  const [query, setQuery] = useState("");
+  const req = picked ? byId.get(picked) : undefined;
+  const path = useMemo(() => (picked ? requirementPath(data.nodes, data.edges, picked) : null), [data.nodes, data.edges, picked]);
+  const visible = requirements.filter((r) => !query.trim() || `${r.id} ${r.label}`.toLowerCase().includes(query.trim().toLowerCase()));
+  if (!req || !path) return null;
+  const onPath = [...path.useCases, ...path.design, ...path.code, ...path.tests].map((id) => byId.get(id)).filter(Boolean) as BlueprintNode[];
+  const problems = onPath.filter((n) => ATTENTION.has(n.status));
+  const testNodes = path.tests.map((id) => byId.get(id)).filter(Boolean) as BlueprintNode[];
+  const passing = testNodes.filter((t) => t.status === "verified").length;
+  const label = (id: string) => byId.get(id)?.label ?? id;
+  const short = (n: BlueprintNode) => (n.type === "file" ? n.label.split("/").pop()! : n.type === "test" ? n.label.replace(/ \(.*\)$/, "") : n.label);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <Card className="flex max-h-[72vh] flex-col p-2">
+        <label className="relative m-1">
+          <span className="sr-only">Find a requirement</span>
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-500" aria-hidden />
+          <input className={cn(FIELD, "pl-8")} placeholder="Find a requirement" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Requirements">
+          {visible.map((r) => (
+            <li key={r.id}>
+              <button onClick={() => setPicked(r.id)} aria-current={picked === r.id ? "true" : undefined}
+                className={cn("flex w-full flex-col gap-1 rounded-md px-2.5 py-2 text-left", picked === r.id ? "bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent)]/30" : "hover:bg-[var(--surface-2)]")}>
+                <span className="flex items-center gap-2"><span className="font-mono text-[11px] text-slate-500">{r.id}</span><StatusPill status={r.status} /></span>
+                <span className="text-sm text-slate-200">{r.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <div className="min-w-0 space-y-4">
+        <Card className="p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs text-slate-500">{req.id}</span>
+            <StatusPill status={req.status} />
+          </div>
+          <h2 className="mt-1 text-lg font-semibold text-slate-100">{req.label}</h2>
+          {req.detail && <p className="mt-1 text-sm leading-relaxed text-slate-400">{req.detail}</p>}
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Answer q="What implements it?" a={path.design.length ? `${path.design.map(label).join(", ")}${path.useCases.length ? ` (through ${path.useCases.length} use case${path.useCases.length === 1 ? "" : "s"})` : ""}` : "Nothing in the design yet."} ok={path.design.length > 0} />
+            <Answer q="Where is its code?" a={path.code.length ? path.code.map((id) => label(id).split("/").pop()).join(", ") : "No code yet."} ok={path.code.length > 0} />
+            <Answer q="How is it tested?" a={testNodes.length ? `${testNodes.length} test${testNodes.length === 1 ? "" : "s"}, ${passing} passing on the current code` : "No test is tagged with it."} ok={testNodes.length > 0 && passing === testNodes.length} />
+            <Answer q="Is everything consistent?" a={problems.length ? `${problems.length} item${problems.length === 1 ? "" : "s"} need attention: ${problems.slice(0, 3).map((p) => `${short(p)} (${statusMeta(p.status).label.toLowerCase()})`).join(", ")}` : "Yes: no stale, missing or inconsistent item on this path."} ok={problems.length === 0} />
+          </dl>
+        </Card>
+
+        <div className="grid gap-3 md:grid-cols-4" aria-label={`Path of ${req.id} from the design to the tests`}>
+          {PATH_COLUMNS.map((col, i) => (
+            <section key={col.key} className="relative">
+              <h3 className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                {i > 0 && <ArrowRight className="size-3" aria-hidden />} {col.title}
+              </h3>
+              {path[col.key].length === 0 ? (
+                <p className="rounded-lg p-3 text-xs text-slate-500 ring-1 ring-dashed ring-inset ring-[var(--line-strong)]">{col.empty}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {path[col.key].slice(0, 12).map((id) => {
+                    const n = byId.get(id)!;
+                    return (
+                      <li key={id}>
+                        <button onClick={() => onSelect(id)} title={n.reasons[0] ?? statusMeta(n.status).hint}
+                          className="flex w-full flex-col gap-1 rounded-lg bg-[var(--surface)] p-2.5 text-left shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--accent)]/50">
+                          <span className="truncate text-sm font-medium text-slate-100">{short(n)}</span>
+                          <StatusPill status={n.status} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {path[col.key].length > 12 && <li className="text-xs text-slate-500">+{path[col.key].length - 12} more</li>}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+        <p className="text-xs text-slate-500">
+          Every item comes from a stored link (requirement ids in the design, code symbols found by AST, requirement markers on tests).
+          Click an item to see its details; <button className="underline" onClick={() => goto("code")}>open the code</button> or the full graph above for more.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Answer({ q, a, ok }: { q: string; a: string; ok: boolean }) {
+  return (
+    <div className="rounded-lg bg-[var(--surface-2)] p-3">
+      <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+        {ok ? <Check className="size-3.5 tone-success" aria-hidden /> : <CircleDashed className="size-3.5 tone-warning" aria-hidden />} {q}
+      </dt>
+      <dd className="mt-1 text-sm text-slate-200">{a}</dd>
     </div>
   );
 }

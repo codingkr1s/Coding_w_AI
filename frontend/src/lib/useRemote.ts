@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Loads data from the API and reloads it whenever `tick` changes (the project stream bumps it on every artefact event). */
-export function useRemote<T>(load: () => Promise<T>, tick: number) {
+/** Loads data from the API and reloads it whenever `tick` changes (the project stream bumps it on every artefact event)
+ *  or `key` changes (for loads that depend on state known only later, e.g. "does code exist yet"). */
+export function useRemote<T>(load: () => Promise<T>, tick: number, key?: unknown) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,7 +22,7 @@ export function useRemote<T>(load: () => Promise<T>, tick: number) {
 
   useEffect(() => {
     void reload();
-  }, [reload, tick]);
+  }, [reload, tick, key]);
 
   return { data, error, loading, reload };
 }

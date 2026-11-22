@@ -17,9 +17,9 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
   const seconds = ok.reduce((n, c) => n + (c.seconds ?? 0), 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto max-w-6xl px-6 py-6">
       <ViewHeader
-        code="C3 · C4"
+       
         title="Activity & history"
         subtitle="Which agent called which model, what it cost, and how every artefact changed over time."
       />

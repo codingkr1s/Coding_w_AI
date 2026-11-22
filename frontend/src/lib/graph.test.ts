@@ -73,3 +73,23 @@ test("overlay keeps the strongest relation and marks the selection", () => {
   assert.equal(map.get("b"), "direct");
   assert.equal(map.get("c"), "selected");
 });
+
+import { crossings, orderedLayout, requirementPath } from "./graph.ts";
+
+test("barycenter ordering never increases crossings and lines related nodes up", () => {
+  const ns = [node("REQ-1", "requirement", 0), node("REQ-2", "requirement", 0), node("UC-1", "use-case", 1), node("UC-2", "use-case", 1)];
+  const es = [edge("UC-2", "REQ-1"), edge("UC-1", "REQ-2")];
+  const naive = layout(ns);
+  const ordered = orderedLayout(ns, es);
+  assert.ok(crossings(es, ordered) <= crossings(es, naive));
+  assert.equal(crossings(es, ordered), 0);
+});
+
+test("the requirement path collects use cases, design, code files and tests", () => {
+  const ns = [...nodes, node("file:app/services.py", "file", 3)];
+  const path = requirementPath(ns, edges, "REQ-1");
+  assert.deepEqual(path.useCases, ["UC-1"]);
+  assert.deepEqual(path.design, ["class:TaskService"]);
+  assert.deepEqual(path.code, ["file:app/services.py"]);
+  assert.deepEqual(path.tests, ["test:t.py::test_add"]);
+});

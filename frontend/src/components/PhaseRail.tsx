@@ -4,104 +4,103 @@ import {
   Code,
   FlaskConical,
   GitCompareArrows,
-  Microscope,
-  ShieldCheck,
+  LayoutDashboard,
   type LucideIcon,
   MessagesSquare,
+  Microscope,
   Rocket,
   Shapes,
+  ShieldCheck,
   Waypoints,
   Wrench,
 } from "lucide-react";
 
-import type { PhaseId, ProjectMeta } from "../lib/types";
-import { cn, STATUS_DOT } from "./ui";
+import { DISPLAY, PHASES as PHASE_DEFS, type DisplayStatus } from "../lib/presentation";
+import type { PhaseId } from "../lib/types";
+import { StatusMark } from "./StatusBadge";
+import { cn } from "./ui";
 
-export const PHASES: { id: PhaseId; code: string; label: string; icon: LucideIcon; view: string }[] = [
-  { id: "requirements", code: "P1", label: "Requirements", icon: ClipboardList, view: "requirements" },
-  { id: "design", code: "P2", label: "Design", icon: Shapes, view: "design" },
-  { id: "refinement", code: "P3", label: "Refinement", icon: MessagesSquare, view: "review" },
-  { id: "code", code: "P4", label: "Code", icon: Code, view: "code" },
-  { id: "tests", code: "P5", label: "Tests", icon: FlaskConical, view: "tests" },
-  { id: "deploy", code: "P6", label: "Deployment", icon: Rocket, view: "deploy" },
-  { id: "maintenance", code: "P7", label: "Maintenance", icon: Wrench, view: "maintenance" },
-];
+const ICONS: Record<PhaseId, LucideIcon> = {
+  requirements: ClipboardList,
+  design: Shapes,
+  refinement: MessagesSquare,
+  code: Code,
+  tests: FlaskConical,
+  deploy: Rocket,
+  maintenance: Wrench,
+};
 
-const EXTRA = [
-  { view: "changes", label: "Change Studio", icon: GitCompareArrows },
+// Kept for components that still import the old list (code, label, icon, view per phase).
+export const PHASES = PHASE_DEFS.map((p) => ({ ...p, icon: ICONS[p.id] }));
+
+const EXPLORE = [
+  { view: "changes", label: "Changes", icon: GitCompareArrows },
   { view: "blueprint", label: "Living Blueprint", icon: Waypoints },
   { view: "verify", label: "Verification", icon: ShieldCheck },
-  { view: "evidence", label: "Evidence Lab", icon: Microscope },
+];
+const INSIGHTS = [
+  { view: "evidence", label: "Evidence", icon: Microscope },
   { view: "activity", label: "Activity & budget", icon: ActivityIcon },
 ];
 
-export function PhaseRail({
-  meta,
-  view,
-  onNavigate,
-  pendingChanges = 0,
-}: {
-  meta: ProjectMeta;
+/**
+ * Project navigation. Overview first; the seven required phases as one compact "Build" group with their status;
+ * cross-phase tools below. Every entry has an accessible name even when only its icon is visible (narrow widths).
+ */
+export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, current }: {
   view: string;
   onNavigate: (view: string) => void;
-  /** change plans waiting for the developer's approval */
+  statuses: Record<PhaseId, DisplayStatus>;
   pendingChanges?: number;
+  /** the phase the next action points at (highlighted as "current") */
+  current?: PhaseId;
 }) {
+  const item = (target: string, label: string, Icon: LucideIcon, extra?: React.ReactNode, sub?: string) => {
+    const selected = view === target;
+    return (
+      <button key={target} onClick={() => onNavigate(target)} aria-current={selected ? "page" : undefined} aria-label={sub ? `${label}, ${sub}` : label}
+        className={cn("group flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
+          selected ? "bg-[var(--accent-soft)] text-slate-100 ring-1 ring-inset ring-[var(--accent)]/25" : "text-slate-300 hover:bg-[var(--surface-2)]")}>
+        <Icon className={cn("size-4 shrink-0", selected ? "text-[var(--accent)]" : "text-slate-500")} aria-hidden />
+        <span className="min-w-0 flex-1 truncate rail-label">{label}</span>
+        {extra}
+      </button>
+    );
+  };
   return (
-    <nav className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-3 max-md:w-14" aria-label="Phases">
-      <div className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 max-md:hidden">Phases</div>
-      {PHASES.map((phase) => {
-        const state = meta.phases[phase.id];
-        const selected = view === phase.view || (phase.id === "design" && view === "design");
-        const Icon = phase.icon;
+    <nav aria-label="Project" className="flex h-full flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-2.5">
+      {item("overview", "Overview", LayoutDashboard)}
+      <Section title="Build" />
+      {PHASES.map((p) => {
+        const status = statuses[p.id];
+        const selected = view === p.view;
+        const isCurrent = current === p.id;
         return (
-          <button
-            key={phase.id}
-            onClick={() => onNavigate(phase.view)}
-            title={`${phase.code} ${phase.label}`}
-            aria-current={selected ? "page" : undefined}
-            className={cn(
-              "group flex items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors",
-              selected ? "bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent)]/25" : "hover:bg-white/[0.05]",
-            )}
-          >
-            <Icon className={cn("mt-0.5 size-4 shrink-0", selected ? "text-[var(--accent)]" : "text-slate-500")} />
-            <span className="min-w-0 flex-1 max-md:hidden">
-              <span className="flex items-center gap-2">
-                <span className="font-mono text-[10px] text-slate-500">{phase.code}</span>
-                <span className={cn("text-sm", state.status === "locked" ? "text-slate-500" : "text-slate-200")}>
-                  {phase.label}
-                </span>
-                <span className={cn("ml-auto size-1.5 shrink-0 rounded-full", STATUS_DOT[state.status])} />
+          <button key={p.id} onClick={() => onNavigate(p.view)} aria-current={selected ? "page" : undefined}
+            aria-label={`${p.code} ${p.label}, ${DISPLAY[status].label}`}
+            className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
+              selected ? "bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent)]/25" : "hover:bg-[var(--surface-2)]")}>
+            <StatusMark status={status} />
+            <span className="rail-label min-w-0 flex-1">
+              <span className="flex items-baseline gap-1.5">
+                <span className="font-mono text-[10px] text-slate-500">{p.code}</span>
+                <span className={cn("truncate text-sm", status === "not_started" ? "text-slate-500" : "text-slate-200", isCurrent && "font-medium")}>{p.label}</span>
               </span>
-              {state.note && <span className="mt-0.5 block truncate text-[11px] text-slate-500">{state.note}</span>}
+              {(selected || isCurrent) && status !== "not_started" && <span className="block truncate text-[11px] text-slate-500">{DISPLAY[status].label}</span>}
             </span>
           </button>
         );
       })}
-
-      <div className="mx-2 my-3 border-t border-white/[0.06]" />
-      <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 max-md:hidden">Across phases</div>
-      {EXTRA.map(({ view: target, label, icon: Icon }) => (
-        <button
-          key={target}
-          onClick={() => onNavigate(target)}
-          title={label}
-          aria-current={view === target ? "page" : undefined}
-          className={cn(
-            "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm transition-colors",
-            view === target ? "bg-[var(--accent-soft)] text-slate-100 ring-1 ring-inset ring-[var(--accent)]/25" : "text-slate-300 hover:bg-white/[0.05]",
-          )}
-        >
-          <Icon className={cn("size-4", view === target ? "text-[var(--accent)]" : "text-slate-500")} />
-          <span className="max-md:hidden">{label}</span>
-          {target === "changes" && pendingChanges > 0 && (
-            <span className="ml-auto rounded-full bg-amber-500/15 px-1.5 text-[11px] font-medium text-amber-300 max-md:hidden" aria-label={`${pendingChanges} waiting for your approval`}>
-              {pendingChanges}
-            </span>
-          )}
-        </button>
-      ))}
+      <Section title="Explore" />
+      {EXPLORE.map((e) => item(e.view, e.label, e.icon, e.view === "changes" && pendingChanges > 0 ? (
+        <span className="rail-label rounded-full bg-tone-warning px-1.5 text-[11px] font-medium tone-warning">{pendingChanges}<span className="sr-only"> waiting for your review</span></span>
+      ) : undefined, e.view === "changes" && pendingChanges > 0 ? `${pendingChanges} waiting for your review` : undefined))}
+      <Section title="Insights" />
+      {INSIGHTS.map((e) => item(e.view, e.label, e.icon))}
     </nav>
   );
+}
+
+function Section({ title }: { title: string }) {
+  return <div className="rail-label mt-3 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500" aria-hidden>{title}</div>;
 }

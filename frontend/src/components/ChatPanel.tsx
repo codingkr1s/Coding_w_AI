@@ -14,35 +14,42 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { AGENTS, agentMeta } from "../lib/agents";
+import { agentMeta } from "../lib/agents";
+import { assistantSuggestions, contextMessages, dedupeConsecutive, PHASES } from "../lib/presentation";
+import { usePresentation } from "../lib/presentationContext";
 import type { AssistAction, ChatMessage, Finding, RequirementsResponse } from "../lib/types";
 import { ASSIST_ITEMS } from "./requirements/AskAiMenu";
 import { SuggestionCard } from "./requirements/SuggestionCard";
 import { Badge, Button, cn, Markdown, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
 
-const TEAM = ["coordinator", "analyst", "architect", "reviewer"];
+const VIEW_NAME: Record<string, string> = {
+  overview: "Overview", requirements: "Requirements", design: "Design", review: "Design review", code: "Code", tests: "Tests",
+  deploy: "Deployment", maintenance: "Maintenance", changes: "Changes", blueprint: "Living Blueprint", verify: "Verification",
+  evidence: "Evidence", activity: "Activity",
+};
 
-export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context, onContext }: ViewProps & { onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void }) {
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context, onContext, view }: ViewProps & { onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void; view: string }) {
   const [text, setText] = useState("");
+  const [scope, setScope] = useState<"view" | "all">("view");
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const ctx = usePresentation();
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [state.chat.length, state.activity, state.busy]);
+    bottom.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "end" });
+  }, [state.chat.length, state.activity, state.busy, scope]);
 
   const lastQuestions = [...state.chat].reverse().find((m) => m.kind === "questions")?.id;
   const requirementsApproved = state.meta?.phases.requirements.status === "approved";
-  const hasDesign = !!state.design?.model;
   const focus = context ? state.requirements?.document?.requirements.find((r) => r.id === context) : undefined;
-  const suggestions = state.busy || focus
-    ? []
-    : hasDesign && requirementsApproved
-      ? ["Why did you choose this architecture?", "Give me an alternative for persistence", "Rename …", "Approve the design"]
-      : state.requirements?.document
-        ? ["What is still ambiguous here?", "Add a requirement: …", "Looks good, approve"]
-        : [];
+  const history = dedupeConsecutive(state.chat);
+  const here = contextMessages(history, view);
+  const shown = scope === "view" ? here : history;
+  const suggestions = focus || !state.meta ? [] : assistantSuggestions(view, state.meta, ctx?.run ?? { busy: state.busy });
+  const mock = state.calls.some((c) => c.model?.startsWith("mock:"));
 
   function send(message: string) {
     if (!message.trim() || state.busy) return;
@@ -58,47 +65,39 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
       send(suggestion);
     }
   }
+  const phaseOfView = PHASES.find((p) => p.view === view);
 
   return (
-    <aside className="flex w-[380px] shrink-0 flex-col border-l border-[var(--line)] bg-[var(--surface)] max-lg:absolute max-lg:inset-y-14 max-lg:right-0 max-lg:z-30 max-lg:w-[min(380px,100vw)] max-lg:shadow-2xl" aria-label="Agent team">
-      <div className="border-b border-white/[0.06] px-4 py-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-100">Agent team</h2>
+    <aside className="flex h-full flex-col bg-[var(--surface)]" aria-label="Assistant">
+      <div className="border-b border-[var(--line)] px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-100">Assistant</h2>
+          <span className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] text-slate-400">{phaseOfView ? `${phaseOfView.code} ${phaseOfView.label}` : VIEW_NAME[view] ?? view}</span>
           {onCollapse && (
-            <button onClick={onCollapse} aria-label="Hide the agent panel" className="ml-auto mr-3 rounded-md p-1 text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
-              <PanelRightClose className="size-4" />
+            <button onClick={onCollapse} aria-label="Close the assistant" className="ml-auto grid size-8 place-items-center rounded-md text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
+              <PanelRightClose className="size-4" aria-hidden />
             </button>
           )}
-          <div className="flex -space-x-1.5">
-            {TEAM.map((agent) => {
-              const meta = AGENTS[agent];
-              const Icon = meta.icon;
-              const working = state.activity?.agent === agent;
-              return (
-                <span
-                  key={agent}
-                  title={meta.name}
-                  className={cn(
-                    "grid size-7 place-items-center rounded-full ring-2 ring-[var(--surface)] transition",
-                    meta.avatar,
-                    working && "scale-110 ring-indigo-400/70",
-                  )}
-                >
-                  <Icon className="size-3.5" />
-                </span>
-              );
-            })}
-          </div>
         </div>
-        <p className="mt-1 truncate text-xs text-slate-500">
+        <p role="status" className="mt-1 truncate text-xs text-slate-500">
           {state.busy ? (
-            <span className="text-indigo-300">
+            <span className="text-[var(--accent)]">
               {state.activity ? `${agentMeta(state.activity.agent).short}: ${state.activity.text}` : `Working: ${state.busyLabel}`}
             </span>
+          ) : ctx?.next.needsYou ? (
+            <>Waiting for you: {ctx.next.title.charAt(0).toLowerCase() + ctx.next.title.slice(1)}</>
           ) : (
-            "Waiting for you"
+            "No agent is working."
           )}
         </p>
+        <div className="mt-2.5 flex rounded-md p-0.5 ring-1 ring-inset ring-[var(--line)]" role="group" aria-label="Which messages to show">
+          {([["view", `This view (${here.length})`], ["all", `Full history (${history.length})`]] as const).map(([k, label]) => (
+            <button key={k} onClick={() => setScope(k)} aria-pressed={scope === k}
+              className={cn("flex-1 rounded px-2 py-1 text-xs font-medium", scope === k ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-slate-400 hover:text-slate-200")}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {focus && (
@@ -133,10 +132,15 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
         </div>
       )}
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {condense(state.chat).map((item) =>
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Messages">
+        {shown.length === 0 && (
+          <p className="text-sm text-slate-500">
+            {scope === "view" ? "No messages about this view yet. Older conversation is under Full history." : "No messages yet."}
+          </p>
+        )}
+        {condense(shown).map((item) =>
           item.type === "group" ? (
-            <StatusGroup key={item.id} messages={item.messages} />
+            <StatusGroup key={item.id} messages={item.messages} goto={goto} />
           ) : (
             <Message
               key={item.message.id}
@@ -155,16 +159,16 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
         <div ref={bottom} />
       </div>
 
-      <div className="border-t border-white/[0.06] p-3">
+      <div className="border-t border-[var(--line)] p-3">
         {suggestions.length > 0 && !text && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {suggestions.map((s) => (
               <button
-                key={s}
-                onClick={() => applySuggestion(s)}
-                className="rounded-full bg-white/[0.04] px-2.5 py-1 text-[11px] text-slate-400 ring-1 ring-white/10 transition hover:bg-white/[0.08] hover:text-slate-200"
+                key={s.label}
+                onClick={() => applySuggestion(s.text)}
+                className="min-h-7 rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs text-slate-300 ring-1 ring-inset ring-[var(--line)] transition hover:text-slate-100"
               >
-                {s}
+                {s.label}
               </button>
             ))}
           </div>
@@ -181,14 +185,18 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
               }
             }}
             rows={Math.min(5, Math.max(1, text.split("\n").length))}
-            placeholder={state.busy ? "The agents are working…" : focus ? `Ask about ${focus.id}…` : "Ask why, request a change, or approve…"}
+            aria-label="Message to the agents"
+            placeholder={state.busy ? "The agents are working…" : focus ? `Ask about ${focus.id}…` : "Ask a question about this view…"}
             disabled={state.busy}
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-60"
           />
-          <Button variant="primary" size="sm" className="h-8 w-8 px-0" onClick={() => send(text)} disabled={!text.trim() || state.busy}>
-            <SendHorizontal className="size-4" />
+          <Button variant="primary" size="sm" className="h-8 w-8 px-0" onClick={() => send(text)} disabled={!text.trim() || state.busy} aria-label="Send">
+            <SendHorizontal className="size-4" aria-hidden />
           </Button>
         </div>
+        <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+          {mock ? "Mock mode: replies are simulated, no AI budget is used." : "Sending asks an AI agent (uses the AI budget). Changes come back as proposals; nothing is applied without you."}
+        </p>
       </div>
     </aside>
   );
@@ -217,7 +225,7 @@ function condense(messages: ChatMessage[]): Item[] {
   return out;
 }
 
-function StatusGroup({ messages }: { messages: ChatMessage[] }) {
+function StatusGroup({ messages, goto }: { messages: ChatMessage[]; goto: (view: string) => void }) {
   return (
     <details className="group rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs text-slate-400">
       <summary className="flex cursor-pointer list-none items-center gap-2">
@@ -230,6 +238,14 @@ function StatusGroup({ messages }: { messages: ChatMessage[] }) {
         {messages.map((m) => (
           <li key={m.id}>
             <Markdown text={m.text} />
+            {typeof m.payload.change_id === "string" && (
+              <button className="mt-1 text-xs font-medium text-[var(--accent)] hover:underline" onClick={() => {
+                try { sessionStorage.setItem("wingman-open-change", m.payload.change_id); } catch { /* ignore */ }
+                goto("changes");
+              }}>
+                Open {m.payload.change_id}
+              </button>
+            )}
           </li>
         ))}
       </ul>

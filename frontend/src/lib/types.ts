@@ -31,6 +31,8 @@ export interface ProjectMeta {
   versions: Record<string, number>;
   approved_versions: Record<string, number>;
   basis: Record<string, number>;
+  /** the background job in flight (persisted by the backend); phase is "" for jobs not tied to one phase */
+  job?: { label: string; phase: string; op?: string } | null;
 }
 
 export interface ChatMessage {

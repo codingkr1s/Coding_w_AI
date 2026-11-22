@@ -122,3 +122,71 @@ export function overlay(items: { id: string; relation: "confirmed" | "direct" | 
   if (selected) map.set(selected, "selected");
   return map;
 }
+
+/**
+ * Crossing reduction without a layout dependency: a few barycenter sweeps order every column by the mean position of
+ * its neighbours in the adjacent column, so related nodes line up and edges cross less. Deterministic (ties keep the
+ * natural id order).
+ */
+export function orderedLayout(nodes: BlueprintNode[], edges: TraceEdge[], sweeps = 4): Map<string, { x: number; y: number }> {
+  const byLayer = new Map<number, BlueprintNode[]>();
+  for (const n of nodes) {
+    const layer = Math.max(0, Math.min(4, n.layer));
+    if (!byLayer.has(layer)) byLayer.set(layer, []);
+    byLayer.get(layer)!.push(n);
+  }
+  const layers = [...byLayer.keys()].sort((a, b) => a - b);
+  const order = new Map<number, string[]>();
+  for (const l of layers) order.set(l, byLayer.get(l)!.sort((a, b) => a.type.localeCompare(b.type) || naturalCompare(a.id, b.id)).map((n) => n.id));
+  const adj = adjacency(edges);
+  const rank = new Map<string, number>();
+  const refresh = () => order.forEach((ids) => ids.forEach((id, i) => rank.set(id, i)));
+  refresh();
+  const layerOf = new Map(nodes.map((n) => [n.id, Math.max(0, Math.min(4, n.layer))]));
+  for (let s = 0; s < sweeps; s++) {
+    const sequence = s % 2 === 0 ? layers.slice(1) : layers.slice(0, -1).reverse();
+    for (const l of sequence) {
+      const neighbourLayer = s % 2 === 0 ? l - 1 : l + 1;
+      const ids = order.get(l)!;
+      const score = new Map<string, number>();
+      ids.forEach((id, i) => {
+        const ns = [...(adj.get(id) ?? [])].filter((o) => layerOf.get(o) === neighbourLayer && rank.has(o));
+        score.set(id, ns.length ? ns.reduce((sum, o) => sum + rank.get(o)!, 0) / ns.length : i);
+      });
+      ids.sort((a, b) => score.get(a)! - score.get(b)! || naturalCompare(a, b));
+      refresh();
+    }
+  }
+  const positions = new Map<string, { x: number; y: number }>();
+  for (const l of layers) order.get(l)!.forEach((id, i) => positions.set(id, { x: l * (NODE_W + COL_GAP), y: i * (NODE_H + ROW_GAP) }));
+  return positions;
+}
+
+/** Counts edge crossings between adjacent columns (used to check that ordering helps). */
+export function crossings(edges: TraceEdge[], positions: Map<string, { x: number; y: number }>): number {
+  const segs = edges.map((e) => [positions.get(e.source), positions.get(e.target)]).filter((p): p is [{ x: number; y: number }, { x: number; y: number }] => !!p[0] && !!p[1])
+    .map(([a, b]) => (a.x <= b.x ? [a, b] : [b, a])).filter(([a, b]) => b.x - a.x === NODE_W + COL_GAP);
+  let count = 0;
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    const [a1, b1] = segs[i];
+    const [a2, b2] = segs[j];
+    if (a1.x !== a2.x) continue;
+    if ((a1.y - a2.y) * (b1.y - b2.y) < 0) count++;
+  }
+  return count;
+}
+
+export interface RequirementPath {
+  useCases: string[];
+  design: string[];
+  code: string[];
+  tests: string[];
+}
+
+/** The artefacts on the path from one requirement to its tests (stored links only; never crosses other requirements). */
+export function requirementPath(nodes: BlueprintNode[], edges: TraceEdge[], requirementId: string): RequirementPath {
+  const types = new Map(nodes.map((n) => [n.id, n.type]));
+  const near = reach(edges, types, [requirementId]);
+  const pick = (kinds: string[]) => [...near.keys()].filter((id) => kinds.includes(types.get(id) ?? "")).sort(naturalCompare);
+  return { useCases: pick(["use-case"]), design: pick(["class", "component"]), code: pick(["file"]), tests: pick(["test"]) };
+}

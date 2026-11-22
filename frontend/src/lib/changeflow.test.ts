@@ -21,13 +21,13 @@ test("every status maps to a step of the flow", () => {
     const p = positionOf(plan(s));
     assert.ok(p.current >= 0 && p.current < CHANGE_STEPS.length, s);
   }
-  assert.deepEqual(positionOf(plan("awaiting_approval")), { current: 3, state: "waiting" });
-  assert.deepEqual(positionOf(plan("completed")), { current: 5, state: "done" });
+  assert.deepEqual(positionOf(plan("awaiting_approval")), { current: 2, state: "waiting" });
+  assert.deepEqual(positionOf(plan("completed")), { current: 4, state: "done" });
 });
 
 test("a failure after a partial write is shown at execution, before any write at analysis", () => {
-  assert.equal(positionOf(plan("failed", { applied: ["requirements v3"] })).current, 4);
-  assert.equal(positionOf(plan("failed")).current, 1);
+  assert.equal(positionOf(plan("failed", { applied: ["requirements v3"] })).current, 3);
+  assert.equal(positionOf(plan("failed")).current, 0);
 });
 
 test("waiting plans offer approve and reject; code plans offer their resolutions", () => {

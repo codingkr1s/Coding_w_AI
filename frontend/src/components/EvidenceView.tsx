@@ -21,7 +21,7 @@ export function EvidenceView({ state }: ViewProps) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-6">
       <ViewHeader
-        code="C6 · C7"
+       
         title="Evidence Lab"
         subtitle="What this project has actually demonstrated, from recorded runs only. Anything that never ran says “Not measured”."
         actions={<ModeBadge mode={e.llm.mode} />}

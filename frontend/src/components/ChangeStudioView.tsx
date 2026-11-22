@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardList,
   Code2,
+  FlaskConical,
   GitCompareArrows,
   Loader2,
   Plus,
@@ -18,6 +19,7 @@ import { agentMeta } from "../lib/agents";
 import { api } from "../lib/api";
 import { actionsFor, CHANGE_STEPS, headline, isActive, KIND_LABEL, positionOf, STATUS_TEXT, type ChangeAction } from "../lib/changeflow";
 import type { ChangeKind, ChangePlan, ImpactItem, Requirement } from "../lib/types";
+import { guessIntent } from "../lib/intent";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
 import { GateDialog, type GateInfo } from "./GateDialog";
@@ -59,6 +61,14 @@ const KINDS: { kind: ChangeKind; icon: typeof Bug; title: string; text: string; 
     placeholder: "e.g. A task with an empty title is accepted.",
     cost: "the tests run without AI; diagnosis about 2–6 AI calls",
   },
+  {
+    kind: "tests",
+    icon: FlaskConical,
+    title: "Test improvement",
+    text: "Wingman analyses the tests without AI (criteria without a test, untested entry point, surviving mutants) and writes new tests only for those gaps.",
+    placeholder: "Close the verification gaps.",
+    cost: "analysis without AI; about 1 AI call for the new tests",
+  },
 ];
 
 export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps) {
@@ -94,17 +104,18 @@ export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps)
   return (
     <div className="mx-auto max-w-[1400px] px-6 py-6">
       <ViewHeader
-        code="P7"
-        title="Change Studio"
+        title="Changes"
         subtitle="Request a change, see what it affects, review the proposed edits, approve, and watch it being verified. Nothing is applied without your approval."
         actions={
-          <Button variant="primary" onClick={() => { setCreating(true); setCurrent(null); }} disabled={state.busy}>
-            <Plus className="size-4" /> New change
-          </Button>
+          !showForm && (
+            <Button variant="primary" onClick={() => { setCreating(true); setCurrent(null); }} disabled={state.busy}>
+              <Plus className="size-4" aria-hidden /> New change
+            </Button>
+          )
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <nav aria-label="Changes" className="space-y-1.5">
+      <div className={cn("grid gap-5", plans.length > 0 && "lg:grid-cols-[300px_minmax(0,1fr)]")}>
+        <nav aria-label="Changes" className={cn("space-y-1.5", plans.length === 0 && "hidden")}>
           {plans.length === 0 && !list.loading && <p className="px-1 text-sm text-slate-500">No changes yet.</p>}
           {plans.map((p) => (
             <button
@@ -151,13 +162,25 @@ function PlanStatus({ status }: { status: ChangePlan["status"] }) {
   return <Badge tone={tone}>{STATUS_TEXT[status]}</Badge>;
 }
 
+const EXAMPLES = [
+  "Add a priority field to tasks.",
+  "Users should be able to cancel reservations.",
+  "Fix an error when deleting an item.",
+  "Update the architecture to use SQLite.",
+];
+
 function NewChange({ projectId, busy, preset, codeExists, designExists, onCreated, onCancel }: { projectId: string; busy: boolean; preset: ChangeKind | null; codeExists: boolean; designExists: boolean; onCreated: (id: string) => void; onCancel?: () => void }) {
-  const [kind, setKind] = useState<ChangeKind>(preset ?? "requirement");
   const [text, setText] = useState("");
+  const [chosen, setChosen] = useState<ChangeKind | null>(preset);      // an explicit choice overrides the guess
+  const [advanced, setAdvanced] = useState(!!preset);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const guess = guessIntent(text);
+  const kind = chosen ?? guess.kind;
   const spec = KINDS.find((k) => k.kind === kind)!;
-  const unavailable = (k: ChangeKind) => (k === "code" || k === "bug") && !codeExists ? "needs generated code" : k === "design" && !designExists ? "needs a design" : null;
+  const unavailable = (k: ChangeKind) => (k === "code" || k === "bug" || k === "tests") && !codeExists ? "needs generated code" : k === "design" && !designExists ? "needs a design" : null;
+  const blocked = unavailable(kind);
+  const needsText = kind !== "code" && kind !== "tests";
   const submit = async () => {
     setSending(true);
     setError(null);
@@ -171,39 +194,61 @@ function NewChange({ projectId, busy, preset, codeExists, designExists, onCreate
     }
   };
   return (
-    <Card className="p-5">
-      <h2 className="text-base font-semibold text-slate-100">What do you want to change?</h2>
-      <div role="radiogroup" aria-label="Kind of change" className="mt-3 grid gap-2 sm:grid-cols-2">
-        {KINDS.map((k) => {
-          const reason = unavailable(k.kind);
-          const Icon = k.icon;
-          return (
-            <button key={k.kind} role="radio" aria-checked={kind === k.kind} disabled={!!reason} onClick={() => setKind(k.kind)}
-              className={cn("rounded-lg p-3 text-left ring-1 ring-inset transition-colors disabled:opacity-50",
-                kind === k.kind ? "bg-[var(--accent-soft)] ring-[var(--accent)]/40" : "ring-[var(--line-strong)] hover:bg-[var(--surface-2)]")}>
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-100">
-                <Icon className="size-4 text-[var(--accent)]" aria-hidden /> {k.title}
-                {reason && <span className="ml-auto text-[11px] font-normal text-slate-500">{reason}</span>}
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">{k.text}</p>
-            </button>
-          );
-        })}
+    <Card className="p-6">
+      <label htmlFor="change-text" className="block text-lg font-semibold text-slate-100">What would you like to change?</label>
+      <p className="mt-1 text-sm text-slate-400">Describe it in your own words: a new feature, a different behaviour, a bug, or a change to the architecture.</p>
+      <textarea id="change-text" data-autofocus className={`${FIELD} mt-3 min-h-28 text-[15px]`} placeholder="e.g. Tasks should have a priority, and high-priority tasks come first." value={text}
+        onChange={(e) => setText(e.target.value)} />
+      {!text && (
+        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Examples">
+          {EXAMPLES.map((ex) => (
+            <button key={ex} onClick={() => setText(ex)} className="min-h-7 rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs text-slate-300 ring-1 ring-inset ring-[var(--line)] hover:text-slate-100">{ex}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4 rounded-lg bg-[var(--surface-2)] p-3 text-sm" aria-live="polite">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-slate-400">Wingman will handle this as</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--surface)] px-2 py-0.5 font-medium text-slate-100 ring-1 ring-inset ring-[var(--line)]">
+            <spec.icon className="size-3.5 text-[var(--accent)]" aria-hidden /> {spec.title}
+          </span>
+          <button className="text-xs font-medium text-[var(--accent)] hover:underline" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced}>
+            {advanced ? "Hide the options" : "Choose another type"}
+          </button>
+        </div>
+        <p className="mt-1.5 text-xs text-slate-500">{chosen ? "Chosen by you. " : text.trim() ? `${guess.reason} ` : ""}{spec.text}</p>
+        <p className="mt-1 text-xs text-slate-500">AI cost: {spec.cost}. Nothing is applied before you approve.</p>
       </div>
-      <label className="mt-4 block text-sm font-medium text-slate-200" htmlFor="change-text">
-        {kind === "bug" ? "What goes wrong?" : kind === "code" ? "Note (optional)" : "Describe the change"}
-      </label>
-      <textarea id="change-text" className={`${FIELD} mt-1.5 min-h-24`} placeholder={spec.placeholder} value={text} onChange={(e) => setText(e.target.value)} />
-      <p className="mt-2 text-xs text-slate-500">
-        Cost: {spec.cost}. Answers to identical questions are reused from the cache. Nothing is applied before you approve.
-      </p>
-      {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
-      <div className="mt-4 flex gap-2">
-        <Button variant="primary" loading={sending} disabled={busy || (kind !== "code" && text.trim().length < 3) || !!unavailable(kind)} onClick={submit}>
-          Analyse the change <ChevronRight className="size-4" />
+
+      {advanced && (
+        <div role="radiogroup" aria-label="Type of change" className="mt-3 grid gap-2 sm:grid-cols-2">
+          {KINDS.map((k) => {
+            const reason = unavailable(k.kind);
+            const Icon = k.icon;
+            return (
+              <button key={k.kind} role="radio" aria-checked={kind === k.kind} disabled={!!reason} onClick={() => setChosen(k.kind)}
+                className={cn("rounded-lg p-3 text-left ring-1 ring-inset transition-colors disabled:opacity-50",
+                  kind === k.kind ? "bg-[var(--accent-soft)] ring-[var(--accent)]/40" : "ring-[var(--line-strong)] hover:bg-[var(--surface-2)]")}>
+                <div className="flex items-center gap-2 text-sm font-medium text-slate-100">
+                  <Icon className="size-4 text-[var(--accent)]" aria-hidden /> {k.title}
+                  {reason && <span className="ml-auto text-[11px] font-normal text-slate-500">{reason}</span>}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">{k.text}</p>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {blocked && <p className="mt-3 text-sm tone-warning">This type of change {blocked}. Choose another type or finish the earlier phases first.</p>}
+      {error && <p role="alert" className="mt-2 text-sm tone-danger">{error}</p>}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button variant="primary" loading={sending} disabled={busy || (needsText && text.trim().length < 3) || !!blocked} onClick={submit}>
+          Analyse the change <ChevronRight className="size-4" aria-hidden />
         </Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>Cancel</Button>}
-        {busy && <span className="self-center text-xs text-slate-500">The agents are busy with another step.</span>}
+        {busy && <span className="text-xs text-slate-500">The agents are busy with another step.</span>}
       </div>
     </Card>
   );
@@ -348,7 +393,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
 
 function Stepper({ current, state }: { current: number; state: string }) {
   return (
-    <ol className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-3 2xl:grid-cols-6" aria-label="Progress of this change">
+    <ol className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-5" aria-label="Progress of this change">
       {CHANGE_STEPS.map((step, i) => {
         const done = i < current || (i === current && state === "done");
         const here = i === current && state !== "done";
@@ -379,6 +424,9 @@ function ImpactCard({ items, onSelect, selected, files, tests, toWrite }: { item
   return (
     <Card className="p-5">
       <SectionTitle>Impact</SectionTitle>
+      <p className="mb-4 text-[15px] leading-relaxed text-slate-200">{impactSentence(items, files, tests)}</p>
+      <details>
+        <summary className="mb-3 cursor-pointer text-xs font-medium text-[var(--accent)]">Show the affected artefacts</summary>
       <div className="grid gap-4 md:grid-cols-3">
         {groups.map(([rel, title, hint]) => {
           const list = items.filter((i) => i.relation === rel);
@@ -396,6 +444,7 @@ function ImpactCard({ items, onSelect, selected, files, tests, toWrite }: { item
           );
         })}
       </div>
+      </details>
       <div className="mt-4 grid gap-3 border-t border-[var(--line)] pt-3 text-sm text-slate-400 md:grid-cols-3">
         <div><b className="text-slate-200">{files.length}</b> file(s) in scope{files.length ? ": " : ""}<span className="font-mono text-xs">{files.slice(0, 4).join(", ")}{files.length > 4 ? " …" : ""}</span></div>
         <div><b className="text-slate-200">{tests.length}</b> linked test(s) run after the change</div>
@@ -570,4 +619,22 @@ function gateFor(plan: ChangePlan, action: ChangeAction): GateInfo {
     default:
       return { title: action.label, action: action.label, happens: "", undo: "" };
   }
+}
+
+
+/** "This change may affect two requirements, one class, three code files and four tests." From the computed impact. */
+function impactSentence(items: ImpactItem[], files: string[], tests: string[]): string {
+  const count = (types: string[]) => items.filter((i) => types.includes(i.type) && i.relation !== "inferred").length;
+  const parts: string[] = [];
+  const add = (n: number, one: string, many: string) => { if (n) parts.push(`${n} ${n === 1 ? one : many}`); };
+  add(count(["requirement"]), "requirement", "requirements");
+  add(count(["use-case"]), "use case", "use cases");
+  add(count(["class"]), "class", "classes");
+  add(count(["component"]), "component", "components");
+  add(files.length, "code file", "code files");
+  add(tests.length, "test", "tests");
+  const inferred = items.filter((i) => i.relation === "inferred").length;
+  if (!parts.length) return inferred ? `No artefact is linked directly; ${inferred} may be affected indirectly.` : "No existing artefact is affected.";
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  return `This change affects ${list}` + (inferred ? `, and may indirectly touch ${inferred} more.` : ".");
 }

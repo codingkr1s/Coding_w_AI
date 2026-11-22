@@ -32,7 +32,7 @@ export function TestsView({ state, actions, selected, onSelect }: ViewProps) {
   const hasTests = phase.status !== "locked" && phase.status !== "active" ? true : !!report;
 
   return (
-    <div className="px-8 py-8">
+    <div className="mx-auto max-w-[1280px] px-6 py-6">
       <ViewHeader
         code="P5"
         title="Tests"

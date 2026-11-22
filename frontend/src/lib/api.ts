@@ -122,6 +122,8 @@ export const api = {
   // Verification, blueprint, evidence
   verification: (id: string) => request<VerificationResponse>(`/api/projects/${id}/verification`),
   runMutation: (id: string, limit = 10) => request(`/api/projects/${id}/verification/mutation`, post({ limit })),
+  classifyMutant: (id: string, mutantId: string, verdict: "equivalent" | "gap", reason: string) =>
+    request(`/api/projects/${id}/verification/mutation/${mutantId}`, post({ verdict, reason })),
   blueprint: (id: string) => request<BlueprintResponse>(`/api/projects/${id}/blueprint`),
   compare: (id: string, artefact: "requirements" | "design", a: number, b: number) =>
     request<CompareResponse>(`/api/projects/${id}/compare?artefact=${artefact}&a=${a}&b=${b}`),
