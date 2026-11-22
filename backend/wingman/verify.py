@@ -15,6 +15,7 @@ from .store import Project
 from .tools import sandbox
 from .tools.codewriter import CodeWriter
 from .tools.mutation import apply_site, find_sites, mutant_workspace, select_sites, to_mutant
+from .tools.testquality import affected_requirements, analyze as analyze_tests, enclosing
 from .tools.verification import fitness_checks, requirement_rows
 
 MUTATION_LIMIT = 10
@@ -51,11 +52,21 @@ class VerificationMixin:
         sites = [s for path, text in sorted(sources.items()) for s in find_sites(path, text)]
         result.candidates = len(sites)
         all_sources = self._sources(project)
+        design = project.read("design", DesignModel)
+        test_text = "\n".join(t for p, t in all_sources.items() if p.startswith("tests/"))
         for n, site in enumerate(select_sites(sites, limit), 1):
             mutated = apply_site(sources[site.file], site)
             mutant = to_mutant(n, site)
+            mutant.function = enclosing(sources[site.file], site.line)
+            mutant.affects = affected_requirements(design, mutant.function) if design else []
             if mutated is None:
-                mutant.outcome, mutant.detail = "error", "the mutation site disappeared"
+                mutant.outcome, mutant.detail = "invalid", "the mutation site disappeared"
+                result.mutants.append(mutant)
+                continue
+            try:
+                compile(mutated, site.file, "exec")
+            except SyntaxError as e:  # an invalid mutant says nothing about the tests: excluded from the score
+                mutant.outcome, mutant.detail = "invalid", f"the mutated file does not compile ({e.msg})"
                 result.mutants.append(mutant)
                 continue
             work = mutant_workspace(writer.root, site, mutated)
@@ -82,6 +93,7 @@ class VerificationMixin:
             else:
                 mutant.outcome = "survived"
                 mutant.detail = "every test still passes with this defect"
+                mutant.hint = _survivor_hint(site.file, test_text)
             result.mutants.append(mutant)
             self._publish(project, {"type": "activity", "agent": "tester",
                                     "text": f"Mutant {mutant.id} ({mutant.operator}, {mutant.file}:{mutant.line}): {mutant.outcome}"})
@@ -96,6 +108,30 @@ class VerificationMixin:
                   f"defects were caught by the tests" + (f", {result.survived} survived" if result.survived else "")
                   + f". {len(sites)} mutation sites exist; {len(result.mutants)} were sampled. A survivor is either a gap in "
                   "the tests or an equivalent change; see the Verification view.", kind="testrun", payload={"artefact": "mutation"})
+
+    def classify_mutant(self, project_id: str, mutant_id: str, verdict: str, reason: str) -> MutationReport:
+        """The developer's review of a surviving mutant. "equivalent" excludes it from the score (shown separately)."""
+        from .orchestrator import BusyError
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        report = project.read("mutation", MutationReport)
+        mutant = next((m for m in report.mutants if m.id == mutant_id), None) if report else None
+        if mutant is None:
+            raise KeyError(mutant_id)
+        if mutant.outcome != "survived":
+            raise ValueError("Only a surviving mutant can be reviewed.")
+        mutant.verdict, mutant.verdict_reason = verdict, reason.strip()  # type: ignore[assignment]
+        project.write("mutation", report, agent="developer", summary=f"{mutant_id} reviewed as {verdict}: {reason}"[:200])
+        self._publish(project, {"type": "artefact", "artefact": "mutation"})
+        return report
+
+    def test_quality_of(self, project: Project):
+        meta = project.meta()
+        manifest = project.read("code", CodeManifest)
+        return analyze_tests(project.read("requirements", RequirementsDoc), project.read("design", DesignModel), manifest,
+                             self._sources(project) if manifest else {}, project.read("testrun", TestReport),
+                             meta.versions.get("code", 0), project.read("mutation", MutationReport))
 
     def verification_of(self, project: Project) -> dict[str, Any]:
         meta = project.meta()
@@ -150,6 +186,20 @@ class VerificationMixin:
             "deploy": ({"verified": deploy.verified, "code_version": deploy.code_version,
                         "current": deploy.verified and deploy.code_version == code_version} if deploy else None),
             "risks": risks,
+            "quality": self.test_quality_of(project).model_dump(),
             "legend": "Structural checks compare names and signatures (AST). Behaviour is only evidenced by tests that ran "
                       "and passed on the current code. A linked test is necessary, not sufficient: see 'thin' and mutation.",
         }
+
+
+def _survivor_hint(path: str, test_text: str) -> str:
+    """Why a mutant may have survived, from what the tests reference (heuristic, stated as such)."""
+    module = path.removesuffix(".py").replace("/", ".")
+    package, _, leaf = module.rpartition(".")
+    if leaf == "__main__":
+        reached = f"-m {package}" in test_text or f'"-m", "{package}"' in test_text or f"{package}.__main__" in test_text
+        return ("the entry point is exercised, but no test asserts the behaviour changed here" if reached else
+                "no test runs the program's entry point, so this code never executes under test")
+    referenced = module in test_text or f"from {package} import {leaf}" in test_text
+    return ("the module is used by the tests, but no test asserts the behaviour changed here" if referenced else
+            "no test imports this module, so the change is probably never executed under test")

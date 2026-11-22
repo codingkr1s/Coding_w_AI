@@ -18,11 +18,16 @@ class Mutant(BaseModel):
     operator: str                    # e.g. "raise -> pass", "== -> !="
     original: str
     mutated: str
-    outcome: Literal["killed", "survived", "timeout", "error"] = "error"
+    outcome: Literal["killed", "survived", "timeout", "error", "invalid"] = "error"
     killed_by: list[str] = []        # failing test ids
     requirement_ids: list[str] = []  # requirements of the tests that caught it
     seconds: float = 0.0
     detail: str = ""
+    function: str = ""               # enclosing "Class.method" or function, "" at module level
+    affects: list[str] = []          # requirements the mutated code serves (from the design's requirement ids)
+    hint: str = ""                   # for survivors: why it may have survived (not exercised / not asserted)
+    verdict: Literal["", "equivalent", "gap"] = ""   # the developer's review of a survivor
+    verdict_reason: str = ""
 
 
 class MutationReport(BaseModel):
@@ -43,7 +48,12 @@ class MutationReport(BaseModel):
 
     @property
     def survived(self) -> int:
-        return sum(m.outcome == "survived" for m in self.mutants)
+        """Survivors that count against the tests (reviewed-equivalent ones are excluded and reported separately)."""
+        return sum(m.outcome == "survived" and m.verdict != "equivalent" for m in self.mutants)
+
+    @property
+    def equivalent(self) -> int:
+        return sum(m.outcome == "survived" and m.verdict == "equivalent" for m in self.mutants)
 
     @property
     def score(self) -> float | None:
@@ -57,3 +67,47 @@ class FitnessCheck(BaseModel):
     status: Literal["passed", "failed", "warning", "not_run"]
     detail: str = ""
     items: list[str] = []
+
+
+# --- test quality (deterministic analysis of the generated tests) -------------------------------------------
+
+class CriterionCoverage(BaseModel):
+    requirement_id: str
+    index: int                          # 1-based position of the acceptance criterion
+    text: str
+    tests: list[str] = []
+    mapping: Literal["marker", "inferred", "none"] = "none"   # marker = @pytest.mark.criterion; inferred = by wording
+    status: Literal["passed", "failed", "not_run", "stale", "no_test"] = "no_test"
+
+
+class EntryPointEvidence(BaseModel):
+    interface: str                      # cli | api | web
+    run_command: str                    # how the application is started, e.g. "python -m taskapp"
+    env_vars: list[str] = []            # environment variables the code reads
+    exercised: bool = False             # some test starts the real entry point (subprocess, main(), HTTP client)
+    via: list[str] = []
+    exit_codes: bool = False
+    output: bool = False
+    error_paths: bool = False
+    persistence_across_runs: bool = False
+    http_status: bool = False
+
+
+class QualityGap(BaseModel):
+    kind: Literal["criterion_untested", "criterion_failing", "entry_point_untested", "exit_codes_untested",
+                  "error_path_untested", "persistence_untested", "http_status_untested", "mutant_survived"]
+    severity: Literal["high", "medium", "low"]
+    detail: str
+    requirement_id: str = ""
+    criterion: int = 0
+    location: str = ""
+
+
+class TestQualityReport(BaseModel):
+    __test__ = False
+    criteria: list[CriterionCoverage] = []
+    entry: EntryPointEvidence | None = None
+    gaps: list[QualityGap] = []
+    by_marker: int = 0
+    inferred: int = 0
+    summary: str = ""

@@ -28,3 +28,9 @@
 {"ts": 1795256593.2646499, "artefact": "testrun", "version": 4, "agent": "tester", "summary": "docker: ok=True"}
 {"ts": 1795256593.3328567, "artefact": "drift", "version": 3, "agent": "maintainer", "summary": "0 items"}
 {"ts": 1795256593.5285013, "artefact": "drift", "version": 4, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795258101.7721527, "artefact": "testrun", "version": 5, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795258123.3990796, "artefact": "mutation", "version": 2, "agent": "tester", "summary": "3/6 caught (score 50%)"}
+{"ts": 1795258162.7474163, "artefact": "mutation", "version": 3, "agent": "tester", "summary": "7/12 caught (score 58%)"}
+{"ts": 1795258167.676069, "artefact": "deploy", "version": 3, "agent": "devops", "summary": "validated: verified=True"}
+{"ts": 1795258167.761627, "artefact": "drift", "version": 5, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795258202.936121, "artefact": "deploy", "version": 4, "agent": "devops", "summary": "validated: verified=True"}

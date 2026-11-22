@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from .design import DesignModel
 from .requirements import RequirementsDoc
 
-ChangeKind = Literal["requirement", "design", "code", "bug"]
+ChangeKind = Literal["requirement", "design", "code", "bug", "tests"]
 
 ChangeStatus = Literal[
     "draft",                   # recorded, not analysed yet
@@ -95,6 +95,7 @@ class Verification(BaseModel):
     failing_tests: list[str] = []
     affected_requirements: dict[str, str] = {}    # REQ id -> verified | failing | unverified
     structural_differences: int = 0                # drift items (error/warning) after the change
+    deployment: str = "not_applicable"             # validated | failed | unavailable | not_applicable
     note: str = ""
 
 

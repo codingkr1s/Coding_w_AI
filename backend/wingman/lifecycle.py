@@ -44,6 +44,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "requirement(*ids): the requirement ids this test verifies")
+    config.addinivalue_line("markers", "criterion(req_id, n): the n-th acceptance criterion (1-based) this test checks")
 '''
 
 
@@ -143,6 +144,7 @@ class LifecycleMixin:
         dev = Developer(self._context(project))
         pkg = package_name(design)
         plans = plan_layers(design)
+        designed = {c.name for c in design.classes}
         files: dict[str, str] = {}
         infos: dict[str, dict[str, Any]] = {}
         deviations: list[Deviation] = []
@@ -157,7 +159,7 @@ class LifecycleMixin:
                     continue
                 files[path] = f.content
                 infos[path] = {"kind": "doc" if path.endswith(".md") else "config" if path.endswith(".txt") else "source",
-                               "layer": layer, "elements": f.elements or [f"class:{c}" for c in plan_classes]}
+                               "layer": layer, "elements": _implemented_elements(path, f.content, designed)}
 
         for plan in plans:
             collect(await dev.write_layer(design, requirements, plan), plan.layer, plan.classes)
@@ -214,6 +216,15 @@ class LifecycleMixin:
                   kind="artefact", payload={"artefact": "code", "version": version, "notes": notes})
         self._scan_drift(project, quiet=True)
 
+    def _entry_note(self, design: DesignModel, manifest: CodeManifest, sources: dict[str, str]) -> str:
+        """How the application is started and what it reads from the environment (deterministic, from the code)."""
+        from .tools.testquality import entry_facts
+        facts = entry_facts(design, manifest, sources)
+        return (f"Interface: {facts.interface}. Entry point: {manifest.entrypoint or '(none recorded)'}. "
+                f"Start it like a user: {facts.run_command}. "
+                + (f"Environment variables it reads: {', '.join(facts.env_vars)}." if facts.env_vars else
+                   "It reads no environment variables."))
+
     def _conformance(self, design: DesignModel, files: dict[str, str]):
         return compare_design_code(design, parse_sources({p: t for p, t in files.items() if p.endswith(".py")}))
 
@@ -264,7 +275,7 @@ class LifecycleMixin:
         manifest = self._manifest(project)
         self._phase(project, "tests", "active", "The Tester is writing tests")
         tester = Tester(self._context(project))
-        entry = f"Entry point: {manifest.entrypoint}. Interface: {design.tech_stack.interface}."
+        entry = self._entry_note(design, manifest, self._sources(project))
         suite = await tester.write_tests(design, requirements, entry)
         functional = [r.id for r in requirements.requirements if r.type == "functional"]
 
@@ -485,7 +496,13 @@ class LifecycleMixin:
         self._phase(project, "deploy", "active", "Building and starting the container")
         design, _ = self._inputs(project)
         writer = CodeWriter(project)
-        static = [c for c in report.checks if c.name not in ("docker build", "container starts and answers")]
+        # Static checks are recomputed against the CURRENT code and deployment files, never carried over.
+        sources = self._sources(project)
+        deploy_files = {p: sources[p] for p in report.files if p in sources}
+        if "Dockerfile" in deploy_files:
+            static = static_checks(report.spec, sources, deploy_files)
+        else:
+            static = [c for c in report.checks if c.name not in ("docker build", "container starts and answers")]
         dynamic = await docker_checks(report.spec, writer.root, project.meta().name, self.settings.sandbox_image)
         report.checks = static + dynamic
         report.verified = bool(dynamic) and all(c.status == "passed" for c in dynamic)
@@ -523,6 +540,14 @@ class LifecycleMixin:
             return None
         writer = CodeWriter(project)
         report = scan(design, manifest, self._sources(project), writer.disk_hashes(), project.meta().versions.get("design", 0))
+        # One source of truth for "does the code match the design": the manifest's structural deviations are replaced by
+        # the current scan (developer notes and file/dependency warnings from generation stay). No new version is made.
+        kept = [d for d in manifest.deviations if d.severity == "info" or d.element in ("files", "dependencies")]
+        current = [Deviation(element=i.element, severity=i.severity, message=i.detail) for i in report.items
+                   if i.kind != "file_edited" and i.severity != "info"]
+        if [d.model_dump() for d in manifest.deviations] != [d.model_dump() for d in kept + current]:
+            manifest.deviations = kept + current
+            project.put("code", manifest)
         project.write("drift", report, agent="maintainer", summary=f"{len(report.items)} items")
         self._publish(project, {"type": "artefact", "artefact": "drift"})
         actionable = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"]
@@ -642,3 +667,11 @@ class LifecycleMixin:
                   "regenerate the tests.",
                   kind="notice", payload={"impact": result})
         self._mark_stale(project, ["code", "tests", "deploy"], "Requirements changed")
+
+
+def _implemented_elements(path: str, content: str, designed: set[str]) -> list[str]:
+    """Design classes a file really defines (AST), never what the model claims or what the plan expected."""
+    if not path.endswith(".py"):
+        return []
+    from .tools.pyast import parse_module
+    return sorted(f"class:{name}" for name in parse_module(path, content).classes if name in designed)

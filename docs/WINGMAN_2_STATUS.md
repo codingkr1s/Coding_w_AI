@@ -97,6 +97,46 @@ Ergebnis: `showcases/results/01-task-manager-real.{json,md}`, alle Artefakte: `s
 Nutzung: 23 Modellaufrufe, 170 498 Input- / 137 696 Output-Tokens, **0,0738 USD** (von OpenRouter gemeldet), 0 Wiederholungen,
 0 Schema-Reparaturen, 0 Budget-Unterbrechungen, 0 Cache-Treffer (jede Anfrage war neu), Laufzeit 608 s.
 
+### Verifikationslücke schließen (2026-11-21, ohne LLM-Aufruf)
+Ursachen der 6 ursprünglichen Mutanten (echter Task-Manager-Lauf):
+- M1 `argv is None`→`is not None` (`__main__.main`) und M6 `or`→`and` (`resolve_db_path`): **echte Lücke** – kein Test startet
+  das Programm (`python -m wingman_task_cli`); Einstieg und DB-Pfad-Variable nie ausgeführt.
+- M2 `raise SystemExit(2)`→`pass` (`parser.error`): **gegenüber der Spezifikation äquivalent** – empirisch geprüft:
+  unbekanntes Kommando endet weiter mit Exit 2, fehlendes Argument mit 1 statt 2; REQ-12 verlangt nur „non-zero“.
+- M3–M5 erkannt. REQ-13: „kein Fremdpaket“ ist deterministisch (Fitness F7), „sauberes Python 3.9“ in der 3.12-Sandbox nicht prüfbar.
+Systemursache: der Tester kannte weder Einstiegspunkt noch Umgebungsvariablen; die Verifikation setzte „mit REQ verlinkt“
+mit „Kriterium geprüft“ gleich.
+
+Umgesetzt (generisch, nicht showcase-spezifisch):
+- [x] `tools/testquality.py`: Kriterienabdeckung (Marker `@pytest.mark.criterion("REQ-n", k)`, sonst als „inferred“
+      gekennzeichnete Wortlaut-Zuordnung), Status passed/failed/not_run/stale/no_test; Einstiegspunkt-Evidenz (CLI als Prozess,
+      Exit-Codes, Ausgabe, Fehlerpfade, Persistenz über zwei Läufe; API: HTTP-Client, Statuscodes, 4xx); priorisierte Lücken.
+- [x] `pyast`: `criterion_markers`, `test_facts` (AST, folgt lokalen Helfern und Fixtures).
+- [x] Tester: neuer Prompt (Kategorien, Tests am Einstiegspunkt, Marker), Einstiegsfakten deterministisch im Kontext
+      (`python -m <pkg>`, gelesene Umgebungsvariablen); `improve_tests` + Prompt `tester_improve.md`.
+- [x] ChangePlan-Art `tests` („Close these gaps“): Lückenanalyse ohne KI → 1 Tester-Aufruf → neue Testdatei als Diff →
+      Freigabe → Tests → Mutationstest neu gemessen.
+- [x] Mutation: Funktion und betroffene Requirements je Mutant, Hinweis für Überlebende (nie ausgeführt / nicht geprüft),
+      nicht kompilierende Mutanten = `invalid`, Entwickler-Urteil „äquivalent“ (mit Begründung, aus dem Score ausgenommen).
+- [x] Deployment: jede Änderung validiert ein vorhandenes Deployment automatisch neu (kein LLM); statische Checks werden
+      bei jeder Validierung gegen den aktuellen Code neu berechnet.
+- [x] Verification-View: Kopfsatz + sechs getrennte Eigenschaften (Tests / verlinkt / Kriterien / Mutanten / Struktur /
+      Deployment), Testqualitätskarte, Kriterien je Requirement, Überlebende mit Sprung in den Code und Bewertung.
+- [x] Tests: `test_test_quality.py` (10, Szenarien CLI / Service / HTTP-API, Regression gegen die echten Artefakte),
+      `verdict.test.ts` (4). Backend **218 bestanden, 8 übersprungen**; Frontend **50/50**; Browser **39/39**.
+
+Neubewertung des echten Showcases (`scripts/reevaluate_showcase.py`, 0 Modellaufrufe; `showcases/runs/01-task-manager-real/reevaluation.json`):
+| | vorher | nachher |
+|---|---|---|
+| Tests | 92/92 | 92/92 (Docker, Code v6) |
+| Mutation (gleiche Stichprobe 6) | 3/6 (Code v4) | 3/6 (Code v6) – jetzt mit Ursache je Überlebendem |
+| Mutation (Stichprobe 12) | – | 7/12; 3 Überlebende im nie ausgeführten Einstieg, 1 äquivalent (M2), 1 `Database.connect` (= REQ-14#1 ohne Test) |
+| Akzeptanzkriterien | nicht gemessen | 34/43 mit grünem Test, alle nur per Wortlaut zugeordnet; 9 ohne Test |
+| Einstiegspunkt | nicht gemessen | nie ausgeführt (Lücke „high“) |
+| Deployment | veraltet (Code v3) | **validiert für Code v6** (Build + Start + `list`) |
+| Drift | 0 | 0 |
+Die Testlücken des Showcases selbst sind noch offen: Schließen braucht 1 DeepSeek-Aufruf („Close these gaps“), Freigabe ausstehend.
+
 ## Offen
 - [ ] **Echte Gemini-Läufe der drei Showcases** – wartet auf ausdrückliche Budget-Freigabe (Schätzung im Abschlussbericht).
 - [ ] UI-Browserprüfung der alten P4–P6-Ansichten über den Smoke-Test hinaus (manuell, `docs/BROWSER_CHECKLIST.md`).

@@ -92,6 +92,8 @@ class CodeManifest(BaseModel):
 
 
 class TestCaseResult(BaseModel):
+    __test__ = False  # not a pytest class
+
     id: str
     name: str
     outcome: Literal["passed", "failed", "error", "skipped"]

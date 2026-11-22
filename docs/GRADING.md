@@ -66,3 +66,12 @@ propagated to design, code and tests; 23 model calls, 0.074 USD, 0 schema repair
 `docs/WINGMAN_2_STATUS.md` ("Echter Lauf"), `showcases/results/01-task-manager-real.md`, artefacts in
 `showcases/runs/01-task-manager-real/`. Measured weakness: mutation score 3/6 (CLI entry point and exit code untested).
 Showcases 2 and 3 have not been run with the real model yet.
+
+## Verification gap closed at system level (2026-11-21)
+
+Test quality is now analysed deterministically per acceptance criterion and at the application's real boundary (CLI process,
+exit codes, persistence across runs; HTTP status codes), surviving mutants carry their location, affected requirements and a
+reason, equivalent survivors can be reviewed out with a recorded reason, and every change revalidates an existing deployment.
+Evidence: `backend/wingman/tools/testquality.py`, `tests/test_test_quality.py`, `docs/WINGMAN_2_STATUS.md` (root-cause table),
+`showcases/runs/01-task-manager-real/reevaluation.json` (deployment now validated for the code after CH-2; the showcase's
+own test gaps are identified but not yet closed, which needs one model call).

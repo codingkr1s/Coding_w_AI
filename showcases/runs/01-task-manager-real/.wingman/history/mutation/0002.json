@@ -1,0 +1,142 @@
+{
+  "ran_at": 1795258102.336696,
+  "code_version": 6,
+  "runner": "docker",
+  "candidates": 115,
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "wingman_task_cli/__main__.py",
+      "line": 37,
+      "operator": "comparison",
+      "original": "argv is None",
+      "mutated": "argv is not None",
+      "outcome": "survived",
+      "killed_by": [],
+      "requirement_ids": [],
+      "seconds": 4.08,
+      "detail": "every test still passes with this defect",
+      "function": "main",
+      "affects": [],
+      "hint": "no test runs the program's entry point, so this code never executes under test",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M2",
+      "file": "wingman_task_cli/controllers.py",
+      "line": 40,
+      "operator": "raise -> pass",
+      "original": "raise SystemExit(2)",
+      "mutated": "pass",
+      "outcome": "survived",
+      "killed_by": [],
+      "requirement_ids": [],
+      "seconds": 4.09,
+      "detail": "every test still passes with this defect",
+      "function": "_CliArgumentParser.error",
+      "affects": [],
+      "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M3",
+      "file": "wingman_task_cli/models.py",
+      "line": 83,
+      "operator": "comparison",
+      "original": "self.due_date is None",
+      "mutated": "self.due_date is not None",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks"
+      ],
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "seconds": 2.2,
+      "detail": "",
+      "function": "Task.is_overdue",
+      "affects": [
+        "REQ-5"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M4",
+      "file": "wingman_task_cli/repositories.py",
+      "line": 56,
+      "operator": "raise -> pass",
+      "original": "raise DatabaseError(f'cannot open database: {exc}', self._path) from exc",
+      "mutated": "pass",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/unit/test_repository.py::test_database_error_when_connection_cannot_be_opened"
+      ],
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "seconds": 3.3,
+      "detail": "",
+      "function": "Database.connect",
+      "affects": [
+        "REQ-14",
+        "REQ-9"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M5",
+      "file": "wingman_task_cli/services.py",
+      "line": 76,
+      "operator": "raise -> pass",
+      "original": "raise TaskNotFoundError(f'no task with ID {task_id}')",
+      "mutated": "pass",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/integration/test_cli.py::test_done_unknown_id_prints_error"
+      ],
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "seconds": 2.95,
+      "detail": "",
+      "function": "TaskService.mark_done",
+      "affects": [
+        "REQ-10",
+        "REQ-14",
+        "REQ-6",
+        "REQ-8"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M6",
+      "file": "wingman_task_cli/__main__.py",
+      "line": 22,
+      "operator": "and/or",
+      "original": "os.environ.get(DB_PATH_ENV_VAR) or DEFAULT_DB_PATH",
+      "mutated": "os.environ.get(DB_PATH_ENV_VAR) and DEFAULT_DB_PATH",
+      "outcome": "survived",
+      "killed_by": [],
+      "requirement_ids": [],
+      "seconds": 4.19,
+      "detail": "every test still passes with this defect",
+      "function": "resolve_db_path",
+      "affects": [],
+      "hint": "no test runs the program's entry point, so this code never executes under test",
+      "verdict": "",
+      "verdict_reason": ""
+    }
+  ],
+  "limit": 6,
+  "timeout_s": 60.0,
+  "error": "",
+  "note": "Bounded mutation testing: a sample of small, realistic defects. A high score means the tests catch these kinds of defects; it is not a proof of correctness. A survivor can also be an equivalent mutant."
+}

@@ -86,7 +86,7 @@ class ImpactIn(BaseModel):
 
 
 class ChangeCreateIn(BaseModel):
-    kind: str = Field(pattern="^(requirement|design|code|bug)$")
+    kind: str = Field(pattern="^(requirement|design|code|bug|tests)$")
     text: str = Field(min_length=3, max_length=4000)
 
 
@@ -100,6 +100,11 @@ class ReanalyzeIn(BaseModel):
 
 class MutationIn(BaseModel):
     limit: int = Field(default=10, ge=1, le=40)
+
+
+class MutantVerdictIn(BaseModel):
+    verdict: str = Field(pattern="^(equivalent|gap)$")
+    reason: str = Field(min_length=5, max_length=500)
 
 
 class BudgetIn(BaseModel):
@@ -522,6 +527,17 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         project_or_404(project_id)
         orchestrator.run_mutation(project_id, body.limit)
         return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/verification/mutation/{mutant_id}")
+    async def classify_mutant(project_id: str, mutant_id: str, body: MutantVerdictIn) -> dict:
+        project_or_404(project_id)
+        try:
+            orchestrator.classify_mutant(project_id, mutant_id, body.verdict, body.reason)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Mutant not found") from None
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from None
+        return {"saved": True}
 
     # --- LLM budget and cache ---------------------------------------------------------------------
 

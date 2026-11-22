@@ -24,7 +24,7 @@
   "app/wingman_task_cli/repositories.py": "f93b1bc0ceb175e7d108f269469aefa39001bad2372e1e0dcf63a5ebce45dba5",
   "app/wingman_task_cli/services.py": "5269f6812ff8280efa8a2129dcbc65d7e26c2912b79af4591a611b06c9bf5c6b",
   "code/manifest.json": "18a6dc4a8391dedd2380e9226c9b571a1da64c5a4b9b6b9285fbd19787336807",
-  "deploy/report.json": "fcb0079db6c3d790e3531e08acf4d85d31743ac989eb843c6c20aea051c6153a",
+  "deploy/report.json": "03236134c4a8907e3d4a2b49176dd152b5269e8de4aef3ee6fae7791f40cd0da",
   "design/diagrams/classes.puml": "cda68758d696358fc1446a669ffb0adf62da1cc15b2f4bb8ab4cd6c8e4c537d1",
   "design/diagrams/classes.svg": "c615f994e367e97d220f2ab5fcd3e4676c2df1d67e5efb83d15bb893c82848a1",
   "design/diagrams/components.puml": "c2160c6ced0c5ea3c7505ebb32d761f406d3c8714ab5b857b836784365aa2dd5",
@@ -46,7 +46,7 @@
   "docs/clarifications.json": "fb0b2a44251d5e627f89e77e4d64d722346b62045f5cb6c564ef57c6b08e80b3",
   "docs/requirements.json": "9c58b705369c27eb530fe22a2725abf11627559d7eb52391a113597304c22ead",
   "docs/requirements.md": "7fbc0f8be2988a8831f1cd2501792b41d72a5abd8ceeffa6cafaf2b9227fdbda",
-  "maintenance/drift.json": "97555f7c90d2bc3d5ccb3dde67c536b8ac486e9676a393f0ab2ba95c82fb50ba",
-  "tests/mutation.json": "cdd75d8cb9e235ad4d2aa563aee147b2d87ca00e4df0e907b8eb111c0adfd892",
-  "tests/report.json": "442c31a7495883b5b7c9d4be2be933d5fee2aac1038421e0f69eb3ebf786abff"
+  "maintenance/drift.json": "7e751066b4296e5b83cb87102335c28cdcb92091feb03101df1cfc86bbb8f5b2",
+  "tests/mutation.json": "69719934a9c5dfdb184049d2ae5d291761df4c058e215e70501258adaddf9f8b",
+  "tests/report.json": "004afb6ce07f9593ae642b616257040ae92015ff4780d79b32ba2989d97a9307"
 }

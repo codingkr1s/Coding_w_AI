@@ -1,8 +1,8 @@
 {
-  "ran_at": 1795256378.9978325,
-  "code_version": 4,
+  "ran_at": 1795258123.7358992,
+  "code_version": 6,
   "runner": "docker",
-  "candidates": 109,
+  "candidates": 115,
   "mutants": [
     {
       "id": "M1",
@@ -14,8 +14,13 @@
       "outcome": "survived",
       "killed_by": [],
       "requirement_ids": [],
-      "seconds": 4.14,
-      "detail": "every test still passes with this defect"
+      "seconds": 4.34,
+      "detail": "every test still passes with this defect",
+      "function": "main",
+      "affects": [],
+      "hint": "no test runs the program's entry point, so this code never executes under test",
+      "verdict": "",
+      "verdict_reason": ""
     },
     {
       "id": "M2",
@@ -27,13 +32,18 @@
       "outcome": "survived",
       "killed_by": [],
       "requirement_ids": [],
-      "seconds": 4.08,
-      "detail": "every test still passes with this defect"
+      "seconds": 4.22,
+      "detail": "every test still passes with this defect",
+      "function": "_CliArgumentParser.error",
+      "affects": [],
+      "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+      "verdict": "",
+      "verdict_reason": ""
     },
     {
       "id": "M3",
       "file": "wingman_task_cli/models.py",
-      "line": 51,
+      "line": 83,
       "operator": "comparison",
       "original": "self.due_date is None",
       "mutated": "self.due_date is not None",
@@ -44,13 +54,20 @@
       "requirement_ids": [
         "REQ-1"
       ],
-      "seconds": 2.2,
-      "detail": ""
+      "seconds": 2.16,
+      "detail": "",
+      "function": "Task.is_overdue",
+      "affects": [
+        "REQ-5"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
     },
     {
       "id": "M4",
       "file": "wingman_task_cli/repositories.py",
-      "line": 51,
+      "line": 56,
       "operator": "raise -> pass",
       "original": "raise DatabaseError(f'cannot open database: {exc}', self._path) from exc",
       "mutated": "pass",
@@ -61,13 +78,21 @@
       "requirement_ids": [
         "REQ-14"
       ],
-      "seconds": 3.28,
-      "detail": ""
+      "seconds": 3.11,
+      "detail": "",
+      "function": "Database.connect",
+      "affects": [
+        "REQ-14",
+        "REQ-9"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
     },
     {
       "id": "M5",
       "file": "wingman_task_cli/services.py",
-      "line": 59,
+      "line": 76,
       "operator": "raise -> pass",
       "original": "raise TaskNotFoundError(f'no task with ID {task_id}')",
       "mutated": "pass",
@@ -78,8 +103,18 @@
       "requirement_ids": [
         "REQ-8"
       ],
-      "seconds": 3.0,
-      "detail": ""
+      "seconds": 2.83,
+      "detail": "",
+      "function": "TaskService.mark_done",
+      "affects": [
+        "REQ-10",
+        "REQ-14",
+        "REQ-6",
+        "REQ-8"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
     },
     {
       "id": "M6",
@@ -91,11 +126,159 @@
       "outcome": "survived",
       "killed_by": [],
       "requirement_ids": [],
-      "seconds": 3.83,
-      "detail": "every test still passes with this defect"
+      "seconds": 4.09,
+      "detail": "every test still passes with this defect",
+      "function": "resolve_db_path",
+      "affects": [],
+      "hint": "no test runs the program's entry point, so this code never executes under test",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M7",
+      "file": "wingman_task_cli/controllers.py",
+      "line": 299,
+      "operator": "raise -> pass",
+      "original": "raise ValidationError(f'task ID must be a number: {text}') from None",
+      "mutated": "pass",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/integration/test_cli.py::test_done_non_numeric_id_prints_error"
+      ],
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "seconds": 2.73,
+      "detail": "",
+      "function": "CliController.parse_task_id",
+      "affects": [
+        "REQ-8"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M8",
+      "file": "wingman_task_cli/models.py",
+      "line": 85,
+      "operator": "comparison",
+      "original": "self.due_date < today",
+      "mutated": "self.due_date >= today",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/integration/test_cli.py::test_list_marks_past_due_task_overdue"
+      ],
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "seconds": 2.39,
+      "detail": "",
+      "function": "Task.is_overdue",
+      "affects": [
+        "REQ-5"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M9",
+      "file": "wingman_task_cli/repositories.py",
+      "line": 69,
+      "operator": "raise -> pass",
+      "original": "raise",
+      "mutated": "pass",
+      "outcome": "survived",
+      "killed_by": [],
+      "requirement_ids": [],
+      "seconds": 4.03,
+      "detail": "every test still passes with this defect",
+      "function": "Database.connect",
+      "affects": [
+        "REQ-14",
+        "REQ-9"
+      ],
+      "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M10",
+      "file": "wingman_task_cli/services.py",
+      "line": 79,
+      "operator": "raise -> pass",
+      "original": "raise ValidationError(f'task {task_id} is not open')",
+      "mutated": "pass",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/integration/test_cli.py::test_done_twice_reports_not_open"
+      ],
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "seconds": 2.55,
+      "detail": "",
+      "function": "TaskService.mark_done",
+      "affects": [
+        "REQ-10",
+        "REQ-14",
+        "REQ-6",
+        "REQ-8"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M11",
+      "file": "wingman_task_cli/__main__.py",
+      "line": 28,
+      "operator": "and/or",
+      "original": "db_path or resolve_db_path()",
+      "mutated": "db_path and resolve_db_path()",
+      "outcome": "survived",
+      "killed_by": [],
+      "requirement_ids": [],
+      "seconds": 4.08,
+      "detail": "every test still passes with this defect",
+      "function": "build_controller",
+      "affects": [],
+      "hint": "no test runs the program's entry point, so this code never executes under test",
+      "verdict": "",
+      "verdict_reason": ""
+    },
+    {
+      "id": "M12",
+      "file": "wingman_task_cli/controllers.py",
+      "line": 80,
+      "operator": "comparison",
+      "original": "handler is None",
+      "mutated": "handler is not None",
+      "outcome": "killed",
+      "killed_by": [
+        "tests/integration/test_cli.py::test_add_prints_confirmation_with_id_and_exits_zero"
+      ],
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "seconds": 2.02,
+      "detail": "",
+      "function": "CliController.run",
+      "affects": [
+        "REQ-1",
+        "REQ-12",
+        "REQ-14",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7"
+      ],
+      "hint": "",
+      "verdict": "",
+      "verdict_reason": ""
     }
   ],
-  "limit": 6,
+  "limit": 12,
   "timeout_s": 60.0,
   "error": "",
   "note": "Bounded mutation testing: a sample of small, realistic defects. A high score means the tests catch these kinds of defects; it is not a proof of correctness. A survivor can also be an equivalent mutant."

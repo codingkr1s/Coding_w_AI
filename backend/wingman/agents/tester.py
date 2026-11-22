@@ -7,6 +7,8 @@ from ..models.design import DesignModel
 from ..models.requirements import RequirementsDoc
 from ..tools.agent_tools import MAX_STEPS, ProjectTools, ToolCall
 from ..tools.codegen import import_path, module_map, package_name, skeleton
+import re
+
 from .base import Agent, as_json, block, prompt
 
 
@@ -50,6 +52,27 @@ class Tester(Agent):
             block("Output", f"Return exactly one file, {module_path}. Tag every test with its requirement id."),
         ]
         return await self.ask("tester.increment", prompt("tester"), "\n".join(parts), TestSuite, max_tokens=12000)
+
+    async def improve_tests(self, design: DesignModel, requirements: RequirementsDoc, entry_note: str, gaps: list[str],
+                            existing: list[str], module_path: str) -> TestSuite:
+        """Close specific, deterministically found gaps with new tests (one module). Existing tests stay untouched."""
+        self.activity(f"Writing tests for {len(gaps)} verification gap(s)")
+        mapping = module_map(design)
+        wanted = {r for g in gaps for r in re.findall(r"REQ-\d+", g)}
+        reqs = requirements.model_copy(update={"requirements": [r for r in requirements.requirements if r.id in wanted]
+                                               or requirements.requirements})
+        parts = [
+            block("Package", package_name(design)),
+            block("Tech stack", design.tech_stack.model_dump_json(indent=1)),
+            block("Application entry", entry_note),
+            block("Gaps to close (from the analysis)", "\n".join(f"- {g}" for g in gaps)),
+            block("Requirements involved", as_json(reqs)),
+            block("Design contract", skeleton(design, list(mapping))),
+            block("Import paths", "\n".join(f"{n}: from {import_path(p)} import {n}" for n, p in mapping.items())),
+            block("Existing tests (do not repeat)", "\n".join(existing[:80]) or "(none)"),
+            block("Output", f"Return exactly one file, {module_path}."),
+        ]
+        return await self.ask("tester.improve", prompt("tester_improve"), "\n".join(parts), TestSuite, max_tokens=12000)
 
     async def diagnose(self, design: DesignModel, requirements: RequirementsDoc, report: TestReport,
                        tools: ProjectTools, sources: dict[str, str], bug_report: str = "") -> Diagnosis:

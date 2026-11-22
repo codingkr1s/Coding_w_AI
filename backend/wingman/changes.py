@@ -21,6 +21,7 @@ from .agents.developer import Developer
 from .agents.tester import Tester
 from .models.change import ChangePlan, ChangeStep, CodeChange, ImpactItem, Snapshot, Verification
 from .models.code import CodeManifest, DriftReport, TestReport
+from .models.verification import MutationReport
 from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
 from .models.review import ReviewReport
@@ -120,7 +121,7 @@ class ChangeMixin:
         return plan
 
     def _new_plan(self, project: Project, kind: str, text: str, source: str) -> ChangePlan:
-        if kind not in ("requirement", "design", "code", "bug"):
+        if kind not in ("requirement", "design", "code", "bug", "tests"):
             raise ChangeError(f"Unknown change kind '{kind}'.")
         existing = self.list_changes(project)
         number = max((int(p.id.split("-")[1]) for p in existing), default=0) + 1
@@ -128,7 +129,8 @@ class ChangeMixin:
         plan = ChangePlan(id=f"CH-{number}", project_id=project.id, kind=kind, request=text.strip(),  # type: ignore[arg-type]
                           created_at=now, updated_at=now, source=source)
         self._step(plan, "developer", {"requirement": "Requested a requirement change", "design": "Requested a design change",
-                                       "code": "Asked to reconcile code and design", "bug": "Reported a bug"}[kind], text[:500])
+                                       "code": "Asked to reconcile code and design", "bug": "Reported a bug",
+                                       "tests": "Asked to close verification gaps"}[kind], text[:500])
         self._save_plan(project, plan)
         return plan
 
@@ -203,6 +205,8 @@ class ChangeMixin:
                 await self._analyze_design(project, plan)
             elif plan.kind == "code":
                 self._analyze_code(project, plan)
+            elif plan.kind == "tests":
+                await self._analyze_tests(project, plan)
             else:
                 await self._analyze_bug(project, plan)
         except Exception as e:
@@ -349,6 +353,44 @@ class ChangeMixin:
             plan.risks.append("No code change is proposed (" + diag.classification.replace("_", " ") + "). "
                               + ("Close the report, or change the design/requirements instead." if diag.classification != "environment"
                                  else "The environment needs attention; see the explanation."))
+
+    async def _analyze_tests(self, project: Project, plan: ChangePlan) -> None:
+        """Deterministic gap analysis first; one Tester call writes new tests only for the gaps found."""
+        manifest = self._manifest(project)
+        if manifest is None or not any(f.kind == "test" for f in manifest.files):
+            raise ChangeError("There are no generated tests yet; generate them in P5 first.")
+        quality = self.test_quality_of(project)
+        gaps = [g for g in quality.gaps if g.kind != "criterion_failing"][:12]
+        plan.findings = [g.model_dump() for g in quality.gaps]
+        plan.understanding = quality.summary
+        self._step(plan, "tool:test-quality", "Analysed the test suite (no AI)", quality.summary,
+                   "warning" if gaps else "ok")
+        if not gaps:
+            plan.resolution_options = ["close"]
+            plan.risks.append("No gap found that new tests could close. Close this change.")
+            return
+        design, requirements = self._inputs(project)
+        sources = self._sources(project)
+        existing = sorted(f"{f.path}::{name}" for f in manifest.files if f.kind == "test" and f.path in sources
+                          for name in requirement_markers(sources[f.path]))
+        module = f"tests/integration/test_{plan.id.lower().replace('-', '_')}.py"
+        suite = await Tester(self._context(project)).improve_tests(
+            design, requirements, self._entry_note(design, manifest, sources),
+            [f"[{g.severity}] {g.detail}" + (f" (at {g.location})" if g.location else "") for g in gaps], existing, module)
+        files = {}
+        for f in suite.files:
+            path = sanitize_path(f.path, "")
+            if path and path.startswith("tests/") and path.endswith(".py") and not path.endswith("conftest.py"):
+                files[path] = f.content
+        if suite.notes:
+            self._step(plan, "tester", "Notes on the new tests", suite.notes, "info")
+        self._set_code_changes(project, plan, files, "")
+        self._step(plan, "tester", "Proposed new tests for the gaps", ", ".join(files) or "no test file returned",
+                   "ok" if files else "warning")
+        if not plan.code_changes:
+            plan.resolution_options = ["close"]
+            plan.risks.append("The Tester returned no usable test file.")
+        plan.tests_to_run = [f"{p}" for p in files]
 
     # ------------------------------------------------------------------ impact (deterministic)
 
@@ -647,7 +689,7 @@ class ChangeMixin:
         design, requirements = self._inputs(project)
         manifest = self._manifest(project)
         module = f"tests/test_{plan.id.lower().replace('-', '_')}.py"
-        entry = f"Entry point: {manifest.entrypoint}. Interface: {design.tech_stack.interface}."
+        entry = self._entry_note(design, manifest, self._sources(project))
         suite = await Tester(self._context(project)).write_tests_for(design, requirements, entry, plan.tests_to_write, module)
         files = {}
         for f in suite.files:
@@ -733,7 +775,14 @@ class ChangeMixin:
             meta.approved_versions["tests"] = meta.versions.get("testrun", 0)
             project.save_meta(meta)
             self._phase(project, "tests", "approved", f"{v.passed} passed after {plan.id}")
-        self._mark_stale(project, ["deploy"], f"Code changed by {plan.id}; validate the container again")
+        v.deployment = await self._revalidate_deployment(project, plan)
+        if plan.kind == "tests" and report is not None and report.ok:
+            await self._run_mutation(project, 8)
+            mutation = project.read("mutation", MutationReport)
+            if mutation is not None:
+                self._step(plan, "tool:mutation", f"Mutation testing: {mutation.killed} of {mutation.killed + mutation.survived} "
+                           "judged mutants caught", f"{mutation.survived} survived, {mutation.equivalent} reviewed as equivalent",
+                           "ok" if not mutation.survived else "warning")
         self._record_change(project, f"change_{plan.kind}", f"{plan.id}: {plan.request[:180]}",
                             artefacts=plan.applied)
         self._account(project, plan)
@@ -745,6 +794,29 @@ class ChangeMixin:
         else:
             self._finish(project, plan, "completed", "Completed",
                          "Tests pass and the code matches the design (structure)." if v.tests_ran else v.note)
+
+    async def _revalidate_deployment(self, project: Project, plan: ChangePlan) -> str:
+        """An existing deployment never vouches for new code: rebuild and start it again (no AI), or mark it stale."""
+        from .models.code import DeployReport
+        from .tools import sandbox
+        report = project.read("deploy", DeployReport)
+        code_version = project.meta().versions.get("code", 0)
+        if report is None or report.spec is None:
+            return "not_applicable"
+        if report.verified and report.code_version == code_version:
+            return "validated"
+        status = await sandbox.docker_status(self.settings.sandbox_image)
+        if not status.available:
+            self._mark_stale(project, ["deploy"], f"Code changed by {plan.id}; validate the container again")
+            self._step(plan, "tool:docker", "Deployment not revalidated", status.detail, "warning")
+            return "unavailable"
+        await self._validate_deploy(project)
+        report = project.read("deploy", DeployReport)
+        ok = report is not None and report.verified and report.code_version == code_version
+        self._step(plan, "tool:docker", "Rebuilt and started the container for the new code" if ok else "Container check failed",
+                   "; ".join(f"{c.name}: {c.status}" for c in report.checks if c.status != "passed") if report else "",
+                   "ok" if ok else "warning")
+        return "validated" if ok else "failed"
 
     def _finish(self, project: Project, plan: ChangePlan, status: str, action: str, detail: str, step_status: str = "ok") -> None:
         self._move(project, plan, status, "system", action, detail, step_status)

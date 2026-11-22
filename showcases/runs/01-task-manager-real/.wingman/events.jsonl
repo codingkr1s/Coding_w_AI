@@ -203,3 +203,64 @@
 {"id": "274aea89b6", "ts": 1795256593.5285013, "op": "416ec49c", "type": "artefact", "artefact": "drift"}
 {"id": "3345f3523f", "ts": 1795256593.5324597, "op": "416ec49c", "type": "phase", "phase": "maintenance", "status": "approved", "note": "Code and design are in sync (structure)"}
 {"id": "32a22c2ef0", "ts": 1795256593.5496838, "op": "416ec49c", "type": "operation", "status": "completed", "label": "scanning for drift", "phase": "maintenance", "calls": 0, "cached": 0, "detail": ""}
+{"id": "3fe516a377", "ts": 1795258096.608927, "op": "503d9a62", "type": "operation", "status": "started", "label": "running tests", "phase": "tests"}
+{"id": "fa99a1233a", "ts": 1795258097.1887994, "op": "503d9a62", "type": "activity", "agent": "tester", "text": "Running tests (docker)"}
+{"id": "cec3cdb052", "ts": 1795258101.7721527, "op": "503d9a62", "type": "artefact", "artefact": "testrun", "version": 5}
+{"id": "9f41957e41", "ts": 1795258101.7889783, "op": "503d9a62", "type": "phase", "phase": "tests", "status": "review", "note": "92 passed"}
+{"id": "0e5f5051dc", "ts": 1795258101.796659, "op": "503d9a62", "type": "operation", "status": "completed", "label": "running tests", "phase": "tests", "calls": 0, "cached": 0, "detail": ""}
+{"id": "64c3caa71c", "ts": 1795258101.950284, "op": "df899beb", "type": "operation", "status": "started", "label": "running mutation tests", "phase": ""}
+{"id": "1fa53103f2", "ts": 1795258106.4638026, "op": "df899beb", "type": "activity", "agent": "tester", "text": "Mutant M1 (comparison, wingman_task_cli/__main__.py:37): survived"}
+{"id": "584d784cae", "ts": 1795258106.4638026, "op": "df899beb", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/__main__.py:37", "outcome": "survived"}
+{"id": "9aa09bfb50", "ts": 1795258110.599158, "op": "df899beb", "type": "activity", "agent": "tester", "text": "Mutant M2 (raise -> pass, wingman_task_cli/controllers.py:40): survived"}
+{"id": "b2b69f02a8", "ts": 1795258110.5997183, "op": "df899beb", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/controllers.py:40", "outcome": "survived"}
+{"id": "5c7b099fc3", "ts": 1795258112.8422978, "op": "df899beb", "type": "activity", "agent": "tester", "text": "Mutant M3 (comparison, wingman_task_cli/models.py:83): killed"}
+{"id": "9a1718b4ff", "ts": 1795258112.8428123, "op": "df899beb", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/models.py:83", "outcome": "killed"}
+{"id": "a660164c0f", "ts": 1795258116.1804113, "op": "df899beb", "type": "activity", "agent": "tester", "text": "Mutant M4 (raise -> pass, wingman_task_cli/repositories.py:56): killed"}
+{"id": "46b5ed8c97", "ts": 1795258116.1818042, "op": "df899beb", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/repositories.py:56", "outcome": "killed"}
+{"id": "061bd022cd", "ts": 1795258119.165231, "op": "df899beb", "type": "activity", "agent": "tester", "text": "Mutant M5 (raise -> pass, wingman_task_cli/services.py:76): killed"}
+{"id": "3eac5e1bc6", "ts": 1795258119.165231, "op": "df899beb", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/services.py:76", "outcome": "killed"}
+{"id": "3cc9f6dd1e", "ts": 1795258123.3790045, "op": "df899beb", "type": "activity", "agent": "tester", "text": "Mutant M6 (and/or, wingman_task_cli/__main__.py:22): survived"}
+{"id": "0a53379c7b", "ts": 1795258123.3790045, "op": "df899beb", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/__main__.py:22", "outcome": "survived"}
+{"id": "712974841d", "ts": 1795258123.3996193, "op": "df899beb", "type": "artefact", "artefact": "mutation"}
+{"id": "606b7f0392", "ts": 1795258123.4096167, "op": "df899beb", "type": "operation", "status": "completed", "label": "running mutation tests", "phase": "", "calls": 0, "cached": 0, "detail": ""}
+{"id": "f365ed7a12", "ts": 1795258123.4331021, "op": "cb6be9d2", "type": "operation", "status": "started", "label": "running mutation tests", "phase": ""}
+{"id": "ac841a7a39", "ts": 1795258128.1459846, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M1 (comparison, wingman_task_cli/__main__.py:37): survived"}
+{"id": "ab4b171ac5", "ts": 1795258128.1485188, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/__main__.py:37", "outcome": "survived"}
+{"id": "1880eecfe8", "ts": 1795258132.408263, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M2 (raise -> pass, wingman_task_cli/controllers.py:40): survived"}
+{"id": "1c05fb9c77", "ts": 1795258132.4087903, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/controllers.py:40", "outcome": "survived"}
+{"id": "180e839165", "ts": 1795258134.5847862, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M3 (comparison, wingman_task_cli/models.py:83): killed"}
+{"id": "c0bfbfcfbd", "ts": 1795258134.5847862, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/models.py:83", "outcome": "killed"}
+{"id": "f2a04bb383", "ts": 1795258137.7305076, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M4 (raise -> pass, wingman_task_cli/repositories.py:56): killed"}
+{"id": "d5fe0baff8", "ts": 1795258137.73103, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/repositories.py:56", "outcome": "killed"}
+{"id": "08a6001721", "ts": 1795258140.5895984, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M5 (raise -> pass, wingman_task_cli/services.py:76): killed"}
+{"id": "1a378283d7", "ts": 1795258140.5909371, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/services.py:76", "outcome": "killed"}
+{"id": "a650680473", "ts": 1795258144.7074597, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M6 (and/or, wingman_task_cli/__main__.py:22): survived"}
+{"id": "e5d7a960ba", "ts": 1795258144.7074597, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/__main__.py:22", "outcome": "survived"}
+{"id": "d2b441d1ae", "ts": 1795258147.495175, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M7 (raise -> pass, wingman_task_cli/controllers.py:299): killed"}
+{"id": "22944b5658", "ts": 1795258147.495175, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/controllers.py:299", "outcome": "killed"}
+{"id": "9fff3dc2a4", "ts": 1795258149.9156854, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M8 (comparison, wingman_task_cli/models.py:85): killed"}
+{"id": "ac4894f58d", "ts": 1795258149.9162142, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/models.py:85", "outcome": "killed"}
+{"id": "12bbf10c71", "ts": 1795258153.9848204, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M9 (raise -> pass, wingman_task_cli/repositories.py:69): survived"}
+{"id": "c3e1042ed0", "ts": 1795258153.9848204, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/repositories.py:69", "outcome": "survived"}
+{"id": "dc85207242", "ts": 1795258156.561303, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M10 (raise -> pass, wingman_task_cli/services.py:79): killed"}
+{"id": "d6891d42c1", "ts": 1795258156.561303, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/services.py:79", "outcome": "killed"}
+{"id": "f47e19d741", "ts": 1795258160.667747, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M11 (and/or, wingman_task_cli/__main__.py:28): survived"}
+{"id": "3526ddd406", "ts": 1795258160.6725535, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/__main__.py:28", "outcome": "survived"}
+{"id": "c965eac8e7", "ts": 1795258162.729802, "op": "cb6be9d2", "type": "activity", "agent": "tester", "text": "Mutant M12 (comparison, wingman_task_cli/controllers.py:80): killed"}
+{"id": "ca764308fa", "ts": 1795258162.7308512, "op": "cb6be9d2", "type": "tool", "agent": "tester", "tool": "mutation", "path": "wingman_task_cli/controllers.py:80", "outcome": "killed"}
+{"id": "97b42b08a9", "ts": 1795258162.7479284, "op": "cb6be9d2", "type": "artefact", "artefact": "mutation"}
+{"id": "8eded2e043", "ts": 1795258162.76001, "op": "cb6be9d2", "type": "operation", "status": "completed", "label": "running mutation tests", "phase": "", "calls": 0, "cached": 0, "detail": ""}
+{"id": "dee30a556f", "ts": 1795258162.7822402, "op": "556c39a7", "type": "operation", "status": "started", "label": "validating deployment", "phase": "deploy"}
+{"id": "2a6298ef66", "ts": 1795258162.7955108, "op": "556c39a7", "type": "phase", "phase": "deploy", "status": "active", "note": "Building and starting the container"}
+{"id": "49e45c516b", "ts": 1795258167.676587, "op": "556c39a7", "type": "artefact", "artefact": "deploy"}
+{"id": "7ca2faf2cc", "ts": 1795258167.6866329, "op": "556c39a7", "type": "phase", "phase": "deploy", "status": "review", "note": "Verified: built, started, answered"}
+{"id": "8c2de6b14d", "ts": 1795258167.6981168, "op": "556c39a7", "type": "operation", "status": "completed", "label": "validating deployment", "phase": "deploy", "calls": 0, "cached": 0, "detail": ""}
+{"id": "a241032894", "ts": 1795258167.7067027, "op": "3d4014b9", "type": "operation", "status": "started", "label": "scanning for drift", "phase": "maintenance"}
+{"id": "d3cca1e64e", "ts": 1795258167.7621553, "op": "3d4014b9", "type": "artefact", "artefact": "drift"}
+{"id": "059acd0f49", "ts": 1795258167.7722287, "op": "3d4014b9", "type": "phase", "phase": "maintenance", "status": "approved", "note": "Code and design are in sync (structure)"}
+{"id": "83e9da1e97", "ts": 1795258167.7797198, "op": "3d4014b9", "type": "operation", "status": "completed", "label": "scanning for drift", "phase": "maintenance", "calls": 0, "cached": 0, "detail": ""}
+{"id": "97710294a6", "ts": 1795258200.2408903, "op": "727c87bb", "type": "operation", "status": "started", "label": "validating deployment", "phase": "deploy"}
+{"id": "b23ee7702f", "ts": 1795258200.2513194, "op": "727c87bb", "type": "phase", "phase": "deploy", "status": "active", "note": "Building and starting the container"}
+{"id": "01a2783c0a", "ts": 1795258202.936121, "op": "727c87bb", "type": "artefact", "artefact": "deploy"}
+{"id": "7eac4bfb94", "ts": 1795258202.9471252, "op": "727c87bb", "type": "phase", "phase": "deploy", "status": "review", "note": "Verified: built, started, answered"}
+{"id": "cd93086e5e", "ts": 1795258202.9568734, "op": "727c87bb", "type": "operation", "status": "completed", "label": "validating deployment", "phase": "deploy", "calls": 0, "cached": 0, "detail": ""}

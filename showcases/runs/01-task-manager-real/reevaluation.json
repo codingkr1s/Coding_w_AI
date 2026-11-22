@@ -1,0 +1,562 @@
+{
+  "date": "2026-11-21 11:48",
+  "llm_calls": 23,
+  "before": {
+    "mutation": {
+      "sampled": 6,
+      "killed": 3,
+      "survived": 3,
+      "equivalent": 0,
+      "invalid": 0,
+      "score": 0.5,
+      "code_version": 4,
+      "runner": "docker",
+      "sites": 109,
+      "mutants": [
+        {
+          "id": "M1",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:37",
+          "function": "",
+          "operator": "comparison",
+          "change": "argv is None -> argv is not None",
+          "affects": [],
+          "hint": "",
+          "caught_by": []
+        },
+        {
+          "id": "M2",
+          "outcome": "survived",
+          "where": "wingman_task_cli/controllers.py:40",
+          "function": "",
+          "operator": "raise -> pass",
+          "change": "raise SystemExit(2) -> pass",
+          "affects": [],
+          "hint": "",
+          "caught_by": []
+        },
+        {
+          "id": "M3",
+          "outcome": "killed",
+          "where": "wingman_task_cli/models.py:51",
+          "function": "",
+          "operator": "comparison",
+          "change": "self.due_date is None -> self.due_date is not None",
+          "affects": [],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks"
+          ]
+        },
+        {
+          "id": "M4",
+          "outcome": "killed",
+          "where": "wingman_task_cli/repositories.py:51",
+          "function": "",
+          "operator": "raise -> pass",
+          "change": "raise DatabaseError(f'cannot open database: {exc}', self._path) from exc -> pass",
+          "affects": [],
+          "hint": "",
+          "caught_by": [
+            "tests/unit/test_repository.py::test_database_error_when_connection_cannot_be_opened"
+          ]
+        },
+        {
+          "id": "M5",
+          "outcome": "killed",
+          "where": "wingman_task_cli/services.py:59",
+          "function": "",
+          "operator": "raise -> pass",
+          "change": "raise TaskNotFoundError(f'no task with ID {task_id}') -> pass",
+          "affects": [],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_done_unknown_id_prints_error"
+          ]
+        },
+        {
+          "id": "M6",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:22",
+          "function": "",
+          "operator": "and/or",
+          "change": "os.environ.get(DB_PATH_ENV_VAR) or DEFAULT_DB_PATH -> os.environ.get(DB_PATH_ENV_VAR) and DEFAULT_DB_PATH",
+          "affects": [],
+          "hint": "",
+          "caught_by": []
+        }
+      ]
+    },
+    "deploy": {
+      "verified": true,
+      "code_version": 3,
+      "checks": {
+        "entrypoint module exists": "passed",
+        "requirements.txt present": "passed",
+        "health route exists in the code": "passed",
+        "Dockerfile is non-root and has a CMD": "passed",
+        "docker build": "passed",
+        "container starts and answers": "passed"
+      }
+    },
+    "code_version": 6
+  },
+  "steps": [
+    {
+      "step": "run tests",
+      "seconds": 5.2
+    },
+    {
+      "step": "mutation testing (6)",
+      "seconds": 21.5
+    },
+    {
+      "step": "mutation testing (12)",
+      "seconds": 39.3
+    },
+    {
+      "step": "validate deployment",
+      "seconds": 4.9
+    },
+    {
+      "step": "scan drift",
+      "seconds": 0.1
+    }
+  ],
+  "tests": {
+    "runner": "docker",
+    "ok": true,
+    "counts": {
+      "passed": 92,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "code_version": 6
+  },
+  "quality": {
+    "summary": "34 of 43 acceptance criteria have a passing test (34 mapped by wording only); the entry point is never exercised; 11 gap(s).",
+    "entry": {
+      "interface": "cli",
+      "run_command": "python -m wingman_task_cli",
+      "env_vars": [
+        "WINGMAN_TASKS_DB"
+      ],
+      "exercised": false,
+      "via": [],
+      "exit_codes": false,
+      "output": false,
+      "error_paths": false,
+      "persistence_across_runs": false,
+      "http_status": false
+    },
+    "gaps": [
+      {
+        "kind": "criterion_untested",
+        "severity": "high",
+        "detail": "REQ-1 criterion 4 has no test that is marked for it or clearly matches its wording: \u201cGiven the user runs the add command with title \"Call plumber\" and no priority, when the command executes, then the task is stored with priority medium.\u201d",
+        "requirement_id": "REQ-1",
+        "criterion": 4,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "high",
+        "detail": "REQ-3 criterion 3 has no test that is marked for it or clearly matches its wording: \u201cGiven the user runs the add command with due date \"2025-04-15\", when the command executes, then the task is created with due date 2025-04-15.\u201d",
+        "requirement_id": "REQ-3",
+        "criterion": 3,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "high",
+        "detail": "REQ-4 criterion 4 has no test that is marked for it or clearly matches its wording: \u201cGiven two open tasks with the same due date 2025-04-10, one with priority high and one with priority low, when the user runs the list command, then the high-priority task is listed before the low-priority task.\u201d",
+        "requirement_id": "REQ-4",
+        "criterion": 4,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "high",
+        "detail": "REQ-6 criterion 1 has no test that is marked for it or clearly matches its wording: \u201cGiven an open task with ID 3, when the user runs the done command with ID 3, then the system prints a confirmation and exits with status 0.\u201d",
+        "requirement_id": "REQ-6",
+        "criterion": 1,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "high",
+        "detail": "REQ-9 criterion 1 has no test that is marked for it or clearly matches its wording: \u201cGiven the user adds task \"Buy milk\" and the program exits, when the user starts the program again and lists open tasks, then \"Buy milk\" is present.\u201d",
+        "requirement_id": "REQ-9",
+        "criterion": 1,
+        "location": ""
+      },
+      {
+        "kind": "entry_point_untested",
+        "severity": "high",
+        "detail": "No test starts the application the way a user does: nothing is run as a process (`python -m wingman_task_cli`). Argument parsing, wiring and exit codes are unverified.",
+        "requirement_id": "",
+        "criterion": 0,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "medium",
+        "detail": "REQ-5 criterion 1 has no test that is marked for it or clearly matches its wording: \u201cGiven an open task with due date 2025-01-01 and today is 2025-04-01, when the user runs the list command, then that task's line contains an overdue marker.\u201d",
+        "requirement_id": "REQ-5",
+        "criterion": 1,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "medium",
+        "detail": "REQ-5 criterion 3 has no test that is marked for it or clearly matches its wording: \u201cGiven an open task with no due date, when the user runs the list command, then that task is not marked overdue.\u201d",
+        "requirement_id": "REQ-5",
+        "criterion": 3,
+        "location": ""
+      },
+      {
+        "kind": "persistence_untested",
+        "severity": "medium",
+        "detail": "Persistence (REQ-9) is never checked across two separate runs of the program (it reads WINGMAN_TASKS_DB).",
+        "requirement_id": "",
+        "criterion": 0,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "low",
+        "detail": "REQ-13 criterion 1 has no test that is marked for it or clearly matches its wording: \u201cGiven a clean Python 3.9 environment with no packages installed, when the user runs the program, then all commands work without an install step.\u201d",
+        "requirement_id": "REQ-13",
+        "criterion": 1,
+        "location": ""
+      },
+      {
+        "kind": "criterion_untested",
+        "severity": "low",
+        "detail": "REQ-14 criterion 1 has no test that is marked for it or clearly matches its wording: \u201cGiven the database path is not writable, when the user runs the add command, then the system prints an error naming the database path and exits with a non-zero status.\u201d",
+        "requirement_id": "REQ-14",
+        "criterion": 1,
+        "location": ""
+      }
+    ],
+    "criteria": {
+      "total": 43,
+      "passed": 34,
+      "by_marker": 0,
+      "inferred": 34,
+      "no_test": [
+        "REQ-1#4",
+        "REQ-3#3",
+        "REQ-4#4",
+        "REQ-5#1",
+        "REQ-5#3",
+        "REQ-6#1",
+        "REQ-9#1",
+        "REQ-13#1",
+        "REQ-14#1"
+      ]
+    }
+  },
+  "mutation_runs": [
+    {
+      "sampled": 6,
+      "killed": 3,
+      "survived": 3,
+      "equivalent": 0,
+      "invalid": 0,
+      "score": 0.5,
+      "code_version": 6,
+      "runner": "docker",
+      "sites": 115,
+      "mutants": [
+        {
+          "id": "M1",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:37",
+          "function": "main",
+          "operator": "comparison",
+          "change": "argv is None -> argv is not None",
+          "affects": [],
+          "hint": "no test runs the program's entry point, so this code never executes under test",
+          "caught_by": []
+        },
+        {
+          "id": "M2",
+          "outcome": "survived",
+          "where": "wingman_task_cli/controllers.py:40",
+          "function": "_CliArgumentParser.error",
+          "operator": "raise -> pass",
+          "change": "raise SystemExit(2) -> pass",
+          "affects": [],
+          "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+          "caught_by": []
+        },
+        {
+          "id": "M3",
+          "outcome": "killed",
+          "where": "wingman_task_cli/models.py:83",
+          "function": "Task.is_overdue",
+          "operator": "comparison",
+          "change": "self.due_date is None -> self.due_date is not None",
+          "affects": [
+            "REQ-5"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks"
+          ]
+        },
+        {
+          "id": "M4",
+          "outcome": "killed",
+          "where": "wingman_task_cli/repositories.py:56",
+          "function": "Database.connect",
+          "operator": "raise -> pass",
+          "change": "raise DatabaseError(f'cannot open database: {exc}', self._path) from exc -> pass",
+          "affects": [
+            "REQ-14",
+            "REQ-9"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/unit/test_repository.py::test_database_error_when_connection_cannot_be_opened"
+          ]
+        },
+        {
+          "id": "M5",
+          "outcome": "killed",
+          "where": "wingman_task_cli/services.py:76",
+          "function": "TaskService.mark_done",
+          "operator": "raise -> pass",
+          "change": "raise TaskNotFoundError(f'no task with ID {task_id}') -> pass",
+          "affects": [
+            "REQ-10",
+            "REQ-14",
+            "REQ-6",
+            "REQ-8"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_done_unknown_id_prints_error"
+          ]
+        },
+        {
+          "id": "M6",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:22",
+          "function": "resolve_db_path",
+          "operator": "and/or",
+          "change": "os.environ.get(DB_PATH_ENV_VAR) or DEFAULT_DB_PATH -> os.environ.get(DB_PATH_ENV_VAR) and DEFAULT_DB_PATH",
+          "affects": [],
+          "hint": "no test runs the program's entry point, so this code never executes under test",
+          "caught_by": []
+        }
+      ]
+    },
+    {
+      "sampled": 12,
+      "killed": 7,
+      "survived": 5,
+      "equivalent": 0,
+      "invalid": 0,
+      "score": 0.583,
+      "code_version": 6,
+      "runner": "docker",
+      "sites": 115,
+      "mutants": [
+        {
+          "id": "M1",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:37",
+          "function": "main",
+          "operator": "comparison",
+          "change": "argv is None -> argv is not None",
+          "affects": [],
+          "hint": "no test runs the program's entry point, so this code never executes under test",
+          "caught_by": []
+        },
+        {
+          "id": "M2",
+          "outcome": "survived",
+          "where": "wingman_task_cli/controllers.py:40",
+          "function": "_CliArgumentParser.error",
+          "operator": "raise -> pass",
+          "change": "raise SystemExit(2) -> pass",
+          "affects": [],
+          "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+          "caught_by": []
+        },
+        {
+          "id": "M3",
+          "outcome": "killed",
+          "where": "wingman_task_cli/models.py:83",
+          "function": "Task.is_overdue",
+          "operator": "comparison",
+          "change": "self.due_date is None -> self.due_date is not None",
+          "affects": [
+            "REQ-5"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks"
+          ]
+        },
+        {
+          "id": "M4",
+          "outcome": "killed",
+          "where": "wingman_task_cli/repositories.py:56",
+          "function": "Database.connect",
+          "operator": "raise -> pass",
+          "change": "raise DatabaseError(f'cannot open database: {exc}', self._path) from exc -> pass",
+          "affects": [
+            "REQ-14",
+            "REQ-9"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/unit/test_repository.py::test_database_error_when_connection_cannot_be_opened"
+          ]
+        },
+        {
+          "id": "M5",
+          "outcome": "killed",
+          "where": "wingman_task_cli/services.py:76",
+          "function": "TaskService.mark_done",
+          "operator": "raise -> pass",
+          "change": "raise TaskNotFoundError(f'no task with ID {task_id}') -> pass",
+          "affects": [
+            "REQ-10",
+            "REQ-14",
+            "REQ-6",
+            "REQ-8"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_done_unknown_id_prints_error"
+          ]
+        },
+        {
+          "id": "M6",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:22",
+          "function": "resolve_db_path",
+          "operator": "and/or",
+          "change": "os.environ.get(DB_PATH_ENV_VAR) or DEFAULT_DB_PATH -> os.environ.get(DB_PATH_ENV_VAR) and DEFAULT_DB_PATH",
+          "affects": [],
+          "hint": "no test runs the program's entry point, so this code never executes under test",
+          "caught_by": []
+        },
+        {
+          "id": "M7",
+          "outcome": "killed",
+          "where": "wingman_task_cli/controllers.py:299",
+          "function": "CliController.parse_task_id",
+          "operator": "raise -> pass",
+          "change": "raise ValidationError(f'task ID must be a number: {text}') from None -> pass",
+          "affects": [
+            "REQ-8"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_done_non_numeric_id_prints_error"
+          ]
+        },
+        {
+          "id": "M8",
+          "outcome": "killed",
+          "where": "wingman_task_cli/models.py:85",
+          "function": "Task.is_overdue",
+          "operator": "comparison",
+          "change": "self.due_date < today -> self.due_date >= today",
+          "affects": [
+            "REQ-5"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_list_marks_past_due_task_overdue"
+          ]
+        },
+        {
+          "id": "M9",
+          "outcome": "survived",
+          "where": "wingman_task_cli/repositories.py:69",
+          "function": "Database.connect",
+          "operator": "raise -> pass",
+          "change": "raise -> pass",
+          "affects": [
+            "REQ-14",
+            "REQ-9"
+          ],
+          "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+          "caught_by": []
+        },
+        {
+          "id": "M10",
+          "outcome": "killed",
+          "where": "wingman_task_cli/services.py:79",
+          "function": "TaskService.mark_done",
+          "operator": "raise -> pass",
+          "change": "raise ValidationError(f'task {task_id} is not open') -> pass",
+          "affects": [
+            "REQ-10",
+            "REQ-14",
+            "REQ-6",
+            "REQ-8"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_done_twice_reports_not_open"
+          ]
+        },
+        {
+          "id": "M11",
+          "outcome": "survived",
+          "where": "wingman_task_cli/__main__.py:28",
+          "function": "build_controller",
+          "operator": "and/or",
+          "change": "db_path or resolve_db_path() -> db_path and resolve_db_path()",
+          "affects": [],
+          "hint": "no test runs the program's entry point, so this code never executes under test",
+          "caught_by": []
+        },
+        {
+          "id": "M12",
+          "outcome": "killed",
+          "where": "wingman_task_cli/controllers.py:80",
+          "function": "CliController.run",
+          "operator": "comparison",
+          "change": "handler is None -> handler is not None",
+          "affects": [
+            "REQ-1",
+            "REQ-12",
+            "REQ-14",
+            "REQ-4",
+            "REQ-6",
+            "REQ-7"
+          ],
+          "hint": "",
+          "caught_by": [
+            "tests/integration/test_cli.py::test_add_prints_confirmation_with_id_and_exits_zero"
+          ]
+        }
+      ]
+    }
+  ],
+  "after": {
+    "deploy": {
+      "verified": true,
+      "code_version": 6,
+      "checks": {
+        "entrypoint module exists": "passed",
+        "requirements.txt present": "passed",
+        "health route exists in the code": "skipped",
+        "Dockerfile is non-root and has a CMD": "passed",
+        "docker build": "passed",
+        "container starts and answers": "passed"
+      }
+    },
+    "code_version": 6,
+    "drift": 0
+  }
+}

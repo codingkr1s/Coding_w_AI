@@ -68,6 +68,18 @@ def _bundle(request: LLMRequest) -> str | None:
         files = [{"path": p.relative_to(BUNDLE).as_posix(), "content": p.read_text(encoding="utf-8")}
                  for p in sorted((BUNDLE / "tests").rglob("test_*.py"))]
         return json.dumps({"files": files, "notes": "Canned TaskFlow suite (mock mode)."})
+    if task == "tester.improve":
+        # Mock behaviour: one canned TaskFlow API test with criterion markers, written to the module the prompt names.
+        text = request.messages[-1]["content"]
+        target = re.search(r"Return exactly one file, (\S+?)\.?\n", text)
+        path = target.group(1) if target else "tests/integration/test_quality.py"
+        content = ('"""(mock) Tests written to close verification gaps."""\nimport pytest\nfrom fastapi.testclient import TestClient\n\n'
+                   'from taskflow.main import create_app\n\n\n@pytest.mark.requirement("REQ-1")\n@pytest.mark.criterion("REQ-1", 1)\n'
+                   'def test_create_task_over_http_returns_201(tmp_path):\n'
+                   '    client = TestClient(create_app(str(tmp_path / "q.db")))\n'
+                   '    response = client.post("/tasks", json={"title": "Write report"})\n'
+                   '    assert response.status_code == 201 and response.json()["title"] == "Write report"\n')
+        return json.dumps({"files": [{"path": path, "content": content}], "notes": "(mock) one API test for REQ-1 criterion 1."})
     if task == "tester.tools":
         return json.dumps({"tool": "done", "path": ""})
     if task == "tester.diagnose":

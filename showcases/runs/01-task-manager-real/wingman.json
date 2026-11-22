@@ -25,18 +25,18 @@
       "note": "Updated by CH-2"
     },
     "tests": {
-      "status": "approved",
-      "updated_at": 1795256593.3742256,
-      "note": "92 passed after CH-2"
+      "status": "review",
+      "updated_at": 1795258101.7873805,
+      "note": "92 passed"
     },
     "deploy": {
-      "status": "stale",
-      "updated_at": 1795256378.5834742,
-      "note": "Code changed by CH-1; validate the container again"
+      "status": "review",
+      "updated_at": 1795258202.943126,
+      "note": "Verified: built, started, answered"
     },
     "maintenance": {
       "status": "approved",
-      "updated_at": 1795256593.5324597,
+      "updated_at": 1795258167.7716897,
       "note": "Code and design are in sync (structure)"
     }
   },
@@ -54,10 +54,10 @@
     "design": 4,
     "review": 3,
     "code": 6,
-    "drift": 4,
-    "testrun": 4,
-    "deploy": 2,
-    "mutation": 1
+    "drift": 5,
+    "testrun": 5,
+    "deploy": 4,
+    "mutation": 3
   },
   "approved_versions": {
     "requirements": 2,

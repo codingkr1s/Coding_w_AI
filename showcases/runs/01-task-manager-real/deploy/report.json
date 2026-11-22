@@ -34,8 +34,8 @@
     },
     {
       "name": "health route exists in the code",
-      "status": "passed",
-      "detail": "no health path declared"
+      "status": "skipped",
+      "detail": "not applicable to a command-line tool (the container smoke command is the check)"
     },
     {
       "name": "Dockerfile is non-root and has a CMD",
@@ -58,5 +58,5 @@
     "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
   ],
   "verified": true,
-  "code_version": 3
+  "code_version": 6
 }

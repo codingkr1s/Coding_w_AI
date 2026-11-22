@@ -1,0 +1,1181 @@
+{
+  "runner": "docker",
+  "ok": true,
+  "started_at": 1795258097.1887994,
+  "duration": 4.55,
+  "cases": [
+    {
+      "id": "tests/integration/test_cli.py::test_add_prints_confirmation_with_id_and_exits_zero",
+      "name": "test_add_prints_confirmation_with_id_and_exits_zero",
+      "outcome": "passed",
+      "duration": 0.079,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_add_with_due_date_appears_in_list",
+      "name": "test_add_with_due_date_appears_in_list",
+      "outcome": "passed",
+      "duration": 0.03,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_undated_task_listed_after_dated_tasks",
+      "name": "test_undated_task_listed_after_dated_tasks",
+      "outcome": "passed",
+      "duration": 0.03,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_add_empty_title_prints_error_and_nonzero",
+      "name": "test_add_empty_title_prints_error_and_nonzero",
+      "outcome": "passed",
+      "duration": 0.031,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_add_whitespace_title_creates_no_task",
+      "name": "test_add_whitespace_title_creates_no_task",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_rejected_add_keeps_task_count",
+      "name": "test_rejected_add_keeps_task_count",
+      "outcome": "passed",
+      "duration": 0.027,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_add_slash_date_prints_format_error",
+      "name": "test_add_slash_date_prints_format_error",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_add_impossible_date_creates_no_task",
+      "name": "test_add_impossible_date_creates_no_task",
+      "outcome": "passed",
+      "duration": 0.027,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_add_valid_iso_date_succeeds",
+      "name": "test_add_valid_iso_date_succeeds",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_orders_by_due_date_then_undated",
+      "name": "test_list_orders_by_due_date_then_undated",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_line_shows_id_title_and_due_date",
+      "name": "test_list_line_shows_id_title_and_due_date",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_line_shows_no_due_marker_for_undated_task",
+      "name": "test_list_line_shows_no_due_marker_for_undated_task",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_empty_prints_no_open_tasks_and_exits_zero",
+      "name": "test_list_empty_prints_no_open_tasks_and_exits_zero",
+      "outcome": "passed",
+      "duration": 0.035,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_marks_past_due_task_overdue",
+      "name": "test_list_marks_past_due_task_overdue",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_does_not_mark_task_due_today_overdue",
+      "name": "test_list_does_not_mark_task_due_today_overdue",
+      "outcome": "passed",
+      "duration": 0.032,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_list_does_not_mark_undated_task_overdue",
+      "name": "test_list_does_not_mark_undated_task_overdue",
+      "outcome": "passed",
+      "duration": 0.032,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_done_prints_confirmation_and_exits_zero",
+      "name": "test_done_prints_confirmation_and_exits_zero",
+      "outcome": "passed",
+      "duration": 0.033,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_done_removes_task_from_list",
+      "name": "test_done_removes_task_from_list",
+      "outcome": "passed",
+      "duration": 0.033,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_done_twice_reports_not_open",
+      "name": "test_done_twice_reports_not_open",
+      "outcome": "passed",
+      "duration": 0.032,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_delete_confirmed_removes_task",
+      "name": "test_delete_confirmed_removes_task",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_delete_cancelled_keeps_task_and_exits_zero",
+      "name": "test_delete_cancelled_keeps_task_and_exits_zero",
+      "outcome": "passed",
+      "duration": 0.028,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_delete_prompt_includes_id_and_title",
+      "name": "test_delete_prompt_includes_id_and_title",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_done_unknown_id_prints_error",
+      "name": "test_done_unknown_id_prints_error",
+      "outcome": "passed",
+      "duration": 0.028,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_delete_unknown_id_prints_error",
+      "name": "test_delete_unknown_id_prints_error",
+      "outcome": "passed",
+      "duration": 0.027,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_done_non_numeric_id_prints_error",
+      "name": "test_done_non_numeric_id_prints_error",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_help_lists_all_commands_with_arguments",
+      "name": "test_help_lists_all_commands_with_arguments",
+      "outcome": "passed",
+      "duration": 0.032,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/integration/test_cli.py::test_unknown_command_prints_error_and_nonzero",
+      "name": "test_unknown_command_prints_error_and_nonzero",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_cli.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_accepts_valid_values[low-Priority.LOW]",
+      "name": "test_parse_priority_accepts_valid_values[low-Priority.LOW]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_accepts_valid_values[medium-Priority.MEDIUM]",
+      "name": "test_parse_priority_accepts_valid_values[medium-Priority.MEDIUM]",
+      "outcome": "passed",
+      "duration": 0.003,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_accepts_valid_values[high-Priority.HIGH]",
+      "name": "test_parse_priority_accepts_valid_values[high-Priority.HIGH]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_is_case_insensitive[LOW-Priority.LOW]",
+      "name": "test_parse_priority_is_case_insensitive[LOW-Priority.LOW]",
+      "outcome": "passed",
+      "duration": 0.003,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_is_case_insensitive[Low-Priority.LOW]",
+      "name": "test_parse_priority_is_case_insensitive[Low-Priority.LOW]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_is_case_insensitive[MEDIUM-Priority.MEDIUM]",
+      "name": "test_parse_priority_is_case_insensitive[MEDIUM-Priority.MEDIUM]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_is_case_insensitive[MeDiUm-Priority.MEDIUM]",
+      "name": "test_parse_priority_is_case_insensitive[MeDiUm-Priority.MEDIUM]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_is_case_insensitive[HIGH-Priority.HIGH]",
+      "name": "test_parse_priority_is_case_insensitive[HIGH-Priority.HIGH]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_is_case_insensitive[High-Priority.HIGH]",
+      "name": "test_parse_priority_is_case_insensitive[High-Priority.HIGH]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_none_defaults_to_medium",
+      "name": "test_parse_priority_none_defaults_to_medium",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_rejects_invalid_values[urgent]",
+      "name": "test_parse_priority_rejects_invalid_values[urgent]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_rejects_invalid_values[critical]",
+      "name": "test_parse_priority_rejects_invalid_values[critical]",
+      "outcome": "passed",
+      "duration": 0.003,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_rejects_invalid_values[highest]",
+      "name": "test_parse_priority_rejects_invalid_values[highest]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_rejects_invalid_values[1]",
+      "name": "test_parse_priority_rejects_invalid_values[1]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_rejects_invalid_values[]",
+      "name": "test_parse_priority_rejects_invalid_values[]",
+      "outcome": "passed",
+      "duration": 0.003,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_parse_priority_rejects_invalid_values[  ]",
+      "name": "test_parse_priority_rejects_invalid_values[  ]",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_add_task_with_high_priority_is_stored_and_listed",
+      "name": "test_add_task_with_high_priority_is_stored_and_listed",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_add_task_without_priority_defaults_to_medium",
+      "name": "test_add_task_without_priority_defaults_to_medium",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_add_task_with_invalid_priority_raises_and_stores_nothing",
+      "name": "test_add_task_with_invalid_priority_raises_and_stores_nothing",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_add_task_priority_is_persisted_and_readable_by_id",
+      "name": "test_add_task_priority_is_persisted_and_readable_by_id",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_cli_add_invalid_priority_prints_error_and_exits_nonzero",
+      "name": "test_cli_add_invalid_priority_prints_error_and_exits_nonzero",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_cli_add_high_priority_stores_high_and_lists_task",
+      "name": "test_cli_add_high_priority_stores_high_and_lists_task",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_cli_add_without_priority_stores_medium",
+      "name": "test_cli_add_without_priority_stores_medium",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_cli_add_priority_is_case_insensitive",
+      "name": "test_cli_add_priority_is_case_insensitive",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_cli_add_invalid_priority_does_not_create_task",
+      "name": "test_cli_add_invalid_priority_does_not_create_task",
+      "outcome": "passed",
+      "duration": 0.002,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/test_ch_2.py"
+    },
+    {
+      "id": "tests/unit/test_models.py::test_task_status_has_open_and_done",
+      "name": "test_task_status_has_open_and_done",
+      "outcome": "passed",
+      "duration": 0.01,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_models.py"
+    },
+    {
+      "id": "tests/unit/test_models.py::test_is_overdue_true_when_due_date_is_before_today",
+      "name": "test_is_overdue_true_when_due_date_is_before_today",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_models.py"
+    },
+    {
+      "id": "tests/unit/test_models.py::test_is_overdue_false_when_due_date_is_today",
+      "name": "test_is_overdue_false_when_due_date_is_today",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_models.py"
+    },
+    {
+      "id": "tests/unit/test_models.py::test_is_overdue_false_when_no_due_date",
+      "name": "test_is_overdue_false_when_no_due_date",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_models.py"
+    },
+    {
+      "id": "tests/unit/test_models.py::test_is_overdue_false_when_task_is_done",
+      "name": "test_is_overdue_false_when_task_is_done",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_models.py"
+    },
+    {
+      "id": "tests/unit/test_models.py::test_mark_done_sets_status_and_is_open_false",
+      "name": "test_mark_done_sets_status_and_is_open_false",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_models.py"
+    },
+    {
+      "id": "tests/unit/test_packaging.py::test_package_imports_only_standard_library",
+      "name": "test_package_imports_only_standard_library",
+      "outcome": "passed",
+      "duration": 0.049,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/unit/test_packaging.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_database_file_is_created_under_home",
+      "name": "test_database_file_is_created_under_home",
+      "outcome": "passed",
+      "duration": 0.018,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_connect_creates_database_file_on_first_run",
+      "name": "test_connect_creates_database_file_on_first_run",
+      "outcome": "passed",
+      "duration": 0.018,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_inserted_task_is_written_to_fixed_path_file",
+      "name": "test_inserted_task_is_written_to_fixed_path_file",
+      "outcome": "passed",
+      "duration": 0.017,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_find_open_orders_by_due_date_with_undated_last",
+      "name": "test_find_open_orders_by_due_date_with_undated_last",
+      "outcome": "passed",
+      "duration": 0.023,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_update_persists_done_status",
+      "name": "test_update_persists_done_status",
+      "outcome": "passed",
+      "duration": 0.023,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_delete_removes_row",
+      "name": "test_delete_removes_row",
+      "outcome": "passed",
+      "duration": 0.02,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_find_by_id_returns_none_for_unknown_id",
+      "name": "test_find_by_id_returns_none_for_unknown_id",
+      "outcome": "passed",
+      "duration": 0.02,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_database_error_when_connection_cannot_be_opened",
+      "name": "test_database_error_when_connection_cannot_be_opened",
+      "outcome": "passed",
+      "duration": 0.022,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_repository.py::test_corrupted_database_raises_database_error",
+      "name": "test_corrupted_database_raises_database_error",
+      "outcome": "passed",
+      "duration": 0.02,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/unit/test_repository.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_task_creates_open_task_with_id",
+      "name": "test_add_task_creates_open_task_with_id",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_task_with_due_date_is_listed",
+      "name": "test_add_task_with_due_date_is_listed",
+      "outcome": "passed",
+      "duration": 0.024,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_task_without_due_date_is_listed_last",
+      "name": "test_add_task_without_due_date_is_listed_last",
+      "outcome": "passed",
+      "duration": 0.028,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_task_rejects_empty_title",
+      "name": "test_add_task_rejects_empty_title",
+      "outcome": "passed",
+      "duration": 0.028,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_task_rejects_whitespace_title_without_creating_task",
+      "name": "test_add_task_rejects_whitespace_title_without_creating_task",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_rejected_add_does_not_change_task_count",
+      "name": "test_rejected_add_does_not_change_task_count",
+      "outcome": "passed",
+      "duration": 0.027,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_parse_due_date_rejects_slash_format",
+      "name": "test_parse_due_date_rejects_slash_format",
+      "outcome": "passed",
+      "duration": 0.033,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_parse_due_date_rejects_impossible_date",
+      "name": "test_parse_due_date_rejects_impossible_date",
+      "outcome": "passed",
+      "duration": 0.03,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_parse_due_date_accepts_iso_date",
+      "name": "test_parse_due_date_accepts_iso_date",
+      "outcome": "passed",
+      "duration": 0.025,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_task_with_invalid_due_date_creates_nothing",
+      "name": "test_add_task_with_invalid_due_date_creates_nothing",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_list_open_tasks_sorted_by_due_date_with_undated_last",
+      "name": "test_list_open_tasks_sorted_by_due_date_with_undated_last",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_list_open_tasks_empty",
+      "name": "test_list_open_tasks_empty",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_mark_done_removes_task_from_open_list",
+      "name": "test_mark_done_removes_task_from_open_list",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_mark_done_twice_raises_validation_error",
+      "name": "test_mark_done_twice_raises_validation_error",
+      "outcome": "passed",
+      "duration": 0.03,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_mark_done_unknown_id_raises_task_not_found",
+      "name": "test_mark_done_unknown_id_raises_task_not_found",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_get_task_unknown_id_raises_task_not_found",
+      "name": "test_get_task_unknown_id_raises_task_not_found",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_delete_task_removes_task",
+      "name": "test_delete_task_removes_task",
+      "outcome": "passed",
+      "duration": 0.029,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_delete_task_unknown_id_raises_task_not_found",
+      "name": "test_delete_task_unknown_id_raises_task_not_found",
+      "outcome": "passed",
+      "duration": 0.027,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_completed_task_is_retained_with_done_status",
+      "name": "test_completed_task_is_retained_with_done_status",
+      "outcome": "passed",
+      "duration": 0.027,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_completed_task_is_hidden_from_open_list",
+      "name": "test_completed_task_is_hidden_from_open_list",
+      "outcome": "passed",
+      "duration": 0.03,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_new_task_id_is_greater_than_completed_task_id",
+      "name": "test_new_task_id_is_greater_than_completed_task_id",
+      "outcome": "passed",
+      "duration": 0.032,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_tasks_persist_across_restart",
+      "name": "test_tasks_persist_across_restart",
+      "outcome": "passed",
+      "duration": 0.028,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_list_with_1000_tasks_completes_within_one_second",
+      "name": "test_list_with_1000_tasks_completes_within_one_second",
+      "outcome": "passed",
+      "duration": 0.132,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/unit/test_service.py"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_add_with_1000_tasks_completes_within_one_second",
+      "name": "test_add_with_1000_tasks_completes_within_one_second",
+      "outcome": "passed",
+      "duration": 0.133,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/unit/test_service.py"
+    }
+  ],
+  "coverage": {
+    "REQ-1": {
+      "tests": 6,
+      "passed": 6
+    },
+    "REQ-2": {
+      "tests": 6,
+      "passed": 6
+    },
+    "REQ-3": {
+      "tests": 7,
+      "passed": 7
+    },
+    "REQ-4": {
+      "tests": 7,
+      "passed": 7
+    },
+    "REQ-5": {
+      "tests": 7,
+      "passed": 7
+    },
+    "REQ-6": {
+      "tests": 7,
+      "passed": 7
+    },
+    "REQ-7": {
+      "tests": 5,
+      "passed": 5
+    },
+    "REQ-8": {
+      "tests": 7,
+      "passed": 7
+    },
+    "REQ-9": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-10": {
+      "tests": 6,
+      "passed": 6
+    },
+    "REQ-11": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-12": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-13": {
+      "tests": 1,
+      "passed": 1
+    },
+    "REQ-14": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-15": {
+      "tests": 25,
+      "passed": 25
+    }
+  },
+  "uncovered": [],
+  "error": "",
+  "output_tail": "........................................................................ [ 78%]\n....................                                                     [100%]\n92 passed in 2.86s\n",
+  "code_version": 6,
+  "attempt": 1
+}
