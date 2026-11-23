@@ -8,7 +8,7 @@ rule in the brief. Below: where we stand, what we need to decide, the plan, and 
 
 | Deadline | What |
 |---|---|
-| **7 or 14 Dec** | Presentation + live demo (which one is ours?) |
+| **Mon 30 Nov** | Presentation + live demo (most likely; to confirm) |
 | 16 Dec, 23:59 | Code submission: GitHub link |
 | 30 Dec, 23:59 | Individual report, 6 pages |
 
@@ -33,8 +33,8 @@ carry the grade.
 
 ## Four decisions before we start (Nevio)
 
-1. **Which presentation date is ours?** 7 Dec leaves two weeks; 14 Dec leaves three. The plan below assumes the worst
-   case, 7 Dec.
+1. **Is it really Monday 30 Nov?** The brief said 7 or 14 Dec "to be confirmed". 30 Nov leaves seven days, so the
+   plan below is cut to what the demo needs.
 2. **Can we spend about $3 on real runs?** Showcases 2 and 3 with all change kinds. Showcase 1 cost $0.07; the larger
    ones will cost more. The key has a $10 daily budget.
 3. **What is the $16 on the key?** Our documented runs add up to well under $1. Is the key shared with other groups,
@@ -42,9 +42,12 @@ carry the grade.
 4. **Who owns which task?** Proposal below: Kristian takes the showcase runs, tests, baseline and user test. Both of us
    need our own material for the individual reports.
 
-## The plan, in order (worst case: 7 December)
+## The plan, in order: seven days to Monday 30 November
 
-### Week 1 · 23–29 Nov · close the gaps
+Steps 1–4 and 8 are required for the demo. Steps 5–7 only happen if they fit; if they do not, we name them as next
+steps in the talk and the reports.
+
+### Mon 23 – Wed 25 Nov · close the gaps
 
 1. **Run showcases 2 and 3 on the real model** — C6, C2 · owner: Kristian · ~$1–3
    Done when: each runs from idea to deployed container, with a requirement change, a design change after code, and a
@@ -60,23 +63,23 @@ carry the grade.
    Done when: one table with time, cost, model calls, requirements, tests, mutation score and what broke, per
    showcase. It goes on a slide and into both reports.
 
-### Week 2 · 30 Nov – 6 Dec · stand out, then rehearse
+### Thu 26 – Sun 29 Nov · extras if they fit, then rehearse (step 8 is required)
 
-5. **Let agents call tools through an MCP server** — C4 · owner: Nevio? · ~1 day
+5. **Let agents call tools through an MCP server** — C4 · owner: Nevio? · ~1 day · only if 1–4 are done
    Done when: rendering UML, running tests, the drift scan and trace lookup are exposed as an MCP server, and at least
    the Tester and Developer call them in a loop. This removes the "fixed script" reading and answers the brief's MCP
    suggestion directly.
 6. **Compare Wingman against one plain prompt** — C7 · owner: Kristian
    Done when: the same idea goes to the same model as one prompt, and both results are scored the same way (tests
    pass, requirements covered, injected bugs caught, cost). One sentence with numbers for the talk.
-7. **Mini user test with 4–5 classmates** — C3 · owner: Kristian
+7. **Mini user test with 2–3 classmates** — C3 · owner: Kristian · can double as a rehearsal audience
    Done when: each person did three tasks (build, change a requirement, trace a requirement to code) and filled in the
    SUS questionnaire. We report the score and what confused people.
 8. **Slides, three rehearsals, backup video** — both · talk ≤ 11 min
    Done when: the run sheet below fits in 11 minutes three times in a row, and a recording of the full demo exists.
    The brief says a video is only a fallback and must be announced as one.
 
-### After the talk · by 30 Dec
+### After the talk · 16 Dec (code) and 30 Dec (report)
 
 9. **Final code push and individual reports** — each of us · 6 pages, A4, 12 pt Times
    Code link by 16 Dec. Report by 30 Dec, organised along P1–P7, then reflection. The reflection must be our own, and
