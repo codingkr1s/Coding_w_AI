@@ -1,89 +1,90 @@
-# Wingman UX-Redesign – Strategie
+# Wingman UX redesign – Strategy
 
-Stand 2026-11-21. Grundlage: vier lesende Recherche-Subagenten (UX-Forschung, Audit des bestehenden Frontends,
-Design-System/Architektur, Barrierefreiheit) und die beobachteten Probleme A–I. Das offizielle `frontend-design`-Skill ist
-in dieser Umgebung **nicht installiert**; es wurde nicht installiert und nicht aufgerufen. Seine Prinzipien (klare ästhetische
-Richtung, eigene Identität, Zurückhaltung) wurden von Hand angewendet.
+As of 2026-11-21. Basis: four read-only research subagents (UX research, audit of the existing frontend, design
+system/architecture, accessibility) and the observed problems A–I. The official `frontend-design` skill was **not
+installed** in this environment and was not used; its principles (a clear aesthetic direction, its own identity,
+restraint) were applied by hand.
 
-## 1. Probleme (verifiziert im Code)
+## 1. Problems (verified in the code)
 
-| # | Problem | Ursache im Code |
+| # | Problem | Cause in the code |
 |---|---|---|
-| A | Alles gleichzeitig sichtbar | 7 Phasen + 5 Querschnittseinträge gleichrangig (`PhaseRail.tsx`), Chat 380 px fest und ab 1280 px automatisch offen (`Workspace.tsx`), bis zu zwei Banner übereinander |
-| B | „Ready to generate code“ + Badge „In progress“ | Backend schreibt `active` für „Agent arbeitet“ **und** „bereit/wartet“; UI mappt `active` → „In progress“; nur `attentionFor` unterscheidet per Regex auf den Notiztext |
-| C | Veralteter Chat | Vorschlags-Chips hart codiert (`ChatPanel.tsx:39-45`), ignorieren Ansicht und Freigabestatus („Approve the design“ nach Freigabe); Kopf sagt immer „Waiting for you“; Gruppierung verschluckt Aktionsknöpfe; „developer“ (Mensch) vs. „engineer“ (KI-Developer) wirkt wie Doppelung |
-| D | Abweichungen an 7+ Orten | Rail-Notiz, NextStep, Banner, Liste, Dialog, Chat, Drift-Zahlen; zwei Quellen (eingefrorene `manifest.deviations` vs. aktueller Drift-Scan) widersprechen sich |
-| E | „Approve code“ primär trotz Blockern | Primärknopf unabhängig von Blockern; Dialog listet Blocker unter „Verified“ |
-| F | Change Studio fragt zuerst nach Kategorie | 5-Karten-Auswahl vor dem Textfeld |
-| G | Blueprint-Graph unlesbar | alle Knoten/Kanten, keine Kreuzungsreduktion, `fitView` verkleinert alles |
-| H | Uneinheitliche Dichte | 5 verschiedene Containerbreiten, interne Bewertungs-Codes („C2 · C5“) in Überschriften, Code-Ansicht öffnet `__init__.py` |
-| I | Mock-Code wirkt echt | Mock liefert TaskFlow für jede Idee; Fallback schreibt ihm die Designklassen zu; Header zeigt Servermodus statt Herkunft der Artefakte |
+| A | Everything visible at once | 7 phases + 5 cross-cutting entries at the same level (`PhaseRail.tsx`), chat fixed at 380 px and opened automatically from 1280 px (`Workspace.tsx`), up to two banners stacked |
+| B | "Ready to generate code" + badge "In progress" | the backend writes `active` both for "agent is working" **and** "ready/waiting"; the UI maps `active` → "In progress"; only `attentionFor` tells them apart, via a regex on the note text |
+| C | Outdated chat | suggestion chips hard-coded (`ChatPanel.tsx:39-45`), ignore the view and approval status ("Approve the design" after approval); header always says "Waiting for you"; grouping swallows action buttons; "developer" (human) vs. "engineer" (AI developer) looks like duplication |
+| D | Deviations shown in 7+ places | rail note, NextStep, banner, list, dialog, chat, drift counts; two sources (frozen `manifest.deviations` vs. the current drift scan) contradict each other |
+| E | "Approve code" primary despite blockers | primary button independent of blockers; the dialog lists blockers under "Verified" |
+| F | Change Studio asks for the category first | 5-card choice before the text field |
+| G | Blueprint graph unreadable | all nodes/edges, no crossing reduction, `fitView` shrinks everything |
+| H | Inconsistent density | 5 different container widths, internal grading codes ("C2 · C5") in headings, the code view opens `__init__.py` |
+| I | Mock code looks real | the mock returns TaskFlow for every idea; a fallback attributes the design classes to it; the header shows the server mode instead of where the artefacts came from |
 
-## 2. Forschungsgrundlage (Auszug, Quellen im Subagenten-Bericht)
-- Progressive Disclosure, höchstens zwei Ebenen, „Zusammenfassung zuerst, Belege auf Abruf“ (NN/g).
-- Ein kleines Statusvokabular, Farbe nie allein, Lebenszyklus-Status getrennt vom Prüfergebnis (Carbon, GitHub Checks).
-- Bestätigungen nur bei echten Folgen, Knöpfe benennen das Ergebnis (NN/g Confirmation Dialogs).
-- Assistent: ein Einstieg, sagt was er sieht, Vorschläge passend zur Seite, nicht dauerhaft offen (NN/g AI chatbots, HAX).
-- Große Graphen: „Search, show context, expand on demand“ (van Ham & Perer; Nx Project Graph).
-- WCAG 2.2 AA: 2.4.11 Fokus nicht verdeckt, 2.5.8 Zielgröße, 4.1.3 Statusmeldungen, 1.4.1 Farbe, Kontrast.
+## 2. Research basis (excerpt; sources in the subagent report)
+- Progressive disclosure, at most two levels, "summary first, evidence on demand" (NN/g).
+- A small status vocabulary, never colour alone, lifecycle status kept separate from check results (Carbon, GitHub Checks).
+- Confirmations only for real consequences; buttons name the outcome (NN/g Confirmation Dialogs).
+- Assistant: one entry point, says what it sees, suggestions that fit the page, not permanently open (NN/g AI chatbots, HAX).
+- Large graphs: "Search, show context, expand on demand" (van Ham & Perer; Nx Project Graph).
+- WCAG 2.2 AA: 2.4.11 focus not obscured, 2.5.8 target size, 4.1.3 status messages, 1.4.1 use of colour, contrast.
 
-## 3. Entscheidung: eine Richtung
-**„Ruhige Präzision“**: neutrale Flächen, ein Violett-Akzent, Inter + JetBrains Mono, wenige klare Zustände.
-Eine Frage pro Seite: *Was braucht mich jetzt?*
+## 3. Decision: one direction
+**"Calm precision"**: neutral surfaces, one violet accent, Inter + JetBrains Mono, few clear states.
+One question per page: *What needs me right now?*
 
-### Informationsarchitektur
+### Information architecture
 ```
-Projekt
-  Overview            ← neuer Einstieg (Standardansicht)
-Build                 ← die sieben Pflichtphasen, kompakt mit Status (Icon + Text für Screenreader)
+Project
+  Overview            ← new entry point (default view)
+Build                 ← the seven required phases, compact with status (icon + text for screen readers)
   P1 Requirements · P2 Design · P3 Refinement · P4 Code · P5 Tests · P6 Deployment · P7 Maintenance
 Explore
   Changes · Living Blueprint · Verification
 Insights
   Evidence · Activity & budget
 ```
-Assistent: geschlossen per Standard, ein Knopf in der Kopfzeile; angedockt ab 1280 px, darunter Overlay mit Fokusfalle.
+Assistant: closed by default, one button in the header; docked from 1280 px, below that an overlay with a focus trap.
 
-### Präsentationsschicht (deterministisch, `src/lib/presentation.ts`)
-Einzige Stelle, die aus `ProjectMeta` + `busy` + laufendem Job + geladenen Daten ableitet:
-- **Anzeigestatus je Phase** (ein Vokabular): Not started · Ready to start · Working · Needs your input ·
-  Needs your review · Approved · Out of date · Failed · Blocked. „Working“ nur, wenn ein Job dieser Phase läuft.
-- **Nächste Aktion** (eine), Priorität: läuft → Fehler/blockiert → wartende Änderungen → Eingabe nötig → Review →
-  veraltet → bereit → fertig.
-- **Assistenten-Vorschläge** je Ansicht und Zustand; nie eine Freigabe für bereits Freigegebenes, nie „Generate“ für Erledigtes.
-- **Herkunft der Artefakte** (Mock/echt) aus den gespeicherten LLM-Events.
+### Presentation layer (deterministic, `src/lib/presentation.ts`)
+The single place that derives, from `ProjectMeta` + `busy` + the running job + loaded data:
+- **Display status per phase** (one vocabulary): Not started · Ready to start · Working · Needs your input ·
+  Needs your review · Approved · Out of date · Failed · Blocked. "Working" only when a job of this phase is running.
+- **Next action** (one), priority: running → error/blocked → pending changes → input needed → review →
+  out of date → ready → done.
+- **Assistant suggestions** per view and state; never an approval for something already approved, never "Generate"
+  for something already done.
+- **Origin of artefacts** (mock/real) from the stored LLM events.
 
-## 4. Bildschirm für Bildschirm
-| Ansicht | Neu |
+## 4. Screen by screen
+| View | New |
 |---|---|
-| Overview | Projektbeschreibung, Phasen-Zeitleiste, **eine** Next-Action-Karte, „Braucht Aufmerksamkeit“, Verifikationszeile, Artefakt-Kacheln, Links zu Blueprint/Changes |
-| Code | Kopf mit Status + Zusammenfassung; **eine** Problemzeile („4 blockierende Abweichungen“ → „Review issues“), Problem-Explorer als Drawer (gruppiert, mit Sprung zur Datei); Primäraktion „Review issues“ bei Blockern, Freigabe dann nur sekundär „Approve with override…“; Mock-Hinweis |
-| Change Studio | „Was möchtest du ändern?“ – ein Textfeld, Beispiele, deterministische Einordnung als änderbarer Chip, Kategorien unter „Erweitert“; Ablauf *Understand → Impact → Review → Apply → Verify*; Impact zuerst als Satz |
-| Living Blueprint | Standard: **Requirement-Pfad** (Liste links, ein Pfad Requirement → Use case → Klasse → Code → Tests, vier Antworten oben); voller Graph als Zweitmodus mit Kreuzungsreduktion und gedämpften Kanten; Matrix bleibt |
-| Verification | Kopfsatz + sechs Eigenschaften, Details in Tabs (Requirements · Test strength · Architecture) |
-| Requirements/Design/Tests/Deploy/Maintenance | einheitlicher Seitenkopf ohne interne Codes, eine Primäraktion, gleiche Breite |
-| Assistent | sagt, welchen Kontext er sieht; Vorschläge passend zur Ansicht; „Diese Phase“ / „Gesamter Verlauf“; Hinweis, dass Senden eine KI-Anfrage auslöst |
+| Overview | project description, phase timeline, **one** next-action card, "Needs attention", verification line, artefact tiles, links to Blueprint/Changes |
+| Code | header with status + summary; **one** problem line ("4 blocking deviations" → "Review issues"), problem explorer as a drawer (grouped, with a jump to the file); primary action "Review issues" when there are blockers, approval then only secondary as "Approve with override…"; mock notice |
+| Change Studio | "What would you like to change?" – one text field, examples, deterministic classification as an editable chip, categories under "Advanced"; flow *Understand → Impact → Review → Apply → Verify*; impact first as one sentence |
+| Living Blueprint | default: **requirement path** (list on the left, one path requirement → use case → class → code → tests, four answers at the top); full graph as a second mode with crossing reduction and muted edges; matrix stays |
+| Verification | headline + six properties, details in tabs (Requirements · Test strength · Architecture) |
+| Requirements/Design/Tests/Deploy/Maintenance | consistent page header without internal codes, one primary action, same width |
+| Assistant | says which context it sees; suggestions that fit the view; "This phase" / "Full history"; note that sending triggers an AI request |
 
-## 5. Design-System
-Semantische Tokens (`--color-fg`, `fg-muted`, `success/warning/danger/info` mit Light/Dark) neben der bestehenden
-Slate-Umkehr (schrittweise Migration, kein Big Bang); Kontrast der kleinen Grautexte angehoben; Fokusring 2 px Akzent;
-`prefers-reduced-motion` auch für JS-Scrollen und Pulsieren. Komponenten: `PageHeader`, `NextActionCard`, `StatusBadge`
-(einziges Vokabular), `IssueSummary` + `IssueDrawer`, `Drawer`, `Disclosure`, `EmptyState`.
+## 5. Design system
+Semantic tokens (`--color-fg`, `fg-muted`, `success/warning/danger/info` with light/dark) alongside the existing slate
+inversion (gradual migration, no big bang); contrast of small grey text increased; 2 px accent focus ring;
+`prefers-reduced-motion` also for JS scrolling and pulsing. Components: `PageHeader`, `NextActionCard`, `StatusBadge`
+(the only vocabulary), `IssueSummary` + `IssueDrawer`, `Drawer`, `Disclosure`, `EmptyState`.
 
-## 6. Umsetzungsplan
-1. Präsentationsschicht + Tests. 2. Shell (Navigation, Overview, Assistent). 3. Code, Change Studio, Blueprint.
-4. Übrige Ansichten. 5. Tokens/A11y. 6. Browser-Validierung (puppeteer-core + axe-core, beide ohne Projekt-Abhängigkeit),
-Screenshots vorher/nachher. 7. Stabilisierung.
+## 6. Implementation plan
+1. Presentation layer + tests. 2. Shell (navigation, Overview, assistant). 3. Code, Change Studio, Blueprint.
+4. Remaining views. 5. Tokens/accessibility. 6. Browser validation (puppeteer-core + axe-core, neither as a project
+dependency), before/after screenshots. 7. Stabilisation.
 
-## 7. Akzeptanzkriterien (prüfbar)
-1. Overview ist Standard; jede der 7 Phasen ist mit einem Klick erreichbar.
-2. Kein Bildschirm zeigt mehr als **einen** Primärknopf.
-3. Eine Phase zeigt „Working“ nur, wenn ihr Job läuft; „Ready to start“ nie zusammen mit „In progress“.
-4. Assistent ist standardmäßig zu; öffnen/schließen per Tastatur, Fokus kehrt zurück; Vorschläge nie für erledigte Schritte.
-5. Code: Blocker erscheinen in genau einer Zusammenfassung + Explorer; Freigabe mit Blockern nur über Override mit Begründung.
-6. Change Studio startet mit Freitext, keine KI-Anfrage beim Öffnen; Kategorien weiter erreichbar.
-7. Blueprint startet mit einem Requirement-Pfad; voller Graph erreichbar; Knoten per Tastatur auswählbar.
-8. Mock-Artefakte sind sichtbar als simuliert gekennzeichnet.
-9. axe (wcag2a/aa, 21aa, 22aa): 0 kritische/ernste Verstöße auf den Hauptansichten, hell und dunkel.
-10. Keine horizontale Scrollleiste bei 900 px; Ansichten bei 1440/1280/900 geprüft.
-11. Alle bisherigen Funktionen erreichbar; Backend-Tests unverändert grün; keine echten LLM-Aufrufe in Tests.
+## 7. Acceptance criteria (checkable)
+1. Overview is the default; each of the 7 phases is reachable in one click.
+2. No screen shows more than **one** primary button.
+3. A phase shows "Working" only while its job runs; "Ready to start" never together with "In progress".
+4. The assistant is closed by default; opens/closes by keyboard, focus returns; never suggests completed steps.
+5. Code: blockers appear in exactly one summary + explorer; approval with blockers only via override with a reason.
+6. Change Studio starts with free text, no AI request on opening; categories still reachable.
+7. Blueprint starts with a requirement path; full graph reachable; nodes selectable by keyboard.
+8. Mock artefacts are visibly marked as simulated.
+9. axe (wcag2a/aa, 21aa, 22aa): 0 critical/serious violations on the main views, light and dark.
+10. No horizontal scrollbar at 900 px; views checked at 1440/1280/900.
+11. All previous features reachable; backend tests still green; no real LLM calls in tests.

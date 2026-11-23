@@ -44,8 +44,7 @@ Template:
   closed by default, a code review with one issue summary and an issue drawer, a free-text-first change flow with a
   deterministic intent guess, a requirement-path view of the Living Blueprint (the full graph is still available, now
   with barycenter ordering), and verification details in tabs. New checks: axe-core on 13 views in both themes, keyboard
-  journeys, a count of primary buttons per view. Docs: `UX_REDESIGN_STRATEGY.md`, `UX_REDESIGN_PROGRESS.md`,
-  `UX_VALIDATION_REPORT.md`.
+  journeys, a count of primary buttons per view. Docs: `UX_REDESIGN_STRATEGY.md`, `UX_VALIDATION_REPORT.md`.
 - **Worked well:** four read-only research subagents (UX research, code audit, design system, accessibility) before any
   code was written; the screenshot loop found what tests could not (the overview recommended "Review code" despite a
   blocker).

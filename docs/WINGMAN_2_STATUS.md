@@ -1,148 +1,166 @@
-# Wingman 2.0 – Umsetzungsstatus
+# Wingman 2.0 – Implementation status
 
-Laufend gepflegt. Ziel: Arbeit nach Kontext-Kompression oder in einer neuen Sitzung ohne Wissensverlust fortsetzen.
-Plan: `docs/WINGMAN_2_IMPLEMENTATION_PLAN.md`. Regel: keine bezahlten LLM-Aufrufe, keine Commits/Pushes ohne Auftrag.
+What Wingman 2.0 added, how it was verified, and the results of the first real-model run.
+Rule during development: no paid LLM calls without explicit approval.
 
-## Baseline (vor Wingman 2.0, 2026-11-21)
-Backend 159 bestanden / 9 übersprungen; Frontend 34/34; `tsc` sauber; Docker 28.5.1, Image `wingman-sandbox:1` vorhanden.
+## Baseline (before Wingman 2.0, 2026-11-21)
+Backend 159 passed / 9 skipped; frontend 34/34; `tsc` clean; Docker 28.5.1, image `wingman-sandbox:1` present.
 
-## Erledigt
+## Done
 
-### Stufe 1 – Fundament
-- [x] **Budget-Manager** `llm/budget.py`: `BudgetLimits` (Aufrufe/Operation, Aufrufe/Projekt, Tokens, USD), Prüfung VOR jedem
-      Provider-Request inkl. Retries (`CallScope.check`), `BudgetExceededError` → Operation `budget`, Phase `failed`, Chat-Meldung.
-      Defaults in `config/models.toml [budget]` überschreibbar, pro Projekt in `ProjectMeta.budget` (API `GET/PUT /budget`).
-- [x] **LLM-Cache** pro Projekt (`.wingman/llm-cache/`), Schlüssel = SHA-256(Version, Agent, Task, Modellkette, Effort,
-      System-Prompt, Nachrichten, Schema). Nur validierte Ergebnisse. `fresh`-Operationen lesen nicht aus dem Cache.
-      Treffer erscheinen als `llm`-Event `status: cached`, zählen in `meta.cost.cached`. API `POST /llm-cache/clear`.
-- [x] **Operationen**: jeder Hintergrund-Job hat eine `op`-ID; alle Events tragen sie; `operation`-Events (started/completed/failed/budget mit Aufrufzahl).
-- [x] **D1** Design-Freigabe blockiert bei Review-Fehlern; Override mit Begründung wird protokolliert.
-- [x] **D4** `unrequested_changes` meldet auch unerwartete Änderungen (strenge Namensregel), nicht nur Löschungen.
-- [x] **D5** LLM-Review nur, wenn sich das Design geändert hat; Re-Check nach Auto-Fix ist regelbasiert.
-- [x] **D6** Developer-Revision bekommt nur die Requirements der betroffenen Klassen.
-- [x] **Bugfix (vorbestehend)**: Store schrieb mit cp1252 (Windows) → Absturz bei „→“ etc. Jetzt UTF-8 mit cp1252-Lesefallback.
+### Stage 1 – Foundation
+- [x] **Budget manager** `llm/budget.py`: `BudgetLimits` (calls per operation, calls per project, tokens, USD), checked
+      BEFORE every provider request including retries (`CallScope.check`), `BudgetExceededError` → operation `budget`,
+      phase `failed`, chat message. Defaults in `config/models.toml [budget]` can be overridden, per project in
+      `ProjectMeta.budget` (API `GET/PUT /budget`).
+- [x] **LLM cache** per project (`.wingman/llm-cache/`), key = SHA-256(version, agent, task, model chain, effort,
+      system prompt, messages, schema). Only validated results are stored. `fresh` operations do not read from the cache.
+      Hits appear as an `llm` event with `status: cached` and count towards `meta.cost.cached`. API `POST /llm-cache/clear`.
+- [x] **Operations**: every background job has an `op` id; all events carry it; `operation` events
+      (started/completed/failed/budget with the number of calls).
+- [x] **D1** Design approval is blocked while the review has errors; an override with a reason is logged.
+- [x] **D4** `unrequested_changes` also reports unexpected changes (strict naming rule), not only deletions.
+- [x] **D5** LLM review only when the design actually changed; the re-check after an auto-fix is rule-based.
+- [x] **D6** A developer revision receives only the requirements of the affected classes.
+- [x] **Bug fix (pre-existing)**: the store wrote files as cp1252 (Windows) → crash on "→" and similar characters. Now
+      UTF-8 with a cp1252 read fallback.
 
-### Stufe 2 – ChangePlan (Backend)
-- [x] `models/change.py` (Status-Automat `ALLOWED`, Snapshot, Verification, Impact, CodeChange mit `base_sha`).
-- [x] `changes.py` `ChangeMixin`: Arten requirement / design / code / bug; Analyse → Freigabe → gezielter Code-Diff → Freigabe →
-      Schreiben über `_store_files` → Verifikation (Tests + Drift) → completed / verification_failed; `restore`, `repair` (≤2 Runden),
-      Versionskonflikt-Prüfung (Artefakte und Datei-Hash), `partial` bei Teilfehlern.
-- [x] Chat nach Design-Freigabe erzeugt ChangePlan statt Direktänderung (D8).
+### Stage 2 – ChangePlan (backend)
+- [x] `models/change.py` (status state machine `ALLOWED`, snapshot, verification, impact, CodeChange with `base_sha`).
+- [x] `changes.py` `ChangeMixin`: kinds requirement / design / code / bug; analysis → approval → targeted code diff →
+      approval → write via `_store_files` → verification (tests + drift) → completed / verification_failed; `restore`,
+      `repair` (≤2 rounds), version-conflict check (artefacts and file hash), `partial` on partial failure.
+- [x] After design approval, the chat creates a ChangePlan instead of changing the design directly (D8).
 - [x] API: `/changes` (list/create/get/analyze/approve/approve-code/reject/restore/repair), `/budget`, `/llm-cache/clear`.
 - [x] Tests `tests/test_changes.py` (15).
 
-### Stufe 5 – Verifikation (Backend)
-- [x] `tools/verification.py`: Requirement-Matrix (verified/failing/stale/not_run/unverified/n/a, „thin“), Fitness F1–F10
-      (Parsen, Klassen, Methoden, Signaturen, Vererbung, Schichtgrenzen, Importe, Einstiegspunkt, Deployment-Version, Handänderungen).
-- [x] `tools/mutation.py` + `verify.py`: begrenzte Mutationstests (eigener AST-Mutator, 6 Operatoren, Standard 10 Mutanten, 60 s,
-      Sandbox-Runner); verweigert ohne grünen Lauf auf aktuellem Code.
+### Stage 5 – Verification (backend)
+- [x] `tools/verification.py`: requirement matrix (verified/failing/stale/not_run/unverified/n/a, "thin"), fitness
+      checks F1–F10 (parsing, classes, methods, signatures, inheritance, layer boundaries, imports, entry point,
+      deployment version, manual edits).
+- [x] `tools/mutation.py` + `verify.py`: bounded mutation testing (own AST mutator, 6 operators, 10 mutants by
+      default, 60 s, sandbox runner); refuses to run without a green test run on the current code.
 - [x] `DeployReport.code_version`; API `GET /verification`, `POST /verification/mutation`.
 - [x] Tests `tests/test_verification.py` (6).
 
-### Stufe 4/8 – Lesemodelle (Backend)
-- [x] `insights.py`: `GET /blueprint` (Status pro Knoten aus persistiertem Zustand), `GET /compare` (Element- und
-      Beziehungsdiff zweier Versionen), `GET /evidence` (nur Messwerte; mock/real getrennt; Showcase-Ergebnisse). Tests `test_insights.py` (5).
+### Stages 4/8 – Read models (backend)
+- [x] `insights.py`: `GET /blueprint` (status per node from persisted state), `GET /compare` (element and relationship
+      diff between two versions), `GET /evidence` (measured values only; mock and real kept separate; showcase
+      results). Tests `test_insights.py` (5).
 
-### Stufen 3/4/6/9 – Frontend
-- [x] Change Studio (`ChangeStudioView.tsx`): Stepper, Kopfzeile „was passiert / muss ich handeln“, Risiken, Impact
-      (bestätigt/direkt/abgeleitet), Requirement-/Design-/Code-Diffs, Verifikation (Tests / Struktur / Verhalten getrennt),
-      Zeitleiste, Freigabedialoge, Restore/Repair/Re-Analyse; Vorbelegung aus Verification/Maintenance/Chat.
-- [x] Living Blueprint 2.0 (`BlueprintView.tsx`, React Flow 12.3.6, lazy geladen): Spaltenlayout, Status mit Icon+Text,
-      Fokus, Suche, Impact-Overlay (Auswahl oder ChangePlan), Details mit Begründung, Legende, Versionsvergleich, Matrix.
-- [x] Verification-, Evidence-View, Activity-Inspector (nach Operation gruppiert) + Budget-Panel, `GateDialog` für
-      Design/Code/Tests/Deploy (ersetzt `window.prompt`), Navigation „Across phases“ mit Freigabe-Badge und Hinweisbanner.
-- [x] Logik-Tests `graph.test.ts`, `changeflow.test.ts` (12). Browser-Durchlauf `frontend/scripts/wingman2-smoke.mjs`: **36/36** (Mock-Server, Docker-Sandbox, Edge headless).
-- [x] Behoben: Chat-Button „Open code/tests“ führte immer zu Requirements.
+### Stages 3/4/6/9 – Frontend
+- [x] Change Studio (`ChangeStudioView.tsx`): stepper, headline "what is happening / do I need to act", risks, impact
+      (confirmed/direct/inferred), requirement/design/code diffs, verification (tests / structure / behaviour shown
+      separately), timeline, approval dialogs, restore/repair/re-analyse; pre-filled from Verification/Maintenance/Chat.
+- [x] Living Blueprint 2.0 (`BlueprintView.tsx`, React Flow 12.3.6, lazy-loaded): column layout, status as icon + text,
+      focus, search, impact overlay (selection or ChangePlan), details with rationale, legend, version comparison, matrix.
+- [x] Verification and Evidence views, Activity inspector (grouped by operation) + budget panel, `GateDialog` for
+      design/code/tests/deploy (replaces `window.prompt`), "Across phases" navigation with an approval badge and hint banner.
+- [x] Logic tests `graph.test.ts`, `changeflow.test.ts` (12). Browser run `frontend/scripts/wingman2-smoke.mjs`:
+      **36/36** (mock server, Docker sandbox, headless Edge).
+- [x] Fixed: the chat button "Open code/tests" always went to Requirements.
 
-### Stufe 8 – Showcase-Runner
-- [x] `scripts/run_showcase.py`: Bug über ChangePlan, Mutationstest, Wartungsänderung als ChangePlan (inkl. Repair),
-      Verifikations-Snapshot, Modellkonfiguration, Budget-Grenzen für echte Läufe (`--max-usd`, `--max-calls`), sichtbare Overrides.
+### Stage 8 – Showcase runner
+- [x] `scripts/run_showcase.py`: bug via ChangePlan, mutation testing, maintenance change as a ChangePlan (including
+      repair), verification snapshot, model configuration, budget limits for real runs (`--max-usd`, `--max-calls`),
+      visible overrides.
 
-## Letzter Verifikationsstand (2026-11-21)
-- Backend: **187 bestanden, 8 übersprungen, 0 fehlgeschlagen** (7 Gemini-Live absichtlich aus, 1 Symlink/Windows); Docker-Tests liefen.
-- Frontend: `tsc` sauber, Build ok, **46/46** Logik-Tests; Browser-Durchlauf **36/36**.
-- Mock-Showcase 1 (`showcases/results/01-task-manager-mock.md`): Bug über Change Studio → completed; Mutation 5/6 (Docker);
-  Container gebaut und gestartet; Wartungsänderung → verification_failed (Mock-Developer liefert keinen Code, 2 strukturelle Abweichungen ehrlich gemeldet).
-- Während der Arbeit behobene eigene Regression: `run_tests`-Timeout band den Default zur Definitionszeit (Docker-Timeout-Test schlug fehl).
+## Latest verification state (2026-11-21)
+- Backend: **187 passed, 8 skipped, 0 failed** (7 live Gemini tests disabled on purpose, 1 symlink test on Windows);
+  the Docker tests ran.
+- Frontend: `tsc` clean, build OK, **46/46** logic tests; browser run **36/36**.
+- Mock showcase 1 (`showcases/results/01-task-manager-mock.md`): bug via Change Studio → completed; mutation 5/6
+  (Docker); container built and started; maintenance change → verification_failed (the mock developer returns no code;
+  2 structural deviations reported honestly).
+- Own regression found and fixed during the work: the `run_tests` timeout bound its default at definition time (the
+  Docker timeout test failed).
 
 ### OpenRouter / DeepSeek (2026-11-21)
-- [x] `llm/openrouter_provider.py` neu: Fehlerklassifikation nach OpenRouter-Doku (402/Budget-403 = Limit erreicht, nie
-      wiederholt, kein Fallback; 401/403 Auth; 408/429/5xx transient mit `Retry-After`), Fehler im 200-Body,
-      `response_format: json_schema` strikt + `provider.require_parameters`, Reasoning-Effort-Mapping mit `exclude`,
-      Usage inkl. gemeldeter Kosten, `key_info()` liest das Tagesbudget ohne Inferenz. `OPENROUTER_BASE_URL` aus `.env`.
-- [x] Router: `ProviderQuotaError` stoppt sofort (Vorgangsstatus `quota`), Retry-After (max. 30 s) respektiert.
-- [x] `config/models.toml`: alle Agenten → `openrouter:deepseek/deepseek-v4.1-flash-1017`, kein Fallback; Budget 150 Aufrufe / 3 USD.
-- [x] UI: Provider-Tagesbudget im Budget-Panel; Status „provider budget used up“ im Inspector.
-- [x] Tests `test_openrouter_provider.py` (19, aufgezeichnete bereinigte Antworten), `test_config_defaults.py` angepasst.
-- [x] Durch den echten Lauf gefunden und behoben: Health-Check meldete bei CLI-Apps „passed“ (jetzt „skipped“, Test);
-      Verifikationskachel zählte nicht-funktionale Requirements im Zähler mit („15 / 11“); lange Modell-ID lief aus der Spalte.
+- [x] New `llm/openrouter_provider.py`: error classification following the OpenRouter docs (402 / budget 403 = limit
+      reached, never retried, no fallback; 401/403 auth; 408/429/5xx transient with `Retry-After`), errors inside a
+      200 body, strict `response_format: json_schema` + `provider.require_parameters`, reasoning-effort mapping with
+      `exclude`, usage including the reported cost, `key_info()` reads the daily budget without inference.
+      `OPENROUTER_BASE_URL` from `.env`.
+- [x] Router: `ProviderQuotaError` stops immediately (operation status `quota`); `Retry-After` (max. 30 s) is respected.
+- [x] `config/models.toml`: all agents → `openrouter:deepseek/deepseek-v4.1-flash-1017`, no fallback; budget 150 calls / 3 USD.
+- [x] UI: provider daily budget in the budget panel; status "provider budget used up" in the inspector.
+- [x] Tests `test_openrouter_provider.py` (19, recorded and sanitised responses), `test_config_defaults.py` updated.
+- [x] Found by the real run and fixed: the health check reported "passed" for CLI apps (now "skipped", with a test); the
+      verification tile counted non-functional requirements in the total ("15 / 11"); the long model id overflowed its column.
 
-## Echter Lauf: Showcase 1 mit DeepSeek (2026-11-21)
+## Real run: showcase 1 with DeepSeek (2026-11-21)
 
-Modell: `openrouter:deepseek/deepseek-v4.1-flash-1017` (von der Universität vorgegeben), kein Fallback.
-Ergebnis: `showcases/results/01-task-manager-real.{json,md}`, alle Artefakte: `showcases/runs/01-task-manager-real/`.
+Model: `openrouter:deepseek/deepseek-v4.1-flash-1017` (set by the university), no fallback.
+Results: `showcases/results/01-task-manager-real.{json,md}`, all artefacts: `showcases/runs/01-task-manager-real/`.
 
-| Phase | Ergebnis | Evidenz |
+| Phase | Result | Evidence |
 |---|---|---|
-| P1 | erfolgreich | 2 Rückfragerunden, 14 Requirements (später 15) mit Akzeptanzkriterien, alle Antworten beim 1. Versuch schemakonform |
-| P2 | erfolgreich | DesignModel v1: 9 Klassen, 5 Use Cases, 4 Sequenzen, 4 Komponenten, 6 Entscheidungen, Review fand blockierenden Fehler → 1 Architect-Revision → regelbasiert grün; Diagramme gerendert |
-| P3 | erfolgreich | Chat-Änderung „Designentscheidung SQLite statt In-Memory“ → DD-9; keine unerwarteten Änderungen/Löschungen; Freigabe ohne Override |
-| P4 | erfolgreich | 4 Schichten + Einstiegspunkt (`wingman_task_cli`, 949 Zeilen), 0 blockierende Abweichungen, Abweichungen offen als „info“ gemeldet |
-| P5 | erfolgreich | 67 generierte Tests grün in Docker; jedes funktionale Requirement verlinkt |
-| P5 Bug | erfolgreich | absichtlicher Defekt reproduziert (2 Tests rot), Diagnose korrekt (`mark_done` ohne None-Prüfung), Diff angewendet, 67/67 grün |
-| P5 Mutation | teilweise | 3 von 6 Mutanten erkannt: CLI-Einstieg (`__main__`) und Exit-Code werden von den Tests nicht geprüft |
-| P6 | erfolgreich | Image gebaut, Container `list` → Exit 0 („No open tasks“); nach den Änderungen korrekt als veraltet markiert |
-| P7 | erfolgreich | CH-2 Priorität: REQ-15 neu, REQ-1/REQ-4 geändert, Design v4 (+Priority, +DD-10), 4 Module gezielt geändert, Tests für REQ-15 ergänzt, 92/92 grün, 0 strukturelle Abweichungen |
+| P1 | success | 2 rounds of clarifying questions, 14 requirements (later 15) with acceptance criteria, every answer schema-valid on the first attempt |
+| P2 | success | DesignModel v1: 9 classes, 5 use cases, 4 sequences, 4 components, 6 decisions; the review found a blocking error → 1 Architect revision → rule-based checks green; diagrams rendered |
+| P3 | success | Chat change "design decision: SQLite instead of in-memory" → DD-9; no unexpected changes or deletions; approved without override |
+| P4 | success | 4 layers + entry point (`wingman_task_cli`, 949 lines), 0 blocking deviations, deviations reported openly as "info" |
+| P5 | success | 67 generated tests green in Docker; every functional requirement linked |
+| P5 bug | success | deliberate defect reproduced (2 tests red), diagnosis correct (`mark_done` without a None check), diff applied, 67/67 green |
+| P5 mutation | partial | 3 of 6 mutants detected: the tests do not check the CLI entry point (`__main__`) or the exit code |
+| P6 | success | image built, container `list` → exit 0 ("No open tasks"); correctly marked as out of date after the changes |
+| P7 | success | CH-2 priority: REQ-15 new, REQ-1/REQ-4 changed, design v4 (+Priority, +DD-10), 4 modules changed in a targeted way, tests for REQ-15 added, 92/92 green, 0 structural deviations |
 
-Nutzung: 23 Modellaufrufe, 170 498 Input- / 137 696 Output-Tokens, **0,0738 USD** (von OpenRouter gemeldet), 0 Wiederholungen,
-0 Schema-Reparaturen, 0 Budget-Unterbrechungen, 0 Cache-Treffer (jede Anfrage war neu), Laufzeit 608 s.
+Usage: 23 model calls, 170,498 input / 137,696 output tokens, **0.0738 USD** (as reported by OpenRouter), 0 retries,
+0 schema repairs, 0 budget interruptions, 0 cache hits (every request was new), run time 608 s.
 
-### Verifikationslücke schließen (2026-11-21, ohne LLM-Aufruf)
-Ursachen der 6 ursprünglichen Mutanten (echter Task-Manager-Lauf):
-- M1 `argv is None`→`is not None` (`__main__.main`) und M6 `or`→`and` (`resolve_db_path`): **echte Lücke** – kein Test startet
-  das Programm (`python -m wingman_task_cli`); Einstieg und DB-Pfad-Variable nie ausgeführt.
-- M2 `raise SystemExit(2)`→`pass` (`parser.error`): **gegenüber der Spezifikation äquivalent** – empirisch geprüft:
-  unbekanntes Kommando endet weiter mit Exit 2, fehlendes Argument mit 1 statt 2; REQ-12 verlangt nur „non-zero“.
-- M3–M5 erkannt. REQ-13: „kein Fremdpaket“ ist deterministisch (Fitness F7), „sauberes Python 3.9“ in der 3.12-Sandbox nicht prüfbar.
-Systemursache: der Tester kannte weder Einstiegspunkt noch Umgebungsvariablen; die Verifikation setzte „mit REQ verlinkt“
-mit „Kriterium geprüft“ gleich.
+### Closing the verification gap (2026-11-21, no LLM call)
+Causes of the 6 original mutants (real task-manager run):
+- M1 `argv is None`→`is not None` (`__main__.main`) and M6 `or`→`and` (`resolve_db_path`): **real gap** – no test
+  starts the program (`python -m wingman_task_cli`); the entry point and the DB path variable are never executed.
+- M2 `raise SystemExit(2)`→`pass` (`parser.error`): **equivalent with respect to the specification** – checked
+  empirically: an unknown command still exits with 2, a missing argument with 1 instead of 2; REQ-12 only requires "non-zero".
+- M3–M5 detected. REQ-13: "no third-party package" is deterministic (fitness check F7); "clean Python 3.9" cannot be
+  checked in the 3.12 sandbox.
+Root cause in the system: the Tester knew neither the entry point nor the environment variables, and verification
+treated "linked to a REQ" as if it meant "criterion checked".
 
-Umgesetzt (generisch, nicht showcase-spezifisch):
-- [x] `tools/testquality.py`: Kriterienabdeckung (Marker `@pytest.mark.criterion("REQ-n", k)`, sonst als „inferred“
-      gekennzeichnete Wortlaut-Zuordnung), Status passed/failed/not_run/stale/no_test; Einstiegspunkt-Evidenz (CLI als Prozess,
-      Exit-Codes, Ausgabe, Fehlerpfade, Persistenz über zwei Läufe; API: HTTP-Client, Statuscodes, 4xx); priorisierte Lücken.
-- [x] `pyast`: `criterion_markers`, `test_facts` (AST, folgt lokalen Helfern und Fixtures).
-- [x] Tester: neuer Prompt (Kategorien, Tests am Einstiegspunkt, Marker), Einstiegsfakten deterministisch im Kontext
-      (`python -m <pkg>`, gelesene Umgebungsvariablen); `improve_tests` + Prompt `tester_improve.md`.
-- [x] ChangePlan-Art `tests` („Close these gaps“): Lückenanalyse ohne KI → 1 Tester-Aufruf → neue Testdatei als Diff →
-      Freigabe → Tests → Mutationstest neu gemessen.
-- [x] Mutation: Funktion und betroffene Requirements je Mutant, Hinweis für Überlebende (nie ausgeführt / nicht geprüft),
-      nicht kompilierende Mutanten = `invalid`, Entwickler-Urteil „äquivalent“ (mit Begründung, aus dem Score ausgenommen).
-- [x] Deployment: jede Änderung validiert ein vorhandenes Deployment automatisch neu (kein LLM); statische Checks werden
-      bei jeder Validierung gegen den aktuellen Code neu berechnet.
-- [x] Verification-View: Kopfsatz + sechs getrennte Eigenschaften (Tests / verlinkt / Kriterien / Mutanten / Struktur /
-      Deployment), Testqualitätskarte, Kriterien je Requirement, Überlebende mit Sprung in den Code und Bewertung.
-- [x] Tests: `test_test_quality.py` (10, Szenarien CLI / Service / HTTP-API, Regression gegen die echten Artefakte),
-      `verdict.test.ts` (4). Backend **218 bestanden, 8 übersprungen**; Frontend **50/50**; Browser **39/39**.
+Implemented (generic, not showcase-specific):
+- [x] `tools/testquality.py`: criterion coverage (marker `@pytest.mark.criterion("REQ-n", k)`, otherwise a wording-based
+      match flagged as "inferred"), status passed/failed/not_run/stale/no_test; entry-point evidence (CLI as a process,
+      exit codes, output, error paths, persistence across two runs; API: HTTP client, status codes, 4xx); prioritised gaps.
+- [x] `pyast`: `criterion_markers`, `test_facts` (AST, follows local helpers and fixtures).
+- [x] Tester: new prompt (categories, tests at the entry point, markers), entry-point facts added to the context
+      deterministically (`python -m <pkg>`, environment variables read); `improve_tests` + prompt `tester_improve.md`.
+- [x] ChangePlan kind `tests` ("Close these gaps"): gap analysis without AI → 1 Tester call → new test file as a diff →
+      approval → tests → mutation score measured again.
+- [x] Mutation: function and affected requirements per mutant, hint for survivors (never executed / not checked),
+      mutants that do not compile = `invalid`, developer verdict "equivalent" (with a reason, excluded from the score).
+- [x] Deployment: every change automatically re-validates an existing deployment (no LLM); static checks are recomputed
+      against the current code on every validation.
+- [x] Verification view: headline + six separate properties (tests / linked / criteria / mutants / structure /
+      deployment), test-quality card, criteria per requirement, survivors with a jump into the code and a verdict.
+- [x] Tests: `test_test_quality.py` (10, scenarios CLI / service / HTTP API, regression against the real artefacts),
+      `verdict.test.ts` (4). Backend **218 passed, 8 skipped**; frontend **50/50**; browser **39/39**.
 
-Neubewertung des echten Showcases (`scripts/reevaluate_showcase.py`, 0 Modellaufrufe; `showcases/runs/01-task-manager-real/reevaluation.json`):
-| | vorher | nachher |
+Re-evaluation of the real showcase (`scripts/reevaluate_showcase.py`, 0 model calls;
+`showcases/runs/01-task-manager-real/reevaluation.json`):
+
+| | before | after |
 |---|---|---|
-| Tests | 92/92 | 92/92 (Docker, Code v6) |
-| Mutation (gleiche Stichprobe 6) | 3/6 (Code v4) | 3/6 (Code v6) – jetzt mit Ursache je Überlebendem |
-| Mutation (Stichprobe 12) | – | 7/12; 3 Überlebende im nie ausgeführten Einstieg, 1 äquivalent (M2), 1 `Database.connect` (= REQ-14#1 ohne Test) |
-| Akzeptanzkriterien | nicht gemessen | 34/43 mit grünem Test, alle nur per Wortlaut zugeordnet; 9 ohne Test |
-| Einstiegspunkt | nicht gemessen | nie ausgeführt (Lücke „high“) |
-| Deployment | veraltet (Code v3) | **validiert für Code v6** (Build + Start + `list`) |
+| Tests | 92/92 | 92/92 (Docker, code v6) |
+| Mutation (same sample of 6) | 3/6 (code v4) | 3/6 (code v6) – now with a cause per survivor |
+| Mutation (sample of 12) | – | 7/12; 3 survivors in the never-executed entry point, 1 equivalent (M2), 1 in `Database.connect` (= REQ-14#1 without a test) |
+| Acceptance criteria | not measured | 34/43 with a green test, all matched by wording only; 9 without a test |
+| Entry point | not measured | never executed (gap "high") |
+| Deployment | out of date (code v3) | **validated for code v6** (build + start + `list`) |
 | Drift | 0 | 0 |
-Die Testlücken des Showcases selbst sind noch offen: Schließen braucht 1 DeepSeek-Aufruf („Close these gaps“), Freigabe ausstehend.
 
-## Offen
-- [ ] **Echte Gemini-Läufe der drei Showcases** – wartet auf ausdrückliche Budget-Freigabe (Schätzung im Abschlussbericht).
-- [ ] UI-Browserprüfung der alten P4–P6-Ansichten über den Smoke-Test hinaus (manuell, `docs/BROWSER_CHECKLIST.md`).
+The showcase's own test gaps are still open: closing them needs 1 DeepSeek call ("Close these gaps"), approval pending.
 
-## Entscheidungen
-- Eigener AST-Mutator statt mutmut (Sandbox ohne Netz, feste Pakete; mutmut schreibt in-place und bringt eigenen Treiber mit).
-- Im Change-Ablauf nur regelbasiertes Design-Review (LLM-Review auf Wunsch) → 2 LLM-Aufrufe für Analyse einer Requirement-Änderung.
-- Plan-Freigabe = Freigabe von Requirements und Design; Code nur nach separater Diff-Freigabe.
-- Verifikation: Tests grün UND 0 strukturelle Abweichungen → completed; sonst verification_failed. Ohne Tests: completed mit „unverified“.
+## Open
+- [ ] **Real runs of all three showcases** with the university model (only showcase 1 has run so far).
+- [ ] Browser check of the older P4–P6 views beyond the smoke test (manual, `docs/BROWSER_CHECKLIST.md`).
+
+## Decisions
+- Own AST mutator instead of mutmut (the sandbox has no network and fixed packages; mutmut writes in place and brings
+  its own driver).
+- The change flow uses only the rule-based design review (LLM review on request) → 2 LLM calls to analyse a
+  requirement change.
+- Approving a plan = approving the requirements and the design; code is only written after a separate diff approval.
+- Verification: tests green AND 0 structural deviations → completed; otherwise verification_failed. Without tests:
+  completed with "unverified".

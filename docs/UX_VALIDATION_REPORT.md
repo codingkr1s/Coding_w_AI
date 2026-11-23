@@ -1,94 +1,94 @@
-# Wingman UX-Redesign – Validierungsbericht
+# Wingman UX redesign – Validation report
 
-Stand 2026-11-21, Branch `feat/ux-redesign` (nicht committet). Alle Läufe gegen einen lokalen Server mit
-`WINGMAN_LLM=mock` und einem Wegwerf-Workspace. **0 echte KI-Anfragen, 0 USD.** Jedes Prüfskript bricht ab, wenn der
-Server nicht im Mock-Modus läuft. Browser: Microsoft Edge (Chromium) headless über `puppeteer-core`.
+As of 2026-11-21. All runs against a local server with `WINGMAN_LLM=mock` and a throwaway workspace.
+**0 real AI requests, 0 USD.** Every check script aborts if the server is not running in mock mode. Browser:
+Microsoft Edge (Chromium) headless via `puppeteer-core`.
 
-## 1. Ergebnisse auf einen Blick
+## 1. Results at a glance
 
-| Prüfung | Ergebnis |
+| Check | Result |
 |---|---|
-| Frontend-Unit-Tests (`npm test`, inkl. neu `presentation`, `intent`, Graph-Ordnung) | 62/62 bestanden |
-| TypeScript (`tsc --noEmit`) und Produktions-Build (`vite build`) | sauber |
-| Browser-Journey Wingman 2.0 (`scripts/wingman2-smoke.mjs`) | 44/44 bestanden |
-| Browser-Journey Requirements (`scripts/browser-smoke.mjs`) | 43/43 bestanden |
-| axe-core, WCAG 2.0/2.1/2.2 A + AA, 13 Ansichten × hell/dunkel (`scripts/ux-a11y.mjs`) | 26/26 ohne Verstoß (erster Lauf: 22 von 26 mit ernsten Verstößen) |
-| Tastatur: Skip-Link, Fokus nach Navigation, Drawer-Fokusfalle, Escape + Fokusrückgabe | 6/6 |
-| Assistent per Tastatur (öffnen, schließen, Fokus zurück, Overlay < 1280 px mit Fokusfalle) | bestanden |
-| Primärknöpfe je Ansicht (1440 und 900 px) | höchstens 1 je Ansicht (nach Korrektur der Maintenance-Ansicht) |
-| Horizontales Scrollen der Seite bei 900 px, alle 13 Ansichten | 0 px |
-| Backend (`pytest`, gesamte Suite) | 218 bestanden, 8 übersprungen (Docker-/Netz-abhängig), 0 fehlgeschlagen |
+| Frontend unit tests (`npm test`, including the new `presentation`, `intent` and graph-ordering tests) | 62/62 passed |
+| TypeScript (`tsc --noEmit`) and production build (`vite build`) | clean |
+| Browser journey Wingman 2.0 (`scripts/wingman2-smoke.mjs`) | 44/44 passed |
+| Browser journey Requirements (`scripts/browser-smoke.mjs`) | 43/43 passed |
+| axe-core, WCAG 2.0/2.1/2.2 A + AA, 13 views × light/dark (`scripts/ux-a11y.mjs`) | 26/26 without violations (first run: 22 of 26 with serious violations) |
+| Keyboard: skip link, focus after navigation, drawer focus trap, Escape + focus return | 6/6 |
+| Assistant by keyboard (open, close, focus returns, overlay < 1280 px with focus trap) | passed |
+| Primary buttons per view (1440 and 900 px) | at most 1 per view (after fixing the Maintenance view) |
+| Horizontal page scrolling at 900 px, all 13 views | 0 px |
+| Backend (`pytest`, full suite) | 218 passed, 8 skipped (Docker/network-dependent), 0 failed |
 
-## 2. Akzeptanzkriterien aus der Strategie
+## 2. Acceptance criteria from the strategy
 
-| # | Kriterium | Status | Beleg |
+| # | Criterion | Status | Evidence |
 |---|---|---|---|
-| 1 | Overview ist Standard, jede Phase mit einem Klick erreichbar | erfüllt | `useHashRoute` (Standard `overview`), Navigation „Build“ |
-| 2 | Höchstens ein Primärknopf je Bildschirm | erfüllt | automatische Zählung über alle 13 Ansichten, siehe 1. Ausnahme: Eine Ansicht, in der ein Maintenance-Vorschlag **und** Drift gleichzeitig offen sind, kann zwei zeigen; dieser Zustand kam im Lauf nicht vor |
-| 3 | „Working“ nur bei laufendem Job; nie „Ready“ zusammen mit „In progress“ | erfüllt | `presentation.test.ts` |
-| 4 | Assistent standardmäßig zu, per Tastatur bedienbar, Fokus kehrt zurück, keine Vorschläge für erledigte Schritte | erfüllt | Tastaturprüfung; 0 Vorschläge mit „approve/generate“ |
-| 5 | Code-Blocker in genau einer Zusammenfassung + Explorer; Freigabe mit Blockern nur per Override | erfüllt | Screenshot `after/1440-light-code.png`, Freigabedialog verlangt Begründung |
-| 6 | Change Studio startet mit Freitext, keine KI beim Öffnen; Kategorien erreichbar | erfüllt | Smoke: „request classified as a requirement change“, „recognised as a bug report“ |
-| 7 | Blueprint startet mit Requirement-Pfad; voller Graph erreichbar; Knoten per Tastatur wählbar | erfüllt / teilweise | Pfad und Graph durch Smoke geprüft; Tastaturauswahl über `onSelectionChange` implementiert, aber **nicht automatisch geprüft** |
-| 8 | Mock-Artefakte als simuliert gekennzeichnet | erfüllt | Kopfzeile „Simulated AI (mock)“, Overview-Hinweis, Code-Banner, Issue-Drawer, Evidence-Badge |
-| 9 | axe: 0 kritische/ernste Verstöße, hell und dunkel | erfüllt | 26/26 |
-| 10 | Kein horizontales Scrollen bei 900 px; 1440/1280/900 geprüft | erfüllt | Messung und Screenshots |
-| 11 | Funktionen erreichbar, Backend grün, keine echten LLM-Aufrufe | erfüllt | Smoke-Suiten, pytest, Mock-Sperre |
+| 1 | Overview is the default; every phase reachable in one click | met | `useHashRoute` (default `overview`), "Build" navigation |
+| 2 | At most one primary button per screen | met | automatic count across all 13 views, see 1. Exception: a view in which a Maintenance proposal **and** drift are open at the same time can show two; this state did not occur in the run |
+| 3 | "Working" only while a job runs; never "Ready" together with "In progress" | met | `presentation.test.ts` |
+| 4 | Assistant closed by default, keyboard-operable, focus returns, no suggestions for completed steps | met | keyboard check; 0 suggestions containing "approve/generate" |
+| 5 | Code blockers in exactly one summary + explorer; approval with blockers only via override | met | screenshot `after/1440-light-code.png`, the approval dialog requires a reason |
+| 6 | Change Studio starts with free text, no AI on open; categories reachable | met | smoke: "request classified as a requirement change", "recognised as a bug report" |
+| 7 | Blueprint starts with a requirement path; full graph reachable; nodes selectable by keyboard | met / partial | path and graph checked by the smoke test; keyboard selection implemented via `onSelectionChange` but **not checked automatically** |
+| 8 | Mock artefacts are labelled as simulated | met | header "Simulated AI (mock)", Overview note, Code banner, issue drawer, Evidence badge |
+| 9 | axe: 0 critical/serious violations, light and dark | met | 26/26 |
+| 10 | No horizontal scrolling at 900 px; 1440/1280/900 checked | met | measurement and screenshots |
+| 11 | All features reachable, backend green, no real LLM calls | met | smoke suites, pytest, mock lock |
 
-## 3. Gefundene und behobene Fehler während der Validierung
-1. **Kontrast** (axe, ernst): Die Warnfarbe `#b45309` lag auf getönten Flächen bei 4.26–4.45:1, jetzt `#92400e`. Der
-   Dunkelmodus-Akzent `#7b70f2` ergab mit weißer Schrift 3.85:1, jetzt `#8f86ff` mit dunkler Schrift (≈ 6.5:1).
-   Zeilennummern im Code: 2.38:1 → Token `slate-500`.
-2. **Ungültige Definitionsliste** in Verification (`dl > div > div > dt`) → gültige Struktur.
-3. **Nicht fokussierbarer Scrollbereich** (Evidence) → Inhaltscontainer fokussierbar.
-4. **Skip-Link verließ die Projektansicht**: `href="#…"` kollidierte mit dem Hash-Routing. Jetzt setzt der Link den Fokus
-   per Skript.
-5. **Fokus nach Navigation** erreichte Ansichten mit verzögert geladener Überschrift nicht. Jetzt wird bis zu etwa einer
-   Sekunde wiederholt; beim ersten Laden gibt es bewusst keinen Fokuswechsel, damit der Skip-Link der erste Halt bleibt.
-6. **Overview empfahl „Review code“ trotz Blocker**: Die Blockerzahl wurde erst geladen, als Code schon existierte
-   (`useRemote` reagierte nicht auf diesen Zustand). Jetzt kennt `useRemote` einen zusätzlichen Schlüssel.
-7. **Absichtserkennung**: „…is accepted, but it must be rejected“ wurde nicht als Bug erkannt (Smoke schlug fehl).
-   Die Regel ist erweitert und durch einen Test abgedeckt.
-8. **Zwei Primärknöpfe** in Maintenance → „Request a change“ wird sekundär, solange Drift zu lösen ist.
+## 3. Bugs found and fixed during validation
+1. **Contrast** (axe, serious): the warning colour `#b45309` on tinted surfaces was 4.26–4.45:1, now `#92400e`. The
+   dark-mode accent `#7b70f2` with white text gave 3.85:1, now `#8f86ff` with dark text (≈ 6.5:1).
+   Line numbers in code: 2.38:1 → token `slate-500`.
+2. **Invalid definition list** in Verification (`dl > div > div > dt`) → valid structure.
+3. **Scrollable area not focusable** (Evidence) → content container made focusable.
+4. **Skip link left the project view**: `href="#…"` clashed with the hash routing. The link now sets focus via script.
+5. **Focus after navigation** did not reach views with a lazily loaded heading. It now retries for up to about one
+   second; on the first load there is deliberately no focus change, so the skip link stays the first stop.
+6. **Overview recommended "Review code" despite a blocker**: the blocker count was only loaded once code already
+   existed (`useRemote` did not react to that state). `useRemote` now takes an additional key.
+7. **Intent detection**: "…is accepted, but it must be rejected" was not recognised as a bug (the smoke test failed).
+   The rule was extended and is covered by a test.
+8. **Two primary buttons** in Maintenance → "Request a change" becomes secondary while drift needs resolving.
 
-## 4. Vorher/Nachher
-`docs/ux/before/` (11 Bilder, alter Stand) und `docs/ux/after/` (15 Bilder: 1440 hell/dunkel, 900, Assistent offen).
-Die wichtigsten Paare:
+## 4. Before / after
+`docs/ux/before/` (11 images, old state) and `docs/ux/after/` (15 images: 1440 light/dark, 900, assistant open).
+The most important pairs:
 
-| Ansicht | vorher | nachher |
+| View | before | after |
 |---|---|---|
-| Einstieg | `before/requirements.png` (Phase 1 als Start, Chat offen) | `after/1440-light-overview.png` |
-| Code | `before/code.png` (Banner + Liste, „Approve code“ primär, `__init__.py`) | `after/1440-light-code.png` |
-| Änderungen | `before/change-studio-new.png` (5 Kategorien zuerst) | `after/1440-light-changes.png` |
-| Blueprint | `before/blueprint.png` (voller Graph) | `after/1440-light-blueprint.png`, `after/1440-dark-blueprint.png` |
-| Verification | `before/verify.png` (alles untereinander) | `after/1440-light-verify.png` |
-| Schmales Fenster | — | `after/900-light-overview.png`, `after/900-light-code.png` |
+| Entry | `before/requirements.png` (phase 1 as the start, chat open) | `after/1440-light-overview.png` |
+| Code | `before/code.png` (banner + list, "Approve code" primary, `__init__.py`) | `after/1440-light-code.png` |
+| Changes | `before/change-studio-new.png` (5 categories first) | `after/1440-light-changes.png` |
+| Blueprint | `before/blueprint.png` (full graph) | `after/1440-light-blueprint.png`, `after/1440-dark-blueprint.png` |
+| Verification | `before/verify.png` (everything stacked) | `after/1440-light-verify.png` |
+| Narrow window | — | `after/900-light-overview.png`, `after/900-light-code.png` |
 
 ## 5. Backend
-`pytest` über die gesamte Suite: **218 bestanden, 8 übersprungen, 0 fehlgeschlagen** (299 s). Die einzige Backend-Änderung dieser Phase
-betrifft `lifecycle.py` (Dateielemente aus dem AST, ein Drift-Scan als einzige Quelle). `test_lifecycle` und
-`test_changes` waren direkt danach grün (37 bestanden).
+`pytest` over the full suite: **218 passed, 8 skipped, 0 failed** (299 s). The only backend change in this phase
+concerns `lifecycle.py` (file elements from the AST, a single drift scan as the only source). `test_lifecycle` and
+`test_changes` were green immediately afterwards (37 passed).
 
-## 6. Grenzen der Validierung (ehrlich)
-- Kein Test mit einem echten Screenreader (NVDA/JAWS/VoiceOver). Geprüft wurden nur axe-Regeln und Tastaturabläufe.
-- axe findet erfahrungsgemäß nur einen Teil der WCAG-Probleme. Verständlichkeit, Reihenfolge der Ansagen und
-  Zielgrößen im dichten Graphen sind nicht vollständig maschinell prüfbar.
-- Alle Bildschirme zeigen Mock-Artefakte, die Inhalte stammen also vom TaskFlow-Fixture. Das reale Showcase wurde zum
-  Navigieren nicht verändert und nicht neu erzeugt.
-- Keine Nutzerstudie. Die Bewertung von Verständlichkeit beruht auf Heuristiken (NN/g, Carbon, WCAG), nicht auf
-  Messungen mit Menschen.
-- Die Tastaturauswahl im vollen Graphen ist implementiert, aber nicht automatisch geprüft.
-- `puppeteer-core` und `axe-core` sind nur mit `--no-save` installiert. Wer die Prüfskripte nutzen will, muss sie lokal
-  nachinstallieren (siehe Skriptköpfe).
+## 6. Limits of this validation (honest)
+- No test with a real screen reader (NVDA/JAWS/VoiceOver). Only axe rules and keyboard flows were checked.
+- axe is known to find only part of the WCAG problems. Understandability, the order of announcements and target sizes
+  in the dense graph cannot be fully checked by machine.
+- All screens show mock artefacts, so the content comes from the TaskFlow fixture. The real showcase was not changed
+  or regenerated for navigation.
+- No user study. The assessment of understandability is based on heuristics (NN/g, Carbon, WCAG), not on
+  measurements with people.
+- Keyboard selection in the full graph is implemented but not checked automatically.
+- `puppeteer-core` and `axe-core` are only installed with `--no-save`. To use the check scripts, install them locally
+  (see the script headers).
 
-## 7. Reproduzieren
+## 7. Reproduce
 ```bash
-# Backend (Mock, Wegwerf-Workspace)
-cd backend && WINGMAN_LLM=mock WINGMAN_WORKSPACE=<scratch> .venv/Scripts/python.exe -m uvicorn wingman.main:app --port 8023
+# Backend (mock, throwaway workspace)
+cd backend && WINGMAN_LLM=mock WINGMAN_WORKSPACE=<scratch> .venv/bin/python -m uvicorn wingman.main:app --port 8023
+# (on Windows: .venv/Scripts/python.exe)
 # Frontend
 cd frontend && npm run build && npm test && npm i --no-save puppeteer-core axe-core
 BASE=http://127.0.0.1:8023/ WORKSPACE=<scratch> SHOTS=<dir> node scripts/ux-shots.mjs
-BASE=http://127.0.0.1:8023/ PROJECT=<id aus ux-shots> node scripts/ux-a11y.mjs
+BASE=http://127.0.0.1:8023/ PROJECT=<id from ux-shots> node scripts/ux-a11y.mjs
 BASE=http://127.0.0.1:8023/ WORKSPACE=<scratch> node scripts/wingman2-smoke.mjs
 BASE=http://127.0.0.1:8023/ node scripts/browser-smoke.mjs
 ```
