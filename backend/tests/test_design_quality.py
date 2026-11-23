@@ -251,7 +251,7 @@ def patch_architect(monkeypatch, initial: DesignModel, revisions: list[DesignMod
     async def design(self, requirements):
         return initial
 
-    async def revise(self, design_, requirements, instruction):
+    async def revise(self, design_, requirements, instruction, toolbox=None):
         calls.append(instruction)
         return DesignRevision(design=revisions[min(len(calls), len(revisions)) - 1], change_summary="Fixed it.")
 
@@ -443,7 +443,7 @@ async def test_an_unchanged_architect_fix_resolves_nothing_and_is_not_repeated(s
     assert "Add the check" in group.explanation
 
     # The Architect answers with the design it was given: nothing changes.
-    async def same(self, design, requirements, instruction):
+    async def same(self, design, requirements, instruction, toolbox=None):
         return DesignRevision(design=design, change_summary="No change needed.")
     monkeypatch.setattr(Architect, "revise", same)
     await run(orch, project, lambda: orch.fix_design_issues(project.id, ["ai-review:L1"]))

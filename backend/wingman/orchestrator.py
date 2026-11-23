@@ -28,6 +28,7 @@ from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestio
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
 from .changes import ChangeMixin, intent_note
+from .failures import classify_failure, interrupted as interrupted_failure
 from .tools.change_intent import classify as classify_change
 from .lifecycle import LifecycleMixin
 from .insights import InsightsMixin
@@ -225,6 +226,7 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
                 self._phase(project, phase, "failed", f"Interrupted while {label}; retry")
             meta = project.meta()
             meta.job = None
+            meta.last_failure = interrupted_failure(label, phase)
             project.save_meta(meta)
             self._say(project, "system", "The previous agent job was interrupted by a restart. Nothing was lost; "
                       "retry the step.", kind="error")
@@ -272,37 +274,37 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         project.save_meta(meta)
         self._publish(project, {"type": "busy", "busy": True, "label": label})
         self._publish(project, {"type": "operation", "status": "started", "label": label, "phase": phase})
-        outcome, detail = "completed", ""
+        outcome, detail, failure = "completed", "", None
         try:
             await job(project)
-        except BudgetExceededError as e:
-            outcome, detail = "budget", str(e)
-            self._fail(project, phase, str(e))
-        except ProviderQuotaError as e:
-            outcome, detail = "quota", str(e)
-            self._fail(project, phase, str(e))
-        except LLMUnavailableError as e:
-            outcome, detail = "failed", str(e)
-            self._fail(project, phase, str(e))
-        except Exception as e:  # surface every failure in the chat instead of failing silently
-            log.exception("job failed while %s", label)
-            outcome, detail = "failed", str(e)
-            self._fail(project, phase, f"Something went wrong while {label}: {e}")
+        except Exception as e:  # every failure is classified and explained; none fails silently
+            if not isinstance(e, LLMUnavailableError):
+                log.exception("job failed while %s", label)
+            failure = classify_failure(e, label, phase)
+            outcome = failure["category"] if failure["category"] in ("budget", "quota") else "failed"
+            detail = str(e)
+            self._fail(project, phase, failure)
         finally:
             meta = project.meta()
             meta.job = None
+            if failure is not None:
+                meta.last_failure = failure
+            elif meta.last_failure and meta.last_failure.get("label") == label:
+                meta.last_failure = None   # the same step succeeded: the earlier failure is resolved
             project.save_meta(meta)
             calls, cached = (op.calls, op.cached) if op else (0, 0)
             self._publish(project, {"type": "operation", "status": outcome, "label": label, "phase": phase,
-                                    "calls": calls, "cached": cached, "detail": detail[:300]})
+                                    "calls": calls, "cached": cached, "detail": detail[:300],
+                                    **({"category": failure["category"]} if failure else {})})
             self._running.discard(project_id)
             self._ops.pop(project_id, None)
             self._publish(project, {"type": "busy", "busy": False})
 
-    def _fail(self, project: Project, phase: str, message: str) -> None:
-        self._say(project, "system", message, kind="error")
+    def _fail(self, project: Project, phase: str, failure: dict[str, Any]) -> None:
+        self._say(project, "system", f"**{failure['title']}** while {failure['label']}. {failure['detail']}\n\n"
+                  f"{failure['recovery']}", kind="error", payload={"failure": failure})
         if phase and project.meta().phases[phase].status == "active":
-            self._phase(project, phase, "failed", message[:120])
+            self._phase(project, phase, "failed", failure["title"][:120])
 
     # --- P1: requirements ------------------------------------------------------
 
@@ -696,7 +698,7 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         old_review = project.read("review", ReviewReport)
         architect = Architect(self._context(project))
         instruction = fix_instruction(groups)
-        revision = await architect.revise(design, requirements, instruction)
+        revision = await architect.revise(design, requirements, instruction, self._toolbox(project, "architect", 2))
         revised, repairs = auto_repair(revision.design, requirements, previous=design,
                                        change_note=revision.change_summary)
         if not any(design_diff(design, revised).values()):
@@ -953,6 +955,13 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
             on_llm_event=self._llm_sink(project),
             scope=self._scope(project),
         )
+
+    def _toolbox(self, project: Project, agent: str, max_steps: int = 4) -> "Toolbox":
+        """The permitted read-only tools of one agent for one investigation, wired to the existing services."""
+        from .tools.registry import ToolContext, Toolbox
+        ctx = ToolContext(project=project, trace=lambda: self.trace_of(project),
+                          test_analysis=lambda: self.test_analysis(project), sources=lambda: self._sources(project))
+        return Toolbox(agent=agent, ctx=ctx, emit=lambda e: self._publish(project, e), max_steps=max_steps)
 
     def budget_limits(self, project: Project) -> BudgetLimits:
         return BudgetLimits.from_dict(project.meta().budget, self.settings.budget)

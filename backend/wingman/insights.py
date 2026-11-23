@@ -68,10 +68,15 @@ class InsightsMixin:
                 drift_by.setdefault(f"file:{item.path}", []).append((item.kind, item.detail))
         edited = set(drift.edited_files) if drift else set()
         test_outcome, test_case = {}, {}
+        rank = {"error": 3, "failed": 3, "skipped": 1, "passed": 0}
         if report is not None:
             for c in report.cases:
-                test_outcome[f"test:{c.id}"] = c.outcome
-                test_case[f"test:{c.id}"] = c
+                # Parametrised tests report one result per parameter ("test_x[None]"); the trace has one node
+                # "test_x": it passes only if every variant passes, and fails with the first failing variant.
+                key = f"test:{c.id.split('[', 1)[0]}"
+                if key not in test_outcome or rank[c.outcome] > rank[test_outcome[key]]:
+                    test_outcome[key] = c.outcome
+                    test_case[key] = c
         local = local_roots(CodeWriter(project).list_files())
         design_phase = meta.phases["design"].status
         code_phase = meta.phases["code"].status

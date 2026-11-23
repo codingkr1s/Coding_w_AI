@@ -5,7 +5,7 @@ from __future__ import annotations
 from ..models.code import Diagnosis, TestReport, TestSuite
 from ..models.design import DesignModel
 from ..models.requirements import RequirementsDoc
-from ..tools.agent_tools import MAX_STEPS, ProjectTools, ToolCall
+from ..tools.registry import Toolbox
 from ..tools.codegen import import_path, module_map, package_name, skeleton
 import re
 
@@ -75,12 +75,14 @@ class Tester(Agent):
         return await self.ask("tester.improve", prompt("tester_improve"), "\n".join(parts), TestSuite, max_tokens=12000)
 
     async def diagnose(self, design: DesignModel, requirements: RequirementsDoc, report: TestReport,
-                       tools: ProjectTools, sources: dict[str, str], bug_report: str = "") -> Diagnosis:
+                       tools: Toolbox, sources: dict[str, str], bug_report: str = "") -> Diagnosis:
         failed = [c for c in report.cases if c.outcome in ("failed", "error")]
         failures = "\n\n".join(
             f"{c.id} ({', '.join(c.requirement_ids) or 'no requirement'})\n{c.message}\n{c.traceback[-1500:]}"
             for c in failed[:8])
-        observations = await self._investigate((bug_report + "\n\n" if bug_report else "") + failures, tools)
+        observations = await self.investigate(
+            "Find the cause of these failing tests (or of the reported bug) so you can diagnose it and propose a fix.\n"
+            + (bug_report + "\n\n" if bug_report else "") + failures, tools)
         wanted = {r for c in failed for r in c.requirement_ids}
         parts = [
             *([block("Bug report from the developer", f'"""\n{bug_report}\n"""')] if bug_report else []),
@@ -95,12 +97,3 @@ class Tester(Agent):
         return await self.ask("tester.diagnose", prompt("tester_diagnose"), "\n".join(parts), Diagnosis,
                               max_tokens=16000)
 
-    async def _investigate(self, failures: str, tools: ProjectTools) -> str:
-        seen: list[str] = []
-        for _ in range(MAX_STEPS):
-            content = block("Failing tests", failures) + block("Observations so far", "\n\n".join(seen) or "(none)")
-            call: ToolCall = await self.ask("tester.tools", prompt("tester_tools"), content, ToolCall, max_tokens=500)
-            if call.tool == "done":
-                break
-            seen.append(f"#### {call.tool} {call.path}\n{tools.run(call)}")
-        return "\n\n".join(seen)

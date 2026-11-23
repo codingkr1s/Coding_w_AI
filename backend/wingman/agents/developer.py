@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..models.code import ModuleOutput
 from ..models.design import DesignModel
 from ..models.requirements import RequirementsDoc
@@ -9,6 +11,9 @@ from ..tools.codegen import (
     LayerPlan, element_requirements, import_path, module_map, package_name, relevant_sequences, skeleton,
 )
 from .base import Agent, as_json, block, prompt
+
+if TYPE_CHECKING:
+    from ..tools.registry import Toolbox
 
 
 class Developer(Agent):
@@ -56,8 +61,11 @@ class Developer(Agent):
                               max_tokens=12000)
 
     async def revise(self, design: DesignModel, requirements: RequirementsDoc, files: dict[str, str],
-                     instruction: str, class_names: list[str]) -> ModuleOutput:
+                     instruction: str, class_names: list[str], toolbox: "Toolbox | None" = None) -> ModuleOutput:
         self.activity(f"Updating {', '.join(files)}")
+        observations = await self.investigate(
+            "Before changing " + ", ".join(files) + ", check what else you need to see (callers, related classes, the "
+            "design contract) to make this change correctly:\n" + instruction, toolbox, max_steps=2) if toolbox else ""
         relevant = relevant_requirements(design, requirements, class_names)
         parts = [
             block("Package", package_name(design)),
@@ -65,15 +73,20 @@ class Developer(Agent):
             block("Requirements of these classes", as_json(relevant)),
             block("Current files", "\n\n".join(f"#### {p}\n```python\n{t}\n```" for p, t in files.items())),
             block("What to do", instruction),
+            *([block("What you looked at first", observations)] if observations else []),
         ]
         return await self.ask("developer.revise", prompt("developer_revise"), "\n".join(parts), ModuleOutput,
                               max_tokens=24000)
 
-    async def edit(self, files: dict[str, str], request: str) -> ModuleOutput:
+    async def edit(self, files: dict[str, str], request: str, toolbox: "Toolbox | None" = None) -> ModuleOutput:
         """A direct edit of the named files only (Change Studio "Edit code"): no design context, minimal tokens."""
         self.activity(f"Editing {', '.join(files)}")
+        observations = await self.investigate(
+            f"The developer asked: {request!r} in {', '.join(files)}. Check whether the edit touches anything the "
+            "design contract or other files depend on (e.g. a renamed method).", toolbox, max_steps=2) if toolbox else ""
         shown = "\n\n".join(f"#### {p}\n```\n{t}\n```" for p, t in files.items())
-        parts = [block("Files the developer named (complete content)", shown), block("Requested edit", request)]
+        parts = [block("Files the developer named (complete content)", shown), block("Requested edit", request),
+                 *([block("What you looked at first", observations)] if observations else [])]
         return await self.ask("developer.edit", prompt("developer_edit"), "\n".join(parts), ModuleOutput, max_tokens=12000)
 
 

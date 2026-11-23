@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from typing import Literal
 
 from pydantic import BaseModel
@@ -47,6 +49,8 @@ class ProjectMeta(BaseModel):
     basis: dict[str, int] = {}
     # Background job in flight (persisted so an interrupted job is detected after a restart).
     job: dict[str, str] | None = None
+    # Why the last background job failed (wingman/failures.py), kept until the same step succeeds.
+    last_failure: dict[str, Any] | None = None
     repair_attempts: int = 0
     # Per-project overrides of the LLM budget (see llm/budget.py); empty = the configured defaults.
     budget: dict[str, float | int | None] = {}

@@ -5,14 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, ClassVar
+from typing import TYPE_CHECKING, Any, Callable, ClassVar
 
 from pydantic import BaseModel
 
-from ..llm import CallScope, LLMRouter
+from ..llm import BudgetExceededError, CallScope, LLMRouter, LLMUnavailableError, ProviderQuotaError
 from ..store import Project
 
+if TYPE_CHECKING:
+    from ..tools.registry import Toolbox
+
 PROMPTS = Path(__file__).parent / "prompts"
+TOOL_CHOICE_MAX_TOKENS = 4000
 
 
 @dataclass
@@ -49,6 +53,35 @@ class Agent:
             schema=schema, max_tokens=max_tokens, on_event=self.ctx.on_llm_event, scope=self.ctx.scope,
         )
         return result.value
+
+
+    async def investigate(self, goal: str, toolbox: "Toolbox", max_steps: int | None = None) -> str:
+        """Bounded evidence gathering: the model chooses among this agent's permitted read-only tools, one per step,
+        and stops with "done". Returns the observations for the agent's actual task ("" when it looked at nothing)."""
+        from ..tools.registry import choice_model, describe
+        model = choice_model(self.name)
+        seen: list[str] = []
+        for _ in range(max_steps or toolbox.max_steps):
+            content = "\n".join([block("Goal", goal), block("Tools you may use", describe(self.name)),
+                                  block("Observations so far", "\n\n".join(seen) or "(none)")])
+            # The answer is tiny, but reasoning models spend hidden reasoning tokens inside the same limit: a tight cap
+            # cuts the answer off and triggers paid repair attempts. The cap is a bound, not a target.
+            try:
+                choice = await self.ask(f"{self.name}.tools", prompt("tool_use"), content, model,
+                                        max_tokens=TOOL_CHOICE_MAX_TOKENS)
+            except LLMUnavailableError as e:
+                # A selection the model never got into the required shape ends the investigation, not the agent's
+                # task: it continues with what it has seen. Budget and quota stops are not swallowed.
+                if isinstance(e, (BudgetExceededError, ProviderQuotaError)) or "no valid" not in str(e):
+                    raise
+                self.ctx.emit({"type": "tool", "agent": self.name, "tool": "(selection)", "status": "rejected",
+                               "selected_by": "model", "args": {}, "chars": 0, "path": "",
+                               "error": "the model's tool choice did not match the schema; investigation stopped"})
+                break
+            if choice.tool == "done":
+                break
+            seen.append(f"#### {choice.tool} {choice.args_json}\n{toolbox.run(choice.tool, choice.args_json)}")
+        return "\n\n".join(seen)
 
 
 @lru_cache(maxsize=None)

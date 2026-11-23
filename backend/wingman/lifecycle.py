@@ -23,7 +23,6 @@ from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
 from .store import Project
 from .tools import sandbox
-from .tools.agent_tools import ProjectTools
 from .tools.codegen import module_map, package_name, plan_layers, sanitize_path
 from .tools.codetrace import add_code_to_trace, impact, symbol_snapshot
 from .tools.codewriter import CodeWriter, sha
@@ -547,7 +546,7 @@ class LifecycleMixin:
         failing_ids = {t for g in semantic for t in g.test_ids}
         focused = report.model_copy(update={"cases": [c for c in report.cases if c.outcome == "passed" or c.id in failing_ids]})
         tester = Tester(self._context(project))
-        tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
+        tools = self._toolbox(project, "tester")
         manifest = self._manifest(project)
         source_paths = {f.path for f in manifest.files if f.kind == "source" and f.path.endswith(".py")} if manifest else set()
         shown = {p: t for p, t in self._sources(project).items() if p in source_paths}

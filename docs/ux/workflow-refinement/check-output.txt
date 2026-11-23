@@ -44,7 +44,7 @@ ok   E: Escape returns to the normal view
 ok   E: the tall use-case diagram opens at 100% (readable; scrolls vertically)
 ok   D: no competing 'This view' / 'Full history' tabs
 ok   D: no generic suggested questions
-ok   D: the same conversation in Design, Code and Verification (30/30/30)
+ok   D: the same conversation in Design, Code and Verification (33/33/33)
 ok   D: status updates are an option in the assistant menu
 ok   D: selecting an element offers 'Explain …' (no AI call until clicked)
 ok   F/CH-1: list and detail say 'Applied · not tested', not just 'Completed'

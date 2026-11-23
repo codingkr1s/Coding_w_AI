@@ -87,7 +87,11 @@ export function OperationsInspector({ ops, calls, busy }: { ops: (OperationEvent
                             <span className={cn("w-[66px] shrink-0", agentMeta(entry.t.agent).label)}>{agentMeta(entry.t.agent).short}</span>
                             <span className="font-mono">{entry.t.tool}</span>
                             <span className="truncate font-mono text-slate-500">{entry.t.path}</span>
-                            {entry.t.outcome && <span className="ml-auto">{entry.t.outcome}</span>}
+                            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                              {entry.t.selected_by === "model" && <span title="The agent's model chose this tool from its permitted read-only tools">chosen by the agent</span>}
+                              {entry.t.status && entry.t.status !== "ok" && <Badge tone={entry.t.status === "rejected" ? "amber" : "rose"}>{entry.t.status}</Badge>}
+                              {entry.t.outcome && <span>{entry.t.outcome}</span>}
+                            </span>
                           </div>
                         ),
                       )}

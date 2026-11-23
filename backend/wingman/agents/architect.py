@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..models.design import DesignModel, DesignRevision
 from ..models.requirements import RequirementsDoc
 from .base import Agent, as_json, block, prompt
+
+if TYPE_CHECKING:
+    from ..tools.registry import Toolbox
 
 
 class Architect(Agent):
@@ -16,12 +21,17 @@ class Architect(Agent):
         content = block("Approved requirements", as_json(requirements))
         return await self.ask("architect.design", prompt("architect_design"), content, DesignModel, max_tokens=32000)
 
-    async def revise(self, design: DesignModel, requirements: RequirementsDoc, instruction: str) -> DesignRevision:
+    async def revise(self, design: DesignModel, requirements: RequirementsDoc, instruction: str,
+                     toolbox: "Toolbox | None" = None) -> DesignRevision:
         self.activity("Updating the design model")
+        observations = await self.investigate(
+            "Before revising the design for this request, check the evidence you need (rule findings, the elements and "
+            "requirements involved, what they are linked to):\n" + instruction, toolbox, max_steps=2) if toolbox else ""
         content = "\n".join([
             block("Requirements", as_json(requirements)),
             block("Current design model", as_json(design)),
             block("Change request", f'"""\n{instruction}\n"""'),
+            *([block("What you looked at first", observations)] if observations else []),
         ])
         return await self.ask("architect.revise", prompt("architect_revise"), content, DesignRevision,
                               max_tokens=32000)

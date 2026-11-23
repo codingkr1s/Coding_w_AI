@@ -17,6 +17,44 @@ Template:
 
 ---
 
+## 2026-11-23: Real-model validation of agent tools  (Nevio, with Claude Code)
+
+- **Built:** a bounded validation harness (`scripts/validate_agent_tools.py`, copy of the Library project, hard budget)
+  and fixes from what the real runs showed: symbol-level `read_file`, names in trace results, a phase-aware failure
+  summary, a larger token cap for tool choices, a tool timeout, and clean handling of malformed tool choices and
+  non-object arguments. Report: `REAL_AGENT_TOOL_VALIDATION.md`.
+- **AI tools and mode:** Claude Code, agentic; 15 real DeepSeek requests ($0.00275), everything else mocked.
+- **Worked well:** all 15 choices were valid on the first attempt; the Tester, choosing its own tools, found a real
+  defect in the generated Library code (`hash_password` writes 5 `$`-parts, `verify_password` expects 4).
+- **Failed / surprised us:** the Developer could not see `borrow_copy` because tool results were cut at 6 000
+  characters; the Architect guessed a use-case id because trace results had no names.
+- **Decisions and why:** fix the tools, not the prompts per showcase; keep the budget hard even when the provider
+  would allow more.
+- **Time / LLM cost:** one session; $0.00275.
+
+---
+
+## 2026-11-23: Agent tools, classified failures, cross-feature checks  (Nevio, with Claude Code)
+
+- **Built:** a read-only tool registry with per-agent permissions (Tester, Developer, Architect) and a bounded loop in
+  which the agent's model chooses the next tool (validated arguments, limits, every call in Activity as "chosen by the
+  agent"); classified job failures (budget, provider quota, key, configuration, provider down, invalid output,
+  sandbox, interrupted, internal) persisted as `last_failure` and shown as the next action with its recovery; timeouts
+  as a test root cause; integration tests for design changes, signature drift and cross-view consistency. Docs:
+  `ENGINEERING_INTELLIGENCE_PLAN.md`, `_STATUS.md`, `_VALIDATION.md`.
+- **AI tools and mode:** Claude Code, agentic; no real model call (scripted provider, mock server, copies).
+- **Worked well:** auditing before building: the Tester already chose tools through structured output, so the work
+  was generalising it, not inventing it. The resume story needed no new mechanism: the per-project LLM cache already
+  makes a retry after a budget stop free for the completed calls; a test proves it.
+- **Failed / surprised us:** the consistency test found a real old bug: parametrised tests never matched their
+  Blueprint node. The real CH-2 had moved on (retried on the running server), so the browser check now reconstructs
+  the recorded state in its copy.
+- **Decisions and why:** no MCP server (no in-app benefit, extra dependency and boundary; the registry is MCP-shaped);
+  no write, shell or network tool for agents; no automatic model fallback.
+- **Time / LLM cost:** one session; $0.
+
+---
+
 ## 2026-11-23: Test diagnosis by root cause and a real test environment  (Nevio, with Claude Code)
 
 - **Built:** a deterministic dependency preflight (imports vs requirements.txt vs a probe of the sandbox image), project

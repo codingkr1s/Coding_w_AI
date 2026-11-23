@@ -44,7 +44,7 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
           {calls.length === 0 ? (
             <p className="text-sm text-slate-500">No calls yet.</p>
           ) : (
-            <div className="max-h-[480px] overflow-y-auto">
+            <div className="max-h-[480px] overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]" tabIndex={0} role="region" aria-label="LLM calls (scrollable)">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-[var(--surface)] text-[10px] uppercase tracking-wider text-slate-500">
                   <tr>

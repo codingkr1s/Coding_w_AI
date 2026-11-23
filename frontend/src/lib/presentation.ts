@@ -151,6 +151,15 @@ export function nextAction(ctx: Context): NextAction {
     const phase = order.find((id) => statuses[id] === "working");
     return { kind: "working", title: ctx.busyLabel ? capitalise(ctx.busyLabel) : "Wingman is working", detail: "Results appear as soon as they are ready. You can keep reading meanwhile.", view: phase ? view(phase) : "overview", cta: null, needsYou: false, phase };
   }
+  const failure = ctx.meta.last_failure;
+  if (failure) {
+    // The backend classified why the last job failed: say that, and the one way forward.
+    const where = (failure.phase && PHASES.find((p) => p.id === failure.phase)?.view) || "activity";
+    const budget = failure.category === "budget";
+    return { kind: "fix", title: failure.title, detail: failure.recovery, view: budget ? "activity" : where,
+      cta: budget ? "Open Activity & budget" : where === "activity" ? "Open Activity" : `Open ${phaseLabel(failure.phase as PhaseId)}`,
+      needsYou: true, phase: (failure.phase || undefined) as PhaseId | undefined };
+  }
   for (const id of order) {
     if (statuses[id] === "failed" || statuses[id] === "blocked") {
       const note = ctx.meta.phases[id].note;

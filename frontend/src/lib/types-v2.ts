@@ -390,4 +390,9 @@ export interface ToolEvent {
   tool: string;
   path: string;
   outcome?: string;
+  /** registry calls: who chose the tool ("model" = the agent's model chose it), the validated arguments, the result */
+  selected_by?: "model" | "wingman";
+  status?: "ok" | "rejected" | "error";
+  args?: Record<string, unknown>;
+  chars?: number;
 }

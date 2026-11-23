@@ -213,6 +213,15 @@ def analyse(report: TestReport, files: list[str], preflight: PreflightReport | N
             if f not in g.files and "site-packages" not in f and not f.startswith(("/usr", "<")):
                 g.files.append(f)
         g.requirement_ids = sorted(set(g.requirement_ids) | set(case.requirement_ids))
+    # The run itself stopped (timeout, killed for memory): a cause of its own, even if junit lists no failing test.
+    if report.error and re.search(r"timed out|killed|memory limit", report.error, re.I):
+        timeout = "timed out" in report.error.lower()
+        groups["run:" + ("timeout" if timeout else "killed")] = FailureGroup(
+            key="run:" + ("timeout" if timeout else "killed"), category="infrastructure",
+            title="The test run was stopped " + ("by the time limit" if timeout else "by the sandbox"),
+            explanation=report.error + " Tests that had not finished have no result.", confidence="high",
+            evidence=[report.error], remediation="Look for tests that wait for input, the network or an endless loop; "
+            "the sandbox has no network.", action="review_tests")
     ordered = sorted(groups.values(), key=lambda g: (ORDER[g.category], -len(g.test_ids), g.key))
 
     counts = report.counts
@@ -257,6 +266,8 @@ def headline(a: TestAnalysis) -> str:
     s = a.summary
     if not s.get("total"):
         return "No test results."
+    if not s["affected"] and a.groups:
+        return f"{a.groups[0].title}; {s['passed']} test(s) passed before that."
     if not s["affected"]:
         return f"All {s['passed']} tests passed."
     first = a.groups[0] if a.groups else None

@@ -105,7 +105,9 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
           <EmptyState
             icon={generation.stage === "failed" || generation.stage === "interrupted" ? <AlertTriangle className="size-5" /> : <Code className="size-5" />}
             title={generation.title}>
-            {generation.stage === "blocked"
+            {(generation.stage === "failed" || generation.stage === "interrupted") && state.meta!.last_failure?.phase === "code"
+              ? state.meta!.last_failure.recovery
+              : generation.stage === "blocked"
               ? "Code is generated from the approved design, never from the original idea."
               : generation.stage === "ready"
                 ? "Classes, methods and signatures follow the class diagram exactly; every file records which design elements and requirements it implements."

@@ -80,8 +80,9 @@ def _bundle(request: LLMRequest) -> str | None:
                    '    response = client.post("/tasks", json={"title": "Write report"})\n'
                    '    assert response.status_code == 201 and response.json()["title"] == "Write report"\n')
         return json.dumps({"files": [{"path": path, "content": content}], "notes": "(mock) one API test for REQ-1 criterion 1."})
-    if task == "tester.tools":
-        return json.dumps({"tool": "done", "path": ""})
+    if task.endswith(".tools"):
+        # Mock agents gather no evidence: they answer "done" at once (no tool call is ever fabricated).
+        return json.dumps({"tool": "done", "args_json": "{}"})
     if task == "tester.diagnose":
         # Mock behaviour: compare the files the Tester was shown with the reference TaskFlow modules and restore the
         # ones that differ. (A real model reasons from the failing tests and requirements instead.)

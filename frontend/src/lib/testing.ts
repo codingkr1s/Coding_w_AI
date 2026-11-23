@@ -67,6 +67,7 @@ export function lead(analysis: TestAnalysis | null, preflight: PreflightReport |
   }
   if (!analysis) return null;
   const s = analysis.summary;
+  if (!s.affected && analysis.groups[0]) return { title: analysis.groups[0].title, detail: analysis.groups[0].explanation, tone: "warn" };
   if (!s.affected) return { title: `All ${s.passed} tests passed`, detail: analysis.stale ? "This run is from an older code version; run the tests again." : "", tone: "ok" };
   const first = analysis.groups[0];
   const shared = first && first.test_ids.length > 1 && !CATEGORY[first.category].ran;

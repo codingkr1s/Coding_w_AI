@@ -33,6 +33,8 @@ export interface ProjectMeta {
   basis: Record<string, number>;
   /** the background job in flight (persisted by the backend); phase is "" for jobs not tied to one phase */
   job?: { label: string; phase: string; op?: string } | null;
+  /** why the last background job failed (classified by the backend), until the same step succeeds */
+  last_failure?: JobFailure | null;
 }
 
 export interface ChatMessage {
@@ -410,6 +412,19 @@ export interface Proposal {
   files: Record<string, string>;
   diffs: Record<string, string>;
   applied: boolean;
+}
+
+export interface JobFailure {
+  label: string;
+  phase: string;
+  at: number;
+  category: "budget" | "quota" | "auth" | "configuration" | "provider_unavailable" | "invalid_output" | "sandbox" | "interrupted" | "internal";
+  title: string;
+  detail: string;
+  recovery: string;
+  retry: boolean;
+  resumable: boolean;
+  resets_at: string | null;
 }
 
 export interface TestsResponse {

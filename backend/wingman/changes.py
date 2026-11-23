@@ -27,7 +27,6 @@ from .models.requirements import RequirementsDoc
 from .models.review import ReviewReport
 from .store import Project
 from .store.project_store import _atomic_write
-from .tools.agent_tools import ProjectTools
 from .tools.failures import outcome_status
 from .tools.preflight import local_roots
 from .tools.change_intent import classify, deterministic_edit, mentioned_files, resolve_files
@@ -414,7 +413,7 @@ class ChangeMixin:
             if not failing:
                 plan.risks.append("No existing test fails. The bug is not reproduced by the tests; the diagnosis relies on "
                                   "the description and the code. Add a test for it after the fix.")
-        tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
+        tools = self._toolbox(project, "tester")
         source_paths = {f.path for f in manifest.files if f.kind == "source" and f.path.endswith(".py")}
         shown = {p: t for p, t in self._sources(project).items() if p in source_paths}
         diag = await Tester(self._context(project)).diagnose(design, requirements, report, tools, shown, bug_report=plan.request)
@@ -469,7 +468,8 @@ class ChangeMixin:
             plan.understanding = edit.description + " No architecture change is expected."
             self._step(plan, "tool:editor", "Prepared the edit without AI", edit.description)
         else:
-            out = await Developer(self._context(project)).edit({p: t or "" for p, t in sources.items()}, plan.request)
+            out = await Developer(self._context(project)).edit({p: t or "" for p, t in sources.items()}, plan.request,
+                                                               self._toolbox(project, "engineer", 2))
             proposed = {f.path: f.content for f in out.files if f.path in sources}
             ignored = [f.path for f in out.files if f.path not in sources]
             if ignored:
@@ -722,7 +722,8 @@ class ChangeMixin:
         instruction = ("Implement this approved change, touching as little as possible.\nRequest: " + plan.request
                        + "\nWhat changed in the design: " + _diff_line(plan.design_diff)
                        + ("\nRequirement changes: " + _diff_line(plan.requirements_diff) if any(plan.requirements_diff.values()) else ""))
-        out = await Developer(self._context(project)).revise(design, requirements, files, instruction, classes or list(mapping))
+        out = await Developer(self._context(project)).revise(design, requirements, files, instruction, classes or list(mapping),
+                                                             self._toolbox(project, "engineer", 2))
         self._set_code_changes(project, plan, {f.path: f.content for f in out.files}, package_name(design))
         if out.deviations:
             plan.risks.append("The Developer reports deviations: " + "; ".join(d.message for d in out.deviations[:4]))
@@ -992,7 +993,7 @@ class ChangeMixin:
             design, requirements = self._inputs(project)
             report = project.read("testrun", TestReport)
             manifest = self._manifest(project)
-            tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
+            tools = self._toolbox(project, "tester")
             source_paths = {f.path for f in manifest.files if f.kind in ("source", "test") and f.path.endswith(".py")}
             shown = {p: t for p, t in self._sources(project).items() if p in source_paths and
                      (p in plan.affected_files or not p.startswith("tests/"))}

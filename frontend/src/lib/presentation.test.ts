@@ -132,3 +132,16 @@ test("after generation, failure and interruption the state is explicit", () => {
   assert.match(interrupted.title, /Generation interrupted/);
   assert.equal(generationState({ ...base, phase: { status: "locked", note: "", updated_at: 0 }, hasResult: false, prerequisiteMet: false }).stage, "blocked");
 });
+
+test("scenario 8: a classified failure becomes the next action with its recovery", () => {
+  const m = meta({ requirements: { status: "approved" }, design: { status: "approved" }, refinement: { status: "approved" }, code: { status: "failed", note: "budget" } });
+  m.last_failure = { label: "generating code", phase: "code", at: 0, category: "budget", title: "Wingman's AI budget for this project is reached", detail: "", recovery: "Raise the limit under Activity & budget, then run the step again.", retry: false, resumable: true, resets_at: null };
+  const next = nextAction({ meta: m, busy: false });
+  assert.equal(next.kind, "fix");
+  assert.equal(next.title, "Wingman's AI budget for this project is reached");
+  assert.equal(next.cta, "Open Activity & budget");
+  assert.equal(next.view, "activity");
+  m.last_failure = { ...m.last_failure, category: "interrupted", title: "The previous job (generating code) was interrupted by a restart" };
+  assert.equal(nextAction({ meta: m, busy: false }).cta, "Open Code");
+  assert.equal(nextAction({ meta: m, busy: true }).kind, "working");      // a running job wins over an old failure
+});

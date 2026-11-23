@@ -370,3 +370,9 @@ def test_one_application_defect_hit_in_setup_and_in_test_bodies_is_one_cause():
     groups = failures.analyse(TestReport(runner="docker", cases=setup + body), FILES).groups
     assert len(groups) == 1 and len(groups[0].test_ids) == 6 and groups[0].phases == {"setup": 4, "call": 2}
     assert groups[0].category == "application" and groups[0].action == "diagnose_code"
+
+
+def test_a_timed_out_run_is_a_cause_of_its_own():
+    report = TestReport(runner="docker", error="Timed out after 120s (killed).", cases=[case("a", "passed")])
+    a = failures.analyse(report, FILES)
+    assert [g.key for g in a.groups] == ["run:timeout"] and a.groups[0].category == "infrastructure"
