@@ -24,13 +24,16 @@ from .models.requirements import RequirementsDoc
 from .store import Project
 from .tools import sandbox
 from .tools.agent_tools import ProjectTools
-from .tools.codegen import module_map, package_name, plan_layers, sanitize_path, unavailable_imports
+from .tools.codegen import module_map, package_name, plan_layers, sanitize_path
 from .tools.codetrace import add_code_to_trace, impact, symbol_snapshot
 from .tools.codewriter import CodeWriter, sha
 from .tools.deploy import docker_checks, render_files, static_checks
 from .tools.drift import apply_code_to_design, compare_design_code, parse_sources, scan
 from .tools.pyast import requirement_markers
 from .tools.trace import build_trace
+from .tools import failures as failure_tools
+from .tools import preflight as preflight_tools
+from .models.testing import PreflightReport, TestAnalysis
 
 MAX_REPAIR_ATTEMPTS = 3
 ALLOWED_ROOT_FILES = {"requirements.txt", "README.md"}
@@ -188,10 +191,12 @@ class LifecycleMixin:
         for item in self._conformance(design, files):
             deviations.append(Deviation(element=item.element, severity=item.severity, message=item.detail))
         deviations.extend(Deviation(element="files", severity="warning", message=p) for p in problems)
-        for module, where in unavailable_imports(files, pkg).items():
-            deviations.append(Deviation(element="dependencies", severity="warning", message=(
-                f"The code imports '{module}' ({', '.join(where)}), which the test sandbox does not provide; tests that "
-                "import it will fail. Add it to infra/sandbox/Dockerfile or avoid it.")))
+        # One manifest for tests and deployment: every third-party import must be declared in requirements.txt (the
+        # project test environment and the deployment image both install exactly that file).
+        static = preflight_tools.analyse(files, list(files), files.get("requirements.txt", ""), None)
+        for issue in static.issues:
+            if issue.kind in ("not_declared", "unresolved", "invalid_requirement"):
+                deviations.append(Deviation(element="dependencies", severity="warning", message=issue.detail))
 
         manifest = self._manifest(project)
         manifest, notes = self._store_files(project, files, infos, overwrite=overwrite, origin="developer", manifest=manifest)
@@ -316,7 +321,126 @@ class LifecycleMixin:
         status = await sandbox.select_runner(self.settings)
         return {"runner": status.runner, "available": status.available, "detail": status.detail}
 
-    async def _run_tests(self, project: Project) -> TestReport:
+    # ------------------------------------------------------------------ preflight and test environment
+
+    def _requirements_text(self, project: Project) -> str:
+        return CodeWriter(project).read("requirements.txt") or ""
+
+    async def _environment_image(self, project: Project) -> tuple[str, str]:
+        """(image, "project" | "base"): the project environment when it has been prepared for the declared
+        requirements, else the base sandbox image."""
+        declared, _ = preflight_tools.parse_requirements(self._requirements_text(project))
+        tag = preflight_tools.environment_tag(self.settings.sandbox_image, declared)
+        if declared and await sandbox.image_exists(tag):
+            return tag, "project"
+        return self.settings.sandbox_image, "base"
+
+    async def _preflight(self, project: Project, status: "sandbox.RunnerStatus | None" = None) -> PreflightReport:
+        """Imports vs declared dependencies vs what the test environment really provides (deterministic)."""
+        status = status or await sandbox.select_runner(self.settings)
+        image, environment = await self._environment_image(project) if status.runner == "docker" else ("local", "base")
+        cache = self.__dict__.setdefault("_probes", {})
+        probe = None
+        if status.runner == "docker":
+            probe = cache.get(image) or await sandbox.probe_image(image)
+        elif status.runner == "local-unsandboxed":
+            probe = cache.get("local") or await sandbox.probe_local()
+        if probe is not None:
+            cache[image] = probe
+        writer = CodeWriter(project)
+        files = writer.list_files()
+        manifest = self._manifest(project)
+        report = preflight_tools.analyse(self._sources(project), files, self._requirements_text(project), probe,
+                                         image=image, environment=environment,
+                                         entrypoint=manifest.entrypoint if manifest and ":" in manifest.entrypoint else "")
+        project.write("preflight", report, agent="system", summary="ok" if report.ok else
+                      f"{len(report.blocking)} blocking: " + ", ".join(i.module or i.distribution for i in report.blocking))
+        self._publish(project, {"type": "artefact", "artefact": "preflight"})
+        self._publish(project, {"type": "tool", "tool": "preflight", "status": "ok" if report.ok else "failed",
+                                "detail": f"{len(report.blocking)} blocking issue(s)"})
+        return report
+
+    def test_analysis(self, project: Project) -> TestAnalysis | None:
+        report = project.read("testrun", TestReport)
+        if report is None:
+            return None
+        requirements = project.read("requirements", RequirementsDoc)
+        return failure_tools.analyse(report, CodeWriter(project).list_files(), project.read("preflight", PreflightReport),
+                                     project.meta().versions.get("code", 0),
+                                     [r.id for r in requirements.requirements] if requirements else [])
+
+    def run_preflight(self, project_id: str) -> None:
+        self._launch(project_id, "checking the test environment", self._preflight_job, phase="")
+
+    async def _preflight_job(self, project: Project) -> None:
+        report = await self._preflight(project)
+        self._say(project, "system", "Preflight: the test environment can run the application." if report.ok else
+                  "Preflight: " + "; ".join(i.detail for i in report.blocking[:3]), kind="notice")
+
+    def prepare_environment(self, project_id: str) -> None:
+        self._launch(project_id, "preparing the test environment", self._prepare_environment, phase="tests")
+
+    async def _prepare_environment(self, project: Project) -> None:
+        """Build the project test environment with exactly the validated declared requirements (no AI, no file change)."""
+        status = await sandbox.select_runner(self.settings)
+        if status.runner != "docker":
+            self._say(project, "system", "A project test environment needs Docker: " + status.detail, kind="error")
+            return
+        declared, refused = preflight_tools.parse_requirements(self._requirements_text(project))
+        if not declared:
+            self._say(project, "system", "requirements.txt declares nothing Wingman can install.", kind="notice")
+            return
+        tag = preflight_tools.environment_tag(self.settings.sandbox_image, declared)
+        self._publish(project, {"type": "activity", "agent": "devops", "text": f"Building the test environment ({', '.join(declared)})"})
+        ok, log = await sandbox.build_environment(self.settings.sandbox_image, tag, declared)
+        self._publish(project, {"type": "tool", "tool": "docker build", "status": "ok" if ok else "failed", "detail": tag})
+        if not ok:
+            self._record_change(project, "environment", f"Test environment build failed ({tag})")
+            self._say(project, "system", "The test environment could not be built; nothing changed. Build output:\n```\n"
+                      + log[-1500:] + "\n```", kind="error", payload={"environment": tag})
+            return
+        self._record_change(project, "environment", f"Prepared the test environment {tag}: {', '.join(declared)}",
+                            artefacts=["requirements.txt"])
+        report = await self._preflight(project, status)
+        self._say(project, "system", f"Prepared the test environment with {', '.join(declared)}"
+                  + (f" (not installed: {', '.join(l for l, _ in refused)})" if refused else "") + ". "
+                  + ("Preflight passes now; run the tests to see what they say about the behaviour."
+                     if report.ok else "Preflight still reports: " + "; ".join(i.detail for i in report.blocking[:3])),
+                  kind="notice", payload={"environment": tag})
+
+    def declare_dependency(self, project_id: str, distribution: str, code_version: int) -> None:
+        """Add a dependency the preflight identified (import -> installed distribution) to requirements.txt."""
+        project = self.store.get(project_id)
+        report = project.read("preflight", PreflightReport)
+        issue = next((i for i in (report.issues if report else []) if i.kind == "not_declared" and i.distribution == distribution), None)
+        if issue is None:
+            raise KeyError(f"No preflight finding proposes declaring '{distribution}'.")
+        if project.meta().versions.get("code", 0) != code_version:
+            raise ValueError("The code changed since this proposal was made; run the preflight again.")
+        self._launch(project_id, f"declaring {distribution}", lambda p: self._declare_dependency(p, distribution))
+
+    async def _declare_dependency(self, project: Project, distribution: str) -> None:
+        text = self._requirements_text(project)
+        declared, _ = preflight_tools.parse_requirements(text)
+        if distribution in preflight_tools.declared_names(declared):
+            self._say(project, "system", f"{distribution} is already declared.", kind="notice")
+            return
+        new = text + ("" if not text or text.endswith("\n") else "\n") + distribution + "\n"
+        manifest = self._manifest(project)
+        existing = {f.path: f for f in manifest.files} if manifest else {}
+        info = existing.get("requirements.txt")
+        infos = {"requirements.txt": {"kind": info.kind if info else "config", "layer": info.layer if info else "entrypoint",
+                                      "elements": [], "requirement_ids": []}}
+        manifest, notes = self._store_files(project, {"requirements.txt": new}, infos, overwrite=True,
+                                            origin="maintainer", manifest=manifest)
+        version = self._save_manifest(project, manifest, "maintainer", f"Declared the dependency {distribution}")
+        self._record_change(project, "dependency", f"Declared {distribution} in requirements.txt", artefacts=["requirements.txt"])
+        self._mark_stale(project, ["tests", "deploy"], f"requirements.txt changed (code v{version})")
+        await self._preflight(project)
+        self._say(project, "system", f"Declared **{distribution}** in requirements.txt (code v{version}). Prepare the test "
+                  "environment so it is installed, then run the tests.", kind="notice")
+
+    async def _run_tests(self, project: Project, force: bool = False) -> TestReport:
         design, requirements = self._inputs(project)
         manifest = self._manifest(project)
         meta = project.meta()
@@ -329,10 +453,22 @@ class LifecycleMixin:
             self._phase(project, "tests", "blocked", "No sandbox available" if not status.available else "No code")
             self._say(project, "tester", f"I cannot run the tests: {report.error}", kind="error")
             return report
-        self._publish(project, {"type": "activity", "agent": "tester", "text": f"Running tests ({status.runner})"})
+        preflight = await self._preflight(project, status)
+        if preflight.blocking and not force:
+            # Running would only reproduce the same import errors in every test: say what is missing instead.
+            report.error = "Tests not run: the test environment cannot run the application. " + "; ".join(
+                i.detail for i in preflight.blocking[:4])
+            self._phase(project, "tests", "blocked", "Preflight: " + ", ".join(
+                i.module or i.distribution for i in preflight.blocking[:4]) + " unavailable")
+            self._say(project, "tester", report.error + " Prepare the test environment in the **Tests** tab (no AI call).",
+                      kind="notice", payload={"artefact": "preflight"})
+            return report
+        image = preflight.image if status.runner == "docker" else None
+        self._publish(project, {"type": "activity", "agent": "tester", "text": f"Running tests ({status.runner}"
+                                + (", project environment" if preflight.environment == "project" else "") + ")"})
         sources = self._sources(project)
         try:
-            raw = await sandbox.run_tests(status, self.settings, CodeWriter(project).root)
+            raw = await sandbox.run_tests(status, self.settings, CodeWriter(project).root, image=image)
         except Exception as e:  # sandbox failure must never look like a pass
             report.error = f"The test run failed to start: {e}"
             self._save_report(project, report, requirements)
@@ -389,12 +525,33 @@ class LifecycleMixin:
                       "Please look at the failures yourself or change the design.", kind="notice")
             return
         design, requirements = self._inputs(project)
+        analysis = self.test_analysis(project)
+        blockers = [g for g in analysis.groups if g.category in ("environment", "infrastructure")]
+        semantic = [g for g in analysis.groups if g.category in ("application", "assertion", "test_quality", "unknown")]
+        if blockers:
+            self._say(project, "tester", "Deterministic analysis (no AI): " + "; ".join(
+                f"**{g.title}** ({len(g.test_ids)} test{'s' if len(g.test_ids) != 1 else ''})" for g in blockers)
+                + ". These tests could not run; fixing the application code would not help. "
+                + ("Resolve this first in the **Tests** tab." if not semantic else
+                   f"The AI diagnosis below covers only the {sum(len(g.test_ids) for g in semantic)} test(s) that ran and failed."),
+                kind="notice", payload={"artefact": "testrun", "groups": [g.key for g in blockers]})
+        if not semantic:
+            return
+        keys = sorted(g.key for g in semantic)
+        previous = project.read("proposal", Proposal)
+        code_version = meta.versions.get("code", 0)
+        if previous is not None and not previous.applied and previous.group_keys == keys and previous.code_version == code_version:
+            self._say(project, "system", "These failures were already diagnosed for this code version; the proposal is "
+                      "below. Nothing changed, so asking again would repeat the same AI call.", kind="notice")
+            return
+        failing_ids = {t for g in semantic for t in g.test_ids}
+        focused = report.model_copy(update={"cases": [c for c in report.cases if c.outcome == "passed" or c.id in failing_ids]})
         tester = Tester(self._context(project))
         tools = ProjectTools(project, lambda e: self._publish(project, e), "tester")
         manifest = self._manifest(project)
         source_paths = {f.path for f in manifest.files if f.kind == "source" and f.path.endswith(".py")} if manifest else set()
         shown = {p: t for p, t in self._sources(project).items() if p in source_paths}
-        diag: Diagnosis = await tester.diagnose(design, requirements, report, tools, shown)
+        diag: Diagnosis = await tester.diagnose(design, requirements, focused, tools, shown)
         writer = CodeWriter(project)
         files, diffs = {}, {}
         for f in diag.files if diag.classification in ("code_defect", "test_defect") else []:
@@ -403,7 +560,8 @@ class LifecycleMixin:
                 files[path] = f.content
                 diffs[path] = writer.preview(path, f.content)
         proposal = Proposal(id=uuid.uuid4().hex[:8], kind="test_fix", summary=diag.fix_summary, explanation=diag.explanation,
-                            classification=diag.classification, files=files, diffs=diffs, created_at=time.time())
+                            classification=diag.classification, files=files, diffs=diffs, created_at=time.time(),
+                            group_keys=keys, code_version=code_version)
         project.write("proposal", proposal, agent="tester", summary=f"{diag.classification}: {diag.fix_summary}"[:200])
         self._publish(project, {"type": "artefact", "artefact": "proposal"})
         tester.say(f"**{diag.classification.replace('_', ' ')}.** {diag.explanation}\n\n"

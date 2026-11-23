@@ -1,6 +1,6 @@
 // What the Change Studio shows for a plan: where it is in the flow, what the developer can do, and one sentence that
-// says what is going on. Derived only from the plan's persisted status.
-import type { ChangeKind, ChangePlan, ChangeStatus } from "./types";
+// says what is going on. Derived only from the plan's persisted state (status, what was applied, what was verified).
+import type { Blocker, ChangeKind, ChangePlan, ChangeStatus } from "./types";
 
 export const CHANGE_STEPS = ["Understand", "Impact", "Review", "Apply", "Verify"] as const;
 
@@ -18,6 +18,8 @@ export function positionOf(plan: Pick<ChangePlan, "status" | "applied">): FlowPo
     case "draft":
     case "analyzing":
       return { current: 0, state: "working" };          // understanding the request and computing its impact
+    case "blocked":
+      return { current: 0, state: "stopped" };          // a precondition is missing; nothing was changed
     case "awaiting_approval":
     case "awaiting_code_approval":
       return { current: 2, state: "waiting" };
@@ -43,9 +45,15 @@ export type ChangeAction =
   | { id: "approve"; label: string; resolution?: string; primary?: boolean }
   | { id: "approve-code"; label: string; primary?: boolean }
   | { id: "reject"; label: string }
-  | { id: "reanalyze"; label: string; fresh?: boolean }
+  | { id: "reanalyze"; label: string; fresh?: boolean; primary?: boolean }
   | { id: "repair"; label: string; primary?: boolean }
-  | { id: "restore"; label: string };
+  | { id: "restore"; label: string }
+  /** leave the Change Studio for the phase that provides the missing precondition */
+  | { id: "open"; label: string; view: string; primary?: boolean }
+  /** analyse the same request again as another kind (the developer picks it) */
+  | { id: "choose-kind"; label: string; primary?: boolean }
+  /** pick one of the existing files (missing, ambiguous or unnamed file) */
+  | { id: "pick-file"; label: string; primary?: boolean };
 
 const RESOLUTION_LABEL: Record<string, string> = {
   code_to_design: "Update the design from the code",
@@ -56,7 +64,68 @@ const RESOLUTION_LABEL: Record<string, string> = {
 
 export const MAX_REPAIR_ROUNDS = 2;
 
+/** What is missing, in words, and where it can be provided. */
+export const BLOCKERS: Record<Blocker, { title: string; open?: { label: string; view: string }; pickFile?: boolean; hint?: string }> = {
+  missing_file: { title: "The file was not found in the generated code", pickFile: true },
+  ambiguous_file: { title: "Several files have this name", pickFile: true },
+  choose_file: { title: "The request does not say which file to edit", pickFile: true },
+  no_code: { title: "There is no generated code yet", open: { label: "Open Code", view: "code" }, hint: "Generate the code in P4 first, or describe the change as a feature or architecture change." },
+  no_tests: { title: "There are no generated tests yet", open: { label: "Open Testing", view: "tests" }, hint: "Generate the tests in P5 first. If the request is not about the test suite (for example a code edit), choose another kind of change." },
+  no_design: { title: "There is no design yet", open: { label: "Open Architecture", view: "design" }, hint: "Approve the requirements so the Architect can create the design." },
+  no_requirements: { title: "There are no requirements yet", open: { label: "Open Requirements", view: "requirements" }, hint: "Describe the idea and approve the requirements first." },
+  unsupported_file: { title: "The file cannot be edited as text" },
+  no_edit: { title: "No file change could be prepared from the request" },
+};
+
+/** The sentence under the headline of a stopped plan: the specific reason, unless it only repeats the headline. */
+export function blockerDetail(plan: Pick<ChangePlan, "blocker" | "error">): string {
+  if (!plan.blocker) return plan.error;
+  return BLOCKERS[plan.blocker].hint ?? plan.error;
+}
+
+export interface TimelineStep<T> {
+  step: T;
+  /** how many times this step (or this pair of steps) happened in a row */
+  repeats: number;
+}
+
+/**
+ * Consecutive identical attempts ("Analysis started", "Analysis failed", five times) become one entry with a count.
+ * Nothing is dropped: the count says how often, the first occurrence keeps its time.
+ */
+export function compactSteps<T extends { actor: string; action: string; detail: string; status: string }>(steps: T[]): TimelineStep<T>[] {
+  const same = (a: T, b: T) => a.actor === b.actor && a.action === b.action && a.detail === b.detail && a.status === b.status;
+  const out: TimelineStep<T>[] = [];
+  let i = 0;
+  while (i < steps.length) {
+    // a repeated pair (started/failed), then a repeated single step
+    if (i + 3 < steps.length && same(steps[i], steps[i + 2]) && same(steps[i + 1], steps[i + 3])) {
+      let n = 1;
+      while (i + 2 * n + 1 < steps.length && same(steps[i], steps[i + 2 * n]) && same(steps[i + 1], steps[i + 2 * n + 1])) n++;
+      out.push({ step: steps[i], repeats: n }, { step: steps[i + 1], repeats: n });
+      i += 2 * n;
+      continue;
+    }
+    let n = 1;
+    while (i + n < steps.length && same(steps[i], steps[i + n])) n++;
+    out.push({ step: steps[i], repeats: n });
+    i += n;
+  }
+  return out;
+}
+
+/** Only actions that can actually help: a missing precondition is never answered with "Try again". */
 export function actionsFor(plan: ChangePlan): ChangeAction[] {
+  const blocker = plan.blocker || null;
+  if (blocker && (plan.status === "blocked" || plan.status === "failed")) {
+    const b = BLOCKERS[blocker];
+    return [
+      ...(b.pickFile ? [{ id: "pick-file" as const, label: "Select an existing file", primary: true }] : []),
+      ...(b.open ? [{ id: "open" as const, label: b.open.label, view: b.open.view, primary: !b.pickFile }] : []),
+      { id: "choose-kind", label: "Choose another kind of change", primary: !b.pickFile && !b.open },
+      { id: "reject", label: "Dismiss" },
+    ];
+  }
   switch (plan.status) {
     case "awaiting_approval":
       if (plan.kind === "code" || (plan.kind === "bug" && plan.resolution_options.length)) {
@@ -72,9 +141,10 @@ export function actionsFor(plan: ChangePlan): ChangeAction[] {
       ];
     case "awaiting_code_approval": {
       const n = plan.code_changes?.length ?? plan.code_files ?? 0;
+      const apply = plan.kind === "edit" ? `Apply the edit${n > 1 ? ` (${n} files)` : ""}` : n ? `Apply ${n} file change${n === 1 ? "" : "s"} and verify` : "Apply and verify";
       return [
-        { id: "approve-code", label: n ? `Apply ${n} file change${n === 1 ? "" : "s"} and verify` : "Apply and verify", primary: true },
-        { id: "reject", label: "Reject the code change" },
+        { id: "approve-code", label: apply, primary: true },
+        { id: "reject", label: plan.kind === "edit" ? "Reject" : "Reject the code change" },
       ];
     }
     case "verification_failed":
@@ -85,10 +155,12 @@ export function actionsFor(plan: ChangePlan): ChangeAction[] {
     case "completed":
       return plan.restorable ? [{ id: "restore", label: "Restore the previous state" }] : [];
     case "failed":
+      // An agent or tool failed (not a missing precondition): retrying can help, and the cache can be bypassed.
       return [
-        { id: "reanalyze", label: "Try again" },
+        { id: "reanalyze", label: "Try again", primary: true },
         { id: "reanalyze", label: "Try again without cached answers", fresh: true },
         ...(plan.restorable ? [{ id: "restore" as const, label: "Restore the previous state" }] : []),
+        ...(!plan.applied.length ? [{ id: "reject" as const, label: "Dismiss" }] : []),
       ];
     case "conflict":
     case "rejected":
@@ -102,29 +174,61 @@ function approveLabel(kind: ChangeKind): string {
   return kind === "requirement" ? "Approve requirement and design changes" : kind === "design" ? "Approve design changes" : "Approve";
 }
 
+const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0] ?? "");
+
+/** What a completed plan actually proves, from what it wrote and what ran. Never "verified" without passing tests. */
+export function completionText(plan: ChangePlan): string {
+  const v = plan.verification;
+  const testsPassed = !!v?.tests_ran && !(v.failed + v.errors);
+  const before = v?.preexisting_failures?.length ?? 0;
+  const testsLine = v?.tests_ran
+    ? testsPassed ? `The tests pass (${v.passed}).`
+      : before === v.failed + v.errors ? `The tests ran: ${v.passed} passed; ${before} were already failing before this change, no new failure.`
+        : `${v.failed + v.errors - before} test(s) fail that passed before.`
+    : `Behavioural tests were not run${/no tests/i.test(v?.note ?? "") ? " (no tests exist yet)" : ""}.`;
+  if (plan.kind === "edit") {
+    const checked = v?.files_checked ?? [];
+    return `File edit applied${checked.length ? `: ${list(checked)}` : ""}. ${checked.length ? "The changed lines were verified on disk. " : ""}${testsLine}`;
+  }
+  if (plan.kind === "code" && plan.resolution === "defer") return "Deferred. Nothing was changed; the differences stay listed in Maintenance.";
+  if (!plan.applied.length) return plan.kind === "bug" ? "Closed without a code change." : "Closed. Nothing was written.";
+  const wroteCode = plan.applied.some((a) => a.startsWith("code") || a.startsWith("tests"));
+  if (testsPassed && wroteCode) {
+    return `Applied and verified: ${list(plan.applied)}. ${testsLine}${!v?.structural_differences ? " The code matches the design (structure)." : ""}`;
+  }
+  return `Applied: ${list(plan.applied)}.${wroteCode ? "" : " No code file was changed."} ${testsLine}`;
+}
+
 /** One plain sentence: what is happening and whether the developer needs to act. */
 export function headline(plan: ChangePlan): { text: string; needsYou: boolean } {
+  if (plan.blocker && (plan.status === "blocked" || plan.status === "failed")) {
+    return { text: `${BLOCKERS[plan.blocker].title}. Nothing was changed.`, needsYou: true };
+  }
   switch (plan.status) {
     case "draft":
     case "analyzing":
       return { text: "Wingman is analysing the request. Nothing has been changed.", needsYou: false };
+    case "blocked":
+      return { text: "Wingman cannot continue with this request yet. Nothing was changed.", needsYou: true };
     case "awaiting_approval":
       return plan.kind === "code"
         ? { text: "Choose how to resolve the differences. Nothing has been changed yet.", needsYou: true }
         : { text: "The plan is ready for your review. Nothing has been applied yet.", needsYou: true };
     case "awaiting_code_approval":
       return {
-        text: plan.applied.length
-          ? "Requirements and design are applied. Review the code diff; the code is unchanged until you approve."
-          : "Review the proposed code diff. No file is written until you approve.",
+        text: plan.kind === "edit"
+          ? "Review the edit below. The file is unchanged until you apply it."
+          : plan.applied.length
+            ? "Requirements and design are applied. Review the code diff; the code is unchanged until you approve."
+            : "Review the proposed code diff. No file is written until you approve.",
         needsYou: true,
       };
     case "applying":
       return { text: "Applying the approved changes.", needsYou: false };
     case "verifying":
-      return { text: "Running the tests and the design/code comparison.", needsYou: false };
+      return { text: plan.kind === "edit" ? "Checking the written file and running the tests that exist." : "Running the tests and the design/code comparison.", needsYou: false };
     case "completed":
-      return { text: plan.verification?.tests_ran ? "Applied and verified: the tests pass and the code matches the design." : "Applied. " + (plan.verification?.note || ""), needsYou: false };
+      return { text: completionText(plan), needsYou: false };
     case "verification_failed":
       return { text: "Applied, but verification found problems. Repair it or restore the previous state.", needsYou: true };
     case "failed":
@@ -139,10 +243,11 @@ export function headline(plan: ChangePlan): { text: string; needsYou: boolean } 
 }
 
 export const KIND_LABEL: Record<ChangeKind, string> = {
-  requirement: "Requirement or feature",
-  design: "Design change",
-  code: "Code ↔ design reconciliation",
-  bug: "Bug report",
+  requirement: "Feature or requirement",
+  design: "Architecture change",
+  edit: "Code edit",
+  code: "Reconcile code and design",
+  bug: "Bug fix",
   tests: "Test improvement",
 };
 
@@ -151,15 +256,35 @@ export const STATUS_TEXT: Record<ChangeStatus, string> = {
   analyzing: "Analysing",
   awaiting_approval: "Waiting for your approval",
   applying: "Applying",
-  awaiting_code_approval: "Code diff waiting for approval",
+  awaiting_code_approval: "Waiting for your approval",
   verifying: "Verifying",
   completed: "Completed",
   verification_failed: "Verification failed",
   failed: "Failed",
+  blocked: "Blocked",
   rejected: "Rejected",
   conflict: "Version conflict",
   restored: "Restored",
 };
+
+export type StatusTone = "emerald" | "rose" | "amber" | "slate" | "sky";
+
+/** The short status shown in lists: "Completed" is split by what was actually evidenced. */
+export function statusBadge(plan: Pick<ChangePlan, "status" | "kind" | "verification" | "applied" | "resolution" | "blocker">): { text: string; tone: StatusTone } {
+  if (plan.blocker && (plan.status === "failed" || plan.status === "blocked")) return { text: "Blocked", tone: "amber" };
+  if (plan.status === "completed") {
+    const v = plan.verification;
+    if (plan.kind === "code" && plan.resolution === "defer") return { text: "Deferred", tone: "slate" };
+    if (!plan.applied.length) return { text: "Closed", tone: "slate" };
+    if (v?.tests_ran && !(v.failed + v.errors)) return { text: "Verified", tone: "emerald" };
+    if (v?.tests_ran && (v.preexisting_failures?.length ?? 0) === v.failed + v.errors) return { text: "Applied · no new failures", tone: "sky" };
+    return { text: "Applied · not tested", tone: "sky" };
+  }
+  const s = plan.status;
+  const tone: StatusTone = s === "verification_failed" || s === "failed" || s === "conflict" ? "rose"
+    : s === "awaiting_approval" || s === "awaiting_code_approval" || s === "blocked" ? "amber" : s === "rejected" || s === "restored" ? "slate" : "sky";
+  return { text: STATUS_TEXT[s], tone };
+}
 
 export function isActive(status: ChangeStatus): boolean {
   return status === "draft" || status === "analyzing" || status === "applying" || status === "verifying";

@@ -27,7 +27,8 @@ from .models.requirements import Answer, AnsweredRound, Clarifications, Requirem
 from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestions
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
-from .changes import ChangeMixin
+from .changes import ChangeMixin, intent_note
+from .tools.change_intent import classify as classify_change
 from .lifecycle import LifecycleMixin
 from .insights import InsightsMixin
 from .verify import VerificationMixin
@@ -181,8 +182,8 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
     def generate_tests(self, project_id: str, overwrite: bool = False, override: str | None = None) -> None:
         self._launch(project_id, "writing tests", lambda p: self._generate_tests(p, overwrite, override), phase="tests")
 
-    def run_tests(self, project_id: str) -> None:
-        self._launch(project_id, "running tests", self._run_tests, phase="tests")
+    def run_tests(self, project_id: str, force: bool = False) -> None:
+        self._launch(project_id, "running tests", lambda p: self._run_tests(p, force), phase="tests")
 
     def diagnose(self, project_id: str) -> None:
         self._launch(project_id, "diagnosing failures", self._diagnose, phase="tests")
@@ -630,7 +631,11 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         # The stored review may be older than the design; rule findings are re-checked against the current model.
         findings, _ = check_design(design, requirements)
         llm = [f for f in (review.findings if review else []) if f.source == "llm"]
-        return assess(design, requirements, findings + llm, previous, note)
+        quality = assess(design, requirements, findings + llm, previous, note)
+        unchanged = {k for k, v in (review.unchanged_fixes if review else {}).items() if v == version}
+        for group in quality.groups:
+            group.fix_unchanged = group.key in unchanged
+        return quality
 
     def repair_design(self, project_id: str, repair_ids: list[str]) -> None:
         project = self.store.get(project_id)
@@ -678,6 +683,9 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         groups = [g for g in (quality.groups if quality else []) if g.key in group_keys]
         if not groups:
             raise KeyError("no matching problem")
+        if all(g.fix_unchanged for g in groups):
+            raise SuggestionError("The Architect already returned this design unchanged for these problems. Asking again "
+                                  "would repeat the same AI call; describe the fix in your own words, or change the design.")
         self._launch(project_id, "fixing design issues", lambda p: self._fix_design_issues(p, groups),
                      phase="design")
 
@@ -691,6 +699,21 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         revision = await architect.revise(design, requirements, instruction)
         revised, repairs = auto_repair(revision.design, requirements, previous=design,
                                        change_note=revision.change_summary)
+        if not any(design_diff(design, revised).values()):
+            # Nothing changed, so nothing is resolved: no new version, findings keep their severity, and the attempt is
+            # remembered so the same call is not offered again for this version.
+            if old_review is not None:
+                version = project.meta().versions.get("design", 0)
+                old_review.unchanged_fixes = {**old_review.unchanged_fixes, **{g.key: version for g in groups}}
+                project.write("review", old_review, agent="reviewer", summary="The Architect's fix changed nothing")
+                self._publish(project, {"type": "artefact", "artefact": "review"})
+            self._say(project, "system", "The Architect returned the design unchanged, so the chosen problem"
+                      + ("s are" if len(groups) > 1 else " is") + " not resolved and no new version was saved. "
+                      "Asking again would repeat the same call: describe the fix in your own words under Review & refine, "
+                      "or approve with a recorded override if the finding does not apply.",
+                      kind="notice", payload={"still_open": sorted(g.key for g in groups), "unchanged": True})
+            self._phase(project, "design", "review", "The Architect's fix changed nothing")
+            return
         await self._save_design(project, revised, agent="architect", summary=f"Targeted fix: {revision.change_summary}")
         architect.say(revision.change_summary, kind="changes",
                       payload={"artefact": "design", "diff": design_diff(design, revised)})
@@ -826,8 +849,16 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         elif decision.intent == "change" and not rid and self._downstream_exists(project):
             # Once a design is approved, a change can reach code and tests: it becomes a ChangePlan with an impact
             # preview and explicit approvals instead of an immediate edit.
-            kind = "requirement" if decision.target == "analyst" else "design"
-            plan = self._new_plan(project, kind, decision.restated, "chat")
+            # The Coordinator only knows the Analyst and the Architect. A direct source edit, a bug or a test request
+            # is recognised from the developer's own words (deterministic), so it is not turned into a design change.
+            intent = classify_change(text)
+            if intent.kind in ("edit", "bug", "tests", "code") and intent.confidence != "low":
+                kind, request = intent.kind, text
+            else:
+                kind, request = ("requirement" if decision.target == "analyst" else "design"), decision.restated
+            plan = self._new_plan(project, kind, request, "chat")
+            plan.intent_reason = intent_note(intent, kind)
+            self._save_plan(project, plan)
             self._say(project, "coordinator", f"This change can affect approved work, so I opened **{plan.id}** in the "
                       "Change Studio. The agents analyse its impact now; nothing is applied until you approve.",
                       kind="notice", payload={"change_id": plan.id})

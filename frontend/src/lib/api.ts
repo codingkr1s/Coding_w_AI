@@ -3,6 +3,7 @@ import type {
   BudgetLimits,
   BudgetResponse,
   ChangeKind,
+  ChangeSuggestion,
   ChangePlan,
   CompareResponse,
   EvidenceResponse,
@@ -84,7 +85,11 @@ export const api = {
     request(`/api/projects/${id}/code/generate`, post({ overwrite, override_reason: overrideReason })),
   tests: (id: string) => request<TestsResponse>(`/api/projects/${id}/tests`),
   generateTests: (id: string, overwrite = false) => request(`/api/projects/${id}/tests/generate`, post({ overwrite })),
-  runTests: (id: string) => request(`/api/projects/${id}/tests/run`, post()),
+  runTests: (id: string, force = false) => request(`/api/projects/${id}/tests/run`, post({ force })),
+  preflight: (id: string) => request(`/api/projects/${id}/tests/preflight`, post()),
+  prepareEnvironment: (id: string) => request(`/api/projects/${id}/tests/environment`, post()),
+  declareDependency: (id: string, distribution: string, codeVersion: number) =>
+    request(`/api/projects/${id}/tests/dependency`, post({ distribution, code_version: codeVersion })),
   diagnose: (id: string) => request(`/api/projects/${id}/tests/diagnose`, post()),
   applyProposal: (id: string) => request(`/api/projects/${id}/proposal/apply`, post()),
   deploy: (id: string) => request<DeployResponse>(`/api/projects/${id}/deploy`),
@@ -112,7 +117,9 @@ export const api = {
   // Change Impact Studio
   changes: (id: string) => request<ChangePlan[]>(`/api/projects/${id}/changes`),
   change: (id: string, changeId: string) => request<ChangePlan>(`/api/projects/${id}/changes/${changeId}`),
-  createChange: (id: string, kind: ChangeKind, text: string) => request<ChangePlan>(`/api/projects/${id}/changes`, post({ kind, text })),
+  createChange: (id: string, kind: ChangeKind | "auto", text: string, file = "") => request<ChangePlan>(`/api/projects/${id}/changes`, post({ kind, text, file })),
+  suggestChange: (id: string, text: string) => request<ChangeSuggestion>(`/api/projects/${id}/changes/suggest?text=${encodeURIComponent(text)}`),
+  retargetChange: (id: string, changeId: string, kind: ChangeKind, file = "") => request(`/api/projects/${id}/changes/${changeId}/retarget`, post({ kind, file })),
   reanalyzeChange: (id: string, changeId: string, fresh = false) => request(`/api/projects/${id}/changes/${changeId}/analyze`, post({ fresh })),
   approveChange: (id: string, changeId: string, resolution?: string) =>
     request(`/api/projects/${id}/changes/${changeId}/approve`, post({ resolution: resolution ?? null })),

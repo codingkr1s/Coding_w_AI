@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { assistantSuggestions, contextMessages, dedupeConsecutive, displayStatus, nextAction, phaseStatuses, provenance } from "./presentation.ts";
+import { assistantSuggestions, contextMessages, conversation, dedupeConsecutive, displayStatus, elementLabel, generationState, nextAction, phaseStatuses, provenance } from "./presentation.ts";
 import type { ChatMessage, ProjectMeta } from "./types.ts";
 
 const IDS = ["requirements", "design", "refinement", "code", "tests", "deploy", "maintenance"] as const;
@@ -59,13 +59,28 @@ test("next action precedence: running > failure > pending changes > blocking iss
   assert.match(stale.title, /changed since its last deployment validation/);
 });
 
-test("the assistant never suggests approving or generating, and adapts to the view", () => {
+test("the assistant suggests nothing generic; only an explanation of the selected element", () => {
   const approved = meta({ requirements: { status: "approved" }, design: { status: "approved" }, refinement: { status: "approved" } }, { requirements: 2, design: 3 });
-  const all = ["overview", "requirements", "design", "code", "tests", "deploy", "changes", "blueprint"].flatMap((v) => assistantSuggestions(v, approved, idle));
-  assert.ok(all.every((s) => !/approve|generate/i.test(s.label)));
-  assert.ok(assistantSuggestions("design", approved, idle).every((s) => !/Change the design/.test(s.label)));   // approved: changes go to the Change Studio
-  assert.deepEqual(assistantSuggestions("design", approved, { busy: true }), []);
-  assert.deepEqual(assistantSuggestions("requirements", meta(), idle), []);                                 // nothing to ask about yet
+  const views = ["overview", "requirements", "design", "review", "code", "tests", "deploy", "changes", "blueprint"];
+  assert.deepEqual(views.flatMap((v) => assistantSuggestions(v, approved, idle)), []);                       // no element selected
+  const s = assistantSuggestions("design", approved, idle, "class:BookService");
+  assert.equal(s.length, 1);
+  assert.equal(s[0].label, "Explain class BookService");
+  assert.ok(!/approve|generate|alternative/i.test(s[0].text));
+  assert.deepEqual(assistantSuggestions("design", approved, { busy: true }, "class:BookService"), []);
+  assert.deepEqual(assistantSuggestions("requirements", approved, idle, "REQ-2"), []);                      // own focus panel
+  assert.deepEqual(assistantSuggestions("design", meta(), idle, "class:X"), []);                            // nothing designed yet
+  assert.equal(elementLabel("UC-3"), "UC-3");
+});
+
+test("scenario D: one conversation across views; status lines are hidden, not deleted", () => {
+  const history = [msg("1", "developer", "why this layering?", {}, "developer"), msg("2", "architect", "Because"),
+    msg("3", "system", "CH-1 is ready for review", { change_id: "CH-1" }, "system"), { ...msg("4", "system", "Design v3 approved.", {}, "system"), kind: "approval" },
+    { ...msg("5", "system", "Something went wrong while generating code", {}, "system"), kind: "error" }, msg("6", "engineer", "I generated 8 files", { artefact: "code" })];
+  const { shown, hidden } = conversation(history, false);
+  assert.deepEqual(shown.map((m) => m.id), ["1", "2", "5", "6"]);          // the same in every view
+  assert.equal(hidden, 2);
+  assert.equal(conversation(history, true).shown.length, 6);
 });
 
 function msg(id: string, agent: string, text: string, payload: Record<string, unknown> = {}, role: ChatMessage["role"] = "agent"): ChatMessage {
@@ -90,4 +105,30 @@ test("provenance tells simulated artefacts from real ones", () => {
   assert.equal(provenance([{ task: "developer.models", model: "mock:fixtures", status: "ok" }], "developer."), "mock");
   assert.equal(provenance([{ task: "developer.models", model: "openrouter:deepseek", status: "ok" }], "developer."), "real");
   assert.equal(provenance([], "developer."), "none");
+});
+
+// --- code generation: one truthful state (regression: "Ready to generate code" was shown while generating) ---------
+
+test("scenario F: while code is generated the screen says so, never 'Ready to generate'", () => {
+  const phase = { status: "active", note: "The Developer is implementing the design", updated_at: 0 } as const;
+  const base = { id: "code", phase, jobLabel: /generating code/i, hasResult: false, prerequisiteMet: true, noun: "application" };
+  assert.equal(generationState({ ...base, busy: true, busyLabel: "generating code", jobPhase: "code" }).stage, "running");
+  // after a reload the SSE label is gone; the persisted job still says it is this phase's job
+  assert.equal(generationState({ ...base, busy: true, busyLabel: "", jobPhase: "code" }).stage, "running");
+  // busy with something else (e.g. the chat): the phase is ready, not running
+  const ready = { ...base, phase: { status: "active", note: "Ready to generate code", updated_at: 0 } as const };
+  assert.equal(generationState({ ...ready, busy: true, busyLabel: "handling your message", jobPhase: "" }).stage, "ready");
+  assert.equal(generationState({ ...ready, busy: false }).title, "Ready to generate application");
+});
+
+test("after generation, failure and interruption the state is explicit", () => {
+  const base = { id: "code", busy: false, jobLabel: /generating code/i, prerequisiteMet: true, noun: "application" };
+  assert.equal(generationState({ ...base, phase: { status: "review", note: "", updated_at: 0 }, hasResult: true }).stage, "done");
+  const failed = generationState({ ...base, phase: { status: "failed", note: "Something went wrong while generating code: timeout", updated_at: 0 }, hasResult: false });
+  assert.equal(failed.stage, "failed");
+  assert.equal(failed.title, "Application generation failed");
+  const interrupted = generationState({ ...base, phase: { status: "failed", note: "Interrupted while generating code; retry", updated_at: 0 }, hasResult: false });
+  assert.equal(interrupted.stage, "interrupted");
+  assert.match(interrupted.title, /Generation interrupted/);
+  assert.equal(generationState({ ...base, phase: { status: "locked", note: "", updated_at: 0 }, hasResult: false, prerequisiteMet: false }).stage, "blocked");
 });

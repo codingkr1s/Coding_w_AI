@@ -1,4 +1,4 @@
-import { Bot, CircleCheck, Info, Loader2, ShieldCheck, Sparkles, TriangleAlert, Wrench } from "lucide-react";
+import { Bot, ChevronDown, CircleCheck, Info, Loader2, ShieldCheck, Sparkles, TriangleAlert, Wrench } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../lib/api";
@@ -134,68 +134,87 @@ function GroupCard({
   group, repairs, aiBlocked, trace, busy, onSelect, onRepair, onAskArchitect,
 }: ReviewPanelProps & { group: FindingGroup; repairs: Repair[]; aiBlocked: string | null }) {
   const { icon: Icon, tone } = SEVERITY[group.severity];
+  const [open, setOpen] = useState(false);
   const count = group.finding_ids.length;
+  const id = cssId(group.key);
   // An AI fix is offered where no deterministic repair exists and the problem is worth an AI call (not for notes).
   const askable = group.severity !== "info" && !repairs.some((r) => r.safe);
+  const askBlocked = group.fix_unchanged
+    ? "The Architect already returned this design unchanged for this problem; asking again would repeat the same call. Describe the fix yourself under “Request a change” below."
+    : aiBlocked;
+  const isRequirement = (e: string) => /^REQ-\d+$/.test(e);
+  const requirements = group.elements.filter(isRequirement);
+  const others = group.elements.filter((e) => !isRequirement(e));
   return (
-    <div data-group={group.key}>
-    <Card className="p-4">
-      <div className="flex gap-3">
+    <div data-group={group.key} className="rounded-xl bg-[var(--surface)] shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]">
+      <div className="flex gap-3 px-4 py-3">
         <Icon className={cn("mt-0.5 size-4 shrink-0", `tone-${tone}`)} aria-hidden />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <h4 className="text-sm font-medium text-slate-100">{group.title}</h4>
-            <div className="flex shrink-0 gap-1.5">
+          <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+            <h4 className="min-w-0 flex-1 text-sm font-medium leading-snug text-slate-100">{group.title}</h4>
+            <span className="flex shrink-0 gap-1.5">
               {count > 1 && <Badge tone={group.severity === "error" ? "rose" : "slate"}>{count} findings</Badge>}
               <Badge tone={group.source === "rule" ? "slate" : "violet"}>{group.source === "rule" ? "rule check" : "AI review"}</Badge>
-            </div>
+            </span>
           </div>
-          {group.explanation && <p className="mt-1 text-sm text-slate-400">{group.explanation}</p>}
+          {group.explanation && <p className={cn("mt-1 text-sm leading-relaxed text-slate-400", !open && "line-clamp-2")}>{group.explanation}</p>}
+          {others.length > 0 && !open && (
+            <p className="mt-1 truncate text-xs text-slate-500">Affects {others.slice(0, 4).join(", ")}{others.length > 4 ? ` and ${others.length - 4} more` : ""}</p>
+          )}
 
           {repairs.map((r) => (
             <RepairCard key={r.id} repair={r} busy={busy} onApply={() => onRepair([r.id])} />
           ))}
 
-          {askable && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => onAskArchitect([group.key])} disabled={busy || !!aiBlocked}
-                aria-describedby={`ai-${cssId(group.key)}`}>
-                <Sparkles className="size-3.5" aria-hidden /> Ask the Architect to fix
-              </Button>
-              <span id={`ai-${cssId(group.key)}`} className="text-xs text-slate-500">
-                {aiBlocked ?? "One AI call; only this problem is sent, and the result is re-checked."}
-              </span>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {askable && (
+              <>
+                <Button size="sm" onClick={() => onAskArchitect([group.key])} disabled={busy || !!askBlocked} aria-describedby={`ai-${id}`}>
+                  <Sparkles className="size-3.5" aria-hidden /> Ask the Architect to fix
+                </Button>
+                <span id={`ai-${id}`} className="text-xs text-slate-500">
+                  {askBlocked ?? "One AI call (uses the AI budget). Only this problem is sent; the result is re-checked."}
+                </span>
+              </>
+            )}
+            <button onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={`details-${id}`}
+              className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline">
+              <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden /> {open ? "Hide details" : "Show full finding"}
+            </button>
+          </div>
+
+          {open && (
+            <div id={`details-${id}`} className="mt-3 space-y-3 border-t border-[var(--line)] pt-3 text-xs">
+              <div>
+                <div className="font-medium text-slate-300">{count > 1 ? `The ${count} original findings` : "Original finding"}</div>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-400">
+                  {group.messages.map((m, i) => <li key={i}>{m}</li>)}
+                </ul>
+              </div>
+              {requirements.length > 0 && (
+                <div>
+                  <div className="font-medium text-slate-300">Relevant requirements</div>
+                  <div className="mt-1 flex flex-wrap gap-1">{requirements.map((ref) => <RefChip key={ref} id={resolveRef(ref, trace)} onSelect={onSelect} />)}</div>
+                </div>
+              )}
+              {others.length > 0 && (
+                <div>
+                  <div className="font-medium text-slate-300">Affected UML elements ({others.length})</div>
+                  <div className="mt-1 flex flex-wrap gap-1">{others.map((ref) => <RefChip key={ref} id={resolveRef(ref, trace)} onSelect={onSelect} />)}</div>
+                </div>
+              )}
+              {group.suggestion && (
+                <p className="flex gap-1.5 text-slate-400"><Wrench className="mt-0.5 size-3 shrink-0" aria-hidden /> <span><span className="font-medium text-slate-300">Suggested resolution: </span>{group.suggestion}</span></p>
+              )}
+              <p className="text-slate-500">
+                {group.source === "rule"
+                  ? "After any fix, the rule checks run again automatically (no AI); this problem disappears only when the model is consistent."
+                  : "AI findings are not re-checked automatically after a fix (that would be another AI review); they stay listed until a new review or your judgement closes them."}
+              </p>
             </div>
           )}
-
-          {group.elements.length > 0 && (
-            <details className="mt-3 text-xs">
-              <summary className="cursor-pointer text-slate-400 hover:text-slate-200">
-                Affected elements ({group.elements.length})
-              </summary>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {group.elements.map((ref) => (
-                  <RefChip key={ref} id={resolveRef(ref, trace)} onSelect={onSelect} />
-                ))}
-              </div>
-            </details>
-          )}
-          <details className="mt-2 text-xs">
-            <summary className="cursor-pointer text-slate-500 hover:text-slate-300">Technical details</summary>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-400">
-              {group.messages.map((m, i) => (
-                <li key={i}>{m}</li>
-              ))}
-            </ul>
-            {group.suggestion && (
-              <p className="mt-2 flex gap-1.5 text-slate-400">
-                <Wrench className="mt-0.5 size-3 shrink-0" aria-hidden /> {group.suggestion}
-              </p>
-            )}
-          </details>
         </div>
       </div>
-    </Card>
     </div>
   );
 }

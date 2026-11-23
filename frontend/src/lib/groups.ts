@@ -15,6 +15,21 @@ export interface Grouping {
   groups: ReqGroup[];
 }
 
+/** One plain list of all requirements, in document order (the "All" view). */
+export function flatGrouping(ids: string[]): Grouping {
+  return { mode: "flat", groups: [{ key: "all", label: "All requirements", blurb: "", ids, kind: "other" }] };
+}
+
+/** A flat list is always open; a topic group only when the developer expanded it. */
+export function isGroupOpen(grouping: Grouping, open: Set<string>, key: string): boolean {
+  return grouping.mode === "flat" || open.has(key);
+}
+
+/** The requirement ids a list shows for the given expanded groups. */
+export function visibleIds(grouping: Grouping, open: Set<string>): string[] {
+  return grouping.groups.filter((g) => isGroupOpen(grouping, open, g.key)).flatMap((g) => g.ids);
+}
+
 const STOP = new Set(
   "the and for with from into onto over under per via not are was were has have had its their this that these those can may all any each every new old own use used using by of to in on at as an a or is be it no".split(" "),
 );

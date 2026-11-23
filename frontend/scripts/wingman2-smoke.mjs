@@ -124,7 +124,7 @@ const go = async (view) => {
 await go("changes");
 check("studio: empty state offers the change form", await waitText(/What would you like to change\?/, "change form"));
 await page.type("#change-text", "Tasks get a priority (low, medium, high); higher priority first.");
-check("studio: request classified as a requirement change", await waitText(/handle this as\s*Requirement or feature/, "intent guess"));
+check("studio: request classified as a requirement change", await waitText(/Suggested action\s*Feature or requirement/, "intent guess"));
 await shot("01-studio-new");
 check("studio: analyse starts", await clickWhenReady("^Analyse the change"));
 check("studio: plan ready, nothing applied", await waitText(/The plan is ready for your review\. Nothing has been applied yet\./, "plan ready"));
@@ -141,7 +141,7 @@ check("studio: approve opens a dialog", await clickWhenReady("^Approve requireme
 check("studio: dialog explains the consequences", await waitText(/what changes/i, "gate dialog"));
 await shot("03-studio-approve-dialog");
 await clickWhenReady("^Approve requirement and design changes", "[role=dialog]");
-check("studio: verification result shown", await waitText(/Verification failed|Completed|Code diff waiting/, "verification", 120000));
+check("studio: verification result shown", await waitText(/Verification failed|Verified|Applied|File edit applied|Review the proposed code diff/, "verification", 120000));
 const t2 = await text();
 check("studio: structure and behaviour reported separately", /Structure \(design ↔ code\)/.test(t2) && /Behaviour/.test(t2));
 await shot("04-studio-verified");
@@ -158,7 +158,7 @@ check("bug: deliberate defect injected", broken !== good);
 fs.writeFileSync(services, broken);
 await clickWhenReady("New change");
 await page.type("#change-text", "A task with an empty title is accepted, but it must be rejected.");
-check("bug: request recognised as a bug report", await waitText(/handle this as\s*Bug report/, "bug guess"));
+check("bug: request recognised as a bug report", await waitText(/Suggested action\s*Bug fix/, "bug guess"));
 await clickWhenReady("^Analyse the change");
 check("bug: code diff proposed, nothing written", await waitText(/Review the proposed code diff\. No file is written until you approve\./, "bug diff", 120000));
 const t3 = await text();

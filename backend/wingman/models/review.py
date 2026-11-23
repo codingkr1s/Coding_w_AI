@@ -40,6 +40,9 @@ class ReviewReport(BaseModel):
     findings: list[Finding] = []
     summary: str = ""
     coverage: dict[str, list[str]] = {}
+    # Root causes the Architect was asked to fix but returned the design unchanged for: group key -> design version.
+    # While the design is still at that version, asking again would only repeat the same call (the UI says so).
+    unchanged_fixes: dict[str, int] = {}
 
     @property
     def errors(self) -> list[Finding]:

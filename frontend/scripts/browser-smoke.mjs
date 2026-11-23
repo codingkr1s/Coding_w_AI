@@ -270,7 +270,9 @@ check("dark theme works on the new page", (await page.evaluate(() => document.do
 await shot("12-dark");
 await page.evaluate(() => localStorage.setItem("wingman-theme", "light"));
 await open(`#/p/${id}/blueprint`);
-check("the Living Blueprint still renders", (await page.$$eval("button[aria-pressed]", (b) => b.length)) > 3);
+// The blueprint is loaded on demand and its data can take a few seconds: wait for it instead of a fixed pause.
+const blueprint = await page.waitForFunction(() => document.querySelectorAll("button[aria-pressed]").length > 3, { timeout: 15000 }).then(() => true, () => false);
+check("the Living Blueprint still renders", blueprint);
 
 await page.setViewport({ width: 390, height: 844 });
 await open(`#/p/${id}/requirements`);

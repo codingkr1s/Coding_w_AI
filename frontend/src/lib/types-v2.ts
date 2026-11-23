@@ -2,7 +2,7 @@
 // models/verification.py and the read models in insights.py / verify.py.
 import type { CostMeter, DesignModel, HistoryEntry, RequirementsDoc, TraceEdge, TraceNode, TraceRow } from "./types";
 
-export type ChangeKind = "requirement" | "design" | "code" | "bug" | "tests";
+export type ChangeKind = "requirement" | "design" | "code" | "bug" | "tests" | "edit";
 export type ChangeStatus =
   | "draft"
   | "analyzing"
@@ -13,6 +13,7 @@ export type ChangeStatus =
   | "completed"
   | "verification_failed"
   | "failed"
+  | "blocked"
   | "rejected"
   | "conflict"
   | "restored";
@@ -50,9 +51,14 @@ export interface ChangeVerification {
   failed: number;
   errors: number;
   failing_tests: string[];
+  /** failing tests that already failed in the last run before the change (not caused by it) */
+  preexisting_failures?: string[];
   affected_requirements: Record<string, "verified" | "failing" | "unverified">;
   structural_differences: number;
   deployment?: "validated" | "failed" | "unavailable" | "not_applicable";
+  /** edit plans: files re-read after the write that hold exactly the approved text (and those that do not) */
+  files_checked?: string[];
+  files_mismatch?: string[];
   note: string;
 }
 
@@ -99,6 +105,29 @@ export interface ChangePlan {
   llm_cached: number;
   source: string;
   restorable?: boolean;
+  /** the missing precondition when the plan cannot continue (also derived for older failed plans) */
+  blocker?: Blocker | "";
+  /** existing files to pick from when a named file is missing or ambiguous */
+  candidates?: string[];
+  intent_reason?: string;
+  file_hint?: string;
+  edit_mode?: "deterministic" | "ai" | "";
+}
+
+export type Blocker = "missing_file" | "ambiguous_file" | "choose_file" | "no_code" | "no_tests" | "no_design" | "no_requirements" | "unsupported_file" | "no_edit";
+
+/** GET /changes/suggest: the workflow Wingman would pick for a request (deterministic, no AI call). */
+export interface ChangeSuggestion {
+  kind: ChangeKind;
+  confidence: "high" | "medium" | "low";
+  reason: string;
+  files: string[];
+  payload: string;
+  code_exists: boolean;
+  resolved: string[];
+  missing: string[];
+  ambiguous: Record<string, string[]>;
+  similar: string[];
 }
 
 export interface FitnessCheck {
@@ -145,7 +174,7 @@ export interface MutationResult {
   current: boolean;
 }
 
-export type RequirementEvidence = "verified" | "failing" | "stale" | "not_run" | "unverified" | "n/a";
+export type RequirementEvidence = "verified" | "failing" | "blocked" | "stale" | "not_run" | "unverified" | "n/a";
 
 export interface RequirementRow {
   id: string;
@@ -230,6 +259,7 @@ export interface TestQuality {
 export type BlueprintStatus =
   | "verified"
   | "failing"
+  | "blocked"
   | "approved"
   | "modified"
   | "stale"

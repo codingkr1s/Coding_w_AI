@@ -212,6 +212,8 @@ export interface FindingGroup {
   messages: string[];
   suggestion: string;
   repair_ids: string[];
+  /** the Architect already returned the design unchanged for this cause at the current version */
+  fix_unchanged?: boolean;
 }
 
 /** A deterministic repair the model (or its previous version, or the requirements) proves; no AI involved. */
@@ -335,7 +337,7 @@ export interface HistoryEntry {
 export type WingmanEvent =
   | { type: "chat"; message: ChatMessage }
   | { type: "busy"; busy: boolean; label?: string }
-  | { type: "activity"; agent: string; text: string; ts: number }
+  | { type: "activity"; agent: string; text: string; ts: number; op?: string }
   | ({ type: "llm" } & LLMCall)
   | { type: "phase"; phase: PhaseId; status: PhaseStatus; note: string }
   | { type: "artefact"; artefact: string; version?: number; change_id?: string; status?: string }
@@ -387,6 +389,7 @@ export interface TestCase {
 
 export interface TestReport {
   runner: "docker" | "local-unsandboxed" | "unavailable";
+  started_at?: number;
   ok: boolean;
   duration: number;
   cases: TestCase[];
@@ -412,8 +415,67 @@ export interface Proposal {
 export interface TestsResponse {
   report: TestReport | null;
   counts: Record<string, number> | null;
+  /** deterministic root-cause analysis of the latest run (no AI) */
+  analysis: TestAnalysis | null;
+  /** the latest dependency preflight of the test environment */
+  preflight: PreflightReport | null;
+  code_version: number;
   proposal: Proposal | null;
   repair_attempts: number;
+}
+
+export type FailureCategory = "environment" | "infrastructure" | "application" | "assertion" | "test_quality" | "unknown";
+export type FailureAction = "" | "prepare_environment" | "declare_dependency" | "diagnose_code" | "review_tests" | "open_code";
+
+export interface FailureGroup {
+  key: string;
+  category: FailureCategory;
+  title: string;
+  explanation: string;
+  confidence: "high" | "medium" | "low";
+  evidence: string[];
+  test_ids: string[];
+  phases: Record<string, number>;
+  representative: string;
+  traceback: string;
+  files: string[];
+  requirement_ids: string[];
+  remediation: string;
+  action: FailureAction;
+  ai_needed: boolean;
+  changes_files: boolean;
+  needs_approval: boolean;
+}
+
+export type RequirementTestState = "verified" | "failing" | "blocked_environment" | "blocked_infrastructure" | "not_run" | "unverified" | "stale";
+
+export interface TestAnalysis {
+  summary: { total: number; passed: number; failed: number; errors: number; skipped: number; failed_assertions: number; could_not_run: number; affected: number; groups: number };
+  groups: FailureGroup[];
+  requirements: Record<string, RequirementTestState>;
+  headline: string;
+  stale: boolean;
+}
+
+export interface PreflightIssue {
+  kind: "not_installed" | "not_declared" | "unresolved" | "invalid_requirement" | "missing_entrypoint" | "sandbox_unavailable";
+  severity: "blocking" | "warning" | "info";
+  module: string;
+  distribution: string;
+  files: string[];
+  detail: string;
+}
+
+export interface PreflightReport {
+  checked_at: number;
+  image: string;
+  environment: "base" | "project" | "unknown";
+  python: string;
+  declared: string[];
+  third_party: Record<string, string[]>;
+  issues: PreflightIssue[];
+  installable: string[];
+  ok: boolean;
 }
 
 export interface DeployCheck {

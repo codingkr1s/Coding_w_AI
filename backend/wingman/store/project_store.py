@@ -41,6 +41,7 @@ ARTEFACTS: dict[str, str] = {
     "suggestions": "docs/suggestions.json",
     "airreview": "docs/ai_review.json",
     "mutation": "tests/mutation.json",
+    "preflight": "tests/preflight.json",
 }
 
 APP_DIR = "app"  # generated application sources live in <project>/app/

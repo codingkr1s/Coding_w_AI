@@ -20,7 +20,8 @@ from .models.code import CodeManifest, DeployReport, DriftReport, Proposal, Test
 from .models.requirements import Clarifications, RequirementsDoc
 from .models.requirements_ai import AiReview, Suggestions
 from .models.review import ReviewReport
-from .changes import ChangeError
+from .models.testing import PreflightReport
+from .changes import ChangeError, blocker_of
 from .orchestrator import BusyError, Orchestrator, SuggestionError
 from .store import EventBus, Project, ProjectStore
 from .tools.codewriter import CodeWriter, UnsafePathError
@@ -94,8 +95,23 @@ class ImpactIn(BaseModel):
 
 
 class ChangeCreateIn(BaseModel):
-    kind: str = Field(pattern="^(requirement|design|code|bug|tests)$")
+    kind: str = Field(pattern="^(auto|requirement|design|code|bug|tests|edit)$")
     text: str = Field(min_length=3, max_length=4000)
+    file: str = Field(default="", max_length=400)
+
+
+class RunTestsIn(BaseModel):
+    force: bool = False          # run although the preflight reports a blocking problem
+
+
+class DeclareIn(BaseModel):
+    distribution: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    code_version: int
+
+
+class ChangeRetargetIn(BaseModel):
+    kind: str = Field(pattern="^(requirement|design|code|bug|tests|edit)$")
+    file: str = Field(default="", max_length=400)
 
 
 class ChangeApproveIn(BaseModel):
@@ -384,9 +400,32 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/tests/run", status_code=202)
-    async def run_tests(project_id: str) -> dict:
+    async def run_tests(project_id: str, body: RunTestsIn | None = None) -> dict:
         project_or_404(project_id)
-        orchestrator.run_tests(project_id)
+        orchestrator.run_tests(project_id, force=bool(body and body.force))
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/tests/preflight", status_code=202)
+    async def run_preflight(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.run_preflight(project_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/tests/environment", status_code=202)
+    async def prepare_environment(project_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.prepare_environment(project_id)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/tests/dependency", status_code=202)
+    async def declare_dependency(project_id: str, body: DeclareIn) -> dict:
+        project_or_404(project_id)
+        try:
+            orchestrator.declare_dependency(project_id, body.distribution, body.code_version)
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=str(e).strip("'")) from None
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from None
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/tests/diagnose", status_code=202)
@@ -400,8 +439,13 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         project = project_or_404(project_id)
         report = project.read("testrun", TestReport)
         proposal = project.read("proposal", Proposal)
+        analysis = orchestrator.test_analysis(project)
+        preflight = project.read("preflight", PreflightReport)
         return {"report": report.model_dump() if report else None,
                 "counts": report.counts if report else None,
+                "analysis": analysis.model_dump() if analysis else None,
+                "preflight": preflight.model_dump() if preflight else None,
+                "code_version": project.meta().versions.get("code", 0),
                 "proposal": proposal.model_dump() if proposal else None,
                 "repair_attempts": project.meta().repair_attempts}
 
@@ -475,12 +519,24 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     async def list_changes(project_id: str) -> list[dict]:
         project = project_or_404(project_id)
         return [p.model_dump(exclude={"proposed_design", "proposed_requirements", "snapshot", "code_changes"})
-                | {"code_files": len(p.code_changes)} for p in orchestrator.list_changes(project)]
+                | {"code_files": len(p.code_changes), "blocker": blocker_of(p)} for p in orchestrator.list_changes(project)]
+
+    @app.get("/api/projects/{project_id}/changes/suggest")
+    async def suggest_change(project_id: str, text: str = "") -> dict:
+        """Which workflow fits a request, and do the files it names exist? Deterministic: no AI call."""
+        project_or_404(project_id)
+        return orchestrator.suggest_change(project_id, text[:4000])
 
     @app.post("/api/projects/{project_id}/changes", status_code=202)
     async def create_change(project_id: str, body: ChangeCreateIn) -> dict:
         project_or_404(project_id)
-        return orchestrator.create_change(project_id, body.kind, body.text).model_dump(exclude={"snapshot"})
+        return orchestrator.create_change(project_id, body.kind, body.text, file=body.file).model_dump(exclude={"snapshot"})
+
+    @app.post("/api/projects/{project_id}/changes/{change_id}/retarget", status_code=202)
+    async def retarget_change(project_id: str, change_id: str, body: ChangeRetargetIn) -> dict:
+        plan_or_404(project_or_404(project_id), change_id)
+        orchestrator.retarget_change(project_id, change_id, body.kind, body.file)
+        return {"accepted": True}
 
     @app.get("/api/projects/{project_id}/changes/{change_id}")
     async def get_change(project_id: str, change_id: str) -> dict:
@@ -488,6 +544,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         data = plan.model_dump()
         snapshot = data.pop("snapshot", None)
         data["restorable"] = bool(snapshot) and bool(plan.applied) and plan.status in ("completed", "verification_failed", "failed", "rejected")
+        data["blocker"] = blocker_of(plan)
         return data
 
     @app.post("/api/projects/{project_id}/changes/{change_id}/analyze", status_code=202)

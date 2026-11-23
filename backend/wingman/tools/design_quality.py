@@ -45,6 +45,8 @@ class FindingGroup(BaseModel):
     messages: list[str]
     suggestion: str = ""
     repair_ids: list[str] = []
+    # The Architect already returned the design unchanged for this cause at the current version (no repeat call).
+    fix_unchanged: bool = False
 
 
 class RepairChange(BaseModel):
@@ -222,10 +224,26 @@ def _describe(rule: str, subject: str, items: list[Finding], elements: list[str]
     if rule == "naming":
         return (f"{_plural(n, 'naming issue')}", "Names become code identifiers; these break the naming conventions.")
     if rule.startswith("ai-review:"):
-        message = items[0].message
-        return (message if len(message) <= 90 else message[:87].rstrip() + "…",
-                "Found by the AI design review. It needs judgement: ask the Architect, or change the design yourself.")
+        message = items[0].message.strip()
+        title = headline(message)
+        # The title is the first sentence (never cut mid-word); the explanation is the complete finding, so nothing the
+        # reviewer wrote is hidden behind a click.
+        return (title, message if title != message else "")
     return (items[0].message, "")
+
+
+def headline(message: str, limit: int = 120) -> str:
+    """A short title from a finding: its first sentence, or the text up to a clause break, cut at a word if needed."""
+    text = " ".join(message.split())
+    m = re.search(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    first = text[:m.start()] if m else text
+    if len(first) <= limit:
+        return first.rstrip(".")
+    for sep in ("; ", ", but ", " — ", " - ", ", "):
+        cut = first.find(sep, 40)
+        if 0 < cut <= limit:
+            return first[:cut]
+    return first[:limit].rsplit(" ", 1)[0] + "…"
 
 
 # --- 2. Repairs ------------------------------------------------------------------------------------------------------

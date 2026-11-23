@@ -17,6 +17,46 @@ Template:
 
 ---
 
+## 2026-11-23: Test diagnosis by root cause and a real test environment  (Nevio, with Claude Code)
+
+- **Built:** a deterministic dependency preflight (imports vs requirements.txt vs a probe of the sandbox image), project
+  test environments built from the declared requirements, root-cause grouping of failing tests (environment, test
+  setup, application, assertion, test quality, unclear), "blocked" requirement states, a diagnosis that sends only
+  tests that really ran to the Tester, and a Tests view led by causes instead of 56 red rows. Report:
+  `TEST_DIAGNOSIS_REPORT.md`.
+- **AI tools and mode:** Claude Code, agentic; no real model call (recorded report, copies, mock server, local Docker).
+- **Worked well:** measuring before fixing. jinja2 WAS declared; the sandbox never installed declared dependencies.
+  The preflight also found python-multipart, and after the repair the next real cause (an application defect in
+  repositories.py) became visible as one group instead of 55 errors.
+- **Failed / surprised us:** the first grouping split one application defect into "setup" and "call" groups; the
+  browser check found it on the repaired copy. axe found adjacent small chips (target size).
+- **Decisions and why:** no hand-written import-to-package list (installed metadata decides, unknowns are reported);
+  dependencies install only at image build time and only after approval; tests keep --network none.
+- **Time / LLM cost:** one session; $0.
+
+---
+
+## 2026-11-23: Intent-first changes and a consistent workspace  (Nevio, with Claude Code)
+
+- **Built:** eight fixes from real use with DeepSeek. A deterministic intent detector and a new "Edit code" change
+  kind (file lookup against the real files, deterministic comment edits, diff, approval, guarded write, re-read of the
+  file); a `blocked` state with recovery actions instead of useless retries; honest completion labels ("Applied · not
+  tested", "no new failures" against the last test run); one Architecture workspace for P2/P3 (explore, review &
+  refine, revisions); a single assistant conversation; a readable UML viewer (pan, fit, 100%, expanded view); a code
+  view that follows the running job; a fixed "All" requirements list; full-sentence review titles and no saved
+  version when the Architect changes nothing. Plan and causes: `UX_WORKFLOW_REFINEMENT_PLAN.md`.
+- **AI tools and mode:** Claude Code, agentic; no real model call (mock server on copies of the Library project).
+- **Worked well:** reproducing on copies of the real artefacts: CH-1 never changed `login.html` (no "hello" in the
+  file), and the 56 test failures after an edit already existed before it.
+- **Failed / surprised us:** two of the eight problems were state bugs, not design (a `useState` initialiser in the
+  requirements list; the code view ignoring the running job). Shell patching of TSX lost a regex backslash once; the
+  browser check caught it.
+- **Decisions and why:** intent is detected in the backend only (one source of truth for chat and Change Studio);
+  P2/P3 stay separate phases and gates in the backend, only the navigation is merged.
+- **Time / LLM cost:** one session; $0 (mock only).
+
+---
+
 ## 2026-11-23: Design review that repairs instead of listing  (Nevio, with Claude Code)
 
 - **Built:** root-cause grouping of review findings (`tools/design_quality.py`), deterministic repairs with

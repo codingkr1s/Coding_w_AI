@@ -69,6 +69,13 @@ class Developer(Agent):
         return await self.ask("developer.revise", prompt("developer_revise"), "\n".join(parts), ModuleOutput,
                               max_tokens=24000)
 
+    async def edit(self, files: dict[str, str], request: str) -> ModuleOutput:
+        """A direct edit of the named files only (Change Studio "Edit code"): no design context, minimal tokens."""
+        self.activity(f"Editing {', '.join(files)}")
+        shown = "\n\n".join(f"#### {p}\n```\n{t}\n```" for p, t in files.items())
+        parts = [block("Files the developer named (complete content)", shown), block("Requested edit", request)]
+        return await self.ask("developer.edit", prompt("developer_edit"), "\n".join(parts), ModuleOutput, max_tokens=12000)
+
 
 def relevant_requirements(design: DesignModel, requirements: RequirementsDoc, class_names: list[str]) -> RequirementsDoc:
     """Only the requirements the given classes realise (context minimisation). Falls back to all when none are linked."""

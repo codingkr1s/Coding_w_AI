@@ -15,6 +15,7 @@ import {
   Wrench,
 } from "lucide-react";
 
+import { ARCHITECTURE_NAV, isArchitectureView } from "../lib/architecture";
 import { DISPLAY, PHASES as PHASE_DEFS, type DisplayStatus } from "../lib/presentation";
 import type { PhaseId } from "../lib/types";
 import { StatusMark } from "./StatusBadge";
@@ -71,20 +72,24 @@ export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, curr
     <nav aria-label="Project" className="flex h-full flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] p-2.5">
       {item("overview", "Overview", LayoutDashboard)}
       <Section title="Build" />
-      {PHASES.map((p) => {
-        const status = statuses[p.id];
-        const selected = view === p.view;
-        const isCurrent = current === p.id;
+      {PHASES.filter((p) => p.id !== "refinement").map((p) => {
+        // P2 Design and P3 Refinement are one workspace: one entry, whose status is the refinement status (it follows
+        // the design until the design is approved). Both phases keep their own state and approvals in the backend.
+        const merged = p.id === "design";
+        const entry = merged ? { ...p, ...ARCHITECTURE_NAV } : p;
+        const status = merged ? statuses.refinement : statuses[p.id];
+        const selected = merged ? isArchitectureView(view) : view === p.view;
+        const isCurrent = merged ? current === "design" || current === "refinement" : current === p.id;
         return (
-          <button key={p.id} onClick={() => onNavigate(p.view)} aria-current={selected ? "page" : undefined}
-            aria-label={`${p.code} ${p.label}, ${DISPLAY[status].label}`}
+          <button key={p.id} onClick={() => onNavigate(entry.view)} aria-current={selected ? "page" : undefined}
+            aria-label={`${entry.code} ${entry.label}, ${DISPLAY[status].label}`}
             className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
               selected ? "bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent)]/25" : "hover:bg-[var(--surface-2)]")}>
             <StatusMark status={status} />
             <span className="rail-label min-w-0 flex-1">
               <span className="flex items-baseline gap-1.5">
-                <span className="font-mono text-[10px] text-slate-500">{p.code}</span>
-                <span className={cn("truncate text-sm", status === "not_started" ? "text-slate-500" : "text-slate-200", isCurrent && "font-medium")}>{p.label}</span>
+                <span className="font-mono text-[10px] text-slate-500">{entry.code}</span>
+                <span className={cn("truncate text-sm", status === "not_started" ? "text-slate-500" : "text-slate-200", isCurrent && "font-medium")}>{entry.label}</span>
               </span>
               {(selected || isCurrent) && status !== "not_started" && <span className="block truncate text-[11px] text-slate-500">{DISPLAY[status].label}</span>}
             </span>

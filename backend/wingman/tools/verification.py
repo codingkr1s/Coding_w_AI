@@ -13,7 +13,9 @@ from ..models.code import CodeManifest, DeployReport, DriftReport, TestReport
 from ..models.design import DesignModel
 from ..models.requirements import RequirementsDoc
 from ..models.verification import FitnessCheck
-from .codegen import LAYERS, package_name, plan_layers, unavailable_imports
+from .codegen import LAYERS, package_name, plan_layers
+from .failures import outcome_status
+from .preflight import analyse as analyse_dependencies, local_roots
 from .drift import compare_design_code, parse_sources
 from .pyast import requirement_markers
 
@@ -24,7 +26,8 @@ def requirement_rows(requirements: RequirementsDoc | None, manifest: CodeManifes
 
     Status:
       verified   - linked tests exist, all ran in the latest run on the CURRENT code version and passed
-      failing    - at least one linked test failed or errored in that run
+      failing    - at least one linked test ran and failed (assertion or application error) in that run
+      blocked    - linked tests could not run (missing dependency, broken fixture): no behavioural evidence either way
       stale      - the latest run is older than the current code (re-run the tests)
       not_run    - linked tests exist but no run covered them
       unverified - no test is linked (a linked test is necessary, not sufficient, evidence)
@@ -44,6 +47,7 @@ def requirement_rows(requirements: RequirementsDoc | None, manifest: CodeManifes
         for rid in case.requirement_ids:
             cases_by_req.setdefault(rid, []).append(case)
     current = report is not None and report.code_version == code_version
+    local = local_roots(list(sources))
     rows = []
     for req in requirements.requirements:
         tests = sorted(linked.get(req.id, []))
@@ -54,12 +58,8 @@ def requirement_rows(requirements: RequirementsDoc | None, manifest: CodeManifes
             status = "not_run"
         elif not current:
             status = "stale"
-        elif any(c.outcome in ("failed", "error") for c in cases):
-            status = "failing"
-        elif all(c.outcome == "passed" for c in cases):
-            status = "verified"
         else:
-            status = "not_run"  # only skipped
+            status = outcome_status(cases, local)
         rows.append({
             "id": req.id, "title": req.title, "type": req.type, "priority": req.priority,
             "criteria": req.acceptance_criteria, "tests": tests,
@@ -136,9 +136,12 @@ def fitness_checks(design: DesignModel | None, manifest: CodeManifest | None, so
                 rel = module.replace(".", "/")
                 if f"{rel}.py" not in src and f"{rel}/__init__.py" not in src:
                     unresolved.append(f"{path}:{line} imports {module}, which does not exist")
-    missing_pkgs = [f"{m} ({', '.join(files)})" for m, files in unavailable_imports(src, pkg).items()]
-    add("F7", "Imports resolve", unresolved + [f"not installed in the sandbox: {m}" for m in missing_pkgs],
-        "all package imports exist; third-party imports are available")
+    # Third-party imports must be declared in requirements.txt: tests (project environment) and deployment install
+    # exactly that file. Whether the environment has them installed is the test preflight's job.
+    static = analyse_dependencies(src, list(sources), sources.get("requirements.txt", ""), None)
+    undeclared = [i.detail for i in static.issues if i.kind in ("not_declared", "unresolved")]
+    add("F7", "Imports resolve", unresolved + undeclared,
+        "all package imports exist; third-party imports are declared in requirements.txt")
 
     entry = manifest.entrypoint.split(":")[0].replace(".", "/") if manifest.entrypoint else ""
     entry_ok = bool(entry) and (f"{entry}.py" in src or f"{entry}/__init__.py" in src or f"{entry}/__main__.py" in src)

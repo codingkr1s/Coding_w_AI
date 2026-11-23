@@ -420,3 +420,38 @@ async def test_a_failed_ai_fix_changes_nothing(client, lm, monkeypatch):
     # The deterministic repair is still available without any AI budget.
     quality = (await client.get(f"/api/projects/{project.id}/design")).json()["quality"]
     assert [r["id"] for r in quality["repairs"]] == ["restore-actor:Librarian"]
+
+
+# --- the Architect returns the design unchanged: nothing is resolved, the same call is not offered again ---------
+
+async def test_an_unchanged_architect_fix_resolves_nothing_and_is_not_repeated(settings, router, monkeypatch):
+    from wingman.orchestrator import Orchestrator, SuggestionError
+    from wingman.store import EventBus, ProjectStore
+    from wingman.tools.plantuml import PlantUMLRenderer
+    from test_workflow import project_with_design, run
+
+    orch = Orchestrator(settings, ProjectStore(settings.workspace), EventBus(), router,
+                        PlantUMLRenderer(settings.plantuml_url, public_fallback=False))
+    project = await project_with_design(orch)
+    review = project.read("review", ReviewReport)
+    review.findings.append(Finding(id="L1", severity="error", category="consistency", source="llm",
+                                   message="REQ-1 requires X, but TaskService never checks it. Add the check."))
+    project.write("review", review, agent="reviewer", summary="test")
+    version = project.meta().versions["design"]
+    group = next(g for g in orch.design_quality(project).groups if g.key == "ai-review:L1")
+    assert group.title == "REQ-1 requires X, but TaskService never checks it"   # full sentence, not cut mid-word
+    assert "Add the check" in group.explanation
+
+    # The Architect answers with the design it was given: nothing changes.
+    async def same(self, design, requirements, instruction):
+        return DesignRevision(design=design, change_summary="No change needed.")
+    monkeypatch.setattr(Architect, "revise", same)
+    await run(orch, project, lambda: orch.fix_design_issues(project.id, ["ai-review:L1"]))
+    assert project.meta().versions["design"] == version                          # no new version saved
+    after = project.read("review", ReviewReport)
+    assert after.unchanged_fixes == {"ai-review:L1": version}
+    assert next(f for f in after.findings if f.id == "L1").severity == "error"   # not downgraded to "reported before"
+    assert next(g for g in orch.design_quality(project).groups if g.key == "ai-review:L1").fix_unchanged
+    assert "unchanged" in project.chat()[-1]["text"]
+    with pytest.raises(SuggestionError):
+        orch.fix_design_issues(project.id, ["ai-review:L1"])

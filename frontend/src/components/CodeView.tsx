@@ -1,9 +1,10 @@
-import { AlertTriangle, Bot, CircleCheckBig, Code, FileCode2, Hammer, ListChecks, Pencil, Save, X } from "lucide-react";
+import { AlertTriangle, Bot, Check, CircleCheckBig, Code, FileCode2, Hammer, ListChecks, Loader2, Pencil, Save, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "../lib/api";
 import { useRemote } from "../lib/useRemote";
-import { provenance } from "../lib/presentation";
+import { generationState, provenance, type GenerationState } from "../lib/presentation";
+import type { Activity } from "../lib/useProject";
 import type { CodeResponse, Deviation } from "../lib/types";
 import { CodeBlock } from "./CodeBlock";
 import { Drawer } from "./Drawer";
@@ -16,7 +17,9 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
   const projectId = state.meta!.id;
   const phase = state.meta!.phases.code;
   const designApproved = state.meta!.phases.design.status === "approved";
-  const { data, error, reload } = useRemote(() => api.code(projectId), state.tick);
+  const codeVersion = state.meta!.versions.code ?? 0;
+  // Reloaded when the code version changes, so a finished generation never shows the state from before it.
+  const { data, error, reload } = useRemote(() => api.code(projectId), state.tick, codeVersion);
   const [path, setPath] = useState<string | null>(() => {
     try {
       const wanted = sessionStorage.getItem("wingman-open-file"); // set by links from Verification / Blueprint
@@ -64,27 +67,60 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
   const manifest = data?.manifest;
   const blocking = manifest?.deviations.filter((d) => d.severity === "error") ?? [];
   const edited = files.filter((f) => f.edited);
+  const generation = generationState({
+    id: "code", phase, busy: state.busy, jobPhase: state.meta!.job?.phase, busyLabel: state.busyLabel || state.meta!.job?.label,
+    jobLabel: /generating code/i, hasResult: !!manifest, prerequisiteMet: designApproved, noun: "application",
+  });
+  const jobOp = state.meta!.job?.op;
+  const steps = jobOp ? state.trail.filter((a) => a.op === jobOp) : [];
+  const [starting, setStarting] = useState(false);
+  const generate = async (overwrite?: boolean) => {
+    setStarting(true);
+    try {
+      await (overwrite === undefined ? api.generateCode(projectId) : api.generateCode(projectId, overwrite));
+    } catch (e) {
+      setFileError((e as Error).message);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  // The project already has code of a version this screen has not loaded yet (first render, reload, a generation
+  // that just finished): show loading rather than "Ready to generate".
+  if (codeVersion > 0 && (data?.version ?? 0) !== codeVersion && !error && generation.stage !== "running") {
+    return (
+      <div className="grid h-60 place-items-center" aria-busy="true">
+        <Loader2 className="size-5 animate-spin text-slate-500" aria-label="Loading the code" />
+      </div>
+    );
+  }
 
   if (!manifest) {
     return (
       <div className="mx-auto max-w-[1280px] px-6 py-6">
         <ViewHeader code="P4" title="Code" subtitle="The Developer implements the approved design, layer by layer." status={phase.status} />
-        {phase.status === "failed" && (
-          <Banner tone="rose" icon={<AlertTriangle className="size-4" />}>
-            {phase.note}. You can retry.
-          </Banner>
+        {generation.stage === "running" ? (
+          <GenerationProgress state={generation} steps={steps} current={state.activity} />
+        ) : (
+          <EmptyState
+            icon={generation.stage === "failed" || generation.stage === "interrupted" ? <AlertTriangle className="size-5" /> : <Code className="size-5" />}
+            title={generation.title}>
+            {generation.stage === "blocked"
+              ? "Code is generated from the approved design, never from the original idea."
+              : generation.stage === "ready"
+                ? "Classes, methods and signatures follow the class diagram exactly; every file records which design elements and requirements it implements."
+                : generation.detail}
+            {generation.stage !== "blocked" && (
+              <div className="mt-4">
+                <Button variant="primary" disabled={state.busy || starting} loading={starting} onClick={() => void generate()}>
+                  <Hammer className="size-4" /> {generation.stage === "ready" ? "Generate code" : "Generate again"}
+                </Button>
+                {state.busy && <p className="mt-2 text-xs text-slate-500">Another step is running; you can start when it is done.</p>}
+              </div>
+            )}
+          </EmptyState>
         )}
-        <EmptyState icon={<Code className="size-5" />} title={designApproved ? "Ready to generate code" : "Approve the design first"}>
-          {designApproved
-            ? "Classes, methods and signatures follow the class diagram exactly; every file records which design elements and requirements it implements."
-            : "Code is generated from the approved design, never from the original idea."}
-          <div className="mt-4">
-            <Button variant="primary" disabled={!designApproved || state.busy} loading={state.busy} onClick={() => api.generateCode(projectId)}>
-              <Hammer className="size-4" /> Generate code
-            </Button>
-          </div>
-        </EmptyState>
-        {error && <p className="mt-3 text-sm text-rose-300">{error}</p>}
+        {(error || fileError) && <p className="mt-3 text-sm text-rose-300">{error ?? fileError}</p>}
       </div>
     );
   }
@@ -124,7 +160,7 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
           <>
             {blocking.length > 0 ? (
               <>
-                <Button variant="ghost" disabled={state.busy} onClick={() => api.generateCode(projectId, false)}>
+                <Button variant="ghost" disabled={state.busy} onClick={() => void generate(false)}>
                   <Hammer className="size-4" aria-hidden /> Regenerate
                 </Button>
                 {reviewing && (
@@ -138,7 +174,7 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
               </>
             ) : (
               <>
-                <Button variant={reviewing ? "secondary" : "ghost"} disabled={state.busy} onClick={() => api.generateCode(projectId, false)}>
+                <Button variant={reviewing ? "secondary" : "ghost"} disabled={state.busy} onClick={() => void generate(false)}>
                   <Hammer className="size-4" aria-hidden /> Regenerate
                 </Button>
                 {reviewing && (
@@ -152,6 +188,12 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
         }
       />
 
+      {generation.stage === "running" && <GenerationProgress state={{ ...generation, title: "Regenerating the application" }} steps={steps} current={state.activity} compact />}
+      {(generation.stage === "failed" || generation.stage === "interrupted") && (
+        <Banner tone="rose" icon={<AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}>
+          <b>{generation.title}.</b> {generation.detail} The files below are the last saved version.
+        </Banner>
+      )}
       {simulated && (
         <Banner tone="amber" icon={<Bot className="mt-0.5 size-4 shrink-0" aria-hidden />}>
           <b>Simulated code.</b> The mock provider answers with a predefined reference application. It may not implement this
@@ -359,5 +401,37 @@ function IssueDrawer({ deviations, fileForElement, onClose, onOpenFile, onSelect
         </section>
       ))}
     </Drawer>
+  );
+}
+
+/**
+ * What the Developer is doing right now, from the activity events of the running job (also after a reload: they are
+ * stored). Only facts: the current step, the steps already reported, what comes next. No invented percentages.
+ */
+function GenerationProgress({ state, steps, current, compact = false }: { state: GenerationState; steps: Activity[]; current: Activity | null; compact?: boolean }) {
+  const done = steps.filter((s) => /^wrote /i.test(s.text));
+  const now = current?.text ?? steps.at(-1)?.text ?? "Preparing the layers from the design";
+  return (
+    <section aria-labelledby="generation-title" className={cn("rounded-xl bg-[var(--surface)] shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]", compact ? "mb-4 p-4" : "mx-auto mt-6 max-w-2xl p-6")}>
+      <div className="flex items-center gap-3">
+        <Loader2 className="size-5 shrink-0 animate-spin text-[var(--accent)]" aria-hidden />
+        <div className="min-w-0">
+          <h2 id="generation-title" className="text-base font-semibold text-slate-100">{state.title}</h2>
+          <p role="status" className="truncate text-sm text-slate-400"><span className="text-slate-300">Developer:</span> {now}</p>
+        </div>
+      </div>
+      {done.length > 0 && (
+        <ul className="mt-4 space-y-1 text-sm" aria-label="Completed steps">
+          {done.map((s, i) => (
+            <li key={i} className="flex items-center gap-2 text-slate-400"><Check className="size-3.5 shrink-0 tone-success" aria-hidden /> <span className="truncate font-mono text-xs">{s.text.replace(/^Wrote /, "")}</span></li>
+          ))}
+        </ul>
+      )}
+      {!compact && (
+        <p className="mt-4 border-t border-[var(--line)] pt-3 text-xs leading-relaxed text-slate-500">
+          Next: when every layer is written, Wingman compares the code with the design (no AI) and the files appear here for your review. {state.detail}
+        </p>
+      )}
+    </section>
   );
 }

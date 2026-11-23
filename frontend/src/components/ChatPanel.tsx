@@ -5,6 +5,7 @@ import {
   CircleCheck,
   Info,
   Loader2,
+  MoreHorizontal,
   PenLine,
   SendHorizontal,
   Sparkles,
@@ -15,7 +16,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { agentMeta } from "../lib/agents";
-import { assistantSuggestions, contextMessages, dedupeConsecutive, PHASES } from "../lib/presentation";
+import { isArchitectureView } from "../lib/architecture";
+import { assistantSuggestions, conversation, elementLabel, PHASES } from "../lib/presentation";
 import { usePresentation } from "../lib/presentationContext";
 import type { AssistAction, ChatMessage, Finding, RequirementsResponse } from "../lib/types";
 import { ASSIST_ITEMS } from "./requirements/AskAiMenu";
@@ -31,24 +33,43 @@ const VIEW_NAME: Record<string, string> = {
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context, onContext, view }: ViewProps & { onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void; view: string }) {
+const STATUS_KEY = "wingman-chat-status";
+
+export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse, context, onContext, view }: ViewProps & { onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void; view: string }) {
   const [text, setText] = useState("");
-  const [scope, setScope] = useState<"view" | "all">("view");
+  // One conversation in every view. Status lines (progress, approvals, change states) live in Activity and the Change
+  // Studio; showing them here too is an option in the menu, remembered per browser.
+  const [showStatus, setShowStatus] = useState(() => {
+    try {
+      return localStorage.getItem(STATUS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [menu, setMenu] = useState(false);
+  const toggleStatus = () => {
+    const next = !showStatus;
+    setShowStatus(next);
+    setMenu(false);
+    try {
+      localStorage.setItem(STATUS_KEY, next ? "1" : "0");
+    } catch {
+      /* private mode: the choice lasts for this page only */
+    }
+  };
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const ctx = usePresentation();
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "end" });
-  }, [state.chat.length, state.activity, state.busy, scope]);
+  }, [state.chat.length, state.activity, state.busy, showStatus]);
 
   const lastQuestions = [...state.chat].reverse().find((m) => m.kind === "questions")?.id;
   const requirementsApproved = state.meta?.phases.requirements.status === "approved";
   const focus = context ? state.requirements?.document?.requirements.find((r) => r.id === context) : undefined;
-  const history = dedupeConsecutive(state.chat);
-  const here = contextMessages(history, view);
-  const shown = scope === "view" ? here : history;
-  const suggestions = focus || !state.meta ? [] : assistantSuggestions(view, state.meta, ctx?.run ?? { busy: state.busy });
+  const { shown, hidden } = conversation(state.chat, showStatus);
+  const suggestions = focus || !state.meta ? [] : assistantSuggestions(view, state.meta, ctx?.run ?? { busy: state.busy }, selected);
   const mock = state.calls.some((c) => c.model?.startsWith("mock:"));
 
   function send(message: string) {
@@ -65,39 +86,49 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
       send(suggestion);
     }
   }
-  const phaseOfView = PHASES.find((p) => p.view === view);
+  const phaseOfView = isArchitectureView(view) ? { code: "P2–P3", label: "Architecture" } : PHASES.find((p) => p.view === view);
 
   return (
     <aside className="flex h-full flex-col bg-[var(--surface)]" aria-label="Assistant">
       <div className="border-b border-[var(--line)] px-4 py-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-slate-100">Assistant</h2>
-          <span className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] text-slate-400">{phaseOfView ? `${phaseOfView.code} ${phaseOfView.label}` : VIEW_NAME[view] ?? view}</span>
+          <span className="min-w-0 truncate rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] text-slate-400" title="What the assistant knows you are looking at">
+            {phaseOfView ? `${phaseOfView.code} ${phaseOfView.label}` : VIEW_NAME[view] ?? view}{selected && !focus ? ` · ${elementLabel(selected)}` : ""}
+          </span>
+          <div className="relative ml-auto">
+            <button onClick={() => setMenu(!menu)} aria-label="Assistant options" aria-expanded={menu} aria-haspopup="true"
+              className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
+              <MoreHorizontal className="size-4" aria-hidden />
+            </button>
+            {menu && (
+              <div className="absolute right-0 top-9 z-20 w-64 rounded-lg bg-[var(--surface)] p-1 text-sm shadow-[var(--shadow-overlay)] ring-1 ring-[var(--line-strong)]">
+                <label className="flex cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 hover:bg-[var(--surface-2)]">
+                  <input type="checkbox" className="mt-0.5" checked={showStatus} onChange={toggleStatus} />
+                  <span>
+                    <span className="block text-slate-200">Show status updates</span>
+                    <span className="block text-xs text-slate-500">Approvals, progress and change states. They are always in Activity.</span>
+                  </span>
+                </label>
+                <button className="w-full rounded-md px-2.5 py-2 text-left text-slate-300 hover:bg-[var(--surface-2)]" onClick={() => { setMenu(false); goto("activity"); }}>
+                  Open Activity
+                </button>
+              </div>
+            )}
+          </div>
           {onCollapse && (
-            <button onClick={onCollapse} aria-label="Close the assistant" className="ml-auto grid size-8 place-items-center rounded-md text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
+            <button onClick={onCollapse} aria-label="Close the assistant" className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
               <PanelRightClose className="size-4" aria-hidden />
             </button>
           )}
         </div>
         <p role="status" className="mt-1 truncate text-xs text-slate-500">
-          {state.busy ? (
+          {state.busy && (
             <span className="text-[var(--accent)]">
               {state.activity ? `${agentMeta(state.activity.agent).short}: ${state.activity.text}` : `Working: ${state.busyLabel}`}
             </span>
-          ) : ctx?.next.needsYou ? (
-            <>Waiting for you: {ctx.next.title.charAt(0).toLowerCase() + ctx.next.title.slice(1)}</>
-          ) : (
-            "No agent is working."
           )}
         </p>
-        <div className="mt-2.5 flex rounded-md p-0.5 ring-1 ring-inset ring-[var(--line)]" role="group" aria-label="Which messages to show">
-          {([["view", `This view (${here.length})`], ["all", `Full history (${history.length})`]] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setScope(k)} aria-pressed={scope === k}
-              className={cn("flex-1 rounded px-2 py-1 text-xs font-medium", scope === k ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-slate-400 hover:text-slate-200")}>
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {focus && (
@@ -135,7 +166,13 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Messages">
         {shown.length === 0 && (
           <p className="text-sm text-slate-500">
-            {scope === "view" ? "No messages about this view yet. Older conversation is under Full history." : "No messages yet."}
+            Ask about anything in this project, or describe a change in your own words. Wingman suggests how to handle it; nothing is applied without your approval.
+          </p>
+        )}
+        {!showStatus && hidden > 0 && (
+          <p className="text-[11px] text-slate-500">
+            {hidden} status update{hidden === 1 ? "" : "s"} not shown here.{" "}
+            <button className="font-medium text-[var(--accent)] hover:underline" onClick={toggleStatus}>Show</button>
           </p>
         )}
         {condense(shown).map((item) =>
@@ -186,7 +223,7 @@ export function ChatPanel({ state, actions, onSelect, goto, onCollapse, context,
             }}
             rows={Math.min(5, Math.max(1, text.split("\n").length))}
             aria-label="Message to the agents"
-            placeholder={state.busy ? "The agents are working…" : focus ? `Ask about ${focus.id}…` : "Ask a question about this view…"}
+            placeholder={state.busy ? "The agents are working…" : focus ? `Ask about ${focus.id}…` : "Ask a question or describe a change…"}
             disabled={state.busy}
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-60"
           />

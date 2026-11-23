@@ -58,7 +58,7 @@ check(actorCards.length === 1, `one card per undefined actor (${actorCards.lengt
 const t = await text();
 check(/\d+ findings? grouped into \d+ problems?/.test(t), "the grouping is stated");
 check(/Safe repair · no AI call/.test(t), "a safe repair is offered");
-check(!/names the actor '.+', which is not defined/.test(t.split("Technical details")[0]), "raw repeated messages are not shown up front");
+check(!/names the actor '.+', which is not defined/.test(t.split("Show full finding")[0]), "raw repeated messages are not shown up front");
 await page.screenshot({ path: `${OUT}/02-grouped-review.png`, fullPage: true });
 
 // Accessibility of the grouped review (both themes), before anything is expanded or applied.

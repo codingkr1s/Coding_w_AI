@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from .design import DesignModel
 from .requirements import RequirementsDoc
 
-ChangeKind = Literal["requirement", "design", "code", "bug", "tests"]
+ChangeKind = Literal["requirement", "design", "code", "bug", "tests", "edit"]
 
 ChangeStatus = Literal[
     "draft",                   # recorded, not analysed yet
@@ -30,6 +30,7 @@ ChangeStatus = Literal[
     "completed",               # applied and verified (or nothing needed verifying)
     "verification_failed",     # applied, but tests fail or structural differences remain
     "failed",                  # an operation failed; `partial` says whether anything was written
+    "blocked",                 # a precondition is missing (no code, no tests, file not found); retrying cannot help
     "rejected",                # the developer declined; nothing was applied by the rejected step
     "conflict",                # an artefact changed since the plan was made; nothing was applied
     "restored",                # the pre-change state was restored
@@ -39,14 +40,15 @@ ChangeStatus = Literal[
 # skips the code steps; a bug fix starts at the code proposal).
 ALLOWED: dict[str, set[str]] = {
     "draft": {"analyzing", "rejected"},
-    "analyzing": {"awaiting_approval", "awaiting_code_approval", "failed", "verification_failed"},
+    "analyzing": {"awaiting_approval", "awaiting_code_approval", "failed", "verification_failed", "blocked"},
     "awaiting_approval": {"applying", "rejected", "conflict", "analyzing"},
     "applying": {"awaiting_code_approval", "verifying", "completed", "failed"},
     "awaiting_code_approval": {"applying", "rejected", "conflict", "analyzing"},
     "verifying": {"completed", "verification_failed", "failed"},
     "verification_failed": {"analyzing", "restored", "completed"},
     "completed": {"restored"},
-    "failed": {"analyzing", "restored"},
+    "failed": {"analyzing", "restored", "rejected"},
+    "blocked": {"analyzing", "rejected"},
     "rejected": {"analyzing"},
     "conflict": {"analyzing"},
     "restored": set(),
@@ -93,9 +95,14 @@ class Verification(BaseModel):
     failed: int = 0
     errors: int = 0
     failing_tests: list[str] = []
+    # Failing tests that already failed in the last test run before the change (not caused by it). Only the others
+    # count against the change.
+    preexisting_failures: list[str] = []
     affected_requirements: dict[str, str] = {}    # REQ id -> verified | failing | unverified
     structural_differences: int = 0                # drift items (error/warning) after the change
     deployment: str = "not_applicable"             # validated | failed | unavailable | not_applicable
+    files_checked: list[str] = []                  # edited files re-read after the write: they hold the approved text
+    files_mismatch: list[str] = []                 # edited files whose content on disk differs from the approved diff
     note: str = ""
 
 
@@ -148,6 +155,15 @@ class ChangePlan(BaseModel):
     llm_calls: int = 0
     llm_cached: int = 0
     source: str = "studio"                      # studio | chat | maintenance
+
+    # Why the plan cannot continue, when a precondition is missing (status "blocked"): missing_file | ambiguous_file |
+    # choose_file | no_code | no_tests | no_design | no_requirements | unsupported_file. The UI offers recovery actions
+    # for the code instead of a generic retry.
+    blocker: str = ""
+    candidates: list[str] = []                  # existing files to pick from (missing or ambiguous file)
+    intent_reason: str = ""                     # why this kind was chosen (deterministic, shown to the developer)
+    file_hint: str = ""                         # a file the developer picked after a blocked analysis
+    edit_mode: str = ""                         # edit plans: "deterministic" (no AI) | "ai"
 
     def can_move_to(self, status: str) -> bool:
         return status in ALLOWED.get(self.status, set())

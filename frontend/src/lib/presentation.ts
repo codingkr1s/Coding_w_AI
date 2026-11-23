@@ -193,6 +193,47 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// ------------------------------------------------------------------ generation of an artefact (code, tests, ...)
+
+export type GenerationStage = "blocked" | "ready" | "running" | "done" | "failed" | "interrupted";
+
+export interface GenerationState {
+  stage: GenerationStage;
+  title: string;
+  detail: string;
+}
+
+/**
+ * The one answer every screen gives about generating an artefact. Inputs: the phase state, whether this phase's job
+ * runs right now (busy + the persisted job), and whether a result exists. The backend writes "active" both for
+ * "ready" and for "working", so the running job decides, never the phase status alone.
+ */
+export function generationState(input: {
+  /** the phase that produces the artefact, e.g. "code" */
+  id: string;
+  phase: PhaseState;
+  busy: boolean;
+  jobPhase?: string;
+  busyLabel?: string;
+  /** the label of the job that produces this artefact, e.g. "generating code" */
+  jobLabel: RegExp;
+  hasResult: boolean;
+  prerequisiteMet: boolean;
+  noun: string;
+}): GenerationState {
+  const { id, phase, busy, jobPhase, busyLabel = "", jobLabel, hasResult, prerequisiteMet, noun } = input;
+  const running = busy && (jobLabel.test(busyLabel) || jobPhase === id);
+  if (running) return { stage: "running", title: `Generating your ${noun}`, detail: "Results appear here as soon as they are ready. You can keep working meanwhile." };
+  if (phase.status === "failed") {
+    return /^interrupted/i.test(phase.note)
+      ? { stage: "interrupted", title: "Generation interrupted — review the current state", detail: hasResult ? `The previous ${noun} is unchanged; the interrupted run saved nothing.` : "The interrupted run saved nothing. Generate again to start over." }
+      : { stage: "failed", title: `${capitalise(noun)} generation failed`, detail: phase.note || "The last attempt failed." };
+  }
+  if (hasResult) return { stage: "done", title: `${capitalise(noun)} ready for review`, detail: "" };
+  if (!prerequisiteMet) return { stage: "blocked", title: "Approve the design first", detail: "" };
+  return { stage: "ready", title: `Ready to generate ${noun}`, detail: "" };
+}
+
 // ------------------------------------------------------------------ assistant
 
 export interface Suggestion {
@@ -201,36 +242,24 @@ export interface Suggestion {
   text: string;
 }
 
-/** Context-specific questions. Approvals and generation are never suggested here: they belong to the screens' gates. */
-export function assistantSuggestions(view: string, meta: ProjectMeta, run: Runtime): Suggestion[] {
-  if (run.busy) return [];
-  const s = phaseStatuses(meta, run);
-  const designExists = (meta.versions.design ?? 0) > 0;
-  switch (view) {
-    case "overview":
-    case "requirements":
-      if (!meta.versions.requirements) return [];
-      return s.requirements === "approved"
-        ? [{ label: "How do the requirements map to the design?", text: "How do the requirements map to the design?" }]
-        : [{ label: "What is still ambiguous?", text: "What is still ambiguous in these requirements?" }, { label: "Add a requirement…", text: "Add a requirement: …" }];
-    case "design":
-    case "review":
-      if (!designExists) return [];
-      return [
-        { label: "Why this architecture?", text: "Why did you choose this architecture?" },
-        { label: "Alternative for persistence?", text: "Give me an alternative for persistence and its trade-offs." },
-        ...(s.design === "approved" ? [] : [{ label: "Change the design…", text: "Change the design: …" }]),
-      ];
-    case "code":
-      return designExists ? [{ label: "How does the code follow the design?", text: "Explain how the generated code is structured along the design." }] : [];
-    case "tests":
-    case "verify":
-      return designExists ? [{ label: "Which behaviour is weakly tested?", text: "Which requirements are only weakly verified, and why?" }] : [];
-    case "deploy":
-      return designExists ? [{ label: "How is the application started?", text: "How is the application deployed and started?" }] : [];
-    default:
-      return [];
-  }
+const ELEMENT_NOUN: Record<string, string> = { class: "class", component: "component", actor: "actor", node: "deployment node", file: "file", code: "code element" };
+
+/** A readable name for a selected element: "class BookService", "UC-3", "REQ-2". */
+export function elementLabel(ref: string): string {
+  const [kind, name] = ref.includes(":") ? [ref.split(":")[0], ref.slice(ref.indexOf(":") + 1)] : ["", ref];
+  return kind && ELEMENT_NOUN[kind] ? `${ELEMENT_NOUN[kind]} ${name}` : name;
+}
+
+/**
+ * Suggestions only where they add something the screen does not show: about the element the developer selected.
+ * No generic questions, never approvals or generation (those belong to the screens' gates), nothing while busy.
+ * A suggestion is only sent when the developer clicks it (an explicit AI request).
+ */
+export function assistantSuggestions(_view: string, meta: ProjectMeta, run: Runtime, selected?: string | null): Suggestion[] {
+  if (run.busy || !selected || !(meta.versions.design ?? 0)) return [];
+  if (/^REQ-\d+$/.test(selected) || selected.startsWith("test:")) return [];   // requirements have their own focus panel
+  const label = elementLabel(selected);
+  return [{ label: `Explain ${label}`, text: `Explain ${label} (${selected}): what it is responsible for and why it is designed this way.` }];
 }
 
 const AGENT_PHASE: Record<string, PhaseId> = {
@@ -277,6 +306,22 @@ export function contextMessages(messages: ChatMessage[], view: string): ChatMess
     return p !== null && phases.includes(p);
   });
   return messages.filter((m, i) => keep[i] || (m.role === "developer" && (keep[i + 1] || keep[i - 1])));
+}
+
+/** System status lines (progress notices, approvals, hand-offs, change states). They are recorded in Activity and in
+ *  the Change Studio; in the conversation they are hidden unless the developer asks to see them. */
+export function isStatusMessage(m: ChatMessage): boolean {
+  if (m.role !== "system") return false;
+  if (typeof m.payload?.change_id === "string") return true;          // the Change Studio shows the change's state
+  return m.kind !== "error";                                         // a failure the developer must see stays
+}
+
+/** The conversation: questions, answers, proposals and failures. Status lines only on request. Nothing is deleted. */
+export function conversation(messages: ChatMessage[], showStatus: boolean): { shown: ChatMessage[]; hidden: number } {
+  const all = dedupeConsecutive(messages);
+  if (showStatus) return { shown: all, hidden: 0 };
+  const shown = all.filter((m) => !isStatusMessage(m));
+  return { shown, hidden: all.length - shown.length };
 }
 
 /** Drop exact consecutive repeats (same agent, same text): they carry no new information. */

@@ -1,8 +1,10 @@
-import { CircleCheck, CircleCheckBig, Lightbulb, Loader2, RefreshCcw, Shapes, ShieldAlert, Wrench } from "lucide-react";
+import { CircleCheck, CircleCheckBig, History, Lightbulb, Loader2, MessageSquarePlus, RefreshCcw, Shapes, ShieldAlert, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { api } from "../lib/api";
 import { blockerLines, pluralize, reviewState } from "../lib/designReview";
-import type { DesignModel } from "../lib/types";
+import { architectureStage, revisionLabel, type ArchitectureStage } from "../lib/architecture";
+import type { CompareResponse, DesignModel, HistoryEntry } from "../lib/types";
 import { DesignReviewPanel } from "./DesignReviewPanel";
 import { DiagramViewer } from "./DiagramViewer";
 import { GateDialog } from "./GateDialog";
@@ -10,7 +12,7 @@ import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, cn, EmptyState, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
 
-export function DesignView({ state, actions, selected, onSelect, initialTab }: ViewProps & { initialTab?: string }) {
+export function DesignView({ state, actions, selected, onSelect, goto, initialTab }: ViewProps & { initialTab?: string }) {
   const [tab, setTab] = useState(initialTab ?? "use-cases");
   const [sequence, setSequence] = useState<string | null>(null);
   const [gate, setGate] = useState(false);
@@ -43,7 +45,12 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
     : review?.findings.filter((f) => f.severity === "warning").length ?? 0;
   const gateState = reviewState(quality, status);
   const lastResult = [...state.chat].reverse().find((m) => m.agent === "system" && m.kind === "notice"
-    && (Array.isArray(m.payload?.repairs) || Array.isArray(m.payload?.still_open)) && /^(Applied|Re-checked)/.test(m.text))?.text ?? null;
+    && (Array.isArray(m.payload?.repairs) || Array.isArray(m.payload?.still_open)) && /^(Applied|Re-checked|The Architect returned)/.test(m.text))?.text ?? null;
+  const stage = architectureStage(tab);
+  const versions = state.history.filter((h) => h.artefact === "design").sort((a, b) => b.version - a.version);
+  const current = versions.find((h) => h.version === design.version);
+  const approvedVersion = meta.approved_versions?.design ?? 0;
+  const goStage = (s: ArchitectureStage) => setTab(s === "explore" ? (["review", "revisions"].includes(tab) ? "use-cases" : tab) : s);
   const sequences = design.views.filter((v) => v.kind === "sequence");
   const activeSequence = sequences.find((v) => v.name === sequence) ?? sequences[0];
   const view = tab === "sequences" ? activeSequence : design.views.find((v) => v.name === tab);
@@ -61,8 +68,8 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
     <div className="mx-auto max-w-6xl px-6 py-6">
       <ViewHeader
         code="P2 · P3"
-        title="Design"
-        subtitle="One model, many views: every diagram is generated from the same design model, so the diagrams always agree."
+        title="Architecture"
+        subtitle={`Design v${design.version}${current ? ` · ${revisionLabel(current, approvedVersion)}` : ""}. One model, many views: every diagram is generated from it, so the diagrams always agree.`}
         status={status}
         version={design.version}
         actions={
@@ -71,7 +78,7 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
               <Button variant="ghost" onClick={() => setGate(true)} disabled={state.busy}>
                 Approve with override…
               </Button>
-              <Button variant="primary" onClick={() => setTab("review")} disabled={state.busy && tab === "review"}>
+              <Button variant="primary" onClick={() => setTab("review")} disabled={state.busy && tab === "review"} aria-pressed={tab === "review" ? true : undefined}>
                 <Wrench className="size-4" /> Resolve design issues
               </Button>
             </>
@@ -108,19 +115,35 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
 
       <Overview model={model} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-1 border-b border-white/[0.06]">
-        {tabs.map((t) => (
-          <TabButton key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
-            {t.label} <span className="text-slate-500">{t.count}</span>
-          </TabButton>
+      {/* One workspace for P2 (design) and P3 (refinement): explore the model, review and refine it, compare revisions.
+          The two phases and their approvals stay separate in the backend; this is one place to work on them. */}
+      <div role="tablist" aria-label="Architecture" className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-2)] p-1 ring-1 ring-inset ring-[var(--line)] sm:inline-grid sm:w-auto">
+        {([
+          ["explore", "Explore design", <Shapes key="i" className="size-4" aria-hidden />],
+          ["review", "Review & refine", <ShieldAlert key="i" className="size-4" aria-hidden />],
+          ["revisions", "Revisions", <History key="i" className="size-4" aria-hidden />],
+        ] as const).map(([id, label, icon]) => (
+          <button key={id} role="tab" aria-selected={stage === id} onClick={() => goStage(id)}
+            className={cn("inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+              stage === id ? "bg-[var(--surface)] text-slate-100 shadow-sm ring-1 ring-[var(--line-strong)]" : "text-slate-400 hover:text-slate-200")}>
+            {icon}<span className="max-sm:sr-only">{label}</span>
+            {id === "review" && errors > 0 && <Badge tone="rose">{errors}</Badge>}
+            {id === "review" && !errors && warnings > 0 && <Badge tone="amber">{warnings}</Badge>}
+            {id === "review" && review && !errors && !warnings && <CircleCheck className="size-3.5 text-emerald-400" aria-label="no findings" />}
+            {id === "revisions" && versions.length > 1 && <span className="text-xs text-slate-500">{versions.length}</span>}
+          </button>
         ))}
-        <TabButton active={tab === "review"} onClick={() => setTab("review")}>
-          Review
-          {errors > 0 && <Badge tone="rose">{errors}</Badge>}
-          {warnings > 0 && <Badge tone="amber">{warnings}</Badge>}
-          {review && !errors && !warnings && <CircleCheck className="size-3.5 text-emerald-400" />}
-        </TabButton>
       </div>
+
+      {stage === "explore" && (
+        <div className="mb-4 flex flex-wrap items-center gap-1 border-b border-[var(--line)]">
+          {tabs.map((t) => (
+            <TabButton key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label} <span className="text-slate-500">{t.count}</span>
+            </TabButton>
+          ))}
+        </div>
+      )}
 
       {tab === "sequences" && sequences.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-1.5">
@@ -142,6 +165,7 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
       )}
 
       {tab === "decisions" && <Decisions model={model} onSelect={onSelect} />}
+      {tab === "revisions" && <Revisions projectId={meta.id} versions={versions} approved={approvedVersion} current={design.version} onSelect={onSelect} />}
       {tab === "review" && (
         <DesignReviewPanel
           projectId={meta.id}
@@ -157,7 +181,14 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
           onAskArchitect={(keys) => void actions.fixDesign(keys)}
         />
       )}
-      {view && !["decisions", "review"].includes(tab) && (
+      {tab === "review" && (
+        <RequestChange approved={status === "approved"} busy={state.busy} projectId={meta.id}
+          onSend={(text) => void actions.sendMessage(text)} onOpenChange={(id) => {
+            try { sessionStorage.setItem("wingman-open-change", id); } catch { /* ignore */ }
+            goto("changes");
+          }} />
+      )}
+      {view && !["decisions", "review", "revisions"].includes(tab) && (
         <DiagramViewer projectId={meta.id} view={view} version={design.version} selected={selected} onSelect={onSelect} />
       )}
       {gate && (
@@ -186,6 +217,111 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
           }}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Refinement (P3) in the words of the developer. Before the design is approved, the Architect revises it directly: a
+ * new version, re-checked by the reviewer. After approval the design is the contract for the code, so a change becomes
+ * a plan in the Change Studio with its impact and its own approvals. Both send exactly one explicit request.
+ */
+function RequestChange({ approved, busy, projectId, onSend, onOpenChange }: { approved: boolean; busy: boolean; projectId: string; onSend: (text: string) => void; onOpenChange: (id: string) => void }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const submit = async () => {
+    setError(null);
+    if (!approved) {
+      onSend(text.trim());
+      setText("");
+      setSent(true);
+      return;
+    }
+    try {
+      const plan = await api.createChange(projectId, "design", text.trim());
+      onOpenChange(plan.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <Card className="mt-6 p-4">
+      <label htmlFor="refine-text" className="flex items-center gap-2 text-sm font-medium text-slate-100">
+        <MessageSquarePlus className="size-4 text-[var(--accent)]" aria-hidden /> Request a change to the architecture
+      </label>
+      <p className="mt-1 text-xs text-slate-500">
+        {approved
+          ? "This design is approved and is the contract for the code. Your request becomes a change plan: Wingman shows its impact on code and tests, and nothing is applied before you approve it."
+          : "The Architect revises the current design (a new version; the reviewer checks it again). You review the revision here before approving the design."}
+      </p>
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <textarea id="refine-text" rows={2} value={text} onChange={(e) => { setText(e.target.value); setSent(false); }}
+          placeholder="e.g. Make the shipping provider a replaceable adapter behind an interface."
+          className="min-h-16 flex-1 resize-y rounded-lg bg-[var(--surface)] px-3 py-2 text-sm text-slate-100 ring-1 ring-inset ring-[var(--line-strong)] outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-[var(--accent)]" />
+        <Button className="sm:self-end" variant="secondary" disabled={busy || text.trim().length < 3} onClick={() => void submit()}>
+          {approved ? "Plan this change" : "Ask the Architect"}
+        </Button>
+      </div>
+      <p className="mt-1.5 text-[11px] text-slate-500">One AI request. {sent ? "Sent: the revision appears here as a new version when it is ready." : ""}</p>
+      {error && <p role="alert" className="mt-1 text-sm tone-danger">{error}</p>}
+    </Card>
+  );
+}
+
+/** The design versions, newest first, and what changed between a version and the one before it. */
+function Revisions({ projectId, versions, approved, current, onSelect }: { projectId: string; versions: HistoryEntry[]; approved: number; current: number; onSelect: (ref: string) => void }) {
+  const [picked, setPicked] = useState<number>(current);
+  const [result, setResult] = useState<CompareResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+    if (picked <= 1) return;
+    api.compare(projectId, "design", picked - 1, picked).then(setResult).catch((e: Error) => setError(e.message));
+  }, [projectId, picked]);
+  if (!versions.length) return <p className="text-sm text-slate-500">No earlier versions.</p>;
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <ol className="space-y-1.5" aria-label="Design versions">
+        {versions.map((h) => (
+          <li key={h.version}>
+            <button onClick={() => setPicked(h.version)} aria-current={picked === h.version ? "true" : undefined}
+              className={cn("w-full rounded-lg px-3 py-2 text-left text-sm ring-1 ring-inset", picked === h.version ? "bg-[var(--accent-soft)] ring-[var(--accent)]/30" : "ring-[var(--line)] hover:bg-[var(--surface-2)]")}>
+              <span className="flex items-center gap-2">
+                <span className="font-mono text-xs text-slate-400">v{h.version}</span>
+                <span className="text-slate-200">{revisionLabel(h, approved)}</span>
+                {h.version === current && <Badge tone="indigo">current</Badge>}
+              </span>
+              {h.summary && <span className="mt-0.5 line-clamp-2 block text-xs text-slate-500">{h.summary}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <Card className="p-4">
+        {picked <= 1 ? (
+          <p className="text-sm text-slate-400">Version 1 is the Architect's original design; there is nothing before it to compare with.</p>
+        ) : error ? (
+          <p className="text-sm tone-danger">{error}</p>
+        ) : !result ? (
+          <Loader2 className="size-4 animate-spin text-slate-500" aria-label="Comparing" />
+        ) : (
+          <>
+            <h3 className="text-sm font-medium text-slate-100">v{picked - 1} → v{picked}</h3>
+            {(["added", "changed", "removed"] as const).map((k) => (
+              <div key={k} className="mt-3">
+                <div className="mb-1 text-xs font-medium capitalize text-slate-400">{k} ({result.diff[k].length})</div>
+                <div className="flex flex-wrap gap-1">
+                  {result.diff[k].length ? result.diff[k].map((ref) => <RefChip key={ref} id={ref} onSelect={k === "removed" ? undefined : onSelect} />) : <span className="text-xs text-slate-500">none</span>}
+                </div>
+              </div>
+            ))}
+            {(result.relationships.added.length > 0 || result.relationships.removed.length > 0) && (
+              <p className="mt-3 text-xs text-slate-400">Relationships: {result.relationships.added.length} added, {result.relationships.removed.length} removed.</p>
+            )}
+          </>
+        )}
+      </Card>
     </div>
   );
 }

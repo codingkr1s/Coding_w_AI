@@ -1,7 +1,7 @@
 import { AlertTriangle, ChevronRight, Sparkles } from "lucide-react";
 import { useState } from "react";
 
-import type { Grouping } from "../../lib/groups";
+import { isGroupOpen, type Grouping } from "../../lib/groups";
 import type { Requirement } from "../../lib/types";
 import { cn } from "../ui";
 
@@ -27,9 +27,11 @@ export function GroupList({
 }) {
   const byId = new Map(reqs.map((r) => [r.id, r]));
   const flat = grouping.mode === "flat";
-  const [open, setOpen] = useState<Set<string>>(() => new Set(flat ? ["all"] : []));
+  // Which topic groups are expanded. A flat list has no groups to expand: it always shows every requirement (the open
+  // set is not consulted for it, so switching from "By topic" to "All" can never show an empty list).
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const toggle = (key: string) => setOpen((prev) => (prev.has(key) ? new Set([...prev].filter((k) => k !== key)) : new Set([...prev, key])));
-  const allOpen = open.size === grouping.groups.length;
+  const allOpen = grouping.groups.every((g) => open.has(g.key));
 
   return (
     <div>
@@ -42,7 +44,7 @@ export function GroupList({
       )}
       <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-xl bg-[var(--surface)] shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]">
         {grouping.groups.map((group) => {
-          const isOpen = open.has(group.key);
+          const isOpen = isGroupOpen(grouping, open, group.key);
           const attention = group.ids.reduce((n, id) => n + (hintCount.get(id) ?? 0), 0);
           const proposals = group.ids.filter((id) => pending.has(id)).length;
           const panel = `group-${group.key.replace(/[^a-z0-9]/gi, "-")}`;
@@ -80,6 +82,7 @@ export function GroupList({
                           <span className={cn("size-2 shrink-0 rounded-full", PRIORITY[r.priority].dot)} title={PRIORITY[r.priority].help} />
                           <span className="sr-only">{PRIORITY[r.priority].label}: </span>
                           <span className="min-w-0 flex-1 truncate text-sm text-slate-200">{r.title}</span>
+                          {flat && r.type === "non-functional" && <span className="hidden shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 ring-1 ring-inset ring-[var(--line)] sm:inline">quality</span>}
                           {pending.has(id) && <Sparkles className="size-3.5 shrink-0 text-[var(--accent)]" aria-label="AI suggestion waiting" />}
                           {(hintCount.get(id) ?? 0) > 0 && <AlertTriangle className="size-3.5 shrink-0 text-amber-600" aria-label="Has a hint" />}
                           <span className="hidden text-xs text-slate-500 sm:inline">

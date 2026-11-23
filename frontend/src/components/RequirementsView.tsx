@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowRight, ClipboardList, Loader2, MessageCircleQuestion, Plus, ScanSearch } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { groupRequirements } from "../lib/groups";
+import { flatGrouping, groupRequirements } from "../lib/groups";
 import { hintsFor } from "../lib/hints";
 import { reqFlow, type Stage } from "../lib/reqflow";
 import { reviewView } from "../lib/reqdiff";
@@ -42,7 +42,7 @@ export function RequirementsView({ state, actions, selected, onSelect, goto, ask
   const trace = useMemo(() => new Map<string, TraceRow>((state.trace?.matrix ?? []).map((row) => [row.id, row])), [state.trace]);
   const reqs = useMemo(() => doc?.requirements ?? [], [doc]);
   const grouping = useMemo(() => groupRequirements(reqs), [reqs]);
-  const plain = useMemo(() => ({ mode: "flat" as const, groups: [{ key: "all", label: "All requirements", blurb: "", ids: reqs.map((r) => r.id), kind: "other" as const }] }), [reqs]);
+  const plain = useMemo(() => flatGrouping(reqs.map((r) => r.id)), [reqs]);
   const hints = useMemo(() => (doc ? hintsFor(doc) : []), [doc]);
   const hintCount = useMemo(() => {
     const m = new Map<string, number>();
@@ -256,7 +256,7 @@ export function RequirementsView({ state, actions, selected, onSelect, goto, ask
               Add the first one yourself, or describe what is missing in the agent panel.
             </EmptyState>
           ) : (
-            <GroupList reqs={reqs} grouping={view === "all" ? plain : grouping} hintCount={hintCount} pending={pendingIds} onOpen={openRequirement} />
+            <GroupList reqs={reqs} grouping={view === "all" || grouping.mode === "flat" ? plain : grouping} hintCount={hintCount} pending={pendingIds} onOpen={openRequirement} />
           )}
         </>
       )}

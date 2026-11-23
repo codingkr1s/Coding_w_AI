@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { groupRequirements } from "./groups.ts";
+import { flatGrouping, groupRequirements, isGroupOpen, visibleIds } from "./groups.ts";
 
 let n = 0;
 const req = (title: string, type = "functional") => ({ id: `REQ-${++n}`, title, statement: "The system shall x.", type, priority: "must", acceptance_criteria: [], source: [] });
@@ -83,4 +83,37 @@ test("random titles always produce a partition (no loss, no duplicates)", () => 
     const reqs = make(titles, rnd() > 0.5 ? ["Fast"] : []);
     partition(reqs, groupRequirements(reqs));
   }
+});
+
+// --- "By topic" / "All" (regression: "All" showed an empty list because the flat group was never marked open) ---
+
+const LIBRARY = ["Log in", "Log out", "Search the catalogue", "View book details", "Borrow a copy", "Return a copy", "Renew a loan", "View own loans",
+  "Flag overdue loans", "Overdue loans dashboard", "Create a book", "Edit a book", "Delete a book", "Add a copy", "Remove a copy", "Create member account",
+  "Deactivate member account", "Create librarian account", "Seed the first administrator", "Loan limit per member"];
+const LIBRARY_NFR = ["Response time", "Password hashing", "Runs in one Docker container", "Data survives restarts", "Accessible forms"];
+
+test("scenario A: with 25 requirements, every requirement is reachable in both views", () => {
+  const reqs = make(LIBRARY, LIBRARY_NFR) as { id: string }[];
+  assert.equal(reqs.length, 25);
+  const topics = groupRequirements(reqs as never[]);
+  partition(reqs, topics);
+  const all = flatGrouping(reqs.map((r) => r.id));
+  // "All" right after "By topic", with no topic expanded: the open set of the topic view must not hide anything.
+  assert.deepEqual(visibleIds(all, new Set()), reqs.map((r) => r.id));
+  assert.deepEqual(visibleIds(all, new Set(["Expense"])), reqs.map((r) => r.id));
+  // "By topic" with everything expanded shows every requirement once.
+  assert.equal(visibleIds(topics, new Set(topics.groups.map((g) => g.key))).length, 25);
+  assert.equal(visibleIds(topics, new Set()).length, topics.mode === "flat" ? 25 : 0);
+});
+
+test("the All view keeps functional and non-functional requirements in document order", () => {
+  const reqs = make(["Add task", "List tasks"], ["Fast startup"]) as { id: string }[];
+  assert.deepEqual(visibleIds(flatGrouping(reqs.map((r) => r.id)), new Set()), ["REQ-1", "REQ-2", "REQ-3"]);
+});
+
+test("one requirement and no requirements are handled", () => {
+  assert.deepEqual(visibleIds(flatGrouping(["REQ-1"]), new Set()), ["REQ-1"]);
+  assert.deepEqual(visibleIds(flatGrouping([]), new Set()), []);
+  assert.equal(groupRequirements([]).mode, "flat");
+  assert.ok(isGroupOpen(flatGrouping(["REQ-1"]), new Set(), "all"));
 });

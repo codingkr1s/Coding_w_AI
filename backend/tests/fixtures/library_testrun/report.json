@@ -1,0 +1,835 @@
+{
+  "runner": "docker",
+  "ok": false,
+  "started_at": 1795443986.6924746,
+  "duration": 11.25,
+  "cases": [
+    {
+      "id": "tests/integration/test_web.py::test_login_success_redirects_to_catalogue",
+      "name": "test_login_success_redirects_to_catalogue",
+      "outcome": "error",
+      "duration": 0.081,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_login_unknown_username",
+      "name": "test_login_unknown_username",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_login_wrong_password",
+      "name": "test_login_wrong_password",
+      "outcome": "error",
+      "duration": 0.018,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_logout_terminates_session",
+      "name": "test_logout_terminates_session",
+      "outcome": "error",
+      "duration": 0.025,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_search_by_title_case_insensitive",
+      "name": "test_search_by_title_case_insensitive",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_search_by_author",
+      "name": "test_search_by_author",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_search_no_results",
+      "name": "test_search_no_results",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_search_empty_returns_full_catalogue",
+      "name": "test_search_empty_returns_full_catalogue",
+      "outcome": "error",
+      "duration": 0.023,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_book_detail_lists_copies_with_status",
+      "name": "test_book_detail_lists_copies_with_status",
+      "outcome": "error",
+      "duration": 0.023,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_book_detail_no_copies",
+      "name": "test_book_detail_no_copies",
+      "outcome": "error",
+      "duration": 0.023,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_borrow_available_copy",
+      "name": "test_borrow_available_copy",
+      "outcome": "error",
+      "duration": 0.025,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_borrow_unknown_barcode",
+      "name": "test_borrow_unknown_barcode",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_borrow_already_on_loan",
+      "name": "test_borrow_already_on_loan",
+      "outcome": "error",
+      "duration": 0.027,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_return_own_loan",
+      "name": "test_return_own_loan",
+      "outcome": "error",
+      "duration": 0.022,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_return_not_on_loan",
+      "name": "test_return_not_on_loan",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_return_other_valerias_loan",
+      "name": "test_return_other_valerias_loan",
+      "outcome": "error",
+      "duration": 0.025,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_loan_period_is_14_days",
+      "name": "test_loan_period_is_14_days",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_borrow_limit_three",
+      "name": "test_borrow_limit_three",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_borrow_third_loan_allowed",
+      "name": "test_borrow_third_loan_allowed",
+      "outcome": "error",
+      "duration": 0.024,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_my_loans_lists_own_loans",
+      "name": "test_my_loans_lists_own_loans",
+      "outcome": "error",
+      "duration": 0.018,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_my_loans_empty",
+      "name": "test_my_loans_empty",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_renew_extends_due_date",
+      "name": "test_renew_extends_due_date",
+      "outcome": "error",
+      "duration": 0.035,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_renew_twice_rejected",
+      "name": "test_renew_twice_rejected",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_renew_overdue_rejected",
+      "name": "test_renew_overdue_rejected",
+      "outcome": "error",
+      "duration": 0.025,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_librarian_creates_valeria",
+      "name": "test_librarian_creates_valeria",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_create_valeria_duplicate_username",
+      "name": "test_create_valeria_duplicate_username",
+      "outcome": "error",
+      "duration": 0.027,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_create_valeria_short_password",
+      "name": "test_create_valeria_short_password",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_admin_creates_librarian",
+      "name": "test_admin_creates_librarian",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_librarian_cannot_create_librarian",
+      "name": "test_librarian_cannot_create_librarian",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_add_book_appears_in_search",
+      "name": "test_add_book_appears_in_search",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_add_book_empty_title",
+      "name": "test_add_book_empty_title",
+      "outcome": "error",
+      "duration": 0.018,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_add_copy",
+      "name": "test_add_copy",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_add_copy_duplicate_barcode",
+      "name": "test_add_copy_duplicate_barcode",
+      "outcome": "error",
+      "duration": 0.017,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_edit_book_title",
+      "name": "test_edit_book_title",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_edit_copy_barcode",
+      "name": "test_edit_copy_barcode",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_delete_copy_on_loan_rejected",
+      "name": "test_delete_copy_on_loan_rejected",
+      "outcome": "error",
+      "duration": 0.017,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_delete_book_with_copy_on_loan_rejected",
+      "name": "test_delete_book_with_copy_on_loan_rejected",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_delete_book_all_available",
+      "name": "test_delete_book_all_available",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_deactivate_with_active_loan_rejected",
+      "name": "test_deactivate_with_active_loan_rejected",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_deactivate_without_loans_blocks_login",
+      "name": "test_deactivate_without_loans_blocks_login",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_overdue_flagged",
+      "name": "test_overdue_flagged",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_not_overdue_on_due_date",
+      "name": "test_not_overdue_on_due_date",
+      "outcome": "error",
+      "duration": 0.018,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_returned_overdue_not_flagged",
+      "name": "test_returned_overdue_not_flagged",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_overdue_dashboard_lists_overdue",
+      "name": "test_overdue_dashboard_lists_overdue",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_overdue_dashboard_empty",
+      "name": "test_overdue_dashboard_empty",
+      "outcome": "error",
+      "duration": 0.02,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_valeria_cannot_access_overdue_dashboard",
+      "name": "test_valeria_cannot_access_overdue_dashboard",
+      "outcome": "error",
+      "duration": 0.018,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_valeria_cannot_see_other_loans",
+      "name": "test_valeria_cannot_see_other_loans",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_unauthenticated_redirected_to_login",
+      "name": "test_unauthenticated_redirected_to_login",
+      "outcome": "error",
+      "duration": 0.018,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_password_not_stored_plaintext",
+      "name": "test_password_not_stored_plaintext",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-21"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_login_verifies_hash",
+      "name": "test_login_verifies_hash",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-21"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_concurrent_borrow_only_one_succeeds",
+      "name": "test_concurrent_borrow_only_one_succeeds",
+      "outcome": "error",
+      "duration": 0.021,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-22"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_search_performance_10k_titles",
+      "name": "test_search_performance_10k_titles",
+      "outcome": "error",
+      "duration": 0.019,
+      "message": "failed on setup with \"ModuleNotFoundError: No module named 'jinja2'\"",
+      "traceback": "tests/integration/test_web.py:21: in app_client\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-23"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_persistence_across_restart",
+      "name": "test_persistence_across_restart",
+      "outcome": "failed",
+      "duration": 0.02,
+      "message": "ModuleNotFoundError: No module named 'jinja2'",
+      "traceback": "tests/integration/test_web.py:987: in test_persistence_across_restart\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-24"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_fresh_deploy_admin_can_login",
+      "name": "test_fresh_deploy_admin_can_login",
+      "outcome": "failed",
+      "duration": 0.022,
+      "message": "ModuleNotFoundError: No module named 'jinja2'",
+      "traceback": "tests/integration/test_web.py:1018: in test_fresh_deploy_admin_can_login\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-25"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_seed_admin_idempotent",
+      "name": "test_seed_admin_idempotent",
+      "outcome": "failed",
+      "duration": 0.022,
+      "message": "ModuleNotFoundError: No module named 'jinja2'",
+      "traceback": "tests/integration/test_web.py:1033: in test_seed_admin_idempotent\n    import library_management_system.main as main\nlibrary_management_system/main.py:11: in <module>\n    from jinja2 import Environment, FileSystemLoader, select_autoescape\nE   ModuleNotFoundError: No module named 'jinja2'",
+      "requirement_ids": [
+        "REQ-25"
+      ],
+      "file": "tests/integration/test_web.py"
+    },
+    {
+      "id": "tests/unit/test_models_and_auth.py::test_loan_is_overdue_when_due_before_today",
+      "name": "test_loan_is_overdue_when_due_before_today",
+      "outcome": "passed",
+      "duration": 0.021,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/unit/test_models_and_auth.py"
+    },
+    {
+      "id": "tests/unit/test_models_and_auth.py::test_loan_not_overdue_on_due_date",
+      "name": "test_loan_not_overdue_on_due_date",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/unit/test_models_and_auth.py"
+    },
+    {
+      "id": "tests/unit/test_models_and_auth.py::test_returned_loan_not_overdue",
+      "name": "test_returned_loan_not_overdue",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/unit/test_models_and_auth.py"
+    },
+    {
+      "id": "tests/unit/test_models_and_auth.py::test_hash_does_not_contain_plaintext",
+      "name": "test_hash_does_not_contain_plaintext",
+      "outcome": "passed",
+      "duration": 0.048,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-21"
+      ],
+      "file": "tests/unit/test_models_and_auth.py"
+    },
+    {
+      "id": "tests/unit/test_models_and_auth.py::test_verify_password_against_hash",
+      "name": "test_verify_password_against_hash",
+      "outcome": "failed",
+      "duration": 0.053,
+      "message": "AssertionError: assert False is True\n +  where False = verify_password('secret123', '$pbkdf2_sha256$200000$99f0ee9f8acc600e0abf62cd51114e2d$21d5c9b425beb75573a530185a9c948ace7c2d236fd7168bfdf0d43f2a2f21c0')\n +    where verify_password = <library_management_system.services.AuthService object at 0x7d0233b31490>.verify_password",
+      "traceback": "tests/unit/test_models_and_auth.py:67: in test_verify_password_against_hash\n    assert svc.verify_password(\"secret123\", h) is True\nE   AssertionError: assert False is True\nE    +  where False = verify_password('secret123', '$pbkdf2_sha256$200000$99f0ee9f8acc600e0abf62cd51114e2d$21d5c9b425beb75573a530185a9c948ace7c2d236fd7168bfdf0d43f2a2f21c0')\nE    +    where verify_password = <library_management_system.services.AuthService object at 0x7d0233b31490>.verify_password",
+      "requirement_ids": [
+        "REQ-21"
+      ],
+      "file": "tests/unit/test_models_and_auth.py"
+    }
+  ],
+  "coverage": {
+    "REQ-1": {
+      "tests": 4,
+      "passed": 0
+    },
+    "REQ-2": {
+      "tests": 4,
+      "passed": 0
+    },
+    "REQ-3": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-4": {
+      "tests": 3,
+      "passed": 0
+    },
+    "REQ-5": {
+      "tests": 3,
+      "passed": 0
+    },
+    "REQ-6": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-7": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-8": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-9": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-10": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-11": {
+      "tests": 3,
+      "passed": 0
+    },
+    "REQ-12": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-13": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-14": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-15": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-16": {
+      "tests": 3,
+      "passed": 0
+    },
+    "REQ-17": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-18": {
+      "tests": 6,
+      "passed": 3
+    },
+    "REQ-19": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-20": {
+      "tests": 3,
+      "passed": 0
+    },
+    "REQ-21": {
+      "tests": 4,
+      "passed": 1
+    },
+    "REQ-22": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-23": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-24": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-25": {
+      "tests": 2,
+      "passed": 0
+    }
+  },
+  "uncovered": [],
+  "error": "",
+  "output_tail": "...\nERROR tests/integration/test_web.py::test_logout_terminates_session - ModuleN...\nERROR tests/integration/test_web.py::test_search_by_title_case_insensitive - ...\nERROR tests/integration/test_web.py::test_search_by_author - ModuleNotFoundEr...\nERROR tests/integration/test_web.py::test_search_no_results - ModuleNotFoundE...\nERROR tests/integration/test_web.py::test_search_empty_returns_full_catalogue\nERROR tests/integration/test_web.py::test_book_detail_lists_copies_with_status\nERROR tests/integration/test_web.py::test_book_detail_no_copies - ModuleNotFo...\nERROR tests/integration/test_web.py::test_borrow_available_copy - ModuleNotFo...\nERROR tests/integration/test_web.py::test_borrow_unknown_barcode - ModuleNotF...\nERROR tests/integration/test_web.py::test_borrow_already_on_loan - ModuleNotF...\nERROR tests/integration/test_web.py::test_return_own_loan - ModuleNotFoundErr...\nERROR tests/integration/test_web.py::test_return_not_on_loan - ModuleNotFound...\nERROR tests/integration/test_web.py::test_return_other_valerias_loan - Module...\nERROR tests/integration/test_web.py::test_loan_period_is_14_days - ModuleNotF...\nERROR tests/integration/test_web.py::test_borrow_limit_three - ModuleNotFound...\nERROR tests/integration/test_web.py::test_borrow_third_loan_allowed - ModuleN...\nERROR tests/integration/test_web.py::test_my_loans_lists_own_loans - ModuleNo...\nERROR tests/integration/test_web.py::test_my_loans_empty - ModuleNotFoundErro...\nERROR tests/integration/test_web.py::test_renew_extends_due_date - ModuleNotF...\nERROR tests/integration/test_web.py::test_renew_twice_rejected - ModuleNotFou...\nERROR tests/integration/test_web.py::test_renew_overdue_rejected - ModuleNotF...\nERROR tests/integration/test_web.py::test_librarian_creates_valeria - ModuleN...\nERROR tests/integration/test_web.py::test_create_valeria_duplicate_username\nERROR tests/integration/test_web.py::test_create_valeria_short_password - Mod...\nERROR tests/integration/test_web.py::test_admin_creates_librarian - ModuleNot...\nERROR tests/integration/test_web.py::test_librarian_cannot_create_librarian\nERROR tests/integration/test_web.py::test_add_book_appears_in_search - Module...\nERROR tests/integration/test_web.py::test_add_book_empty_title - ModuleNotFou...\nERROR tests/integration/test_web.py::test_add_copy - ModuleNotFoundError: No ...\nERROR tests/integration/test_web.py::test_add_copy_duplicate_barcode - Module...\nERROR tests/integration/test_web.py::test_edit_book_title - ModuleNotFoundErr...\nERROR tests/integration/test_web.py::test_edit_copy_barcode - ModuleNotFoundE...\nERROR tests/integration/test_web.py::test_delete_copy_on_loan_rejected - Modu...\nERROR tests/integration/test_web.py::test_delete_book_with_copy_on_loan_rejected\nERROR tests/integration/test_web.py::test_delete_book_all_available - ModuleN...\nERROR tests/integration/test_web.py::test_deactivate_with_active_loan_rejected\nERROR tests/integration/test_web.py::test_deactivate_without_loans_blocks_login\nERROR tests/integration/test_web.py::test_overdue_flagged - ModuleNotFoundErr...\nERROR tests/integration/test_web.py::test_not_overdue_on_due_date - ModuleNot...\nERROR tests/integration/test_web.py::test_returned_overdue_not_flagged - Modu...\nERROR tests/integration/test_web.py::test_overdue_dashboard_lists_overdue - M...\nERROR tests/integration/test_web.py::test_overdue_dashboard_empty - ModuleNot...\nERROR tests/integration/test_web.py::test_valeria_cannot_access_overdue_dashboard\nERROR tests/integration/test_web.py::test_valeria_cannot_see_other_loans - Mo...\nERROR tests/integration/test_web.py::test_unauthenticated_redirected_to_login\nERROR tests/integration/test_web.py::test_password_not_stored_plaintext - Mod...\nERROR tests/integration/test_web.py::test_login_verifies_hash - ModuleNotFoun...\nERROR tests/integration/test_web.py::test_concurrent_borrow_only_one_succeeds\nERROR tests/integration/test_web.py::test_search_performance_10k_titles - Mod...\n4 failed, 4 passed, 1 warning, 52 errors in 8.43s\n",
+  "code_version": 3,
+  "attempt": 1
+}

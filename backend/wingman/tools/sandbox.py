@@ -13,6 +13,7 @@ operator has set WINGMAN_ALLOW_UNSANDBOXED=1; reports from it are labelled "loca
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shutil
 import sys
@@ -100,8 +101,51 @@ def docker_command(image: str, workdir: str, name: str) -> list[str]:
     ]
 
 
+async def image_exists(image: str) -> bool:
+    if shutil.which("docker") is None:
+        return False
+    code, _, _ = await _exec("docker", "image", "inspect", image, timeout=10)
+    return code == 0
+
+
+async def probe_image(image: str) -> dict | None:
+    """What the image provides: Python version, installed distributions and their import names. Same isolation as a
+    test run (no network, no capabilities, non-root)."""
+    from .preflight import PROBE_SCRIPT
+    code, out, timed_out = await _exec(
+        "docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "--read-only", "--user", "65534:65534", "--memory", MEMORY, image, "python", "-c", PROBE_SCRIPT, timeout=60)
+    if code != 0 or timed_out:
+        return None
+    try:
+        return json.loads(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+
+
+async def probe_local() -> dict | None:
+    """The same probe for the unsandboxed runner (the interpreter that would run the tests)."""
+    from .preflight import PROBE_SCRIPT
+    code, out, _ = await _exec(sys.executable, "-c", PROBE_SCRIPT, timeout=60)
+    try:
+        return json.loads(out.strip().splitlines()[-1]) if code == 0 else None
+    except (ValueError, IndexError):
+        return None
+
+
+async def build_environment(base_image: str, tag: str, requirements: list[str], timeout: float = 900) -> tuple[bool, str]:
+    """Build the project test environment FROM the base sandbox image with exactly the validated requirements.
+    The build downloads packages from the default index; the tests that run in it still have no network."""
+    from .preflight import build_context
+    with build_context(base_image, requirements) as context:
+        code, out, timed_out = await _exec("docker", "build", "--pull=false", "-t", tag, context, timeout=timeout)
+    if timed_out:
+        return False, f"The environment build timed out after {int(timeout)}s."
+    return code == 0, out[-3000:]
+
+
 async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path, timeout: float | None = None,
-                    extra_args: tuple[str, ...] = ()) -> RawRun:
+                    extra_args: tuple[str, ...] = (), image: str | None = None) -> RawRun:
     """Copy the application to a temporary directory and run pytest there."""
     timeout = TEST_TIMEOUT_S if timeout is None else timeout  # read at call time (tests patch the module constant)
     started = time.monotonic()
@@ -112,7 +156,7 @@ async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path, tim
             name = f"wingman-test-{uuid.uuid4().hex[:10]}"
             # The container user (65534) must be able to write the junit file into the mounted copy.
             _open_permissions(work)
-            code, out, timed_out = await _exec(*docker_command(settings.sandbox_image, str(work), name), *extra_args,
+            code, out, timed_out = await _exec(*docker_command(image or settings.sandbox_image, str(work), name), *extra_args,
                                                timeout=timeout)
             if timed_out:
                 await _exec("docker", "kill", name, timeout=10)

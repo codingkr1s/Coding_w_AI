@@ -2,6 +2,7 @@ import { ArrowRight, CircleAlert, CircleCheck, Plus, Server, X } from "lucide-re
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "../lib/api";
+import { useFocusTrap } from "../lib/useFocusTrap";
 import { approvedCount, PHASE_META } from "../lib/phase";
 import { nextAction } from "../lib/presentation";
 import type { Health, ProjectMeta } from "../lib/types";
@@ -174,19 +175,15 @@ function NewProjectDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const first = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    first.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  // Focus moves into the dialog (the name field), Tab stays inside, Escape closes, focus returns to "New project".
+  useFocusTrap(box, true, () => !busy && onClose());
 
   const long = description.trim().length;
   const ready = long >= 10 && !busy;
 
   async function create() {
+    if (!ready) return;
     setBusy(true);
     setError(null);
     try {
@@ -199,47 +196,58 @@ function NewProjectDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="np-title" className="fade-up w-full max-w-xl rounded-xl bg-[var(--surface)] p-6 shadow-2xl ring-1 ring-[var(--line-strong)]">
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 id="np-title" className="text-lg font-semibold text-slate-100">New project</h2>
-            <p className="mt-1 text-sm text-slate-400">A rough idea is enough. The Requirements Analyst will ask what it needs to know before writing anything down.</p>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          <span className="self-center text-xs text-slate-500">Examples:</span>
-          {EXAMPLES.map((e) => (
-            <button key={e.name} onClick={() => { setName(e.name); setDescription(e.description); }} className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs text-slate-300 ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--line-strong)]">
-              {e.label}
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
+      <div ref={box} data-focus-trap role="dialog" aria-modal="true" aria-labelledby="np-title" aria-describedby="np-intro"
+        className="fade-up w-full max-w-xl rounded-2xl bg-[var(--surface)] shadow-2xl ring-1 ring-[var(--line-strong)]">
+        <form onSubmit={(e) => { e.preventDefault(); void create(); }}>
+          <div className="flex items-start justify-between gap-4 px-6 pt-6">
+            <div>
+              <h2 id="np-title" className="text-lg font-semibold text-slate-100">Create a new project</h2>
+              <p id="np-intro" className="mt-1 text-sm leading-relaxed text-slate-400">
+                Describe your idea in your own words; a rough idea is enough. Wingman's AI analyst reads it first and asks you
+                questions where something is unclear, before any requirement is written.
+              </p>
+            </div>
+            <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="-mr-1 rounded-md p-1 text-slate-500 hover:bg-[var(--surface-2)] hover:text-slate-200">
+              <X className="size-4" aria-hidden />
             </button>
-          ))}
-        </div>
-
-        <label className="mt-4 block text-xs font-medium text-slate-400" htmlFor="np-name">Name</label>
-        <input id="np-name" ref={first} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ExpenseTracker" className={cn(FIELD, "mt-1")} maxLength={80} />
-
-        <label className="mt-4 block text-xs font-medium text-slate-400" htmlFor="np-desc">What should it do?</label>
-        <textarea id="np-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={6} placeholder="Who uses it, what can they do, and anything that must (or must not) happen." className={cn(FIELD, "mt-1 resize-y")} maxLength={8000} />
-        <div className="mt-1 flex justify-between text-xs text-slate-500">
-          <span>{long < 10 ? "Write at least one sentence." : "Good. You can refine everything later."}</span>
-          <span>{long} / 8000</span>
-        </div>
-
-        {error && <p role="alert" className="mt-3 text-sm text-rose-300">{error}</p>}
-        <div className="mt-5 flex items-center justify-between gap-3">
-          <span className="text-xs text-slate-500">Starting uses the configured AI model; nothing is approved automatically.</span>
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button variant="primary" onClick={create} disabled={!ready} loading={busy}>
-              Start with the Analyst <ArrowRight className="size-4" />
-            </Button>
           </div>
-        </div>
+
+          <div className="space-y-4 px-6 pt-5">
+            <div>
+              <label className="block text-sm font-medium text-slate-200" htmlFor="np-name">Project name <span className="font-normal text-slate-500">(optional)</span></label>
+              <input id="np-name" data-autofocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Library" className={cn(FIELD, "mt-1.5")} maxLength={80} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-200" htmlFor="np-desc">What should it do?</label>
+              <textarea id="np-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={6} aria-describedby="np-desc-hint"
+                placeholder="Who uses it, what can they do, and anything that must (or must not) happen." className={cn(FIELD, "mt-1.5 resize-y")} maxLength={8000} />
+              <div id="np-desc-hint" className="mt-1 flex justify-between gap-3 text-xs text-slate-500">
+                <span>{long < 10 ? "Write at least one sentence." : "Good. You can refine everything later."}</span>
+                <span className="tabular-nums">{long} / 8000</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-slate-500">Or start from an example:</span>
+              {EXAMPLES.map((e) => (
+                <button type="button" key={e.name} onClick={() => { setName(e.name); setDescription(e.description); }} className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs text-slate-300 ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--line-strong)]">
+                  {e.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && <p role="alert" className="mx-6 mt-4 text-sm tone-danger">{error}</p>}
+          <div className="mt-6 flex flex-col-reverse gap-3 rounded-b-2xl border-t border-[var(--line)] bg-[var(--surface-2)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-snug text-slate-500">Uses the configured AI model. Nothing is approved without you.</p>
+            <div className="flex shrink-0 gap-2 max-sm:flex-col-reverse">
+              <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+              <Button type="submit" variant="primary" disabled={!ready} loading={busy} className="whitespace-nowrap">
+                Create project <ArrowRight className="size-4" aria-hidden />
+              </Button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   );

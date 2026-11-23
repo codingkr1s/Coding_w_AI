@@ -59,7 +59,7 @@ def _read(rel: str) -> str:
 
 def _bundle(request: LLMRequest) -> str | None:
     task = request.task
-    if task.startswith("developer.") and task != "developer.revise":
+    if task.startswith("developer.") and task not in ("developer.revise", "developer.edit"):
         layer = task.split(".", 1)[1]
         paths = _LAYER_FILES.get(layer, [f"taskflow/{layer}.py"])
         if all((BUNDLE / p).exists() for p in paths):

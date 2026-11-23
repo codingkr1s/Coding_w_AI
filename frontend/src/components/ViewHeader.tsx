@@ -22,8 +22,12 @@ export function ViewHeader({ code, title, subtitle, status, version, actions }: 
   actions?: ReactNode;
 }) {
   const ctx = usePresentation();
-  const phaseCode = code?.split(/\s*·\s*/).find((c) => /^P[1-7]$/.test(c));
-  const phase = phaseCode ? CODE_PHASE[phaseCode] : undefined;
+  const codes = code?.split(/\s*·\s*/).filter((c) => /^P[1-7]$/.test(c)) ?? [];
+  // The Architecture workspace spans P2 and P3; its status is the refinement status, which follows the design until
+  // the design is approved.
+  const architecture = codes.includes("P2") && codes.includes("P3");
+  const phaseCode = architecture ? "P2–P3" : codes[0];
+  const phase: PhaseId | undefined = architecture ? "refinement" : phaseCode ? CODE_PHASE[phaseCode] : undefined;
   const display = phase && ctx ? ctx.statuses[phase] : phase && status ? displayStatus(phase, { status, note: "", updated_at: 0 }, { busy: false }) : undefined;
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">

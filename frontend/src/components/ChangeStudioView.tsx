@@ -8,6 +8,7 @@ import {
   FlaskConical,
   GitCompareArrows,
   Loader2,
+  PenLine,
   Plus,
   Shapes,
   Waypoints,
@@ -17,9 +18,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { agentMeta } from "../lib/agents";
 import { api } from "../lib/api";
-import { actionsFor, CHANGE_STEPS, headline, isActive, KIND_LABEL, positionOf, STATUS_TEXT, type ChangeAction } from "../lib/changeflow";
-import type { ChangeKind, ChangePlan, ImpactItem, Requirement } from "../lib/types";
-import { guessIntent } from "../lib/intent";
+import { actionsFor, blockerDetail, CHANGE_STEPS, compactSteps, headline, isActive, KIND_LABEL, positionOf, statusBadge, type ChangeAction } from "../lib/changeflow";
+import type { ChangeKind, ChangePlan, ChangeSuggestion, ImpactItem, Requirement } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
 import { GateDialog, type GateInfo } from "./GateDialog";
@@ -30,9 +30,17 @@ import type { ViewProps } from "./Workspace";
 
 const KINDS: { kind: ChangeKind; icon: typeof Bug; title: string; text: string; placeholder: string; cost: string }[] = [
   {
+    kind: "edit",
+    icon: PenLine,
+    title: "Edit code",
+    text: "A direct edit of a file: a comment, a label, a message text, a rename. No architecture change. You see the exact diff before anything is written.",
+    placeholder: "e.g. Add a comment at the top of main.py saying 'entry point'.",
+    cost: "no AI call for comments with given text; otherwise 1 AI call limited to the named file",
+  },
+  {
     kind: "requirement",
     icon: ClipboardList,
-    title: "Requirement or feature",
+    title: "Feature or requirement",
     text: "New or changed behaviour. The Analyst updates the requirements, the Architect the design; the code follows as a reviewed diff.",
     placeholder: "e.g. Users must not reserve more items than are available.",
     cost: "about 2 AI calls to analyse, 1 more for the code diff",
@@ -40,7 +48,7 @@ const KINDS: { kind: ChangeKind; icon: typeof Bug; title: string; text: string; 
   {
     kind: "design",
     icon: Shapes,
-    title: "Design change",
+    title: "Architecture change",
     text: "Change classes, methods, relationships or components. All diagrams follow from the one design model.",
     placeholder: "e.g. Make the shipping provider a replaceable adapter behind an interface.",
     cost: "about 1 AI call to analyse, 1 more for the code diff",
@@ -48,7 +56,7 @@ const KINDS: { kind: ChangeKind; icon: typeof Bug; title: string; text: string; 
   {
     kind: "code",
     icon: Code2,
-    title: "Code ↔ design",
+    title: "Reconcile code and design",
     text: "You edited code by hand. Wingman compares it with the design (AST) and lets you choose which side wins.",
     placeholder: "Reconcile my hand edits.",
     cost: "no AI call (deterministic); 1 call only if the code is updated from the design",
@@ -56,7 +64,7 @@ const KINDS: { kind: ChangeKind; icon: typeof Bug; title: string; text: string; 
   {
     kind: "bug",
     icon: Bug,
-    title: "Bug report",
+    title: "Bug fix",
     text: "Describe what goes wrong. Wingman runs the tests to reproduce it, the Tester diagnoses it and proposes a fix as a diff.",
     placeholder: "e.g. A task with an empty title is accepted.",
     cost: "the tests run without AI; diagnosis about 2–6 AI calls",
@@ -129,12 +137,12 @@ export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps)
             >
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-slate-500">{p.id}</span>
-                <span className="text-[11px] text-slate-500">{KIND_LABEL[p.kind]}</span>
+                <span className="text-[11px] text-slate-500">{KIND_LABEL[p.kind] ?? p.kind}</span>
                 {isActive(p.status) && <Loader2 className="ml-auto size-3.5 animate-spin text-slate-500" aria-label="working" />}
               </div>
               <div className="mt-0.5 line-clamp-2 text-sm text-slate-200">{p.request}</div>
               <div className="mt-1 flex items-center gap-2 text-[11px]">
-                <PlanStatus status={p.status} />
+                <PlanStatus plan={p} />
                 <span className="text-slate-500">{timeAgo(p.updated_at)}</span>
               </div>
             </button>
@@ -156,36 +164,59 @@ export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps)
   );
 }
 
-function PlanStatus({ status }: { status: ChangePlan["status"] }) {
-  const tone = status === "completed" ? "emerald" : status === "verification_failed" || status === "failed" || status === "conflict" ? "rose"
-    : status === "awaiting_approval" || status === "awaiting_code_approval" ? "amber" : status === "rejected" || status === "restored" ? "slate" : "sky";
-  return <Badge tone={tone}>{STATUS_TEXT[status]}</Badge>;
+function PlanStatus({ plan }: { plan: ChangePlan }) {
+  const { text, tone } = statusBadge(plan);
+  return <Badge tone={tone}>{text}</Badge>;
 }
 
 const EXAMPLES = [
-  "Add a priority field to tasks.",
   "Users should be able to cancel reservations.",
+  "Add a comment at the top of main.py saying 'entry point'.",
   "Fix an error when deleting an item.",
-  "Update the architecture to use SQLite.",
+  "Make persistence a replaceable repository.",
 ];
+
+/** The workflow Wingman suggests for the text, from the backend (deterministic, no AI call), debounced while typing. */
+function useSuggestion(projectId: string, text: string): ChangeSuggestion | null {
+  const [result, setResult] = useState<ChangeSuggestion | null>(null);
+  useEffect(() => {
+    const value = text.trim();
+    if (value.length < 3) {
+      setResult(null);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(() => {
+      api.suggestChange(projectId, value).then((r) => alive && setResult(r)).catch(() => alive && setResult(null));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [projectId, text]);
+  return result;
+}
 
 function NewChange({ projectId, busy, preset, codeExists, designExists, onCreated, onCancel }: { projectId: string; busy: boolean; preset: ChangeKind | null; codeExists: boolean; designExists: boolean; onCreated: (id: string) => void; onCancel?: () => void }) {
   const [text, setText] = useState("");
-  const [chosen, setChosen] = useState<ChangeKind | null>(preset);      // an explicit choice overrides the guess
+  const [chosen, setChosen] = useState<ChangeKind | null>(preset);      // an explicit choice overrides the suggestion
   const [advanced, setAdvanced] = useState(!!preset);
+  const [file, setFile] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const guess = guessIntent(text);
-  const kind = chosen ?? guess.kind;
+  const suggestion = useSuggestion(projectId, text);
+  const kind: ChangeKind = chosen ?? suggestion?.kind ?? "requirement";
   const spec = KINDS.find((k) => k.kind === kind)!;
-  const unavailable = (k: ChangeKind) => (k === "code" || k === "bug" || k === "tests") && !codeExists ? "needs generated code" : k === "design" && !designExists ? "needs a design" : null;
+  const unavailable = (k: ChangeKind) => (k === "code" || k === "bug" || k === "tests" || k === "edit") && !codeExists ? "needs generated code" : k === "design" && !designExists ? "needs a design" : null;
   const blocked = unavailable(kind);
   const needsText = kind !== "code" && kind !== "tests";
+  const missing = kind === "edit" && !file && suggestion?.code_exists ? suggestion.missing : [];
+  const unsure = !chosen && suggestion?.confidence === "low";
   const submit = async () => {
     setSending(true);
     setError(null);
     try {
-      const plan = await api.createChange(projectId, kind, text.trim() || spec.placeholder);
+      const plan = await api.createChange(projectId, kind, text.trim() || spec.placeholder, kind === "edit" ? file : "");
       onCreated(plan.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -198,7 +229,7 @@ function NewChange({ projectId, busy, preset, codeExists, designExists, onCreate
       <label htmlFor="change-text" className="block text-lg font-semibold text-slate-100">What would you like to change?</label>
       <p className="mt-1 text-sm text-slate-400">Describe it in your own words: a new feature, a different behaviour, a bug, or a change to the architecture.</p>
       <textarea id="change-text" data-autofocus className={`${FIELD} mt-3 min-h-28 text-[15px]`} placeholder="e.g. Tasks should have a priority, and high-priority tasks come first." value={text}
-        onChange={(e) => setText(e.target.value)} />
+        onChange={(e) => { setText(e.target.value); setFile(""); }} />
       {!text && (
         <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Examples">
           {EXAMPLES.map((ex) => (
@@ -209,7 +240,7 @@ function NewChange({ projectId, busy, preset, codeExists, designExists, onCreate
 
       <div className="mt-4 rounded-lg bg-[var(--surface-2)] p-3 text-sm" aria-live="polite">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-400">Wingman will handle this as</span>
+          <span className="text-slate-400">{chosen ? "You chose" : "Suggested action"}</span>
           <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--surface)] px-2 py-0.5 font-medium text-slate-100 ring-1 ring-inset ring-[var(--line)]">
             <spec.icon className="size-3.5 text-[var(--accent)]" aria-hidden /> {spec.title}
           </span>
@@ -217,7 +248,24 @@ function NewChange({ projectId, busy, preset, codeExists, designExists, onCreate
             {advanced ? "Hide the options" : "Choose another type"}
           </button>
         </div>
-        <p className="mt-1.5 text-xs text-slate-500">{chosen ? "Chosen by you. " : text.trim() ? `${guess.reason} ` : ""}{spec.text}</p>
+        <p className="mt-1.5 text-xs text-slate-500">
+          {!chosen && suggestion ? `The request ${suggestion.reason}. ` : ""}{spec.text}
+        </p>
+        {unsure && <p className="mt-1.5 text-xs tone-warning">Wingman is not sure about this one. Confirm the suggestion or choose another type.</p>}
+        {kind === "edit" && suggestion && suggestion.resolved.length > 0 && !file && (
+          <p className="mt-1.5 text-xs tone-success">Found in the generated code: <span className="font-mono">{suggestion.resolved.join(", ")}</span></p>
+        )}
+        {kind === "edit" && file && <p className="mt-1.5 text-xs tone-success">File to edit: <span className="font-mono">{file}</span></p>}
+        {missing.length > 0 && (
+          <div className="mt-2 text-xs">
+            <p className="tone-warning">{missing.join(", ")} was not found in the generated code. Nothing will be invented; pick the file you meant:</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {suggestion!.similar.map((f) => (
+                <button key={f} onClick={() => setFile(f)} className="rounded-md bg-[var(--surface)] px-2 py-1 font-mono text-[11px] text-slate-300 ring-1 ring-inset ring-[var(--line-strong)] hover:text-slate-100">{f}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-1 text-xs text-slate-500">AI cost: {spec.cost}. Nothing is applied before you approve.</p>
       </div>
 
@@ -244,8 +292,8 @@ function NewChange({ projectId, busy, preset, codeExists, designExists, onCreate
       {blocked && <p className="mt-3 text-sm tone-warning">This type of change {blocked}. Choose another type or finish the earlier phases first.</p>}
       {error && <p role="alert" className="mt-2 text-sm tone-danger">{error}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button variant="primary" loading={sending} disabled={busy || (needsText && text.trim().length < 3) || !!blocked} onClick={submit}>
-          Analyse the change <ChevronRight className="size-4" aria-hidden />
+        <Button variant="primary" loading={sending} disabled={busy || (needsText && text.trim().length < 3) || !!blocked || missing.length > 0} onClick={submit}>
+          {kind === "edit" ? "Prepare the edit" : "Analyse the change"} <ChevronRight className="size-4" aria-hidden />
         </Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>Cancel</Button>}
         {busy && <span className="text-xs text-slate-500">The agents are busy with another step.</span>}
@@ -261,6 +309,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
   const { data: plan, error } = useRemote(() => api.change(projectId, changeId), tick);
   const [pending, setPending] = useState<ChangeAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<"file" | "kind" | null>(null);
 
   if (error) return <Banner tone="rose" icon={<AlertTriangle className="size-4" />}>{error}</Banner>;
   if (!plan) return <div className="grid h-40 place-items-center"><Loader2 className="size-5 animate-spin text-slate-500" /></div>;
@@ -268,6 +317,15 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
   const pos = positionOf(plan);
   const head = headline(plan);
   const actions = actionsFor(plan);
+  const retarget = async (kind: ChangeKind, file = "") => {
+    setActionError(null);
+    try {
+      await api.retargetChange(projectId, plan.id, kind, file);
+      setPicker(null);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const perform = async (action: ChangeAction) => {
     setActionError(null);
@@ -278,6 +336,9 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
       else if (action.id === "reanalyze") await api.reanalyzeChange(projectId, plan.id, action.fresh);
       else if (action.id === "repair") await api.repairChange(projectId, plan.id);
       else if (action.id === "restore") await api.restoreChange(projectId, plan.id);
+      else if (action.id === "open") goto(action.view);
+      else if (action.id === "pick-file") setPicker(picker === "file" ? null : "file");
+      else if (action.id === "choose-kind") setPicker(picker === "kind" ? null : "kind");
     } catch (e) {
       setActionError(e instanceof Error ? e.message : String(e));
     }
@@ -288,27 +349,29 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-slate-500">{plan.id}</span>
-          <Badge tone="slate">{KIND_LABEL[plan.kind]}</Badge>
-          <PlanStatus status={plan.status} />
+          <Badge tone="slate">{KIND_LABEL[plan.kind] ?? plan.kind}</Badge>
+          <PlanStatus plan={plan} />
           {plan.source === "chat" && <Badge tone="indigo">from the chat</Badge>}
           <span className="ml-auto text-xs text-slate-500" title="AI calls spent on this change (cached answers cost nothing)">
             {plan.llm_calls} AI call{plan.llm_calls === 1 ? "" : "s"}{plan.llm_cached ? ` · ${plan.llm_cached} from cache` : ""}
           </span>
         </div>
         <blockquote className="mt-3 border-l-2 border-[var(--accent)]/50 pl-3 text-[15px] text-slate-100">{plan.request}</blockquote>
+        {plan.intent_reason && <p className="mt-1.5 pl-3.5 text-xs text-slate-500">{plan.intent_reason}</p>}
         <Stepper current={pos.current} state={pos.state} />
         <div role="status" className={cn("mt-4 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset",
           head.needsYou ? "bg-amber-500/[0.08] text-amber-100 ring-amber-400/30" : "bg-[var(--surface-2)] text-slate-200 ring-[var(--line)]")}>
           {isActive(plan.status) ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden /> : head.needsYou ? <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Check className="mt-0.5 size-4 shrink-0" aria-hidden />}
           <span>{head.text}</span>
         </div>
-        {plan.error && <p className="mt-2 text-sm text-rose-300">{plan.error}</p>}
+        {blockerDetail(plan) && <p className={cn("mt-2 text-sm", plan.blocker ? "text-slate-300" : "text-rose-300")}>{blockerDetail(plan)}</p>}
         {actionError && <p role="alert" className="mt-2 text-sm text-rose-300">{actionError}</p>}
         {actions.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {actions.map((a, i) => (
-              <Button key={i} variant={"primary" in a && a.primary ? "primary" : a.id === "restore" || a.id === "reject" ? "ghost" : "secondary"} disabled={busy}
-                onClick={() => (a.id === "reanalyze" ? perform(a) : setPending(a))}>
+              <Button key={i} variant={"primary" in a && a.primary ? "primary" : a.id === "restore" || (a.id === "reject" && !plan.blocker) ? "ghost" : "secondary"}
+                disabled={busy && a.id !== "open"} aria-expanded={a.id === "pick-file" ? picker === "file" : a.id === "choose-kind" ? picker === "kind" : undefined}
+                onClick={() => (["reanalyze", "open", "pick-file", "choose-kind"].includes(a.id) || (a.id === "reject" && plan.blocker) ? perform(a) : setPending(a))}>
                 {a.label}
               </Button>
             ))}
@@ -319,6 +382,8 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
             )}
           </div>
         )}
+        {picker === "file" && <FilePicker plan={plan} busy={busy} onPick={(f) => retarget("edit", f)} />}
+        {picker === "kind" && <KindPicker current={plan.kind} busy={busy} onPick={(k) => retarget(k)} />}
       </Card>
 
       {plan.understanding && (
@@ -343,7 +408,12 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
 
       {(plan.code_changes?.length ?? 0) > 0 && (
         <Card className="p-5">
-          <SectionTitle>Proposed code changes ({plan.code_changes!.length})</SectionTitle>
+          <SectionTitle>{plan.kind === "edit" ? "Proposed edit" : `Proposed code changes (${plan.code_changes!.length})`}</SectionTitle>
+          {plan.kind === "edit" && (
+            <p className="mb-3 text-sm text-slate-400">
+              {plan.edit_mode === "deterministic" ? "Prepared without AI from your request." : "Prepared by the Developer, limited to the file you named."} Computed against the current file; if the file changes before you apply it, nothing is written.
+            </p>
+          )}
           {plan.code_note && <p className="mb-3 text-sm text-slate-400">{plan.code_note}</p>}
           <div className="space-y-4">
             {plan.code_changes!.map((c) => (
@@ -351,7 +421,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
                 <div className="mb-1.5 flex items-center gap-2 text-sm">
                   <span className="font-mono text-slate-200">{c.path}</span>
                   {c.new_file && <Badge tone="emerald">new file</Badge>}
-                  {c.hand_edited && <Badge tone="amber">contains your hand edits: they are replaced</Badge>}
+                  {c.hand_edited && plan.kind !== "edit" && <Badge tone="amber">contains your hand edits: they are replaced</Badge>}
                 </div>
                 <DiffView diff={c.diff} />
               </div>
@@ -365,7 +435,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
       <Card className="p-5">
         <SectionTitle>Timeline</SectionTitle>
         <ol className="space-y-2.5">
-          {plan.steps.map((s, i) => {
+          {compactSteps(plan.steps).map(({ step: s, repeats }, i) => {
             const agent = s.actor.startsWith("tool:") ? null : agentMeta(s.actor);
             return (
               <li key={i} className="flex gap-3 text-sm">
@@ -374,6 +444,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className={cn("text-xs font-medium", agent ? agent.label : "text-slate-400")}>{agent ? agent.short : s.actor.replace("tool:", "tool · ")}</span>
                     <span className="text-slate-200">{s.action}</span>
+                    {repeats > 1 && <span className="rounded bg-[var(--surface-2)] px-1.5 text-[11px] text-slate-400">{repeats}×</span>}
                     <span className="ml-auto text-[11px] text-slate-500">{new Date(s.ts * 1000).toLocaleTimeString()}</span>
                   </div>
                   {s.detail && <p className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-slate-400">{s.detail}</p>}
@@ -602,6 +673,17 @@ function gateFor(plan: ChangePlan, action: ChangeAction): GateInfo {
         undo: restoreNote,
       };
     case "approve-code":
+      if (plan.kind === "edit") {
+        return {
+          title: `Apply the edit to ${(plan.code_changes ?? []).map((c) => c.path).join(", ")}?`,
+          action: action.label,
+          happens: "The file is written through the guarded writer after checking it has not changed since the diff was made. Wingman then re-reads it, and runs the existing tests if there are any.",
+          changes: (plan.code_changes ?? []).map((c) => c.path),
+          verified: ["The diff was computed from the current file content"],
+          notVerified: ["Behaviour: only the existing tests can show it; a comment or text edit is not tested by itself"],
+          undo: restoreNote,
+        };
+      }
       return {
         title: `Apply the code change of ${plan.id}?`,
         action: action.label,
@@ -637,4 +719,47 @@ function impactSentence(items: ImpactItem[], files: string[], tests: string[]): 
   if (!parts.length) return inferred ? `No artefact is linked directly; ${inferred} may be affected indirectly.` : "No existing artefact is affected.";
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `This change affects ${list}` + (inferred ? `, and may indirectly touch ${inferred} more.` : ".");
+}
+
+/** Existing files to choose from when the named file is missing, ambiguous or not named. Never a free-text path. */
+function FilePicker({ plan, busy, onPick }: { plan: ChangePlan; busy: boolean; onPick: (file: string) => void }) {
+  const [query, setQuery] = useState("");
+  const files = (plan.candidates ?? []).filter((f) => f.toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <div className="mt-4 rounded-lg bg-[var(--surface-2)] p-3">
+      <label htmlFor={`file-${plan.id}`} className="text-sm font-medium text-slate-200">Which file did you mean?</label>
+      <p className="mt-0.5 text-xs text-slate-500">Files of the generated application{plan.blocker === "missing_file" ? " with a similar name" : ""}. The request is analysed again for the file you pick.</p>
+      {(plan.candidates?.length ?? 0) > 8 && (
+        <input id={`file-${plan.id}`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter files…" className={`${FIELD} mt-2 h-8 text-sm`} />
+      )}
+      <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto" aria-label="Files">
+        {files.map((f) => (
+          <li key={f}>
+            <button disabled={busy} onClick={() => onPick(f)} className="w-full rounded-md px-2 py-1.5 text-left font-mono text-xs text-slate-300 ring-1 ring-inset ring-[var(--line)] hover:bg-[var(--surface)] hover:text-slate-100 disabled:opacity-50">
+              {f}
+            </button>
+          </li>
+        ))}
+        {!files.length && <li className="text-xs text-slate-500">No file matches.</li>}
+      </ul>
+    </div>
+  );
+}
+
+/** Analyse the same request again as another kind of change. */
+function KindPicker({ current, busy, onPick }: { current: ChangeKind; busy: boolean; onPick: (kind: ChangeKind) => void }) {
+  return (
+    <div className="mt-4 rounded-lg bg-[var(--surface-2)] p-3">
+      <div className="text-sm font-medium text-slate-200">How should Wingman handle this request?</div>
+      <p className="mt-0.5 text-xs text-slate-500">The request stays as you wrote it; only the workflow changes. The earlier attempt stays in the timeline.</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {KINDS.filter((k) => k.kind !== current).map((k) => (
+          <button key={k.kind} disabled={busy} onClick={() => onPick(k.kind)} className="rounded-lg p-2.5 text-left ring-1 ring-inset ring-[var(--line-strong)] hover:bg-[var(--surface)] disabled:opacity-50">
+            <span className="flex items-center gap-2 text-sm font-medium text-slate-100"><k.icon className="size-4 text-[var(--accent)]" aria-hidden /> {k.title}</span>
+            <span className="mt-0.5 block text-xs text-slate-400">{k.text}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }

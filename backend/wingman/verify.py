@@ -72,7 +72,9 @@ class VerificationMixin:
             work = mutant_workspace(writer.root, site, mutated)
             started = time.monotonic()
             try:
-                raw = await sandbox.run_tests(status, self.settings, work, timeout=MUTATION_TIMEOUT_S, extra_args=("-x",))
+                image = (await self._environment_image(project))[0] if status.runner == "docker" else None
+                raw = await sandbox.run_tests(status, self.settings, work, timeout=MUTATION_TIMEOUT_S, extra_args=("-x",),
+                                              image=image)
             except Exception as e:  # a runner failure is an error, never a kill or a survivor
                 mutant.outcome, mutant.detail = "error", str(e)[:200]
                 result.mutants.append(mutant)
@@ -156,6 +158,9 @@ class VerificationMixin:
             risks.append(f"The last test run was on code v{report.code_version}; the code is now v{code_version}.")
         if counts.get("failing"):
             risks.append(f"{counts['failing']} requirement(s) have failing tests.")
+        if counts.get("blocked"):
+            risks.append(f"{counts['blocked']} requirement(s) could not be verified: their tests did not run "
+                         "(environment or test setup). Resolve the cause in the Tests tab.")
         if counts.get("unverified"):
             risks.append(f"{counts['unverified']} functional requirement(s) have no test.")
         thin = [r["id"] for r in rows if r["thin"]]

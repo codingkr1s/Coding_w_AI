@@ -19,6 +19,9 @@ import type {
 export interface Activity {
   agent: string;
   text: string;
+  /** the operation (background job) that reported it */
+  op?: string;
+  ts?: number;
 }
 
 export interface ProjectState {
@@ -36,6 +39,8 @@ export interface ProjectState {
   /** operations (background jobs) and tool executions, oldest first: the Activity inspector groups them by op id */
   ops: (OperationEvent | ToolEvent)[];
   activity: Activity | null;
+  /** what the agents reported while working (recent first-to-last), so a screen can list the steps of the running job */
+  trail: Activity[];
   connected: boolean;
   error: string | null;
   notFound: boolean;
@@ -58,6 +63,7 @@ export function useProject(projectId: string) {
   const [calls, setCalls] = useState<LLMCall[]>([]);
   const [ops, setOps] = useState<(OperationEvent | ToolEvent)[]>([]);
   const [activity, setActivity] = useState<Activity | null>(null);
+  const [trail, setTrail] = useState<Activity[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -73,6 +79,8 @@ export function useProject(projectId: string) {
     const data = await api.project(projectId);
     setMeta(data.meta);
     setBusy(data.busy);
+    if (!data.busy) setBusyLabel("");
+    else if (data.meta.job?.label) setBusyLabel(data.meta.job.label);
     setPendingQuestions(data.pending_questions);
   }, [projectId]);
 
@@ -86,6 +94,7 @@ export function useProject(projectId: string) {
     setChat([]);
     setCalls([]);
     setOps([]);
+    setTrail([]);
     setNotFound(false);
 
     Promise.all([
@@ -98,6 +107,8 @@ export function useProject(projectId: string) {
       api.activity(projectId).then((events) => {
         setCalls(events.filter((e) => e.type === "llm") as unknown as LLMCall[]);
         setOps(events.filter((e) => e.type === "operation" || e.type === "tool") as unknown as (OperationEvent | ToolEvent)[]);
+        // After a reload the running job's steps are still known: they are in the stored event log.
+        setTrail((events.filter((e) => e.type === "activity") as unknown as Activity[]).slice(-200));
       }),
     ]).catch(report);
 
@@ -113,13 +124,13 @@ export function useProject(projectId: string) {
         case "busy":
           setBusy(event.busy);
           setBusyLabel(event.label ?? "");
-          if (!event.busy) {
-            setActivity(null);
-            loadProject().catch(report);
-          }
+          if (!event.busy) setActivity(null);
+          // Both edges reload the project: the persisted job (label, phase, op id) is what every screen reads.
+          loadProject().catch(report);
           break;
         case "activity":
-          setActivity({ agent: event.agent, text: event.text });
+          setActivity({ agent: event.agent, text: event.text, op: event.op, ts: event.ts });
+          setTrail((prev) => [...prev.slice(-199), { agent: event.agent, text: event.text, op: event.op, ts: event.ts }]);
           break;
         case "llm":
           setCalls((prev) => [...prev, event]);
@@ -214,6 +225,7 @@ export function useProject(projectId: string) {
     calls,
     ops,
     activity,
+    trail,
     connected,
     error,
     notFound,

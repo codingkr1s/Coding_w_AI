@@ -180,3 +180,5 @@ class Proposal(BaseModel):
     deviations: list[Deviation] = []
     created_at: float = 0.0
     applied: bool = False
+    group_keys: list[str] = []        # failure root causes this proposal was made for (no repeat for the same causes)
+    code_version: int = 0

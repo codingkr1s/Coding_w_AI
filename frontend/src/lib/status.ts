@@ -16,6 +16,7 @@ export interface StatusMeta {
 export const STATUS_META: Record<BlueprintStatus, StatusMeta> = {
   verified: { label: "Verified", tone: "emerald", icon: "check", hint: "Linked tests passed on the current code." },
   failing: { label: "Failing", tone: "rose", icon: "x", hint: "A linked test failed in the latest run." },
+  blocked: { label: "Blocked", tone: "amber", icon: "alert", hint: "Linked tests could not run (environment or test setup): no evidence either way." },
   approved: { label: "Approved", tone: "sky", icon: "circle", hint: "Part of an approved version. Not proof of behaviour." },
   modified: { label: "Modified", tone: "violet", icon: "pencil", hint: "Changed since the approved version." },
   stale: { label: "Stale", tone: "amber", icon: "clock", hint: "Built from, or evidenced by, an older version." },
@@ -32,7 +33,7 @@ export function statusMeta(status: string): StatusMeta {
 }
 
 /** Order used when several statuses are summarised: the most urgent first. */
-export const STATUS_ORDER: BlueprintStatus[] = ["failing", "missing", "inconsistent", "stale", "modified", "unverified", "not_run", "draft", "approved", "verified", "n/a"];
+export const STATUS_ORDER: BlueprintStatus[] = ["failing", "blocked", "missing", "inconsistent", "stale", "modified", "unverified", "not_run", "draft", "approved", "verified", "n/a"];
 
 export function countStatuses<T extends { status: string }>(items: T[]): [BlueprintStatus, number][] {
   const counts = new Map<string, number>();

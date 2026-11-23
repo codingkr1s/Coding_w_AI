@@ -28,6 +28,9 @@ from .models.review import ReviewReport
 from .store import Project
 from .store.project_store import _atomic_write
 from .tools.agent_tools import ProjectTools
+from .tools.failures import outcome_status
+from .tools.preflight import local_roots
+from .tools.change_intent import classify, deterministic_edit, mentioned_files, resolve_files
 from .tools.codegen import module_map, package_name, sanitize_path
 from .tools.codetrace import impact
 from .tools.codewriter import CodeWriter, sha
@@ -44,6 +47,35 @@ DESIGN_KINDS = ("use-case", "class", "sequence", "component", "decision", "actor
 
 class ChangeError(Exception):
     """The requested change action is not possible in the plan's current state (reported as HTTP 409)."""
+
+
+class ChangeBlocked(Exception):
+    """A precondition of the analysis is missing. Retrying cannot help; the plan moves to "blocked" with a code the UI
+    turns into the fitting next step (open a phase, pick a file, choose another kind)."""
+
+    def __init__(self, code: str, message: str, candidates: list[str] | None = None):
+        super().__init__(message)
+        self.code = code
+        self.candidates = candidates or []
+
+
+# Messages of plans that failed on a missing precondition before "blocked" existed: read as blocked (history is kept).
+LEGACY_BLOCKERS = {
+    "There are no generated tests yet; generate them in P5 first.": "no_tests",
+    "There is no generated code yet.": "no_code",
+    "There is no generated code to fix yet.": "no_code",
+    "There is no design yet; approve the requirements first.": "no_design",
+    "There are no requirements yet; describe the idea in P1 first.": "no_requirements",
+}
+
+
+def blocker_of(plan: ChangePlan) -> str:
+    """The missing precondition of a plan, also for plans recorded before the "blocked" status existed."""
+    if plan.blocker:
+        return plan.blocker
+    if plan.status == "failed" and not plan.applied:
+        return LEGACY_BLOCKERS.get(plan.error, "")
+    return ""
 
 
 def _type_of(ref: str) -> str:
@@ -110,18 +142,51 @@ class ChangeMixin:
 
     # ------------------------------------------------------------------ entry points (called by the API)
 
-    def create_change(self, project_id: str, kind: str, text: str, source: str = "studio") -> ChangePlan:
+    def create_change(self, project_id: str, kind: str, text: str, source: str = "studio", file: str = "") -> ChangePlan:
         from .orchestrator import BusyError
         if self.is_busy(project_id):
             raise BusyError("The agents are still working; try again in a moment.")
         project = self.store.get(project_id)
-        plan = self._new_plan(project, kind, text, source)
+        intent = classify(text)
+        plan = self._new_plan(project, intent.kind if kind == "auto" else kind, text, source)
+        plan.intent_reason = intent_note(intent, plan.kind)
+        plan.file_hint = file
+        self._save_plan(project, plan)
         self._launch(project_id, f"analysing change {plan.id}", lambda p: self._analyze_change(p, plan.id),
                      phase="maintenance" if project.meta().phases["maintenance"].status != "locked" else "")
         return plan
 
+    def suggest_change(self, project_id: str, text: str) -> dict:
+        """The workflow Wingman would pick for a request, and the files it names (deterministic, no AI)."""
+        project = self.store.get(project_id)
+        intent = classify(text)
+        files = CodeWriter(project).list_files() if self._manifest(project) is not None else []
+        match = resolve_files(intent.files, files) if intent.files and files else None
+        return {**intent.as_dict(), "code_exists": bool(files),
+                "resolved": match.resolved if match else [],
+                "missing": match.missing if match else ([] if files else intent.files),
+                "ambiguous": match.ambiguous if match else {}, "similar": match.similar if match else []}
+
+    def retarget_change(self, project_id: str, change_id: str, kind: str, file: str = "") -> None:
+        """Analyse a stopped plan again as another kind, or with a file the developer picked. History is kept."""
+        project = self.store.get(project_id)
+        plan = self.get_change(project, change_id)
+        if kind not in ("requirement", "design", "code", "bug", "tests", "edit"):
+            raise ChangeError(f"Unknown change kind '{kind}'.")
+        if not plan.can_move_to("analyzing"):
+            raise ChangeError(f"{plan.id} cannot be analysed again while it is {plan.status.replace('_', ' ')}.")
+        if file and file not in CodeWriter(project).list_files():
+            raise ChangeError(f"{file} is not a file of the generated application.")
+        before = plan.kind
+        plan.kind, plan.file_hint = kind, file or plan.file_hint  # type: ignore[assignment]
+        plan.blocker, plan.candidates = "", []
+        self._step(plan, "developer", "Changed the kind of change" if kind != before else "Picked the file to edit",
+                   (f"{before} → {kind}" if kind != before else "") + (f"; file {file}" if file else ""), "info")
+        self._save_plan(project, plan)
+        self._launch(project_id, f"re-analysing change {plan.id}", lambda p: self._analyze_change(p, change_id))
+
     def _new_plan(self, project: Project, kind: str, text: str, source: str) -> ChangePlan:
-        if kind not in ("requirement", "design", "code", "bug", "tests"):
+        if kind not in ("requirement", "design", "code", "bug", "tests", "edit"):
             raise ChangeError(f"Unknown change kind '{kind}'.")
         existing = self.list_changes(project)
         number = max((int(p.id.split("-")[1]) for p in existing), default=0) + 1
@@ -130,7 +195,7 @@ class ChangeMixin:
                           created_at=now, updated_at=now, source=source)
         self._step(plan, "developer", {"requirement": "Requested a requirement change", "design": "Requested a design change",
                                        "code": "Asked to reconcile code and design", "bug": "Reported a bug",
-                                       "tests": "Asked to close verification gaps"}[kind], text[:500])
+                                       "tests": "Asked to close verification gaps", "edit": "Asked for a code edit"}[kind], text[:500])
         self._save_plan(project, plan)
         return plan
 
@@ -163,8 +228,13 @@ class ChangeMixin:
             raise BusyError("The agents are still working; try again in a moment.")
         project = self.store.get(project_id)
         plan = self.get_change(project, change_id)
-        if plan.status not in ("draft", "awaiting_approval", "awaiting_code_approval"):
+        if plan.status not in ("draft", "awaiting_approval", "awaiting_code_approval", "blocked", "failed") or \
+                (plan.status == "failed" and plan.applied):
             raise ChangeError(f"{plan.id} cannot be rejected while it is {plan.status.replace('_', ' ')}.")
+        if plan.status in ("blocked", "failed"):
+            self._move(project, plan, "rejected", "developer", "Dismissed the request", "Nothing was applied.", "info")
+            self._record_change(project, "change_rejected", f"{plan.id} dismissed: {plan.request[:150]}")
+            return plan
         detail = ("The requirement/design part stays applied; only the code proposal was declined. Restore the change "
                   "to undo everything." if plan.status == "awaiting_code_approval" and plan.applied else "Nothing was applied.")
         self._move(project, plan, "rejected", "developer", "Rejected the proposal", detail, "info")
@@ -198,8 +268,11 @@ class ChangeMixin:
         meta = project.meta()
         plan.base_versions = {k: meta.versions.get(k, 0) for k in ("requirements", "design", "code")}
         plan.error, plan.risks, plan.findings, plan.code_changes = "", [], [], []
+        plan.blocker, plan.candidates = "", []
         try:
-            if plan.kind == "requirement":
+            if plan.kind == "edit":
+                await self._analyze_edit(project, plan)
+            elif plan.kind == "requirement":
                 await self._analyze_requirement(project, plan)
             elif plan.kind == "design":
                 await self._analyze_design(project, plan)
@@ -209,6 +282,12 @@ class ChangeMixin:
                 await self._analyze_tests(project, plan)
             else:
                 await self._analyze_bug(project, plan)
+        except ChangeBlocked as e:
+            # A missing precondition is not a failure of the agents: say what is missing; retrying would not help.
+            plan.error, plan.blocker, plan.candidates = str(e), e.code, e.candidates
+            self._account(project, plan)
+            self._move(project, plan, "blocked", "system", "Cannot continue yet", plan.error, "warning")
+            return
         except Exception as e:
             plan.error = str(e)[:500] or e.__class__.__name__
             self._account(project, plan)
@@ -225,7 +304,7 @@ class ChangeMixin:
         from .orchestrator import _unique_ids
         doc = project.read("requirements", RequirementsDoc)
         if doc is None:
-            raise ChangeError("There are no requirements yet; describe the idea in P1 first.")
+            raise ChangeBlocked("no_requirements", "There are no requirements yet; describe the idea in P1 first.")
         next_id = self.next_requirement_number(project)
         revision = await RequirementsAnalyst(self._context(project)).revise(doc, plan.request, next_id)
         new_doc = _unique_ids(revision.document, start=next_id)
@@ -255,7 +334,7 @@ class ChangeMixin:
         design = project.read("design", DesignModel)
         requirements = project.read("requirements", RequirementsDoc)
         if design is None or requirements is None:
-            raise ChangeError("There is no design yet; approve the requirements first.")
+            raise ChangeBlocked("no_design", "There is no design yet; approve the requirements first.")
         revision = await Architect(self._context(project)).revise(design, requirements, plan.request)
         plan.understanding = revision.change_summary
         self._set_design_proposal(project, plan, design, revision.design, requirements, plan.request, revision.change_summary)
@@ -297,7 +376,7 @@ class ChangeMixin:
 
     def _analyze_code(self, project: Project, plan: ChangePlan) -> None:
         if self._manifest(project) is None:
-            raise ChangeError("There is no generated code yet.")
+            raise ChangeBlocked("no_code", "There is no generated code yet.")
         report = self._scan_drift(project, quiet=True)
         actionable = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"]
         plan.findings = [i.model_dump() for i in report.items if i.severity != "info" or i.kind == "file_edited"]
@@ -318,7 +397,7 @@ class ChangeMixin:
     async def _analyze_bug(self, project: Project, plan: ChangePlan) -> None:
         manifest = self._manifest(project)
         if manifest is None:
-            raise ChangeError("There is no generated code to fix yet.")
+            raise ChangeBlocked("no_code", "There is no generated code to fix yet.")
         design, requirements = self._inputs(project)
         located = relevant_requirements(requirements, plan.request)
         self._step(plan, "tool:locate", "Matched the report to requirements",
@@ -354,11 +433,65 @@ class ChangeMixin:
                               + ("Close the report, or change the design/requirements instead." if diag.classification != "environment"
                                  else "The environment needs attention; see the explanation."))
 
+    async def _analyze_edit(self, project: Project, plan: ChangePlan) -> None:
+        """A direct edit of named source files: find the files (never invent a path), prepare the edit without AI where
+        it is mechanical (a comment with given text), otherwise one Developer call limited to those files. The result
+        is a diff against the real file content; nothing is written before the developer approves it."""
+        if self._manifest(project) is None:
+            raise ChangeBlocked("no_code", "There is no generated code yet, so there is no file to edit. Generate the code "
+                                "in P4 first, or describe the change as a requirement or design change.")
+        writer = CodeWriter(project)
+        files = writer.list_files()
+        editable = [f for f in files if not f.startswith("tests/")]
+        names = [plan.file_hint] if plan.file_hint else mentioned_files(plan.request)
+        if not names:
+            raise ChangeBlocked("choose_file", "The request does not name a file. Pick the file to edit.", editable[:40])
+        match = resolve_files(names, files)
+        if match.missing:
+            raise ChangeBlocked("missing_file", f"{', '.join(match.missing)} was not found in the generated code. Nothing "
+                                "was changed. Pick the file you meant, or describe the change differently.",
+                                match.similar or editable[:40])
+        if match.ambiguous:
+            name, options = next(iter(match.ambiguous.items()))
+            raise ChangeBlocked("ambiguous_file", f"Several files are called {name}. Pick the one you mean.", options)
+        targets = match.resolved
+        plan.affected_files = targets
+        sources = {p: writer.read(p) for p in targets}
+        unreadable = [p for p, t in sources.items() if t is None]
+        if unreadable:
+            raise ChangeBlocked("unsupported_file", f"{', '.join(unreadable)} cannot be read as text.")
+        self._step(plan, "tool:files", "Found the file" + ("s" if len(targets) > 1 else ""), ", ".join(targets))
+        proposed: dict[str, str] = {}
+        edit = deterministic_edit(plan.request, targets[0], sources[targets[0]] or "") if len(targets) == 1 else None
+        if edit is not None:
+            proposed[targets[0]] = edit.content
+            plan.edit_mode = "deterministic"
+            plan.understanding = edit.description + " No architecture change is expected."
+            self._step(plan, "tool:editor", "Prepared the edit without AI", edit.description)
+        else:
+            out = await Developer(self._context(project)).edit({p: t or "" for p, t in sources.items()}, plan.request)
+            proposed = {f.path: f.content for f in out.files if f.path in sources}
+            ignored = [f.path for f in out.files if f.path not in sources]
+            if ignored:
+                plan.risks.append("The Developer also returned files the request does not name; they were ignored: "
+                                  + ", ".join(ignored))
+            plan.edit_mode = "ai"
+            plan.understanding = (f"A direct edit of {', '.join(targets)}, prepared by the Developer. No architecture change "
+                                  "is expected; check the diff before applying.")
+            self._step(plan, "engineer", "Proposed the edit", ", ".join(proposed) or "no change returned",
+                       "ok" if proposed else "warning")
+        self._set_code_changes(project, plan, proposed, "")
+        if not plan.code_changes:
+            raise ChangeBlocked("no_edit", "No file change could be prepared from this request. Describe the exact edit "
+                                "(what to change, and where), or pick another kind of change.")
+        if any(p.endswith(".py") for p in targets):
+            self._plan_impact(project, plan, [f"file:{p}" for p in targets], set())
+
     async def _analyze_tests(self, project: Project, plan: ChangePlan) -> None:
         """Deterministic gap analysis first; one Tester call writes new tests only for the gaps found."""
         manifest = self._manifest(project)
         if manifest is None or not any(f.kind == "test" for f in manifest.files):
-            raise ChangeError("There are no generated tests yet; generate them in P5 first.")
+            raise ChangeBlocked("no_tests", "There are no generated tests yet; generate them in P5 first.")
         quality = self.test_quality_of(project)
         gaps = [g for g in quality.gaps if g.kind != "criterion_failing"][:12]
         plan.findings = [g.model_dump() for g in quality.gaps]
@@ -668,10 +801,13 @@ class ChangeMixin:
                 manifest.deviations = [Deviation(element=i.element, severity=i.severity, message=i.detail)
                                        for i in compare_design_code(design, parse_sources(src), set(manifest.known_extras))
                                        if i.severity == "error"]
+            code_was_approved = project.meta().phases["code"].status == "approved"
             version = self._save_manifest(project, manifest, origin, f"{plan.id}: {plan.request}"[:200])
             meta = project.meta()
-            meta.basis["code"] = meta.versions.get("design", 0)
-            meta.approved_versions["code"] = version
+            if plan.kind != "edit":
+                meta.basis["code"] = meta.versions.get("design", 0)
+            if plan.kind != "edit" or code_was_approved:  # an edit never approves code that was not approved before
+                meta.approved_versions["code"] = version
             project.save_meta(meta)
             plan.applied.append(f"code v{version} ({len(files)} file(s))")
             self._step(plan, "tool:writer", f"Wrote {len(files)} file(s) through the guarded writer",
@@ -679,7 +815,8 @@ class ChangeMixin:
             self._save_plan(project, plan)
             if plan.tests_to_write and any(f.kind == "test" for f in manifest.files):
                 await self._write_change_tests(project, plan)
-            self._phase(project, "code", "approved", f"Updated by {plan.id}")
+            if plan.kind != "edit" or code_was_approved:
+                self._phase(project, "code", "approved", f"Updated by {plan.id}")
             await self._verify_change(project, plan)
         except Exception as e:
             self._fail_plan(project, plan, e)
@@ -742,11 +879,21 @@ class ChangeMixin:
         self._move(project, plan, "verifying", "system", "Verification started")
         manifest = self._manifest(project)
         has_tests = manifest is not None and any(f.kind == "test" for f in manifest.files)
+        before = project.read("testrun", TestReport) if has_tests else None
+        baseline = {c.id for c in before.cases if c.outcome in ("failed", "error")} if before else set()
         report = await self._run_tests(project) if has_tests else None
         drift = self._scan_drift(project, quiet=True) if manifest is not None else None
         structural = len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]) if drift else 0
         meta = project.meta()
         v = Verification(ran_at=time.time(), code_version=meta.versions.get("code", 0), structural_differences=structural)
+        if plan.kind == "edit":
+            writer = CodeWriter(project)
+            for change in plan.code_changes:
+                (v.files_checked if writer.read(change.path) == change.content else v.files_mismatch).append(change.path)
+            self._step(plan, "tool:files", "Re-read the edited files",
+                       ("The approved text is on disk: " + ", ".join(v.files_checked)) if not v.files_mismatch
+                       else "Differs from the approved diff: " + ", ".join(v.files_mismatch),
+                       "ok" if not v.files_mismatch else "failed")
         rids = set(plan.requirements_diff.get("added", [])) | set(plan.requirements_diff.get("changed", [])) | \
             {i.id for i in plan.impact if i.type == "requirement"}
         if report is not None:
@@ -754,22 +901,27 @@ class ChangeMixin:
             v.tests_ran = bool(report.cases)
             v.runner, v.passed, v.failed, v.errors = report.runner, counts["passed"], counts["failed"], counts["error"]
             v.failing_tests = [c.id for c in report.cases if c.outcome in ("failed", "error")]
+            v.preexisting_failures = [t for t in v.failing_tests if t in baseline]
+            local = local_roots(CodeWriter(project).list_files())
             for rid in sorted(rids):
                 cases = [c for c in report.cases if rid in c.requirement_ids]
-                v.affected_requirements[rid] = ("unverified" if not cases else
-                                                "failing" if any(c.outcome in ("failed", "error") for c in cases) else "verified")
+                v.affected_requirements[rid] = "unverified" if not cases else \
+                    {"failing": "failing", "verified": "verified"}.get(outcome_status(cases, local), "unverified")
             if report.error:
                 v.note = report.error
         else:
             v.affected_requirements = {rid: "unverified" for rid in sorted(rids)}
             v.note = "No tests exist yet, so behaviour is unverified." if manifest is not None else "No code exists yet."
         plan.verification = v
+        new_failures = [t for t in v.failing_tests if t not in baseline]
         self._step(plan, "tool:pytest" if report else "system",
                    f"Tests: {v.passed} passed, {v.failed + v.errors} failing" if v.tests_ran else "No tests ran",
-                   v.note, "ok" if v.tests_ran and not (v.failed or v.errors) else "warning")
+                   (f"{len(v.preexisting_failures)} of them already failed before this change; "
+                    f"{len(new_failures)} new failure(s). " if v.preexisting_failures else "") + v.note,
+                   "ok" if v.tests_ran and not new_failures and not v.preexisting_failures else "warning")
         self._step(plan, "tool:drift", f"Structure: {structural} difference(s) between design and code", "",
                    "ok" if not structural else "warning")
-        failed = (report is not None and v.tests_ran and (v.failed or v.errors)) or structural > 0
+        failed = (report is not None and v.tests_ran and bool(new_failures)) or structural > 0 or bool(v.files_mismatch)
         if report is not None and report.ok:
             meta = project.meta()
             meta.approved_versions["tests"] = meta.versions.get("testrun", 0)
@@ -788,9 +940,18 @@ class ChangeMixin:
         self._account(project, plan)
         if failed:
             self._finish(project, plan, "verification_failed", "Verification failed",
-                         (f"{v.failed + v.errors} test(s) fail. " if v.failed or v.errors else "")
+                         (f"{', '.join(v.files_mismatch)}: not the approved text. " if v.files_mismatch else "")
+                         + (f"{len(new_failures)} test(s) fail that passed before. " if new_failures else "")
                          + (f"{structural} structural difference(s) remain. " if structural else "")
                          + "Repair it (the Tester diagnoses the failures), or restore the previous state.", "warning")
+        elif plan.kind == "edit":
+            self._finish(project, plan, "completed", "File edit applied",
+                         "The changed lines were verified on disk. "
+                         + ((f"The tests ran: {v.passed} passed; {len(v.preexisting_failures)} were already failing before "
+                             "this change, no new failure." if v.preexisting_failures else f"The tests pass ({v.passed}).")
+                            if v.tests_ran else "Behavioural tests were not run"
+                            + (" (no tests exist yet)." if report is None else "."))
+                         + (" The deployment was revalidated." if v.deployment == "validated" else ""))
         else:
             self._finish(project, plan, "completed", "Completed",
                          "Tests pass and the code matches the design (structure)." if v.tests_ran else v.note)
@@ -909,6 +1070,13 @@ class ChangeMixin:
         self._move(project, plan, "restored", "developer", "Restored the previous state", ", ".join(restored) or "nothing differed")
         self._say(project, "system", f"Restored the state before **{plan.id}**: {', '.join(restored) or 'nothing differed'}.",
                   kind="notice", payload={"change_id": plan.id})
+
+
+def intent_note(intent, kind: str) -> str:
+    """Why the plan has its kind, in one sentence (shown in the Change Studio)."""
+    if intent.kind == kind:
+        return f"Suggested by Wingman: the request {intent.reason}."
+    return f"Chosen by you. Wingman's suggestion was “{intent.kind}”: the request {intent.reason}."
 
 
 def _diff_line(diff: dict[str, list[str]]) -> str:

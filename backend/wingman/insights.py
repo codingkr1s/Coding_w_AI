@@ -16,7 +16,10 @@ from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
 from .models.verification import MutationReport
 from .store import Project
+from .tools.codewriter import CodeWriter
 from .tools.docs import design_diff, requirements_diff
+from .tools.failures import could_not_run
+from .tools.preflight import local_roots
 
 LAYER = {"requirement": 0, "use-case": 1, "decision": 1, "actor": 1, "class": 2, "sequence": 2, "component": 2,
          "code": 3, "file": 3, "test": 4}
@@ -64,10 +67,12 @@ class InsightsMixin:
             if item.path and key != f"file:{item.path}":
                 drift_by.setdefault(f"file:{item.path}", []).append((item.kind, item.detail))
         edited = set(drift.edited_files) if drift else set()
-        test_outcome = {}
+        test_outcome, test_case = {}, {}
         if report is not None:
             for c in report.cases:
                 test_outcome[f"test:{c.id}"] = c.outcome
+                test_case[f"test:{c.id}"] = c
+        local = local_roots(CodeWriter(project).list_files())
         design_phase = meta.phases["design"].status
         code_phase = meta.phases["code"].status
 
@@ -111,8 +116,11 @@ class InsightsMixin:
             elif kind == "test":
                 outcome = test_outcome.get(ident)
                 current = report is not None and report.code_version == code_version
+                case = test_case.get(ident)
                 status = ("unverified" if outcome is None else "stale" if not current else
-                          "verified" if outcome == "passed" else "failing" if outcome in ("failed", "error") else "unverified")
+                          "verified" if outcome == "passed" else
+                          ("blocked" if case is not None and could_not_run(case, local) else "failing")
+                          if outcome in ("failed", "error") else "unverified")
                 reasons = ["no run includes this test"] if outcome is None else (
                     [f"last run on code v{report.code_version}"] if not current else [])
             else:
@@ -124,6 +132,7 @@ class InsightsMixin:
                 "legend": {
                     "verified": "tests linked to it passed on the current code",
                     "failing": "a linked test failed in the latest run",
+                    "blocked": "linked tests could not run (environment or test setup); no evidence either way",
                     "approved": "part of an approved version; behaviour not proven by this alone",
                     "modified": "changed since the approved version",
                     "stale": "built from an older upstream version, or evidence from older code",
