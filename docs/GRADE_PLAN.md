@@ -44,8 +44,8 @@ carry the grade.
 
 ## The plan, in order: seven days to Monday 30 November
 
-Steps 1–4 and 8 are required for the demo. Steps 5–7 only happen if they fit; if they do not, we name them as next
-steps in the talk and the reports.
+All nine steps are required. We fit them into seven days by working in parallel: Kristian takes 1, 3, 4, 6 and 7,
+Nevio takes 2 and 5, and we both do 8. The slides already exist as a draft deck.
 
 ### Mon 23 – Wed 25 Nov · close the gaps
 
@@ -63,9 +63,9 @@ steps in the talk and the reports.
    Done when: one table with time, cost, model calls, requirements, tests, mutation score and what broke, per
    showcase. It goes on a slide and into both reports.
 
-### Thu 26 – Sun 29 Nov · extras if they fit, then rehearse (step 8 is required)
+### Tue 24 – Sun 29 Nov · stand out, then rehearse
 
-5. **Let agents call tools through an MCP server** — C4 · owner: Nevio? · ~1 day · only if 1–4 are done
+5. **Let agents call tools through an MCP server** — C4 · owner: Nevio? · ~1 day · start Tue, in parallel with 1–4
    Done when: rendering UML, running tests, the drift scan and trace lookup are exposed as an MCP server, and at least
    the Tester and Developer call them in a loop. This removes the "fixed script" reading and answers the brief's MCP
    suggestion directly.
