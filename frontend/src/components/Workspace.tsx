@@ -55,6 +55,9 @@ export function Workspace({ projectId, view, health, navigate }: {
   const hasCode = (state.meta?.versions.code ?? 0) > 0;
   const code = useRemote(() => (hasCode ? api.code(projectId) : Promise.resolve(null)), state.tick, hasCode).data;
   const codeBlocking = code?.manifest?.deviations.filter((d) => d.severity === "error").length ?? 0;
+  const quality = state.design?.quality;
+  const designFindings = quality?.blocking ?? 0;
+  const designCauses = quality?.blocking_groups ?? 0;
 
   /** "Improve with AI" on one requirement: open the assistant on that requirement; optionally run one quick action. */
   const askAbout = (id: string | null, action?: AssistAction) => {
@@ -92,8 +95,9 @@ export function Workspace({ projectId, view, health, navigate }: {
   const presentation: PresentationValue | null = useMemo(() => {
     if (!state.meta) return null;
     const run = { busy: state.busy, jobPhase: state.meta.job?.phase };
-    return { meta: state.meta, run, view, statuses: phaseStatuses(state.meta, run), next: nextAction({ meta: state.meta, ...run, busyLabel: state.busyLabel, pendingChanges, codeBlocking }) };
-  }, [state.meta, state.busy, state.busyLabel, pendingChanges, codeBlocking, view]);
+    return { meta: state.meta, run, view, statuses: phaseStatuses(state.meta, run), next: nextAction({ meta: state.meta, ...run, busyLabel: state.busyLabel, pendingChanges, codeBlocking,
+      designBlocking: { findings: designFindings, causes: designCauses } }) };
+  }, [state.meta, state.busy, state.busyLabel, pendingChanges, codeBlocking, designFindings, designCauses, view]);
 
   if (state.notFound) {
     return (

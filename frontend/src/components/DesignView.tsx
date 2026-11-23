@@ -1,19 +1,9 @@
-import {
-  Bot,
-  CircleCheck,
-  CircleCheckBig,
-  Info,
-  Lightbulb,
-  Loader2,
-  RefreshCcw,
-  Shapes,
-  TriangleAlert,
-  Wrench,
-} from "lucide-react";
+import { CircleCheck, CircleCheckBig, Lightbulb, Loader2, RefreshCcw, Shapes, ShieldAlert, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { resolveRef } from "../lib/refs";
-import type { DesignModel, Finding, ReviewReport, Trace } from "../lib/types";
+import { blockerLines, pluralize, reviewState } from "../lib/designReview";
+import type { DesignModel } from "../lib/types";
+import { DesignReviewPanel } from "./DesignReviewPanel";
 import { DiagramViewer } from "./DiagramViewer";
 import { GateDialog } from "./GateDialog";
 import { Banner, ViewHeader } from "./ViewHeader";
@@ -46,8 +36,14 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
   }
 
   const review = design.review;
-  const errors = review?.findings.filter((f) => f.severity === "error").length ?? 0;
-  const warnings = review?.findings.filter((f) => f.severity === "warning").length ?? 0;
+  const quality = design.quality;
+  // Counts come from the live re-check (quality), not only from the stored report, so a repair shows at once.
+  const errors = quality?.blocking ?? review?.findings.filter((f) => f.severity === "error").length ?? 0;
+  const warnings = quality ? quality.groups.filter((g) => g.severity === "warning").reduce((n, g) => n + g.finding_ids.length, 0)
+    : review?.findings.filter((f) => f.severity === "warning").length ?? 0;
+  const gateState = reviewState(quality, status);
+  const lastResult = [...state.chat].reverse().find((m) => m.agent === "system" && m.kind === "notice"
+    && (Array.isArray(m.payload?.repairs) || Array.isArray(m.payload?.still_open)) && /^(Applied|Re-checked)/.test(m.text))?.text ?? null;
   const sequences = design.views.filter((v) => v.kind === "sequence");
   const activeSequence = sequences.find((v) => v.name === sequence) ?? sequences[0];
   const view = tab === "sequences" ? activeSequence : design.views.find((v) => v.name === tab);
@@ -70,13 +66,34 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
         status={status}
         version={design.version}
         actions={
-          status === "review" && (
+          gateState.primary === "resolve" ? (
+            <>
+              <Button variant="ghost" onClick={() => setGate(true)} disabled={state.busy}>
+                Approve with override…
+              </Button>
+              <Button variant="primary" onClick={() => setTab("review")} disabled={state.busy && tab === "review"}>
+                <Wrench className="size-4" /> Resolve design issues
+              </Button>
+            </>
+          ) : gateState.primary === "approve" ? (
             <Button variant="primary" onClick={() => setGate(true)} disabled={state.busy}>
               <CircleCheckBig className="size-4" /> Approve design
             </Button>
-          )
+          ) : null
         }
       />
+
+      {gateState.primary === "resolve" && (
+        <Banner tone="rose" icon={<ShieldAlert className="mt-0.5 size-4 shrink-0" />}>
+          <span>
+            Approval is blocked: {pluralize(gateState.blocking, "blocking finding")} from{" "}
+            {pluralize(gateState.blockingGroups, "root cause")}. The code would be generated from an inconsistent design.{" "}
+            {tab !== "review" && (
+              <button className="underline underline-offset-2" onClick={() => setTab("review")}>Show the issues</button>
+            )}
+          </span>
+        </Banner>
+      )}
 
       {status === "stale" && (
         <Banner tone="rose" icon={<RefreshCcw className="mt-0.5 size-4 shrink-0" />}>
@@ -125,7 +142,21 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
       )}
 
       {tab === "decisions" && <Decisions model={model} onSelect={onSelect} />}
-      {tab === "review" && <ReviewPanel review={review} trace={state.trace} onSelect={onSelect} />}
+      {tab === "review" && (
+        <DesignReviewPanel
+          projectId={meta.id}
+          tick={state.tick}
+          review={review}
+          quality={quality}
+          trace={state.trace}
+          busy={state.busy}
+          busyLabel={state.busyLabel}
+          lastResult={lastResult}
+          onSelect={onSelect}
+          onRepair={(ids) => void actions.repairDesign(ids)}
+          onAskArchitect={(keys) => void actions.fixDesign(keys)}
+        />
+      )}
       {view && !["decisions", "review"].includes(tab) && (
         <DiagramViewer projectId={meta.id} view={view} version={design.version} selected={selected} onSelect={onSelect} />
       )}
@@ -144,7 +175,9 @@ export function DesignView({ state, actions, selected, onSelect, initialTab }: V
             ],
             notVerified: ["Behaviour: nothing is implemented or tested yet", ...(review?.findings.some((f) => f.source === "llm") ? [] : ["No AI review for this version (rule checks only)"])],
             undo: "You can change the design later (chat or Change Studio). Every version stays in the history.",
-            blockers: review?.findings.filter((f) => f.severity === "error").map((f) => f.message) ?? [],
+            blockers: quality ? blockerLines(quality) : review?.findings.filter((f) => f.severity === "error").map((f) => f.message) ?? [],
+            blockerCount: errors,
+            risk: "Approving anyway makes this inconsistent design the contract for the code: the Developer implements it as it is, and the problems reappear as wrong or failing code.",
           }}
           onCancel={() => setGate(false)}
           onConfirm={(reason) => {
@@ -223,89 +256,5 @@ function Decisions({ model, onSelect }: { model: DesignModel; onSelect: (ref: st
         </Card>
       ))}
     </div>
-  );
-}
-
-const SEVERITY = {
-  error: { icon: TriangleAlert, color: "text-rose-400", label: "Errors" },
-  warning: { icon: TriangleAlert, color: "text-amber-400", label: "Warnings" },
-  info: { icon: Info, color: "text-sky-400", label: "Notes" },
-};
-
-function ReviewPanel({
-  review,
-  trace,
-  onSelect,
-}: {
-  review: ReviewReport | null;
-  trace: Trace | null;
-  onSelect: (ref: string) => void;
-}) {
-  if (!review) {
-    return <p className="text-sm text-slate-500">The Design Reviewer has not reviewed this design yet.</p>;
-  }
-  return (
-    <div className="space-y-5">
-      <Card className="flex items-start gap-3 p-4">
-        <Bot className="mt-0.5 size-5 shrink-0 text-amber-300" />
-        <div className="text-sm">
-          <div className="font-medium text-slate-100">Design Reviewer</div>
-          <p className="mt-0.5 text-slate-400">{review.summary}</p>
-          <p className="mt-2 text-xs text-slate-500">
-            Rule checks (coverage, dangling references, sequence ↔ class consistency, naming) run without an LLM; the AI
-            review looks for problems that need judgement.
-          </p>
-        </div>
-      </Card>
-      {(["error", "warning", "info"] as const).map((severity) => {
-        const findings = review.findings.filter((f) => f.severity === severity);
-        if (!findings.length) return null;
-        const { label } = SEVERITY[severity];
-        return (
-          <div key={severity}>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              {label} · {findings.length}
-            </h3>
-            <div className="space-y-2">
-              {findings.map((f) => (
-                <FindingRow key={f.id} finding={f} trace={trace} onSelect={onSelect} />
-              ))}
-            </div>
-          </div>
-        );
-      })}
-      {review.findings.length === 0 && (
-        <p className="flex items-center gap-2 text-sm text-emerald-300">
-          <CircleCheck className="size-4" /> No findings: the design passed every check.
-        </p>
-      )}
-    </div>
-  );
-}
-
-function FindingRow({ finding, trace, onSelect }: { finding: Finding; trace: Trace | null; onSelect: (ref: string) => void }) {
-  const { icon: Icon, color } = SEVERITY[finding.severity];
-  return (
-    <Card className="flex gap-3 p-3.5">
-      <Icon className={cn("mt-0.5 size-4 shrink-0", color)} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-slate-200">{finding.message}</p>
-          <Badge tone={finding.source === "rule" ? "slate" : "violet"}>{finding.source === "rule" ? "rule check" : "AI review"}</Badge>
-        </div>
-        {finding.suggestion && (
-          <p className="mt-1.5 flex gap-1.5 text-xs text-slate-400">
-            <Wrench className="mt-0.5 size-3 shrink-0" /> {finding.suggestion}
-          </p>
-        )}
-        {finding.elements.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {finding.elements.map((ref) => (
-              <RefChip key={ref} id={resolveRef(ref, trace)} onSelect={onSelect} />
-            ))}
-          </div>
-        )}
-      </div>
-    </Card>
   );
 }

@@ -108,6 +108,8 @@ export interface Context extends Runtime {
   pendingChanges?: number;
   /** blocking design deviations in the current code (Code view knows them; others may omit) */
   codeBlocking?: number;
+  /** blocking design-review findings and their root causes (from the design's grouped review) */
+  designBlocking?: { findings: number; causes: number };
 }
 
 export interface NextAction {
@@ -157,6 +159,10 @@ export function nextAction(ctx: Context): NextAction {
   }
   if (ctx.pendingChanges) {
     return { kind: "changes", title: ctx.pendingChanges === 1 ? "A change is waiting for your review" : `${ctx.pendingChanges} changes are waiting for your review`, detail: "Nothing has been applied yet.", view: "changes", cta: "Review changes", needsYou: true };
+  }
+  if (statuses.design === "needs_review" && ctx.designBlocking?.findings) {
+    const { findings, causes } = ctx.designBlocking;
+    return { kind: "issues", title: `The design has ${findings} blocking issue${findings === 1 ? "" : "s"}${causes !== findings ? ` from ${causes} root cause${causes === 1 ? "" : "s"}` : ""}`, detail: "Resolve them before approving the architecture; some can be repaired without an AI call.", view: "review", cta: "Resolve design issues", needsYou: true, phase: "design" };
   }
   if (statuses.code === "needs_review" && ctx.codeBlocking) {
     return { kind: "issues", title: `${ctx.codeBlocking} issue${ctx.codeBlocking === 1 ? "" : "s"} must be resolved before the code can be approved`, detail: "The code does not match the approved architecture yet.", view: "code", cta: "Review issues", needsYou: true, phase: "code" };

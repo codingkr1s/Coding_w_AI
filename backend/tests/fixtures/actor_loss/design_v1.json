@@ -1,0 +1,2049 @@
+{
+  "system_name": "Library Management CLI",
+  "architecture_style": "Layered command-line application: menu controller + domain service + repositories over an embedded SQLite file.",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "cli",
+    "frameworks": [
+      "Python standard library only (sqlite3, dataclasses, sys)"
+    ],
+    "persistence": "SQLite via sqlite3 (file library.db, created on first run)"
+  },
+  "actors": [
+    {
+      "name": "Librarian",
+      "kind": "human",
+      "description": "Library staff member who operates the interactive CLI to manage books, members, loans and returns."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Operate main menu",
+      "description": "Show the numbered menu, accept a choice, perform the action and return to the menu until the librarian exits with 0; unknown choices print 'Invalid option: <n>'.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-20"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Add book",
+      "description": "Enter ISBN, title, author and total copies to create a catalogue record with available copies equal to total copies, rejecting a duplicate ISBN.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Search book by ISBN",
+      "description": "Look up a book by exact ISBN and display its title, author, total copies and available copies.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-4",
+      "name": "Update book",
+      "description": "Change the title, author and total copy count of an existing book, rejecting a total lower than the copies currently on loan.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-6"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-5",
+      "name": "Remove book",
+      "description": "Delete a book by ISBN, blocked while any copy of that book is on loan.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-8"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-6",
+      "name": "Register member",
+      "description": "Register a member with a required name and optional email and report the auto-generated numeric member ID.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-7",
+      "name": "Look up member",
+      "description": "Look up a member by numeric ID and display the ID, name and email.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-8",
+      "name": "Remove member",
+      "description": "Delete a member by ID, blocked while the member holds any active loans.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-11",
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-9",
+      "name": "Lend book",
+      "description": "Lend an available copy of a book to an existing member, creating a loan and decrementing available copies, rejecting unknown members, unavailable books and members already at five loans.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-22"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-10",
+      "name": "Process return",
+      "description": "Mark the active loan for a member and ISBN as returned and increment available copies, rejecting a return when no active loan exists.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-22"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-11",
+      "name": "Start application",
+      "description": "Create the SQLite file and tables if missing and load existing books, members and loans so the menu appears quickly on restart.",
+      "actors": [
+        "Librarian"
+      ],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-21"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "Book",
+      "kind": "entity",
+      "description": "A catalogue title identified by ISBN, tracked with total and available copy counts.",
+      "attributes": [
+        {
+          "name": "isbn",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "author",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "total_copies",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "available_copies",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "copies_on_loan",
+          "parameters": [],
+          "returns": "int",
+          "description": "Number of copies currently out on loan (total_copies - available_copies).",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-8"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-13",
+        "REQ-14",
+        "REQ-22"
+      ]
+    },
+    {
+      "name": "Member",
+      "kind": "entity",
+      "description": "A registered library member with an auto-generated numeric ID, required name and optional email.",
+      "attributes": [
+        {
+          "name": "member_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "email",
+          "type": "str | None",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-13"
+      ]
+    },
+    {
+      "name": "Loan",
+      "kind": "entity",
+      "description": "Permanent loan history row; a return sets returned to true instead of deleting the row.",
+      "attributes": [
+        {
+          "name": "loan_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "member_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "isbn",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "returned",
+          "type": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "loaned_at",
+          "type": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "mark_returned",
+          "parameters": [],
+          "returns": "None",
+          "description": "Flag this loan as returned, keeping the row for history.",
+          "requirement_ids": [
+            "REQ-16",
+            "REQ-18"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18"
+      ]
+    },
+    {
+      "name": "Database",
+      "kind": "repository",
+      "description": "Owns the sqlite3 connection, creates the database file and schema on first run and exposes transactions.",
+      "attributes": [
+        {
+          "name": "db_path",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "connect",
+          "parameters": [],
+          "returns": "sqlite3.Connection",
+          "description": "Open (and create if missing) the SQLite database file and return a connection.",
+          "requirement_ids": [
+            "REQ-19"
+          ]
+        },
+        {
+          "name": "initialize_schema",
+          "parameters": [],
+          "returns": "None",
+          "description": "Create the books, members and loans tables if they do not exist.",
+          "requirement_ids": [
+            "REQ-19",
+            "REQ-21"
+          ]
+        },
+        {
+          "name": "transaction",
+          "parameters": [],
+          "returns": "Iterator[sqlite3.Connection]",
+          "description": "Context manager wrapping a unit of work in a single SQLite transaction.",
+          "requirement_ids": [
+            "REQ-22"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-21",
+        "REQ-22"
+      ]
+    },
+    {
+      "name": "BookRepository",
+      "kind": "repository",
+      "description": "SQL persistence for catalogue books, keyed by ISBN.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "book",
+              "type": "Book"
+            }
+          ],
+          "returns": "None",
+          "description": "Insert a new book row.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-19"
+          ]
+        },
+        {
+          "name": "find_by_isbn",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Book | None",
+          "description": "Exact-match lookup of a book by ISBN.",
+          "requirement_ids": [
+            "REQ-3",
+            "REQ-4",
+            "REQ-21"
+          ]
+        },
+        {
+          "name": "update",
+          "parameters": [
+            {
+              "name": "book",
+              "type": "Book"
+            }
+          ],
+          "returns": "None",
+          "description": "Persist changed title, author, total and available copy counts.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-13",
+            "REQ-16",
+            "REQ-22"
+          ]
+        },
+        {
+          "name": "delete",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Delete the book row for the given ISBN.",
+          "requirement_ids": [
+            "REQ-7"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-19",
+        "REQ-21"
+      ]
+    },
+    {
+      "name": "MemberRepository",
+      "kind": "repository",
+      "description": "SQL persistence for library members, keyed by auto-generated member ID.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "email",
+              "type": "str | None"
+            }
+          ],
+          "returns": "Member",
+          "description": "Insert a member and return it with the auto-generated member_id.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-19"
+          ]
+        },
+        {
+          "name": "find_by_id",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Member | None",
+          "description": "Look up a member by numeric ID.",
+          "requirement_ids": [
+            "REQ-10",
+            "REQ-13",
+            "REQ-16"
+          ]
+        },
+        {
+          "name": "delete",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Delete the member row for the given ID.",
+          "requirement_ids": [
+            "REQ-11"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-19"
+      ]
+    },
+    {
+      "name": "LoanRepository",
+      "kind": "repository",
+      "description": "SQL persistence for loan history; rows are never deleted, only flagged as returned.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            },
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Loan",
+          "description": "Insert a new active loan row (returned = false).",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-18",
+            "REQ-22"
+          ]
+        },
+        {
+          "name": "find_active",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            },
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Loan | None",
+          "description": "Find the unreturned loan for a member and ISBN, if any.",
+          "requirement_ids": [
+            "REQ-17"
+          ]
+        },
+        {
+          "name": "count_active_by_member",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "int",
+          "description": "Count unreturned loans held by a member.",
+          "requirement_ids": [
+            "REQ-12",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "count_active_by_isbn",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "int",
+          "description": "Count unreturned loans of a given ISBN.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "mark_returned",
+          "parameters": [
+            {
+              "name": "loan_id",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Set returned = true on the given loan row, keeping the history.",
+          "requirement_ids": [
+            "REQ-16",
+            "REQ-18"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-8",
+        "REQ-12",
+        "REQ-13",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19"
+      ]
+    },
+    {
+      "name": "LibraryService",
+      "kind": "service",
+      "description": "Holds all library business rules: validation, duplicate ISBN, copy-count integrity, loan limits and removal blocking.",
+      "attributes": [
+        {
+          "name": "book_repository",
+          "type": "BookRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "member_repository",
+          "type": "MemberRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "loan_repository",
+          "type": "LoanRepository",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "add_book",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "author",
+              "type": "str"
+            },
+            {
+              "name": "total_copies",
+              "type": "int"
+            }
+          ],
+          "returns": "Book",
+          "description": "Validate input, reject duplicate ISBN and store a new book with available copies equal to total copies.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "search_book",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Book | None",
+          "description": "Return the book with the exact ISBN or None.",
+          "requirement_ids": [
+            "REQ-4"
+          ]
+        },
+        {
+          "name": "update_book",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "author",
+              "type": "str"
+            },
+            {
+              "name": "total_copies",
+              "type": "int"
+            }
+          ],
+          "returns": "Book",
+          "description": "Update title, author and total copies, rejecting a total below the number of copies on loan.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-6",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "remove_book",
+          "parameters": [
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Remove a book, blocking removal while any copy is on loan.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "register_member",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "email",
+              "type": "str | None"
+            }
+          ],
+          "returns": "Member",
+          "description": "Register a member with required name and optional email.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "find_member",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "Member | None",
+          "description": "Return the member with the given ID or None.",
+          "requirement_ids": [
+            "REQ-10"
+          ]
+        },
+        {
+          "name": "remove_member",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Remove a member, blocking removal while the member holds active loans.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "lend_book",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            },
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Loan",
+          "description": "Lend one available copy to an existing member within the five-book limit, in a single transaction.",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-14",
+            "REQ-15",
+            "REQ-22"
+          ]
+        },
+        {
+          "name": "return_book",
+          "parameters": [
+            {
+              "name": "member_id",
+              "type": "int"
+            },
+            {
+              "name": "isbn",
+              "type": "str"
+            }
+          ],
+          "returns": "Loan",
+          "description": "Mark the matching active loan returned and increment available copies, in a single transaction.",
+          "requirement_ids": [
+            "REQ-16",
+            "REQ-17",
+            "REQ-18",
+            "REQ-22"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-20",
+        "REQ-22"
+      ]
+    },
+    {
+      "name": "InputReader",
+      "kind": "service",
+      "description": "Reads and validates raw librarian input from stdin, re-prompting on invalid values.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "read_int",
+          "parameters": [
+            {
+              "name": "prompt",
+              "type": "str"
+            }
+          ],
+          "returns": "int",
+          "description": "Prompt until a whole number is entered; raise InputError('Invalid input: expected a whole number') otherwise.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "read_text",
+          "parameters": [
+            {
+              "name": "prompt",
+              "type": "str"
+            }
+          ],
+          "returns": "str",
+          "description": "Prompt until non-blank text is entered; raise InputError('Input cannot be empty') otherwise.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-9",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "read_optional_text",
+          "parameters": [
+            {
+              "name": "prompt",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Prompt for text that may be left blank, returning None when blank.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-20"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-9",
+        "REQ-11",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "MenuController",
+      "kind": "controller",
+      "description": "Interactive numbered menu loop; dispatches each choice to a flow method and prints results and error messages.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "LibraryService",
+          "visibility": "private"
+        },
+        {
+          "name": "reader",
+          "type": "InputReader",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "run",
+          "parameters": [],
+          "returns": "None",
+          "description": "Print the numbered menu (1-8, 0 to exit) and loop until the librarian exits.",
+          "requirement_ids": [
+            "REQ-1"
+          ]
+        },
+        {
+          "name": "handle_choice",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Dispatch a menu choice; print 'Invalid option: <n>' for unknown choices and return to the menu.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "add_book_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for ISBN, title, author and copies, then call LibraryService.add_book and print the outcome.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "search_book_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for an ISBN and print the matching book details or 'No book found with ISBN ...'.",
+          "requirement_ids": [
+            "REQ-4"
+          ]
+        },
+        {
+          "name": "update_book_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for ISBN, title, author and total copies and print the updated record or the rule violation.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-6"
+          ]
+        },
+        {
+          "name": "remove_book_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for an ISBN and print 'Book <isbn> removed' or the blocking message.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "register_member_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for name and optional email and print 'Member registered with ID <n>'.",
+          "requirement_ids": [
+            "REQ-9"
+          ]
+        },
+        {
+          "name": "find_member_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for a member ID and print the member's ID, name and email or 'No member found with ID ...'.",
+          "requirement_ids": [
+            "REQ-10"
+          ]
+        },
+        {
+          "name": "remove_member_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for a member ID and print 'Member <id> removed' or the blocking message.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "lend_book_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for member ID and ISBN, then lend a copy and print the outcome.",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-14",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "return_book_flow",
+          "parameters": [],
+          "returns": "None",
+          "description": "Prompt for member ID and ISBN, then process the return and print the outcome.",
+          "requirement_ids": [
+            "REQ-16",
+            "REQ-17",
+            "REQ-18"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-20"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "MenuController",
+      "target": "LibraryService",
+      "kind": "association",
+      "label": "delegates actions to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "MenuController",
+      "target": "InputReader",
+      "kind": "association",
+      "label": "reads input via",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "LibraryService",
+      "target": "BookRepository",
+      "kind": "association",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "LibraryService",
+      "target": "MemberRepository",
+      "kind": "association",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "LibraryService",
+      "target": "LoanRepository",
+      "kind": "association",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "BookRepository",
+      "target": "Book",
+      "kind": "association",
+      "label": "persists",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "source": "MemberRepository",
+      "target": "Member",
+      "kind": "association",
+      "label": "persists",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "source": "LoanRepository",
+      "target": "Loan",
+      "kind": "association",
+      "label": "persists",
+      "source_multiplicity": "1",
+      "target_multiplicity": "*"
+    },
+    {
+      "source": "BookRepository",
+      "target": "Database",
+      "kind": "dependency",
+      "label": "obtains connections from",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "MemberRepository",
+      "target": "Database",
+      "kind": "dependency",
+      "label": "obtains connections from",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "LoanRepository",
+      "target": "Database",
+      "kind": "dependency",
+      "label": "obtains connections from",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Loan",
+      "target": "Book",
+      "kind": "association",
+      "label": "references",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Loan",
+      "target": "Member",
+      "kind": "association",
+      "label": "belongs to",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Add a book, rejecting a duplicate ISBN",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Librarian",
+        "MenuController",
+        "InputReader",
+        "LibraryService",
+        "BookRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Librarian",
+          "target": "MenuController",
+          "text": "add_book_flow()"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"ISBN\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"9780140449136\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"Title\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"The Odyssey\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"Author\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"Homer\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_int(\"Total copies\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "3"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "LibraryService",
+          "text": "add_book(\"9780140449136\", \"The Odyssey\", \"Homer\", 3)"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "ISBN already exists"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "find_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "Book"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "raise DuplicateIsbnError(\"A book with ISBN 9780140449136 already exists; use Update instead\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "ISBN is new"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "find_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "add(book)"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "Book"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "MenuController",
+          "target": "Librarian",
+          "text": "Book added: 9780140449136 (3 of 3 available)"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Lend a book, rejecting a lend with no available copies",
+      "use_case_ids": [
+        "UC-9"
+      ],
+      "participants": [
+        "Librarian",
+        "MenuController",
+        "InputReader",
+        "LibraryService",
+        "MemberRepository",
+        "BookRepository",
+        "LoanRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Librarian",
+          "target": "MenuController",
+          "text": "lend_book_flow()"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_int(\"Member ID\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "1"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"ISBN\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"9780140449136\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "LibraryService",
+          "text": "lend_book(1, \"9780140449136\")"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "MemberRepository",
+          "text": "find_by_id(1)"
+        },
+        {
+          "kind": "return",
+          "source": "MemberRepository",
+          "target": "LibraryService",
+          "text": "Member"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "find_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "Book"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "LoanRepository",
+          "text": "count_active_by_member(1)"
+        },
+        {
+          "kind": "return",
+          "source": "LoanRepository",
+          "target": "LibraryService",
+          "text": "0"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "no available copies"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "raise LendError(\"No copies of ISBN 9780140449136 are available\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "copy available and member under the five-book limit"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "LoanRepository",
+          "text": "add(1, \"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "LoanRepository",
+          "target": "LibraryService",
+          "text": "Loan"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "update(book)"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "Loan"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "MenuController",
+          "target": "Librarian",
+          "text": "Book lent to member 1"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-3",
+      "title": "Process a return, rejecting a return without an active loan",
+      "use_case_ids": [
+        "UC-10"
+      ],
+      "participants": [
+        "Librarian",
+        "MenuController",
+        "InputReader",
+        "LibraryService",
+        "MemberRepository",
+        "LoanRepository",
+        "BookRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Librarian",
+          "target": "MenuController",
+          "text": "return_book_flow()"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_int(\"Member ID\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "1"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"ISBN\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"9780140449136\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "LibraryService",
+          "text": "return_book(1, \"9780140449136\")"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "MemberRepository",
+          "text": "find_by_id(1)"
+        },
+        {
+          "kind": "return",
+          "source": "MemberRepository",
+          "target": "LibraryService",
+          "text": "Member"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "LoanRepository",
+          "text": "find_active(1, \"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "LoanRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "no active loan for member and ISBN"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "raise ReturnError(\"No active loan of ISBN 9780140449136 for member 1\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "active loan found"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "LoanRepository",
+          "text": "mark_returned(7)"
+        },
+        {
+          "kind": "return",
+          "source": "LoanRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "update(book)"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "Loan"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "MenuController",
+          "target": "Librarian",
+          "text": "Return processed for ISBN 9780140449136"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-4",
+      "title": "Remove a book, blocked while copies are on loan",
+      "use_case_ids": [
+        "UC-5"
+      ],
+      "participants": [
+        "Librarian",
+        "MenuController",
+        "InputReader",
+        "LibraryService",
+        "BookRepository",
+        "LoanRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Librarian",
+          "target": "MenuController",
+          "text": "remove_book_flow()"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"ISBN\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"9780140449136\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "LibraryService",
+          "text": "remove_book(\"9780140449136\")"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "find_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "Book"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "LoanRepository",
+          "text": "count_active_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "LoanRepository",
+          "target": "LibraryService",
+          "text": "1"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "one or more copies on loan"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "raise RemovalBlockedError(\"Cannot remove book: 1 copy is on loan\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "no copies on loan"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "delete(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "None"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "MenuController",
+          "target": "Librarian",
+          "text": "Book 9780140449136 removed"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-5",
+      "title": "Update a book, rejecting a total below the copies on loan",
+      "use_case_ids": [
+        "UC-4"
+      ],
+      "participants": [
+        "Librarian",
+        "MenuController",
+        "InputReader",
+        "LibraryService",
+        "BookRepository",
+        "LoanRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Librarian",
+          "target": "MenuController",
+          "text": "update_book_flow()"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"ISBN\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"9780140449136\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"Title\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"Odyssey\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_text(\"Author\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "\"Homer\""
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "InputReader",
+          "text": "read_int(\"Total copies\")"
+        },
+        {
+          "kind": "return",
+          "source": "InputReader",
+          "target": "MenuController",
+          "text": "1"
+        },
+        {
+          "kind": "call",
+          "source": "MenuController",
+          "target": "LibraryService",
+          "text": "update_book(\"9780140449136\", \"Odyssey\", \"Homer\", 1)"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "find_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "Book"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "LoanRepository",
+          "text": "count_active_by_isbn(\"9780140449136\")"
+        },
+        {
+          "kind": "return",
+          "source": "LoanRepository",
+          "target": "LibraryService",
+          "text": "2"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "total copies below copies on loan"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "raise ValidationError(\"Total copies cannot be less than 2 copies currently on loan\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "total copies at least copies on loan"
+        },
+        {
+          "kind": "call",
+          "source": "LibraryService",
+          "target": "BookRepository",
+          "text": "update(book)"
+        },
+        {
+          "kind": "return",
+          "source": "BookRepository",
+          "target": "LibraryService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "LibraryService",
+          "target": "MenuController",
+          "text": "Book"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "MenuController",
+          "target": "Librarian",
+          "text": "Book updated: 9780140449136"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "CLI Application",
+      "kind": "cli",
+      "technology": "Python 3.12 standard library (sys.stdin/stdout)",
+      "description": "Interactive numbered menu loop, prompts, input validation and message printing.",
+      "classes": [
+        "MenuController",
+        "InputReader"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "Library Core",
+      "kind": "backend",
+      "technology": "Python 3.12 (dataclasses, standard library only)",
+      "description": "Domain entities and the business rules for catalogue, membership, lending and returns.",
+      "classes": [
+        "LibraryService",
+        "Book",
+        "Member",
+        "Loan"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-22"
+      ]
+    },
+    {
+      "name": "Persistence Layer",
+      "kind": "library",
+      "technology": "Python 3.12 sqlite3",
+      "description": "SQL mapping, schema creation and transaction handling for the SQLite file.",
+      "classes": [
+        "BookRepository",
+        "MemberRepository",
+        "LoanRepository",
+        "Database"
+      ],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-19",
+        "REQ-21",
+        "REQ-22"
+      ]
+    },
+    {
+      "name": "SQLite Database",
+      "kind": "database",
+      "technology": "SQLite 3",
+      "description": "Embedded SQLite database file library.db holding books, members and loans.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-19"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "CLI Application",
+      "target": "Library Core",
+      "label": "in-process Python method calls"
+    },
+    {
+      "source": "Library Core",
+      "target": "Persistence Layer",
+      "label": "in-process Python method calls"
+    },
+    {
+      "source": "Persistence Layer",
+      "target": "SQLite Database",
+      "label": "SQL via sqlite3"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "library-cli",
+      "kind": "container",
+      "technology": "Docker image python:3.12-slim, interactive stdin/stdout",
+      "components": [
+        "CLI Application",
+        "Library Core",
+        "Persistence Layer"
+      ]
+    },
+    {
+      "name": "library-data volume",
+      "kind": "host",
+      "technology": "Docker named volume mounted at /data/library.db (SQLite 3 file)",
+      "components": [
+        "SQLite Database"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "Numbered menu loop instead of subcommands",
+      "decision": "Implement a single interactive numbered menu loop in MenuController with one flow method per action, printing results and errors and always returning to the menu.",
+      "rationale": "The requirements describe a librarian-driven menu with options 1-8 and 0 to exit, and demand that handled errors never terminate the application. A loop plus per-action flow methods keeps that behaviour in one place.",
+      "alternatives": [
+        "argparse subcommands (add-book, lend, ...) — rejected because the requirements specify a numbered interactive menu loop.",
+        "FastAPI web UI — rejected as out of scope; the requirements explicitly exclude a graphical or web interface."
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-20"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Thin controller, single domain service",
+      "decision": "Keep all business rules (duplicate ISBN, copy-count integrity, five-book limit, removal blocking) in a single LibraryService; MenuController only prompts, calls the service and prints.",
+      "rationale": "A thin controller over one domain service gives one obvious place for every rule and lets the Tester exercise rules without stdin/stdout.",
+      "alternatives": [
+        "Business rules inside MenuController — rejected because it mixes I/O with rules and makes tests brittle.",
+        "One service per entity — rejected as over-engineering for a single-role CLI."
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-5",
+        "REQ-6",
+        "REQ-8",
+        "REQ-12",
+        "REQ-14",
+        "REQ-15",
+        "REQ-17"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Copy counts as counters on Book, updated transactionally",
+      "decision": "Store total_copies and available_copies as counters on the Book row and adjust available_copies inside the same SQLite transaction that inserts or updates the loan.",
+      "rationale": "Counters make the lend/return rules cheap to check and keep available copies between 0 and total, satisfying the copy-count integrity requirement with a single atomic unit of work.",
+      "alternatives": [
+        "Per-copy rows with barcodes — rejected because the requirements explicitly exclude modelling each physical copy.",
+        "Deriving available copies by counting loans — rejected because removal of a book must keep loan history, which would then skew counts."
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-5",
+        "REQ-13",
+        "REQ-16",
+        "REQ-22"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "Append-only loan history with a returned flag",
+      "decision": "Loans are append-only: a return sets returned = true via LoanRepository.mark_returned, and book or member removal never deletes loan rows.",
+      "rationale": "The requirements demand permanent loan history, including loans of books that were later removed, so the returned flag is the only mutation allowed on a loan.",
+      "alternatives": [
+        "Deleting loan rows on return — rejected because history must survive.",
+        "Cascading loan deletion when a book or member is removed — rejected because historical loans must remain."
+      ],
+      "requirement_ids": [
+        "REQ-16",
+        "REQ-17",
+        "REQ-18"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "sqlite3 repositories, no ORM",
+      "decision": "Use sqlite3 from the standard library behind three small repositories, with Database creating the file and schema on first run.",
+      "rationale": "Standard-library-only deployment is a stated constraint, and SQLite gives durable storage plus indexed ISBN lookups that keep startup and search well inside the performance targets.",
+      "alternatives": [
+        "An ORM such as SQLAlchemy — rejected because third-party dependencies are excluded.",
+        "In-memory storage — rejected because data must survive between runs."
+      ],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-21",
+        "REQ-23"
+      ]
+    }
+  ]
+}

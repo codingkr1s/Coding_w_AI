@@ -193,6 +193,49 @@ export interface Finding {
   elements: string[];
   suggestion: string;
   source: "rule" | "llm";
+  /** root-cause key of rule findings (empty in reports written before it existed) */
+  rule?: string;
+  subject?: string;
+}
+
+/** Findings that share one root cause, e.g. eleven use cases naming the same undefined actor. */
+export interface FindingGroup {
+  key: string;
+  rule: string;
+  subject: string;
+  severity: "error" | "warning" | "info";
+  source: "rule" | "llm";
+  title: string;
+  explanation: string;
+  finding_ids: string[];
+  elements: string[];
+  messages: string[];
+  suggestion: string;
+  repair_ids: string[];
+}
+
+/** A deterministic repair the model (or its previous version, or the requirements) proves; no AI involved. */
+export interface Repair {
+  id: string;
+  kind: "restore" | "normalize" | "add-actor" | "dedupe";
+  title: string;
+  explanation: string;
+  evidence: string;
+  /** unambiguous and limited to the broken references: applied automatically to a freshly generated design */
+  safe: boolean;
+  group_keys: string[];
+  changes: { element: string; before: string; after: string }[];
+}
+
+export interface DesignQuality {
+  groups: FindingGroup[];
+  repairs: Repair[];
+  /** blocking findings (errors) */
+  blocking: number;
+  /** distinct root causes among them */
+  blocking_groups: number;
+  /** blocking root causes without a deterministic repair: they need the Architect or the developer */
+  needs_judgement: string[];
 }
 
 export interface ReviewReport {
@@ -213,6 +256,7 @@ export interface DesignResponse {
   review: ReviewReport | null;
   version: number;
   views: DiagramView[];
+  quality?: DesignQuality | null;
 }
 
 // --- traceability -----------------------------------------------------------

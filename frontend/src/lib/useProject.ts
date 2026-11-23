@@ -188,6 +188,10 @@ export function useProject(projectId: string) {
     submitAnswers: (answers: { question_id: string; answer: string }[]) => run(() => api.answers(projectId, answers)),
     approve: (phase: string, overrideReason?: string) => run(() => api.approve(projectId, phase, overrideReason)),
     propagate: () => run(() => api.propagate(projectId)),
+    /** deterministic design repairs (no AI call) */
+    repairDesign: (repairIds: string[]) => run(() => api.repairDesign(projectId, repairIds)),
+    /** one targeted Architect revision for the chosen root causes (an AI call) */
+    fixDesign: (groupKeys: string[]) => run(() => api.fixDesign(projectId, groupKeys)),
     saveRequirements: (doc: RequirementsDoc) =>
       run(async () => {
         await api.saveRequirements(projectId, doc);

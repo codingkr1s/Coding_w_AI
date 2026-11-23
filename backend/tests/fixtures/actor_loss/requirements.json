@@ -1,0 +1,367 @@
+{
+  "summary": "A Python command-line library management system for a small library, used by librarians to maintain a book catalogue, register members, lend books and process returns. Books are tracked as a single record per ISBN with total and available copy counts, members are identified by auto-generated numeric IDs, and every loan is kept as permanent history with a returned flag. All data is stored in a SQLite database so it survives between runs, and the interactive numbered menu reports invalid input and rule violations with clear messages.",
+  "user_roles": [
+    {
+      "name": "Librarian",
+      "description": "The library staff member who operates the CLI: adds, searches, updates and removes books, registers and removes members, lends books and processes returns."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "title": "Interactive menu loop",
+      "statement": "The system shall present an interactive numbered menu loop that accepts a librarian's choice, performs the chosen action and returns to the menu until the librarian chooses to exit.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given the application has started, when the main menu is displayed, then it lists numbered options 1-8 and option 0 to exit.",
+        "Given the main menu, when the librarian enters 99, then the system prints 'Invalid option: 99' and redisplays the menu.",
+        "Given the main menu, when the librarian enters 0, then the application exits with status code 0."
+      ],
+      "source": [
+        "description",
+        "Q1"
+      ]
+    },
+    {
+      "id": "REQ-2",
+      "title": "Add a book",
+      "statement": "The system shall let a librarian add a book by entering its ISBN, title, author and total copy count, storing it with available copies equal to the total copy count.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given no book with ISBN 9780140449136 exists, when the librarian adds it with title 'The Odyssey', author 'Homer' and 3 copies, then the book is stored with total copies 3 and available copies 3.",
+        "Given the add-book prompts, when the librarian enters 0 for copies, then the system prints 'Copies must be a whole number of at least 1' and stores no book.",
+        "Given the add-book prompts, when the librarian enters an empty title, then the system prints 'Title is required' and stores no book."
+      ],
+      "source": [
+        "description",
+        "Q3"
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "title": "Reject duplicate ISBN",
+      "statement": "The system shall reject adding a book whose ISBN already exists and shall direct the librarian to the update action.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book with ISBN 9780140449136 exists, when the librarian adds another book with the same ISBN, then the system prints 'A book with ISBN 9780140449136 already exists; use Update instead' and creates no new record.",
+        "Given a rejected duplicate add, when the librarian searches for ISBN 9780140449136, then the original title, author and copy counts are unchanged."
+      ],
+      "source": [
+        "Q9"
+      ]
+    },
+    {
+      "id": "REQ-4",
+      "title": "Search book by ISBN",
+      "statement": "The system shall let a librarian search for a book by exact ISBN match and display its details.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book with ISBN 9780140449136 exists, when the librarian searches for that ISBN, then the system prints its title, author, total copies and available copies.",
+        "Given no book with ISBN 1234567890 exists, when the librarian searches for it, then the system prints 'No book found with ISBN 1234567890'."
+      ],
+      "source": [
+        "description",
+        "Q5",
+        "developer edit"
+      ]
+    },
+    {
+      "id": "REQ-5",
+      "title": "Update a book",
+      "statement": "The system shall let a librarian update the title, author and total copy count of an existing book identified by ISBN.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book with ISBN 9780140449136 has 3 total copies and 1 copy on loan, when the librarian updates its title to 'Odyssey' and total copies to 5, then the record shows title 'Odyssey', total copies 5 and available copies 4.",
+        "Given the update prompts, when the librarian searches for an ISBN that does not exist, then the system prints 'No book found with ISBN 1234567890' and updates nothing."
+      ],
+      "source": [
+        "description",
+        "Q8"
+      ]
+    },
+    {
+      "id": "REQ-6",
+      "title": "Reject total below on loan",
+      "statement": "The system shall reject a book update whose total copy count is lower than the number of copies currently on loan.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book has 3 total copies and 2 copies on loan, when the librarian sets total copies to 1, then the system prints 'Total copies cannot be less than 2 copies currently on loan' and the record is unchanged.",
+        "Given a book has 3 total copies and 2 copies on loan, when the librarian sets total copies to 2, then the update succeeds with total copies 2 and available copies 0."
+      ],
+      "source": [
+        "Q8"
+      ]
+    },
+    {
+      "id": "REQ-7",
+      "title": "Remove a book",
+      "statement": "The system shall let a librarian remove an existing book identified by ISBN.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book with ISBN 9780140449136 has no active loans, when the librarian removes it, then the system prints 'Book 9780140449136 removed' and a subsequent search reports 'No book found with ISBN 9780140449136'.",
+        "Given the remove-book prompt, when the librarian enters an ISBN that does not exist, then the system prints 'No book found with ISBN 1234567890' and removes nothing."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-8",
+      "title": "Block book removal with loans",
+      "statement": "The system shall block removal of a book that has any copies currently on loan.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book has 1 copy on loan, when the librarian tries to remove it, then the system prints 'Cannot remove book: 1 copy is on loan' and the book remains searchable.",
+        "Given the blocked removal, when the outstanding copy is returned and the librarian removes the book again, then the removal succeeds."
+      ],
+      "source": [
+        "Q6"
+      ]
+    },
+    {
+      "id": "REQ-9",
+      "title": "Register a member",
+      "statement": "The system shall register a library member with a required name and an optional email, assigning an auto-generated numeric member ID.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given no members exist, when the librarian registers a member named 'Ada Lovelace' with email 'ada@example.com', then the system prints 'Member registered with ID 1' and stores the name and email.",
+        "Given the register-member prompts, when the librarian enters an empty name, then the system prints 'Name is required' and creates no member.",
+        "Given the register-member prompts, when the librarian leaves the email blank, then the member is created with no email stored."
+      ],
+      "source": [
+        "description",
+        "Q4"
+      ]
+    },
+    {
+      "id": "REQ-10",
+      "title": "Look up member by ID",
+      "statement": "The system shall let a librarian look up a member by numeric member ID and display the member's ID, name and email.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 exists with name 'Ada Lovelace' and email 'ada@example.com', when the librarian looks up member 1, then the system prints ID 1, name 'Ada Lovelace' and email 'ada@example.com'.",
+        "Given no member with ID 42 exists, when the librarian looks up member 42, then the system prints 'No member found with ID 42'."
+      ],
+      "source": [
+        "Q4"
+      ]
+    },
+    {
+      "id": "REQ-11",
+      "title": "Remove a member",
+      "statement": "The system shall let a librarian remove an existing member identified by member ID.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 has no active loans, when the librarian removes member 1, then the system prints 'Member 1 removed' and a subsequent lookup reports 'No member found with ID 1'.",
+        "Given the remove-member prompt, when the librarian enters a non-numeric value 'abc', then the system prints 'Invalid input: expected a whole number' and removes nothing."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-12",
+      "title": "Block member removal with loans",
+      "statement": "The system shall block removal of a member who has any books currently on loan.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 has 2 active loans, when the librarian tries to remove member 1, then the system prints 'Cannot remove member: 2 books are on loan' and the member remains.",
+        "Given the blocked removal, when both books are returned and the librarian removes member 1 again, then the removal succeeds."
+      ],
+      "source": [
+        "Q6"
+      ]
+    },
+    {
+      "id": "REQ-13",
+      "title": "Lend a book",
+      "statement": "The system shall lend an available copy of a book to an existing member, creating a loan record and decrementing the book's available copy count by one.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 exists and ISBN 9780140449136 has 2 available copies, when the librarian lends that book to member 1, then a loan record is created with returned set to false and available copies becomes 1.",
+        "Given the lend prompts, when the librarian enters member ID 42 which does not exist, then the system prints 'No member found with ID 42' and creates no loan."
+      ],
+      "source": [
+        "description",
+        "Q2"
+      ]
+    },
+    {
+      "id": "REQ-14",
+      "title": "Reject lend with no copies",
+      "statement": "The system shall reject a lend when the requested book has no available copies.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given ISBN 9780140449136 has 0 available copies, when the librarian tries to lend it to member 1, then the system prints 'No copies of ISBN 9780140449136 are available' and creates no loan.",
+        "Given the rejected lend, when the librarian searches for ISBN 9780140449136, then its available copies remain 0."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-15",
+      "title": "Enforce five-book limit",
+      "statement": "The system shall reject a lend when the member already has five books on loan.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 has 5 active loans, when the librarian tries to lend another book to member 1, then the system prints 'Member 1 already has 5 books on loan' and creates no loan.",
+        "Given the rejected lend, when the librarian searches for the requested ISBN, then its available copies are unchanged."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-16",
+      "title": "Process a return",
+      "statement": "The system shall process the return of a book by marking the matching active loan as returned and incrementing the book's available copy count by one.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 has an active loan of ISBN 9780140449136, when the librarian processes the return, then the loan's returned flag is set to true and available copies increases by 1.",
+        "Given the return prompts, when the librarian enters member ID 42 which does not exist, then the system prints 'No member found with ID 42' and changes nothing."
+      ],
+      "source": [
+        "description",
+        "Q7"
+      ]
+    },
+    {
+      "id": "REQ-17",
+      "title": "Reject return without loan",
+      "statement": "The system shall reject a return when no active loan exists for the given member and ISBN.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given member 1 has no active loan of ISBN 9780140449136, when the librarian processes a return of that book for member 1, then the system prints 'No active loan of ISBN 9780140449136 for member 1' and changes nothing.",
+        "Given the rejected return, when the librarian searches for ISBN 9780140449136, then its available copies are unchanged."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-18",
+      "title": "Keep loan history",
+      "statement": "The system shall retain every loan record permanently and record returns by setting a returned flag rather than deleting the loan.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a loan has been returned, when the loans table is inspected, then the loan row still exists with returned set to true.",
+        "Given a book has been returned and later removed, when the loans table is inspected, then the historical loan row is still present."
+      ],
+      "source": [
+        "Q7"
+      ]
+    },
+    {
+      "id": "REQ-19",
+      "title": "Persist data in SQLite",
+      "statement": "The system shall persist all books, members and loans in a SQLite database so that data survives between application runs.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given books, members and loans were created in a previous run, when the application is restarted, then all books, members and loans are still present with the same values.",
+        "Given the database file does not exist, when the application starts, then it creates the file and the required tables without error."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-20",
+      "title": "Handle invalid input",
+      "statement": "The system shall validate librarian input and report invalid input with a clear message without terminating the application.",
+      "type": "functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a prompt expecting a whole number, when the librarian enters 'abc', then the system prints 'Invalid input: expected a whole number' and re-prompts without exiting.",
+        "Given a prompt expecting text, when the librarian enters only whitespace, then the system prints 'Input cannot be empty' and re-prompts without exiting.",
+        "Given any handled error, when it is printed, then the application returns to the main menu instead of terminating."
+      ],
+      "source": [
+        "description"
+      ]
+    },
+    {
+      "id": "REQ-21",
+      "title": "Startup and search performance",
+      "statement": "The system shall start and display the main menu within 2 seconds for a database of up to 10,000 books.",
+      "type": "non-functional",
+      "priority": "should",
+      "acceptance_criteria": [
+        "Given a database with 10,000 books, when the application is started, then the main menu is displayed within 2 seconds.",
+        "Given a database with 10,000 books, when the librarian searches for an ISBN, then the result is printed within 1 second."
+      ],
+      "source": [
+        "assumption"
+      ]
+    },
+    {
+      "id": "REQ-22",
+      "title": "Copy count integrity",
+      "statement": "The system shall keep each book's available copy count between zero and its total copy count, applying each lend or return in a single SQLite transaction.",
+      "type": "non-functional",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a book with 3 total copies, when any sequence of lends and returns is performed, then available copies never fall below 0 or exceed 3.",
+        "Given a lend is interrupted by a simulated failure before commit, when the database is inspected, then neither the loan record nor the available copy count has changed."
+      ],
+      "source": [
+        "assumption"
+      ]
+    },
+    {
+      "id": "REQ-23",
+      "title": "Standard-library-only deployment",
+      "statement": "The system shall run on Python 3.9 or later using only the Python standard library, with no third-party dependencies.",
+      "type": "non-functional",
+      "priority": "should",
+      "acceptance_criteria": [
+        "Given a machine with Python 3.9 and no third-party packages installed, when the application is launched, then it runs without an ImportError.",
+        "Given the application source, when dependencies are inspected, then only Python standard library modules are used."
+      ],
+      "source": [
+        "assumption"
+      ]
+    }
+  ],
+  "assumptions": [
+    "Q4 default accepted: member IDs are auto-generated sequential integers starting at 1; name is required and email is optional.",
+    "Email is stored as free text with no format validation, since no validation was requested.",
+    "ISBN is stored as free text with no checksum or length validation; matching is exact and case-sensitive.",
+    "When adding a book, the total copy count must be a whole number of at least 1.",
+    "A single Librarian role uses the CLI; there is no login or authentication.",
+    "The main menu uses numbered options with 0 to exit.",
+    "A loan is uniquely identified by the pair (member ID, ISBN) among loans that have not been returned.",
+    "The database file is created automatically on first run if it does not exist.",
+    "The application targets Python 3.9+ and uses only the standard library (sqlite3)."
+  ],
+  "out_of_scope": [
+    "Due dates, overdue tracking, fines and reminders.",
+    "Authentication, login or per-user permissions.",
+    "Searching books by title or author.",
+    "Modelling each physical copy as a separate record or barcode.",
+    "A graphical or web interface.",
+    "Reports, exports and analytics.",
+    "Email or other notifications to members.",
+    "Reservations or hold queues for unavailable books.",
+    "Editing or deleting member records other than removal."
+  ]
+}

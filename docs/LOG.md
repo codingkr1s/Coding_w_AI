@@ -17,6 +17,26 @@ Template:
 
 ---
 
+## 2026-11-23: Design review that repairs instead of listing  (Nevio, with Claude Code)
+
+- **Built:** root-cause grouping of review findings (`tools/design_quality.py`), deterministic repairs with
+  verification (restore a definition a revision dropped, normalize spelling variants of names and methods, remove
+  identical duplicates), a safe auto-repair step after design generation and after every Architect revision, a review
+  loop that sends one line per root cause and never repeats an unchanged attempt, a grouped Review tab with repair
+  previews and a targeted "Ask the Architect" fix, an approval header that leads with "Resolve design issues" while
+  blockers exist, and a short assistant summary instead of a copy of the findings. Report: `DESIGN_QA_REPORT.md`.
+- **AI tools and mode:** Claude Code, agentic; no real model call during the work (mock server, recorded artefacts).
+- **Worked well:** reading the real artefacts first. The cause was not a validator bug: the DeepSeek revision returned
+  `"actors": []` while use cases and sequences still named the actor, and the loop saved it without comparing versions.
+- **Failed / surprised us:** the architect prompt itself told the model actors are "never job titles", which fights
+  the requirements' user role "Librarian". A `tsc -b` during the work emitted `.js` files into `src/`, which Vite then
+  preferred over the `.tsx` sources; they were removed again (`npm run typecheck` is the safe command).
+- **Decisions and why:** a restore is only automatic when the previous version proves it and the change note does not
+  mention the element; classes, components and roles taken from the requirements are proposals that need a click,
+  because they assume intent. AI-review findings a fix addressed stay visible as "not re-checked" warnings instead of
+  silently disappearing.
+- **Time / LLM cost:** no real AI calls (0 USD).
+
 ## 2026-11-21: UX redesign – one next step, calm by default  (Nevio, with Claude Code)
 
 - **Built:** a deterministic presentation layer (one status vocabulary, one "next step", context-aware assistant

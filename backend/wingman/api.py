@@ -63,6 +63,14 @@ class ApproveIn(BaseModel):
     override_reason: str | None = Field(default=None, max_length=500)
 
 
+class RepairIn(BaseModel):
+    repair_ids: list[str] = Field(min_length=1, max_length=50)
+
+
+class FixIssuesIn(BaseModel):
+    group_keys: list[str] = Field(min_length=1, max_length=50)
+
+
 class GenerateIn(BaseModel):
     overwrite: bool = False          # also overwrite files the developer edited (after reviewing the conflicts)
     override_reason: str | None = Field(default=None, max_length=500)
@@ -275,7 +283,28 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
             "review": review.model_dump() if review else None,
             "version": project.meta().versions.get("design", 0),
             "views": [{"name": v.name, "title": v.title, "kind": v.kind, "source": v.source} for v in views],
+            "quality": quality.model_dump() if (quality := orchestrator.design_quality(project)) else None,
         }
+
+    @app.post("/api/projects/{project_id}/design/repairs", status_code=202)
+    async def repair_design(project_id: str, body: RepairIn) -> dict:
+        """Apply deterministic repairs (no LLM). Repairs are recomputed on the server; ids that no longer apply 404."""
+        project_or_404(project_id)
+        try:
+            orchestrator.repair_design(project_id, body.repair_ids)
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=f"Repair no longer applies: {e}") from None
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/design/fix", status_code=202)
+    async def fix_design(project_id: str, body: FixIssuesIn) -> dict:
+        """One targeted Architect revision (an LLM call) for the chosen root causes."""
+        project_or_404(project_id)
+        try:
+            orchestrator.fix_design_issues(project_id, body.group_keys)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="These problems are no longer reported") from None
+        return {"accepted": True}
 
     @app.get("/api/projects/{project_id}/diagrams/{name}.svg")
     async def get_diagram(project_id: str, name: str) -> Response:

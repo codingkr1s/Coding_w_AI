@@ -17,6 +17,10 @@ class Finding(BaseModel):
     elements: list[str] = []
     suggestion: str = ""
     source: Literal["rule", "llm"] = "rule"
+    # Root-cause key for rule findings (e.g. rule "undefined-actor", subject "Librarian"); empty for LLM findings and
+    # for reports written before these fields existed (design_quality derives them from the message then).
+    rule: str = ""
+    subject: str = ""
 
 
 class LLMFinding(BaseModel):

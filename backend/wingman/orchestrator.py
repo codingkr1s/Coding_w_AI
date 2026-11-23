@@ -40,13 +40,17 @@ from .tools.docs import (
     requirements_diff,
     requirements_markdown,
 )
+from .tools.design_quality import (
+    DesignQuality, apply_repairs, assess, auto_repair, fix_instruction, group_findings, verify_repairs,
+)
+from .tools.design_rules import check_design
 from .tools.plantuml import PlantUMLRenderer
 from .tools.uml import render_views
 
 log = logging.getLogger("wingman")
 
 MAX_CLARIFICATION_ROUNDS = 2
-AUTO_FIX_ROUNDS = 1
+AUTO_FIX_ROUNDS = 2  # LLM revisions at most; a round with the same blocking causes as the last is skipped
 _PERSISTED_EVENTS = {"activity", "llm", "phase", "artefact", "operation", "tool"}
 
 Job = Callable[[Project], Awaitable[None]]
@@ -496,9 +500,15 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         requirements = project.read("requirements", RequirementsDoc)
         architect = Architect(self._context(project))
         design = await architect.design(requirements)
-        await self._save_design(project, design, agent="architect", summary="Initial design")
+        # Safe, unambiguous reference fixes are applied before anyone sees the design, and recorded (no LLM).
+        design, repairs = auto_repair(design, requirements)
+        summary = "Initial design" + (f"; Wingman normalized {len(repairs)} reference(s) deterministically"
+                                      if repairs else "")
+        await self._save_design(project, design, agent="architect", summary=summary)
         architect.say(_design_summary(design) + " The Design Reviewer is checking it now.",
                       kind="artefact", payload={"artefact": "design"})
+        if repairs:
+            self._say_repairs(project, repairs, "before the review")
         await self._review(project, auto_fix=True)
         self._phase(project, "design", "review", "Ready for your review")
 
@@ -532,45 +542,187 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         architect.say(await architect.explain(design, requirements, question))
 
     async def _review(self, project: Project, *, auto_fix: bool, semantic: bool = True) -> ReviewReport:
-        """Reviewer checks the design; blocking errors go back to the Architect (critic loop, at most AUTO_FIX_ROUNDS).
+        """Reviewer checks the design; blocking problems are repaired deterministically where the evidence allows, and
+        only what remains goes back to the Architect (critic loop, at most AUTO_FIX_ROUNDS LLM revisions).
 
-        The semantic (LLM) review runs once; the re-check after a fix is rule-based, so a fix never costs a second review.
+        The semantic (LLM) review runs once; the re-check after a fix is rule-based, so a fix never costs a second
+        review. A round whose blocking root causes are the same as before the previous attempt is not repeated.
         """
         ctx = self._context(project)
         reviewer, architect = DesignReviewer(ctx), Architect(ctx)
         requirements = project.read("requirements", RequirementsDoc)
         design = project.read("design", DesignModel)
         report = await reviewer.review(design, requirements, semantic=semantic)
+        llm_carry = [f for f in report.findings if f.source == "llm"]
+        attempted: set[frozenset[str]] = set()
 
         for _ in range(AUTO_FIX_ROUNDS if auto_fix else 0):
             if not report.errors:
                 break
+            groups = [g for g in group_findings(report.findings, design) if g.severity == "error"]
+            signature = frozenset(g.key for g in groups)
+            if signature in attempted:
+                self._say(project, "system", "The same blocking problems remain after the Architect's last attempt, so "
+                          "Wingman does not ask again (that would cost another AI call with the same result). They are "
+                          "listed in the Review tab with the options that are left.", kind="notice")
+                break
+            attempted.add(signature)
             reviewer.say(
-                f"I found {len(report.errors)} blocking issue(s) and sent them back to the Architect:\n"
-                + "\n".join(f"- {f.message}" for f in report.errors),
-                kind="handoff", payload={"to": "architect", "findings": [f.model_dump() for f in report.errors]},
+                f"I found {_count(report.errors, 'blocking issue')} with {_count(groups, 'root cause')} and sent them "
+                "back to the Architect:\n" + "\n".join(f"- {g.title} ({len(g.finding_ids)}×)" for g in groups),
+                kind="handoff", payload={"to": "architect", "groups": [g.model_dump() for g in groups]},
             )
-            instruction = "Fix these design review findings:\n" + "\n".join(
-                f"- {f.message} Suggested fix: {f.suggestion}" for f in report.errors
-            )
+            instruction = fix_instruction(groups)
             revision = await architect.revise(design, requirements, instruction)
-            await self._save_design(project, revision.design, agent="architect",
-                                    summary=f"Review fixes: {revision.change_summary}")
+            # The revision may break references (e.g. drop the actor list): repair what the previous version proves,
+            # before saving, and say so.
+            revised, repairs = auto_repair(revision.design, requirements, previous=design,
+                                           change_note=revision.change_summary)
+            summary = f"Review fixes: {revision.change_summary}"
+            if repairs:
+                summary += f" (Wingman then repaired {len(repairs)} reference problem(s) deterministically)"
+            await self._save_design(project, revised, agent="architect", summary=summary)
             architect.say(revision.change_summary, kind="changes",
-                          payload={"artefact": "design", "diff": design_diff(design, revision.design)})
-            design = revision.design
-            earlier_llm = [f.model_copy(update={"message": f"{f.message} (found before the fix; not re-checked)"})
-                           for f in report.findings if f.source == "llm" and f.severity != "error"]
+                          payload={"artefact": "design", "diff": design_diff(design, revised)})
+            if repairs:
+                self._say_repairs(project, repairs, "in the Architect's revision")
+            surprises = unrequested_changes(design, revised, instruction)
+            if surprises["removed"]:
+                self._say(project, "system", "The revision also **removed** " + ", ".join(
+                    f"`{s}`" for s in surprises["removed"]) + ", which the review findings did not mention. Check "
+                    "the previous design version in the history if that was not intended.", kind="notice",
+                    payload={"removed": surprises["removed"]})
+            design = revised
             report = await reviewer.review(design, requirements, semantic=False)
-            report.findings += earlier_llm
+            report.findings += _carried_over(llm_carry)
+            new_keys = {g.key for g in group_findings(report.errors, design)} - signature
+            if new_keys:
+                self._say(project, "system", "The revision fixed some problems but introduced "
+                          f"{_count(new_keys, 'new blocking problem')}. They are in the Review tab.", kind="notice")
 
         version = project.write("review", report, agent="reviewer", summary=report.summary)
         self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
         counts = {s: sum(f.severity == s for f in report.findings) for s in ("error", "warning", "info")}
-        reviewer.say(_review_text(report, counts), kind="review",
-                     payload={"counts": counts, "findings": [f.model_dump() for f in report.findings[:6]]})
+        groups = group_findings(report.findings, design)
+        reviewer.say(_review_text(report, counts, groups), kind="review",
+                     payload={"counts": counts, "groups": [{"key": g.key, "title": g.title, "severity": g.severity,
+                                                            "count": len(g.finding_ids)} for g in groups[:3]]})
         self._phase(project, "refinement", "active", f"{counts['error']} errors, {counts['warning']} warnings")
         return report
+
+    def _say_repairs(self, project: Project, repairs: list, where: str) -> None:
+        self._say(project, "system", f"Wingman repaired {_count(repairs, 'reference problem')} {where} without an AI "
+                  "call, because the model itself proves the fix:\n" + "\n".join(
+                      f"- {r.title}. {r.evidence}" for r in repairs), kind="notice",
+                  payload={"repairs": [r.model_dump(include={"id", "title", "kind"}) for r in repairs]})
+
+    # --- Design quality: grouped findings, deterministic repairs, targeted fixes -------------------------------------
+
+    def design_quality(self, project: Project) -> DesignQuality | None:
+        design = project.read("design", DesignModel)
+        requirements = project.read("requirements", RequirementsDoc)
+        if design is None or requirements is None:
+            return None
+        review = project.read("review", ReviewReport)
+        version = project.meta().versions.get("design", 0)
+        previous = project.version("design", version - 1, DesignModel) if version > 1 else None
+        note = next((h.get("summary", "") for h in reversed(project.history()) if h.get("artefact") == "design"), "")
+        # The stored review may be older than the design; rule findings are re-checked against the current model.
+        findings, _ = check_design(design, requirements)
+        llm = [f for f in (review.findings if review else []) if f.source == "llm"]
+        return assess(design, requirements, findings + llm, previous, note)
+
+    def repair_design(self, project_id: str, repair_ids: list[str]) -> None:
+        project = self.store.get(project_id)
+        quality = self.design_quality(project)
+        known = {r.id: r for r in (quality.repairs if quality else [])}
+        missing = [rid for rid in repair_ids if rid not in known]
+        if not repair_ids or missing:
+            raise KeyError(", ".join(missing) or "no repair selected")
+        chosen = [known[r] for r in repair_ids]
+        self._launch(project_id, "repairing the design", lambda p: self._repair_design(p, chosen))
+
+    async def _repair_design(self, project: Project, repairs: list) -> None:
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        old_review = project.read("review", ReviewReport)
+        findings, _ = check_design(design, requirements)
+        repaired = apply_repairs(design, repairs)
+        check = verify_repairs(design, repaired, requirements, repairs, findings)
+        if check.new_blocking or check.unexpected_changes:
+            reason = (f"introduced new blocking problems ({', '.join(check.new_blocking)})" if check.new_blocking
+                      else f"changed elements it did not announce ({', '.join(check.unexpected_changes)})")
+            self._say(project, "system", f"Wingman did not apply the repair: it would have {reason}. "
+                      "The design is unchanged.", kind="error")
+            return
+        was_approved = project.meta().phases["design"].status == "approved"
+        await self._save_design(project, repaired, agent="system",
+                                summary="Deterministic repair: " + "; ".join(r.title for r in repairs))
+        llm = [f for f in (old_review.findings if old_review else []) if f.source == "llm"]
+        _, coverage = check_design(repaired, requirements)
+        report = ReviewReport(findings=check.findings + llm, summary=_rule_summary(check.findings), coverage=coverage)
+        version = project.write("review", report, agent="reviewer", summary=report.summary)
+        self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
+        remaining = sum(f.severity == "error" for f in report.findings)
+        self._say(project, "system", f"Applied {_count(repairs, 'repair')} without an AI call: "
+                  + "; ".join(r.title for r in repairs) + ". Re-checked: "
+                  + (f"{_count(check.resolved, 'problem group')} resolved, " if check.resolved else "")
+                  + (f"{_count(remaining, 'blocking issue')} remain." if remaining else "no blocking issues remain."),
+                  kind="notice", payload={"repairs": [r.id for r in repairs], "resolved": check.resolved})
+        self._phase(project, "design", "review", "Repaired; review again" if was_approved else "Ready for your review")
+        self._phase(project, "refinement", "active", f"{remaining} errors")
+
+    def fix_design_issues(self, project_id: str, group_keys: list[str]) -> None:
+        project = self.store.get(project_id)
+        quality = self.design_quality(project)
+        groups = [g for g in (quality.groups if quality else []) if g.key in group_keys]
+        if not groups:
+            raise KeyError("no matching problem")
+        self._launch(project_id, "fixing design issues", lambda p: self._fix_design_issues(p, groups),
+                     phase="design")
+
+    async def _fix_design_issues(self, project: Project, groups: list) -> None:
+        """One targeted Architect revision for the chosen root causes, then safe repairs and a rule re-check."""
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        old_review = project.read("review", ReviewReport)
+        architect = Architect(self._context(project))
+        instruction = fix_instruction(groups)
+        revision = await architect.revise(design, requirements, instruction)
+        revised, repairs = auto_repair(revision.design, requirements, previous=design,
+                                       change_note=revision.change_summary)
+        await self._save_design(project, revised, agent="architect", summary=f"Targeted fix: {revision.change_summary}")
+        architect.say(revision.change_summary, kind="changes",
+                      payload={"artefact": "design", "diff": design_diff(design, revised)})
+        if repairs:
+            self._say_repairs(project, repairs, "in the Architect's revision")
+        surprises = unrequested_changes(design, revised, instruction)
+        if surprises["removed"]:
+            self._say(project, "system", "The revision also **removed** " + ", ".join(
+                f"`{s}`" for s in surprises["removed"]) + ", which the chosen problems did not mention.",
+                kind="notice", payload={"removed": surprises["removed"]})
+        findings, coverage = check_design(revised, requirements)
+        targeted = {g.key for g in groups}
+        still = targeted & {g.key for g in group_findings(findings, revised)}
+        addressed = [f for f in (old_review.findings if old_review else [])
+                     if f.source == "llm" and f"ai-review:{f.id}" in targeted]
+        untouched = [f for f in (old_review.findings if old_review else [])
+                     if f.source == "llm" and f"ai-review:{f.id}" not in targeted]
+        report = ReviewReport(findings=findings + untouched + _carried_over(addressed),
+                              summary=_rule_summary(findings), coverage=coverage)
+        version = project.write("review", report, agent="reviewer", summary=report.summary)
+        self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
+        rule_targets = [k for k in targeted if not k.startswith("ai-review:")]
+        text = "Re-checked after the Architect's fix: "
+        text += (f"{len(rule_targets) - len(still)} of {_count(rule_targets, 'rule problem')} resolved"
+                 if rule_targets else "rule checks ran")
+        text += f"; still open: {', '.join(sorted(still))}." if still else "."
+        if addressed:
+            text += (" AI-review findings the Architect addressed are not re-checked automatically (that would cost "
+                     "another AI review); they stay visible as warnings.")
+        self._say(project, "system", text, kind="notice", payload={"still_open": sorted(still)})
+        self._phase(project, "design", "review", "Changed; review again")
+        self._phase(project, "refinement", "active", f"{sum(f.severity == 'error' for f in findings)} errors")
 
     async def _save_design(self, project: Project, design: DesignModel, *, agent: str, summary: str) -> int:
         version = project.write("design", design, agent=agent, summary=summary)
@@ -870,10 +1022,42 @@ def _design_summary(design: DesignModel) -> str:
     )
 
 
-def _review_text(report: ReviewReport, counts: dict[str, int]) -> str:
+def _review_text(report: ReviewReport, counts: dict[str, int], groups: list | None = None) -> str:
+    """A short conversational summary; the findings themselves live in the Review tab (one source of truth)."""
     if not counts["error"] and not counts["warning"]:
-        head = "The design passed all checks."
+        return "The design passed all checks. Ask the Architect about anything, or say what to change."
+    groups = groups or []
+    blocking = [g for g in groups if g.severity == "error"]
+    if blocking:
+        head = f"The design has {_count(counts['error'], 'blocking issue')}"
+        if len(blocking) != counts["error"]:
+            head += f" with {_count(blocking, 'root cause')}"
+        head += "."
+        if len(blocking[0].finding_ids) > 1:
+            head += f" Most come from one cause: **{blocking[0].title}** ({len(blocking[0].finding_ids)} findings)."
     else:
-        head = f"Review result: **{counts['error']} error(s)**, {counts['warning']} warning(s), {counts['info']} note(s)."
-    return (f"{head} {report.summary}\n\nThe details are in the **Review** tab. Ask the Architect about "
-            "anything, or tell it what to change.")
+        head = (f"No blocking issues; {_count(counts['warning'], 'warning')} and {_count(counts['info'], 'note')} "
+                "to consider.")
+    return head + " I've grouped everything by cause in the **Review** tab, with the fixes that are available."
+
+
+def _count(items: Any, word: str) -> str:
+    n = items if isinstance(items, int) else len(items)
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def _rule_summary(findings: list) -> str:
+    errors = sum(f.severity == "error" for f in findings)
+    warnings = sum(f.severity == "warning" for f in findings)
+    if not errors and not warnings:
+        return "All rule-based checks passed."
+    return f"Rule-based checks: {errors} error(s), {warnings} warning(s)."
+
+
+def _carried_over(findings: list) -> list:
+    """AI-review findings from before a fix stay visible. They are not re-checked (that would cost another review);
+    an error the Architect says it fixed is shown as a warning, so it is neither hidden nor still blocking."""
+    note = " (reported before the fix; not re-checked)"
+    return [f.model_copy(update={"message": f.message if f.message.endswith(note) else f.message + note,
+                                 "severity": "warning" if f.severity == "error" else f.severity})
+            for f in findings]

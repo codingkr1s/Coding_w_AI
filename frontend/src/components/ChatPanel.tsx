@@ -402,10 +402,14 @@ function DiffChips({ diff, onSelect }: { diff?: Record<string, string[]>; onSele
 
 interface ReviewPayload {
   counts: Record<string, number>;
-  findings: Finding[];
+  /** root causes (current messages); older messages carried the first findings instead */
+  groups?: { key: string; title: string; severity: "error" | "warning" | "info"; count: number }[];
+  findings?: Finding[];
 }
 
+/** A compact summary only: the findings themselves live in the Review tab, which is the one place to work on them. */
 function ReviewSummary({ payload, onSelect }: { payload: ReviewPayload; onSelect: (ref: string) => void }) {
+  const top = payload.groups?.filter((g) => g.severity !== "info").slice(0, 2);
   return (
     <div className="mt-3 space-y-2">
       <div className="flex gap-1.5">
@@ -413,20 +417,27 @@ function ReviewSummary({ payload, onSelect }: { payload: ReviewPayload; onSelect
         <Badge tone={payload.counts.warning ? "amber" : "slate"}>{payload.counts.warning} warnings</Badge>
         <Badge tone="slate">{payload.counts.info} notes</Badge>
       </div>
-      {payload.findings
-        .filter((f) => f.severity !== "info")
-        .slice(0, 3)
-        .map((f) => (
-          <div key={f.id} className="flex gap-2 text-xs text-slate-300">
-            <TriangleAlert className={cn("mt-0.5 size-3.5 shrink-0", f.severity === "error" ? "text-rose-400" : "text-amber-400")} />
-            <span className="min-w-0">
-              {f.message}{" "}
-              {f.elements.slice(0, 2).map((ref) => (
-                <RefChip key={ref} id={ref} onSelect={onSelect} />
-              ))}
-            </span>
-          </div>
-        ))}
+      {top
+        ? top.map((g) => (
+            <div key={g.key} className="flex gap-2 text-xs text-slate-300">
+              <TriangleAlert className={cn("mt-0.5 size-3.5 shrink-0", g.severity === "error" ? "text-rose-400" : "text-amber-400")} aria-hidden />
+              <span className="min-w-0">{g.title}{g.count > 1 ? ` (${g.count} findings)` : ""}</span>
+            </div>
+          ))
+        : (payload.findings ?? [])
+            .filter((f) => f.severity !== "info")
+            .slice(0, 2)
+            .map((f) => (
+              <div key={f.id} className="flex gap-2 text-xs text-slate-300">
+                <TriangleAlert className={cn("mt-0.5 size-3.5 shrink-0", f.severity === "error" ? "text-rose-400" : "text-amber-400")} />
+                <span className="min-w-0">
+                  {f.message}{" "}
+                  {f.elements.slice(0, 2).map((ref) => (
+                    <RefChip key={ref} id={ref} onSelect={onSelect} />
+                  ))}
+                </span>
+              </div>
+            ))}
     </div>
   );
 }

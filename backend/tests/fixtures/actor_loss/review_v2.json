@@ -1,0 +1,387 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-1 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-1"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-2",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-2 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-2"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-3",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-3 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-3"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-4",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-4 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-4"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-5",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-5 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-5"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-6",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-6 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-6"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-7",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-7 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-7"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-8",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-8 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-8"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-9",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-9 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-9"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-10",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-10 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-10"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-11",
+      "severity": "error",
+      "category": "consistency",
+      "message": "UC-11 names the actor 'Librarian', which is not defined.",
+      "elements": [
+        "UC-11"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-12",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-1 has the participant 'Librarian', which is not an actor, class or component.",
+      "elements": [
+        "SEQ-1"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-13",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-2 has the participant 'Librarian', which is not an actor, class or component.",
+      "elements": [
+        "SEQ-2"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-14",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-3 has the participant 'Librarian', which is not an actor, class or component.",
+      "elements": [
+        "SEQ-3"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-15",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-4 has the participant 'Librarian', which is not an actor, class or component.",
+      "elements": [
+        "SEQ-4"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-16",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-5 has the participant 'Librarian', which is not an actor, class or component.",
+      "elements": [
+        "SEQ-5"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-17",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-6 has the participant 'Librarian', which is not an actor, class or component.",
+      "elements": [
+        "SEQ-6"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-18",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-3 (Search book by ISBN) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-3"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-19",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-6 (Register member) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-6"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-20",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-7 (Look up member) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-7"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-21",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-8 (Remove member) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-8"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "R-22",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-11 (Start application) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-11"
+      ],
+      "suggestion": "",
+      "source": "rule"
+    },
+    {
+      "id": "L-4",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "REQ-18 AC2 requires a loan row to survive removal of its book, but the model declares Loan→Book as * to 1 (a loan always references an existing book) and BookRepository.delete simply deletes the row. Nothing says the loans table must not have a foreign key / cascade on isbn, so a generated schema could reject or cascade the delete. (found before the fix; not re-checked)",
+      "elements": [
+        "BookRepository.delete",
+        "Loan",
+        "REQ-18",
+        "REQ-7"
+      ],
+      "suggestion": "State that loans.isbn has no FK constraint (or ON DELETE SET NULL / NO ACTION) and relax the Loan→Book multiplicity to 0..1, documenting that historical loans may reference removed books.",
+      "source": "llm"
+    },
+    {
+      "id": "L-5",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "SEQ-2 fetches count_active_by_member(1) but never branches on it, so the five-book-limit rejection ('Member 1 already has 5 books on loan', REQ-15) has no designed path; likewise there is no alt branch for the unknown-member case (REQ-13 AC2, 'No member found with ID 42'), and the 'no available copies' branch never shows the available_copies check being evaluated. (found before the fix; not re-checked)",
+      "elements": [
+        "SEQ-2",
+        "REQ-15",
+        "REQ-13",
+        "REQ-14"
+      ],
+      "suggestion": "Add explicit alt branches to SEQ-2 for member-not-found, count_active_by_member >= 5 and available_copies == 0, each raising the corresponding error before any loan is inserted.",
+      "source": "llm"
+    },
+    {
+      "id": "L-6",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "REQ-2's specific messages are never produced: 'Copies must be a whole number of at least 1' (copies = 0) and 'Title is required' (empty title). InputReader.read_text raises 'Input cannot be empty' instead, and no component validates copies >= 1 with that message. (found before the fix; not re-checked)",
+      "elements": [
+        "LibraryService.add_book",
+        "InputReader.read_text",
+        "REQ-2"
+      ],
+      "suggestion": "Specify that LibraryService.add_book validates total_copies >= 1 with the exact message, and decide how the empty-title case maps to 'Title is required' vs 'Input cannot be empty' (e.g. a dedicated read_required_text with the REQ-2 wording).",
+      "source": "llm"
+    },
+    {
+      "id": "L-7",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "REQ-23 requires running on Python 3.9, but the model uses PEP 604 unions (`str | None`) in Member.email and repository/service signatures, which raise TypeError at class-definition time on 3.9. (found before the fix; not re-checked)",
+      "elements": [
+        "Member",
+        "Book",
+        "REQ-23",
+        "tech_stack"
+      ],
+      "suggestion": "Either use Optional[str] / `from __future__ import annotations` throughout, or record an explicit decision that the 3.9 floor is raised to 3.10+ and reconcile it with REQ-23.",
+      "source": "llm"
+    },
+    {
+      "id": "L-8",
+      "severity": "warning",
+      "category": "quality",
+      "message": "UC-11 says startup 'loads existing books, members and loans', but no repository method supports bulk loading and the rest of the design is lazy (find_by_isbn per lookup). Eagerly loading 10,000 books at startup is needless work that works against the 2-second REQ-21 target. (found before the fix; not re-checked)",
+      "elements": [
+        "UC-11",
+        "REQ-21",
+        "Database",
+        "BookRepository"
+      ],
+      "suggestion": "Drop the eager load from UC-11: startup should only open the connection and run CREATE TABLE IF NOT EXISTS; data is fetched on demand by the repositories.",
+      "source": "llm"
+    }
+  ],
+  "summary": "Rule-based checks: 11 error(s), 6 warning(s).",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-2"
+    ],
+    "REQ-3": [
+      "UC-2"
+    ],
+    "REQ-4": [
+      "UC-3"
+    ],
+    "REQ-5": [
+      "UC-4"
+    ],
+    "REQ-6": [
+      "UC-4"
+    ],
+    "REQ-7": [
+      "UC-5"
+    ],
+    "REQ-8": [
+      "UC-5"
+    ],
+    "REQ-9": [
+      "UC-6"
+    ],
+    "REQ-10": [
+      "UC-7"
+    ],
+    "REQ-11": [
+      "UC-8"
+    ],
+    "REQ-12": [
+      "UC-8"
+    ],
+    "REQ-13": [
+      "UC-9"
+    ],
+    "REQ-14": [
+      "UC-9"
+    ],
+    "REQ-15": [
+      "UC-9"
+    ],
+    "REQ-16": [
+      "UC-10"
+    ],
+    "REQ-17": [
+      "UC-10"
+    ],
+    "REQ-18": [
+      "UC-10"
+    ],
+    "REQ-19": [
+      "UC-11"
+    ],
+    "REQ-20": [
+      "UC-1"
+    ],
+    "REQ-21": [
+      "UC-11"
+    ],
+    "REQ-22": [
+      "UC-4",
+      "UC-9",
+      "UC-10"
+    ],
+    "REQ-23": []
+  }
+}

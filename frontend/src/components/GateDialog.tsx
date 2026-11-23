@@ -14,8 +14,12 @@ export interface GateInfo {
   verified?: string[];
   notVerified?: string[];
   undo: string;
-  /** blocking findings: confirming then needs a reason, which is recorded in the change history */
+  /** blocking findings (or their root causes): confirming then needs a reason, recorded in the change history */
   blockers?: string[];
+  /** number of blocking findings when `blockers` lists root causes */
+  blockerCount?: number;
+  /** what an override risks, shown above the reason field */
+  risk?: string;
 }
 
 /**
@@ -37,7 +41,7 @@ export function GateDialog({ info, onCancel, onConfirm }: { info: GateInfo; onCa
             Cancel
           </Button>
           <Button variant={blocked ? "danger" : "primary"} disabled={blocked && reason.trim().length < 5} onClick={() => onConfirm(blocked ? reason.trim() : undefined)}>
-            {blocked ? "Approve anyway" : info.action} <ArrowRight className="size-4" />
+            {blocked ? "Override and approve" : info.action} <ArrowRight className="size-4" />
           </Button>
         </>
       }
@@ -49,13 +53,18 @@ export function GateDialog({ info, onCancel, onConfirm }: { info: GateInfo; onCa
       {blocked && (
         <div className="mt-4 rounded-lg bg-rose-500/[0.07] p-3 ring-1 ring-inset ring-rose-400/25">
           <div className="flex items-center gap-1.5 text-sm font-medium text-rose-200">
-            <AlertTriangle className="size-4" aria-hidden /> {info.blockers!.length} blocking issue{info.blockers!.length === 1 ? "" : "s"}
+            <AlertTriangle className="size-4" aria-hidden /> {info.blockerCount ?? info.blockers!.length} blocking issue{(info.blockerCount ?? info.blockers!.length) === 1 ? "" : "s"}
+            {info.blockerCount != null && info.blockerCount !== info.blockers!.length && (
+              <span className="font-normal text-rose-200/80">from {info.blockers!.length} root cause{info.blockers!.length === 1 ? "" : "s"}</span>
+            )}
           </div>
           <ul className="mt-1.5 list-disc space-y-1 pl-5 text-slate-300">
             {info.blockers!.slice(0, 6).map((b, i) => (
               <li key={i}>{b}</li>
             ))}
           </ul>
+          {info.blockers!.length > 6 && <p className="mt-1 text-xs text-slate-400">… and {info.blockers!.length - 6} more</p>}
+          {info.risk && <p className="mt-2 text-sm text-slate-300">{info.risk}</p>}
           <label className="mt-3 block text-xs font-medium text-slate-300">
             Why approve anyway? (recorded in the change history)
             <textarea data-autofocus className={`${FIELD} mt-1 min-h-16`} value={reason} onChange={(e) => setReason(e.target.value)} />

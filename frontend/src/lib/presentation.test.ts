@@ -45,6 +45,13 @@ test("next action precedence: running > failure > pending changes > blocking iss
   assert.match(issues.title, /4 issues must be resolved/);
   assert.equal(issues.cta, "Review issues");
   assert.equal(nextAction({ meta: meta({ ...base, code: { status: "review" } }), busy: false }).cta, "Review code");
+  const designReview = { requirements: { status: "approved" }, design: { status: "review" }, refinement: { status: "active" } };
+  const blocked = nextAction({ meta: meta(designReview), busy: false, designBlocking: { findings: 11, causes: 1 } });
+  assert.equal(blocked.kind, "issues");
+  assert.match(blocked.title, /11 blocking issues from 1 root cause/);
+  assert.equal(blocked.cta, "Resolve design issues");  // not "Review design": approving is not the next step
+  assert.equal(blocked.view, "review");
+  assert.equal(nextAction({ meta: meta(designReview), busy: false, designBlocking: { findings: 0, causes: 0 } }).cta, "Review design");
   const ready = nextAction({ meta: meta({ ...base, code: { status: "active", note: "Ready to generate code" } }), busy: false });
   assert.equal(ready.kind, "start");
   assert.equal(ready.cta, "Go to code generation");   // a button only promises what it does: it opens the phase

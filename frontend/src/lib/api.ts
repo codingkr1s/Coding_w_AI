@@ -98,6 +98,8 @@ export const api = {
   changeRequest: (id: string, text: string) => request(`/api/projects/${id}/maintenance/change`, post({ text })),
   impact: (id: string, seeds: string[]) => request<ImpactResult>(`/api/projects/${id}/maintenance/impact`, post({ seeds })),
   propagate: (id: string) => request(`/api/projects/${id}/propagate`, post()),
+  repairDesign: (id: string, repairIds: string[]) => request(`/api/projects/${id}/design/repairs`, post({ repair_ids: repairIds })),
+  fixDesign: (id: string, groupKeys: string[]) => request(`/api/projects/${id}/design/fix`, post({ group_keys: groupKeys })),
   requirements: (id: string) => request<RequirementsResponse>(`/api/projects/${id}/requirements`),
   saveRequirements: (id: string, doc: RequirementsDoc) =>
     request<{ version: number }>(`/api/projects/${id}/requirements`, { method: "PUT", body: JSON.stringify(doc) }),
