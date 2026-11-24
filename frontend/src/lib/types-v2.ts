@@ -40,6 +40,37 @@ export interface CodeChange {
   diff: string;
   hand_edited: boolean;
   new_file: boolean;
+  /** tools/change_scope.categorize: behaviour | structure | metadata | comments | tests | config | docs */
+  category?: ChangeCategory | "";
+  summary?: string;
+  flags?: string[];
+}
+
+export type ChangeCategory = "behaviour" | "structure" | "metadata" | "comments" | "tests" | "config" | "docs";
+
+/** What a change writes, what to review, what is linked, what may be affected (never inferred as "modified"). */
+export interface ChangeScope {
+  modified: string[];
+  review: string[];
+  direct: string[];
+  indirect: string[];
+  indirect_total: number;
+  files_to_inspect: string[];
+  note: string;
+}
+
+export interface ChangeGate {
+  id: "plan" | "code" | "authoritative";
+  title: string;
+  writes: string;
+  state: "approved" | "pending" | "rejected" | "not_reached" | "info";
+}
+
+export interface ChangeOutcome {
+  state: "verified_by_tests" | "reused_evidence" | "verified_structurally" | "unverified_behaviour" | "partially_verified"
+    | "stale" | "failed" | "applied" | "restored" | "none";
+  label: string;
+  detail: string;
 }
 
 export interface ChangeVerification {
@@ -60,6 +91,9 @@ export interface ChangeVerification {
   files_checked?: string[];
   files_mismatch?: string[];
   note: string;
+  /** executed = the tests ran after the change; reused = not re-run, the previous run is still valid by content */
+  evidence?: "executed" | "reused" | "not_run" | "";
+  evidence_note?: string;
 }
 
 export interface ElementDiff {
@@ -112,6 +146,13 @@ export interface ChangePlan {
   intent_reason?: string;
   file_hint?: string;
   edit_mode?: "deterministic" | "ai" | "";
+  /** read model (GET /changes/{id}) */
+  scope?: ChangeScope;
+  categories?: { path: string; category: ChangeCategory | ""; summary: string; flags: string[] }[];
+  trivial?: boolean;
+  show_blueprint?: boolean;
+  outcome?: ChangeOutcome;
+  gates?: ChangeGate[];
 }
 
 export type Blocker = "missing_file" | "ambiguous_file" | "choose_file" | "no_code" | "no_tests" | "no_design" | "no_requirements" | "unsupported_file" | "no_edit";
@@ -136,6 +177,11 @@ export interface FitnessCheck {
   status: "passed" | "failed" | "warning" | "not_run";
   detail: string;
   items: string[];
+  /** what must hold, what it is computed from, the screen that resolves it, what to do when it fails */
+  expected?: string;
+  basis?: string;
+  screen?: string;
+  action?: string;
 }
 
 export interface Mutant {
@@ -200,6 +246,7 @@ export interface TestsSummary {
   started_at: number;
   duration: number;
   error: string;
+  currency?: import("./types-evidence").EvidenceCurrency;
 }
 
 export interface VerificationResponse {
@@ -222,7 +269,9 @@ export interface CriterionCoverage {
   text: string;
   tests: string[];
   mapping: "marker" | "inferred" | "none";
-  status: "passed" | "failed" | "not_run" | "stale" | "no_test";
+  status: "passed" | "failed" | "blocked" | "not_run" | "stale" | "no_test";
+  /** linked test id -> outcome in the latest run */
+  results?: Record<string, string>;
 }
 
 export interface EntryPointEvidence {
@@ -293,8 +342,19 @@ export interface CompareResponse {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   details: Record<string, { before?: any; after?: any }>;
   relationships: { added: string[]; removed: string[] };
+  /** human-readable, field-by-field summary of each changed element (deterministic) */
+  changes?: SemanticChange[];
   a_meta?: HistoryEntry;
   b_meta?: HistoryEntry;
+}
+
+export interface SemanticChange {
+  ref: string;
+  kind: string;
+  change: "added" | "changed" | "removed";
+  title: string;
+  changes: string[];
+  requirements: string[];
 }
 
 export interface BudgetLimits {
@@ -311,6 +371,7 @@ export interface BudgetResponse {
   usage: CostMeter;
   cache: { enabled: boolean; entries: number };
   mock: boolean;
+  fallback?: import("./types-evidence").FallbackView;
   /** the provider's own spending limit for the key (e.g. the university's daily OpenRouter budget) */
   provider: { limit_usd: number | null; remaining_usd: number | null; spent_today_usd: number | null; reset_interval: string | null; resets_at: string | null } | null;
 }
@@ -348,12 +409,19 @@ export interface EvidenceResponse {
     models: Record<string, number>;
     by_agent: Record<string, { calls: number; input_tokens: number; output_tokens: number; usd: number }>;
   };
-  requirements: { total: number; functional: number; verified: number; with_tests: number };
+  scope?: "project";
+  requirements: {
+    total: number; functional: number; verified: number; with_tests: number;
+    non_functional?: number; verified_all?: number; by_status?: Record<string, number>;
+    criteria?: number; criteria_with_passing_evidence?: number; criteria_by_status?: Record<string, number>;
+    versions?: { requirements: number; code: number };
+  };
   code: { files: number | null; source_files: number | null; test_files: number | null };
   tests: TestsSummary | null;
-  fitness: { passed: number; failed: number; total: number };
-  mutation: { score: number | null; killed: number; survived: number; sampled: number; current: boolean } | null;
-  deploy: VerificationResponse["deploy"];
+  fitness: { passed: number; failed: number; total: number; warnings?: number; not_run?: number; checks?: FitnessCheck[]; code_version?: number };
+  mutation: { score: number | null; killed: number; survived: number; sampled: number; current: boolean; code_version?: number;
+    currency?: import("./types-evidence").EvidenceCurrency | null } | null;
+  deploy: (NonNullable<VerificationResponse["deploy"]> & { outcome?: import("./types-evidence").OperationResult }) | null;
   structure: VerificationResponse["structure"];
   changes: {
     total: number;
@@ -365,7 +433,6 @@ export interface EvidenceResponse {
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   overrides: Record<string, any>[];
-  showcases: ShowcaseResult[];
 }
 
 export interface OperationEvent {
@@ -379,6 +446,9 @@ export interface OperationEvent {
   calls?: number;
   cached?: number;
   detail?: string;
+  category?: string;
+  /** what the operation found (e.g. "image built; the application failed to start"), apart from completing */
+  result?: import("./types-evidence").OperationResult;
 }
 
 export interface ToolEvent {

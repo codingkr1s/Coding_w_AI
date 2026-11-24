@@ -146,7 +146,7 @@ def _test_failures(ctx: ToolContext, _: NoArgs) -> str:
     lines = [analysis.headline,
              f"{s['total']} tests: {s['passed']} passed, {s['affected']} did not pass ({s['errors']} errors in setup or "
              f"collection, {s['failed']} failures in the test body), {s['skipped']} skipped. Every test that did not pass "
-             "belongs to exactly one cause below."]
+             "belongs to exactly one failure group below (a group is not proof of one shared root cause)."]
     for g in analysis.groups:
         phases = ", ".join(f"{n} in {'the test body' if p == 'call' else p}" for p, n in g.phases.items())
         lines.append(f"- {g.key} [{g.category}, {len(g.test_ids)} test(s){': ' + phases if phases else ''}, {g.confidence}]: "

@@ -102,7 +102,7 @@ async def test_the_tester_chooses_tools_and_writes_nothing(settings):
     assert [(e["tool"], e["status"]) for e in tools] == [("test_failures", "ok"), ("read_file", "ok"), ("read_file", "rejected")]
     assert all(e["selected_by"] == "model" for e in tools)
     # the observations went back to the model: the second request already contains the first tool's result
-    assert "distinct cause" in provider.seen[1] and "def " in provider.seen[2]
+    assert "failure group" in provider.seen[1] and "def " in provider.seen[2]
     assert {p.name: p.read_text() for p in (project.dir / "app" / "taskflow").glob("*.py")} == files_before   # read-only
     from wingman.models.code import Proposal
     assert project.read("proposal", Proposal) is not None                     # the diagnosis still completed
@@ -189,7 +189,7 @@ async def test_failure_summary_explains_phases_and_trace_results_carry_names(set
     services.write_text(services.read_text().replace('raise ValueError("The title must not be empty.")', "pass"))
     await run(orch, project, lambda: orch.run_tests(project.id))
     summary = box.run("test_failures", "{}")
-    assert "Every test that did not pass belongs to exactly one cause" in summary and "in the test body" in summary
+    assert "Every test that did not pass belongs to exactly one failure group" in summary and "in the test body" in summary
     architect = Toolbox("architect", box.ctx, lambda e: None)
     impact = architect.run("trace_impact", '{"ref": "class:TaskService"}')
     assert "UC-1 " in impact or "REQ-1 " in impact                                    # ids come with their names

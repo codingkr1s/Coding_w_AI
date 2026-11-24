@@ -26,10 +26,12 @@ from .tools import sandbox
 from .tools.codegen import module_map, package_name, plan_layers, sanitize_path
 from .tools.codetrace import add_code_to_trace, impact, symbol_snapshot
 from .tools.codewriter import CodeWriter, sha
-from .tools.deploy import docker_checks, render_files, static_checks
+from .tools.deploy import docker_checks, image_tag, probe_image, render_files, static_checks
+from .tools import deploy_diagnosis
 from .tools.drift import apply_code_to_design, compare_design_code, parse_sources, scan
 from .tools.pyast import requirement_markers
 from .tools.trace import build_trace
+from .tools import evidence as evidence_tools
 from .tools import failures as failure_tools
 from .tools import preflight as preflight_tools
 from .models.testing import PreflightReport, TestAnalysis
@@ -50,6 +52,15 @@ def pytest_configure(config):
 '''
 
 
+def legacy_deploy_report(report: DeployReport) -> DeployReport:
+    """Reports written before validation outcomes existed: a recorded docker build means a validation was attempted."""
+    if not report.validated and any(c.name == "docker build" and c.status != "unavailable" for c in report.checks):
+        report.validated = True
+    if report.validated and not report.outcome:
+        report.outcome = deploy_diagnosis.outcome_line(report.checks)
+    return report
+
+
 def _text(writer: CodeWriter, path: str) -> str | None:
     try:
         return writer.read(path)
@@ -68,6 +79,64 @@ class LifecycleMixin:
 
     def _manifest(self, project: Project) -> CodeManifest | None:
         return project.read("code", CodeManifest)
+
+    def _fingerprint(self, project: Project, sources: dict[str, str] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+        sources = self._sources(project) if sources is None else sources
+        manifest = self._manifest(project)
+        kinds = {f.path: f.kind for f in manifest.files} if manifest else {}
+        fp = evidence_tools.fingerprint(sources, kinds)
+        return fp, evidence_tools.raw_hashes(sources)
+
+    def _currency(self, project: Project, evidence: Any, what: str = "test run",
+                  sources: dict[str, str] | None = None) -> evidence_tools.Currency:
+        """Is this evidence (a TestReport or MutationReport) still valid for the current code? By content, not number."""
+        current_version = project.meta().versions.get("code", 0)
+        if evidence is None:
+            return evidence_tools.Currency(state="none", current_version=current_version, reason=f"No {what} yet.")
+        sources = self._sources(project) if sources is None else sources
+        manifest = self._manifest(project)
+        if evidence.code_version == current_version and not evidence.fingerprint:
+            # Recorded before fingerprints, same version: the recorded manifest is what ran; a file edited outside
+            # Wingman since then (disk differs from the manifest) makes the run stale.
+            if manifest is not None:
+                fp, _ = evidence_tools.manifest_fingerprint(manifest)
+                disk = {p: "sha:" + h for p, h in evidence_tools.raw_hashes({p: sources[p] for p in fp if p in sources}).items()}
+                disk.update({p: "sha:missing" for p in fp if p not in sources})
+                return evidence_tools.compare(current_version, current_version, old=fp, new=disk, what=what)
+            return evidence_tools.compare(current_version, current_version, old=None, new={}, what=what)
+        kinds = {f.path: f.kind for f in manifest.files} if manifest else {}
+        new_fp = evidence_tools.fingerprint(sources, kinds)
+        deploy_now = {p for p in sources if evidence_tools.is_deploy_file(p, kinds.get(p))}
+        if evidence.fingerprint:
+            new_raw = evidence_tools.raw_hashes(sources)
+            deploy_changed = {p for p in deploy_now | {q for q in evidence.raw if evidence_tools.is_deploy_file(q)}
+                              if evidence.raw.get(p) != new_raw.get(p)}
+            return evidence_tools.compare(evidence.code_version, current_version, old=evidence.fingerprint, new=new_fp,
+                                          old_raw=evidence.raw, new_raw=new_raw, ignored_paths=deploy_changed, what=what)
+        # Recorded before fingerprints: compare the recorded manifests (exact content; comment-only edits stay stale).
+        old_manifest = project.version("code", evidence.code_version, CodeManifest) if evidence.code_version else None
+        if old_manifest is None or manifest is None:
+            return evidence_tools.compare(evidence.code_version, current_version, old=None, new={}, what=what)
+        old_fp, old_deploy = evidence_tools.manifest_fingerprint(old_manifest)
+        cur_fp, cur_deploy = evidence_tools.manifest_fingerprint(manifest)
+        disk = evidence_tools.raw_hashes({p: sources[p] for p in cur_fp if p in sources})
+        if any(disk.get(p) != h.removeprefix("sha:") for p, h in cur_fp.items()):
+            cur_fp = {p: "sha:" + disk.get(p, "missing") for p in cur_fp}   # edited outside Wingman: compare the disk
+        old_sha = {f.path: f.sha256 for f in old_manifest.files}
+        deploy_changed = {p for p in cur_deploy | old_deploy
+                          if old_sha.get(p) != next((f.sha256 for f in manifest.files if f.path == p), None)}
+        return evidence_tools.compare(evidence.code_version, current_version, old=old_fp, new=cur_fp,
+                                      ignored_paths=deploy_changed, what=what)
+
+    def _evidence_version(self, project: Project, evidence: Any, sources: dict[str, str] | None = None) -> int:
+        """The code version to compare evidence with: the current one if the evidence is still valid by content, so
+        deterministic tools that compare version numbers treat reused evidence as current."""
+        current_version = project.meta().versions.get("code", 0)
+        if evidence is None:
+            return current_version
+        if self._currency(project, evidence, sources=sources).valid:
+            return evidence.code_version
+        return current_version if current_version != evidence.code_version else evidence.code_version + 1
 
     def _inputs(self, project: Project) -> tuple[DesignModel, RequirementsDoc]:
         return project.read("design", DesignModel), project.read("requirements", RequirementsDoc)
@@ -265,7 +334,12 @@ class LifecycleMixin:
             raise FileNotFoundError(path)
         target.write_text(content, encoding="utf-8")
         self._say(project, "developer", f"Edited `{path}` directly.", kind="edit", payload={"artefact": "code", "path": path})
-        self._mark_stale(project, ["tests", "deploy"], "Code was edited by hand")
+        manifest = self._manifest(project)
+        kind = next((f.kind for f in manifest.files if f.path == path), None) if manifest else None
+        if evidence_tools.is_deploy_file(path, kind):
+            self._mark_stale(project, ["deploy"], f"{path} was edited; validate the deployment again")
+        else:
+            self._mark_stale(project, ["tests", "deploy"], "Code was edited by hand")
         if project.meta().phases["code"].status == "approved":
             self._phase(project, "code", "review", "Edited after approval; reconcile or approve again")
         self._scan_drift(project)
@@ -364,9 +438,13 @@ class LifecycleMixin:
         if report is None:
             return None
         requirements = project.read("requirements", RequirementsDoc)
-        return failure_tools.analyse(report, CodeWriter(project).list_files(), project.read("preflight", PreflightReport),
-                                     project.meta().versions.get("code", 0),
-                                     [r.id for r in requirements.requirements] if requirements else [])
+        sources = self._sources(project)
+        currency = self._currency(project, report, sources=sources)
+        analysis = failure_tools.analyse(report, list(sources), project.read("preflight", PreflightReport),
+                                         self._evidence_version(project, report, sources),
+                                         [r.id for r in requirements.requirements] if requirements else [])
+        analysis.currency = evidence_tools.to_dict(currency)
+        return analysis
 
     def run_preflight(self, project_id: str) -> None:
         self._launch(project_id, "checking the test environment", self._preflight_job, phase="")
@@ -444,8 +522,9 @@ class LifecycleMixin:
         manifest = self._manifest(project)
         meta = project.meta()
         status = await sandbox.select_runner(self.settings)
+        fp, raw = self._fingerprint(project)
         report = TestReport(runner=status.runner, started_at=time.time(), code_version=meta.versions.get("code", 0),
-                            attempt=meta.repair_attempts + 1)
+                            attempt=meta.repair_attempts + 1, fingerprint=fp, raw=raw)
         if not status.available or manifest is None:
             report.error = status.detail if not status.available else "There is no generated code to test."
             self._save_report(project, report, requirements)
@@ -662,18 +741,89 @@ class LifecycleMixin:
             static = [c for c in report.checks if c.name not in ("docker build", "container starts and answers")]
         dynamic = await docker_checks(report.spec, writer.root, project.meta().name, self.settings.sandbox_image)
         report.checks = static + dynamic
-        report.verified = bool(dynamic) and all(c.status == "passed" for c in dynamic)
+        report.verified = bool(dynamic) and all(c.status in ("passed", "skipped") for c in dynamic) and any(
+            c.name == "container starts and answers" and c.status == "passed" for c in dynamic)
         report.code_version = project.meta().versions.get("code", 0)
-        project.write("deploy", report, agent="devops", summary=f"validated: verified={report.verified}")
+        report.validated, report.validated_at = True, time.time()
+        report.outcome = deploy_diagnosis.outcome_line(report.checks)
+        report.raw = evidence_tools.raw_hashes(self._sources(project))
+        report.diagnosis = None
+        if not report.verified and not any(c.status == "unavailable" for c in dynamic):
+            built = any(c.name == "docker build" and c.status == "passed" for c in dynamic)
+            probe = None
+            if built:   # runtime facts of the image: evidence for the diagnosis, not a guess
+                probe_text = await probe_image(image_tag(project.meta().name), report.spec.data_dir)
+                probe = deploy_diagnosis.parse_probe(probe_text) if probe_text else None
+            files = {p: sources[p] for p in report.files if p in sources}
+            diagnosis = deploy_diagnosis.diagnose(report.spec, report.checks, files, probe)
+            report.diagnosis = diagnosis.model_dump() if diagnosis else None
+        project.write("deploy", report, agent="devops", summary=f"validated: {report.outcome}"[:200])
         self._publish(project, {"type": "artefact", "artefact": "deploy"})
         unavailable = any(c.status == "unavailable" for c in dynamic)
         failed = any(c.status == "failed" for c in report.checks)
         self._phase(project, "deploy", "blocked" if unavailable else "failed" if failed else "review",
-                    "Docker unavailable" if unavailable else "Verified: built, started, answered" if report.verified else "Checks failed")
+                    "Docker unavailable" if unavailable else report.outcome)
+        diagnosis = report.diagnosis or {}
         self._say(project, "devops",
-                  "Deployment **verified**: the image built, the container started and answered." if report.verified else
-                  "I could not verify the deployment: " + "; ".join(f"{c.name}: {c.status}" for c in report.checks if c.status != "passed"),
+                  "Deployment **verified**: " + report.outcome if report.verified else
+                  f"**{report.outcome}** " + (f"Cause ({diagnosis.get('confidence')}): {diagnosis.get('title')}." if diagnosis else "")
+                  + (" A repair is proposed in the **Deployment** tab; nothing changes until you apply it."
+                     if diagnosis.get("repair") else ""),
                   kind="deploy", payload={"artefact": "deploy"})
+
+    async def _apply_deploy_repair(self, project: Project, repair_id: str) -> None:
+        """Apply the proposed deployment repair (the developer asking is the approval), then rebuild and verify."""
+        report = project.read("deploy", DeployReport)
+        repair = ((report.diagnosis or {}).get("repair") if report else None) or {}
+        if not repair or repair.get("id") != repair_id or not repair.get("files"):
+            self._say(project, "system", "There is no pending deployment repair to apply.", kind="notice")
+            return
+        manifest = self._manifest(project) or CodeManifest()
+        before = {p: (CodeWriter(project).read(p) if CodeWriter(project).resolve(p).exists() else "") for p in repair["files"]}
+        infos = {p: {"kind": "deploy", "layer": "deploy", "elements": [], "requirement_ids": []} for p in repair["files"]}
+        manifest, notes = self._store_files(project, repair["files"], infos, overwrite=True, origin="devops", manifest=manifest)
+        self._save_manifest(project, manifest, "devops", f"Deployment repair: {repair['title']}"[:200])
+        self._record_change(project, "deploy_repair", repair["title"], {"files": list(before)}, {"files": list(repair["files"])},
+                            list(repair["files"]))
+        report = project.read("deploy", DeployReport)
+        report.repair_history.append({"id": repair_id, "title": repair["title"], "files": list(repair["files"]),
+                                      "ts": time.time(), "previous": before})
+        project.write("deploy", report, agent="devops", summary=f"repair applied: {repair['title']}"[:200])
+        self._say(project, "devops", f"Applied: {repair['title']} ({', '.join(repair['files'])}). Rebuilding and verifying "
+                  "again.", kind="approval", payload={"notes": notes})
+        await self._validate_deploy(project)
+
+    def deploy_status(self, project: Project) -> dict[str, Any]:
+        """Deployment lifecycle and evidence currency, derived from the stored report (one source for the UI)."""
+        report = project.read("deploy", DeployReport)
+        phase = project.meta().phases["deploy"]
+        if report is None:
+            return {"stage": "none", "label": "No deployment files", "current": False, "reason": ""}
+        legacy_deploy_report(report)
+        changed: list[str] = []
+        if report.validated and report.raw:
+            now = evidence_tools.raw_hashes(self._sources(project))
+            changed = sorted(p for p in set(now) | set(report.raw) if now.get(p) != report.raw.get(p))
+        current = report.validated and not changed and (bool(report.raw) or report.code_version == project.meta().versions.get("code", 0))
+        if phase.status == "active" and phase.note.startswith("Building"):
+            stage, label = "validating", "Building and starting the container"
+        elif not report.validated:
+            failed = [c for c in report.checks if c.status == "failed"]
+            stage, label = ("static_failed", "Static checks failed") if failed else ("files_ready", "Files ready; not built yet")
+        elif not current:
+            stage, label = "stale", "Verification is out of date"
+        elif report.verified:
+            stage, label = "verified", "Deployment verified"
+        elif any(c.status == "unavailable" for c in report.checks):
+            stage, label = "unavailable", "Docker is not available"
+        else:
+            stage, label = "failed", report.outcome or "Deployment failed"
+        reason = ""
+        if report.validated and changed:
+            reason = (f"Validated on {time.strftime('%d %b %H:%M', time.localtime(report.validated_at))}" if report.validated_at else
+                      f"Validated for code v{report.code_version}") + f"; since then changed: {', '.join(changed[:5])}. "                      "Build and start the container again."
+        return {"stage": stage, "label": label, "current": current, "reason": reason, "changed": changed,
+                "outcome": report.outcome}
 
     def _approve_deploy(self, project: Project) -> None:
         report = project.read("deploy", DeployReport)

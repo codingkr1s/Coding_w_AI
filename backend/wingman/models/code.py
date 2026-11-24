@@ -118,6 +118,10 @@ class TestReport(BaseModel):
     output_tail: str = ""
     code_version: int = 0
     attempt: int = 1
+    # Content the run was produced on (tools/evidence.py): semantic hash per file the tests depend on, and the raw
+    # hash, so a later version can be compared by content (deployment-only or comment-only changes keep it valid).
+    fingerprint: dict[str, str] = {}
+    raw: dict[str, str] = {}
 
     @property
     def counts(self) -> dict[str, int]:
@@ -140,6 +144,12 @@ class DeployReport(BaseModel):
     commands: list[str] = []
     verified: bool = False       # True only when the container was built, started and answered
     code_version: int = 0        # the code version these files and checks belong to
+    validated: bool = False      # a real build-and-start was attempted (False: only static checks so far)
+    validated_at: float = 0.0
+    outcome: str = ""            # one line: "Image built. Application startup failed."
+    raw: dict[str, str] = {}     # content hash of every file at validation (deployment evidence is stale on ANY change)
+    diagnosis: dict | None = None    # tools/deploy_diagnosis.DeployDiagnosis, with an optional repair proposal
+    repair_history: list[dict] = []  # applied repairs: id, title, files, ts
 
 
 class DriftItem(BaseModel):

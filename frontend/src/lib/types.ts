@@ -320,9 +320,12 @@ export interface LLMCall {
   agent: string;
   task: string;
   model: string;
-  status: "ok" | "failed" | "cached";
+  status: "ok" | "failed" | "cached" | "fallback_offered" | "fallback_started" | "fallback_rejected";
   op?: string;
   attempt?: number;
+  /** set when the configured fallback model answered instead of the primary (llm/fallback.py) */
+  fallback_from?: string;
+  fallback_reason?: string;
   input_tokens?: number;
   output_tokens?: number;
   cost_usd?: number;
@@ -421,7 +424,8 @@ export interface JobFailure {
   label: string;
   phase: string;
   at: number;
-  category: "budget" | "quota" | "auth" | "configuration" | "provider_unavailable" | "invalid_output" | "sandbox" | "interrupted" | "internal";
+  category: "budget" | "quota" | "auth" | "configuration" | "provider_unavailable" | "invalid_output" | "fallback_offer" | "sandbox" | "interrupted" | "internal";
+  offer?: import("./types-evidence").FallbackOffer;
   title: string;
   detail: string;
   recovery: string;
@@ -463,16 +467,22 @@ export interface FailureGroup {
   ai_needed: boolean;
   changes_files: boolean;
   needs_approval: boolean;
+  /** how sure the classification is (never stronger than the evidence) */
+  certainty?: "confirmed" | "likely" | "possible" | "unclear";
+  /** shared = several tests, same deterministic evidence; probable = same error text only */
+  sharing?: "shared" | "probable" | "individual";
 }
 
 export type RequirementTestState = "verified" | "failing" | "blocked_environment" | "blocked_infrastructure" | "not_run" | "unverified" | "stale";
 
 export interface TestAnalysis {
-  summary: { total: number; passed: number; failed: number; errors: number; skipped: number; failed_assertions: number; could_not_run: number; affected: number; groups: number };
+  summary: { total: number; passed: number; failed: number; errors: number; skipped: number; failed_assertions: number; could_not_run: number; affected: number; groups: number; shared_causes?: number; probable_shared?: number; individual?: number };
   groups: FailureGroup[];
   requirements: Record<string, RequirementTestState>;
   headline: string;
   stale: boolean;
+  /** tools/evidence.py: whether this run is still evidence for the current code, and why */
+  currency?: { state: "current" | "equivalent" | "stale" | "none"; evidence_version: number; current_version: number; reason: string; changed: string[]; ignored: string[]; comment_only: string[]; valid: boolean };
 }
 
 export interface PreflightIssue {
@@ -502,14 +512,47 @@ export interface DeployCheck {
   detail: string;
 }
 
+export interface DeployRepair {
+  id: string;
+  title: string;
+  why: string;
+  files: Record<string, string>;
+  diffs: Record<string, string>;
+  ai_needed: boolean;
+  tests_rerun: boolean;
+  verification: string[];
+}
+
+export interface DeployDiagnosis {
+  stage: string;
+  outcome: string;
+  cause: string;
+  title: string;
+  explanation: string;
+  confidence: "confirmed" | "likely" | "possible" | "unclear";
+  evidence: string[];
+  probe: { user: string; cwd: string; dirs: Record<string, { owner: string; writable: string }> } | null;
+  repair: DeployRepair | null;
+  next_step: string;
+}
+
+export type DeployStage = "none" | "files_ready" | "static_failed" | "validating" | "verified" | "failed" | "stale" | "unavailable";
+
 export interface DeployResponse {
   report: {
-    spec: { entrypoint: string; kind: string; port: number; health_path: string; env_vars: string[]; data_dir: string } | null;
+    spec: { entrypoint: string; kind: string; port: number; health_path: string; env_vars: string[]; data_dir: string; smoke_command?: string } | null;
     files: string[];
     checks: DeployCheck[];
     commands: string[];
     verified: boolean;
+    code_version?: number;
+    validated?: boolean;
+    validated_at?: number;
+    outcome?: string;
+    diagnosis?: DeployDiagnosis | null;
+    repair_history?: { id: string; title: string; files: string[]; ts: number }[];
   } | null;
+  status?: { stage: DeployStage; label: string; current: boolean; reason: string; changed?: string[]; outcome?: string };
 }
 
 export interface DriftItem {

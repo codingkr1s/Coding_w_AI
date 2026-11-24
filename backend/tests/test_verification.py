@@ -64,12 +64,17 @@ async def test_requirement_evidence_comes_from_the_latest_run_on_the_current_cod
     assert rows["REQ-2"]["status"] == "verified" and rows["REQ-2"]["tests"]
     assert all(r["status"] in ("verified", "unverified", "n/a", "not_run") for r in rows.values())
 
-    # A hand edit creates a new code version only through Wingman; simulate a newer code version:
+    # A newer version number alone does not invalidate evidence (it is bound to content, tools/evidence.py) ...
     meta = project.meta()
     meta.versions["code"] += 1
     project.save_meta(meta)
     rows = {r["id"]: r for r in orch.verification_of(project)["requirements"]}
-    assert rows["REQ-2"]["status"] == "stale"                              # an old run never vouches for new code
+    assert rows["REQ-2"]["status"] == "verified"
+    # ... but a change to code the tests depend on does: an old run never vouches for changed code.
+    services = app_file(project, "taskflow/services.py")
+    services.write_text(services.read_text() + "\n\nCHANGED = True\n")
+    rows = {r["id"]: r for r in orch.verification_of(project)["requirements"]}
+    assert rows["REQ-2"]["status"] == "stale"
 
 
 async def test_fitness_checks_pass_on_conformant_code_and_catch_a_layer_violation(orch):
@@ -101,9 +106,8 @@ async def test_bounded_mutation_run_catches_injected_defects(orch):
 
 async def test_mutation_refuses_without_a_green_run_on_the_current_code(orch):
     project = await project_with_tests(orch)
-    meta = project.meta()
-    meta.versions["code"] += 1
-    project.save_meta(meta)
+    services = app_file(project, "taskflow/services.py")
+    services.write_text(services.read_text() + "\n\nCHANGED = True\n")      # the green run is for other code
     await run(orch, project, lambda: orch.run_mutation(project.id, 2))
     assert project.read("mutation", MutationReport) is None
     assert "green test run" in project.chat()[-1]["text"]

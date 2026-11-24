@@ -12,6 +12,7 @@ from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
 from .models.verification import MutationReport
 from .store import Project
+from .tools import evidence as evidence_tools
 from .tools import sandbox
 from .tools.codewriter import CodeWriter
 from .tools.mutation import apply_site, find_sites, mutant_workspace, select_sites, to_mutant
@@ -33,12 +34,14 @@ class VerificationMixin:
         if manifest is None:
             self._say(project, "system", "There is no generated code to mutate yet.", kind="notice")
             return
-        if report is None or not report.ok or report.code_version != code_version:
+        if report is None or not report.ok or not self._currency(project, report).valid:
             self._say(project, "system", "Mutation testing needs a green test run on the current code: a defect can only "
                       "be 'caught' by tests that pass without it. Run the tests first.", kind="notice")
             return
         status = await sandbox.select_runner(self.settings)
+        fp, raw = self._fingerprint(project)
         result = MutationReport(ran_at=time.time(), code_version=code_version, runner=status.runner, limit=limit,
+                                fingerprint=fp, raw=raw,
                                 timeout_s=MUTATION_TIMEOUT_S)
         if not status.available:
             result.error = status.detail
@@ -131,9 +134,11 @@ class VerificationMixin:
     def test_quality_of(self, project: Project):
         meta = project.meta()
         manifest = project.read("code", CodeManifest)
+        sources = self._sources(project) if manifest else {}
+        report = project.read("testrun", TestReport)
         return analyze_tests(project.read("requirements", RequirementsDoc), project.read("design", DesignModel), manifest,
-                             self._sources(project) if manifest else {}, project.read("testrun", TestReport),
-                             meta.versions.get("code", 0), project.read("mutation", MutationReport))
+                             sources, report, self._evidence_version(project, report, sources),
+                             project.read("mutation", MutationReport))
 
     def verification_of(self, project: Project) -> dict[str, Any]:
         meta = project.meta()
@@ -146,7 +151,9 @@ class VerificationMixin:
         drift = project.read("drift", DriftReport)
         mutation = project.read("mutation", MutationReport)
         sources = self._sources(project) if manifest else {}
-        rows = requirement_rows(requirements, manifest, sources, report, code_version)
+        currency = self._currency(project, report, sources=sources)
+        mutation_currency = self._currency(project, mutation, "mutation run", sources=sources)
+        rows = requirement_rows(requirements, manifest, sources, report, self._evidence_version(project, report, sources))
         fitness = fitness_checks(design, manifest, sources, deploy, drift, code_version)
         counts: dict[str, int] = {}
         for row in rows:
@@ -154,8 +161,8 @@ class VerificationMixin:
         risks = []
         if report is None and manifest is not None:
             risks.append("The tests have never run.")
-        elif report is not None and report.code_version != code_version:
-            risks.append(f"The last test run was on code v{report.code_version}; the code is now v{code_version}.")
+        elif report is not None and not currency.valid:
+            risks.append(currency.reason)
         if counts.get("failing"):
             risks.append(f"{counts['failing']} requirement(s) have failing tests.")
         if counts.get("blocked"):
@@ -168,7 +175,7 @@ class VerificationMixin:
             risks.append(f"{len(thin)} requirement(s) have fewer tests than acceptance criteria: {', '.join(thin[:6])}.")
         if mutation is None and manifest is not None:
             risks.append("Mutation testing has not run, so test strength is not measured.")
-        elif mutation is not None and mutation.code_version != code_version:
+        elif mutation is not None and not mutation_currency.valid:
             risks.append("The mutation result is from an older code version.")
         elif mutation is not None and mutation.survived:
             risks.append(f"{mutation.survived} injected defect(s) survived the tests.")
@@ -180,11 +187,12 @@ class VerificationMixin:
             "requirements": rows,
             "summary": counts,
             "tests": ({"runner": report.runner, "ok": report.ok, "counts": report.counts, "code_version": report.code_version,
-                       "current": report.code_version == code_version, "started_at": report.started_at,
+                       "current": currency.valid, "currency": evidence_tools.to_dict(currency), "started_at": report.started_at,
                        "duration": report.duration, "error": report.error} if report else None),
             "fitness": [c.model_dump() for c in fitness],
             "mutation": (mutation.model_dump() | {"killed": mutation.killed, "survived": mutation.survived,
-                                                  "score": mutation.score, "current": mutation.code_version == code_version}
+                                                  "score": mutation.score, "current": mutation_currency.valid,
+                                                  "currency": evidence_tools.to_dict(mutation_currency)}
                          if mutation else None),
             "structure": ({"differences": len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]),
                            "edited_files": drift.edited_files, "scanned_at": drift.scanned_at} if drift else None),

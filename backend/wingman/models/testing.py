@@ -66,6 +66,17 @@ class FailureGroup(BaseModel):
     ai_needed: bool = False
     changes_files: bool = False
     needs_approval: bool = False
+    # How sure the classification is, in words the UI shows (never stronger than the evidence):
+    #   confirmed  the evidence identifies the cause (missing module, the raising application frame)
+    #   likely     strong evidence, one interpretation remains (an assertion in the test body)
+    #   possible   plausible from the exception alone; the test or the application may be at fault
+    #   unclear    no usable evidence
+    certainty: Literal["confirmed", "likely", "possible", "unclear"] = "unclear"
+    # Is this one cause shared by several tests?
+    #   shared     several tests, same deterministic evidence (same missing module, same raising frame + exception)
+    #   probable   several tests with the same normalised exception text only (no common application frame)
+    #   individual one test
+    sharing: Literal["shared", "probable", "individual"] = "individual"
 
 
 RequirementState = Literal["verified", "failing", "blocked_environment", "blocked_infrastructure", "not_run",
@@ -80,3 +91,4 @@ class TestAnalysis(BaseModel):
     requirements: dict[str, RequirementState] = {}
     headline: str = ""
     stale: bool = False
+    currency: dict = {}               # tools/evidence.Currency: why the run is current, reused or stale

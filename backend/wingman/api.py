@@ -21,6 +21,7 @@ from .models.requirements import Clarifications, RequirementsDoc
 from .models.requirements_ai import AiReview, Suggestions
 from .models.review import ReviewReport
 from .models.testing import PreflightReport
+from .api_observability import fallback_view, register as register_observability
 from .changes import ChangeError, blocker_of
 from .orchestrator import BusyError, Orchestrator, SuggestionError
 from .store import EventBus, Project, ProjectStore
@@ -119,6 +120,10 @@ class ChangeRetargetIn(BaseModel):
     file: str = Field(default="", max_length=400)
 
 
+class ChangeRejectIn(BaseModel):
+    keep_applied: bool = False      # at the code gate: keep the requirements/design already written (else restored)
+
+
 class ChangeApproveIn(BaseModel):
     resolution: str | None = Field(default=None, pattern="^(code_to_design|design_to_code|defer|close)$")
 
@@ -172,6 +177,9 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
             return store.get(project_id)
         except KeyError:
             raise HTTPException(status_code=404, detail="Project not found") from None
+
+    from .tests_authoring import register as register_test_authoring
+    register_test_authoring(app, orchestrator, project_or_404)
 
     @app.get("/api/health")
     async def health() -> dict:
@@ -488,8 +496,23 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
 
     @app.get("/api/projects/{project_id}/deploy")
     async def get_deploy(project_id: str) -> dict:
-        report = project_or_404(project_id).read("deploy", DeployReport)
-        return {"report": report.model_dump() if report else None}
+        project = project_or_404(project_id)
+        report = project.read("deploy", DeployReport)
+        if report is not None:
+            from .lifecycle import legacy_deploy_report
+            legacy_deploy_report(report)
+        data = report.model_dump(exclude={"raw"}) if report else None
+        if data:
+            for h in data.get("repair_history", []):
+                h.pop("previous", None)
+        return {"report": data, "status": orchestrator.deploy_status(project)}
+
+    @app.post("/api/projects/{project_id}/deploy/repair/{repair_id}", status_code=202)
+    async def apply_deploy_repair(project_id: str, repair_id: str) -> dict:
+        """Apply the proposed deployment repair (explicit developer action), then rebuild and verify."""
+        project_or_404(project_id)
+        orchestrator.apply_deploy_repair(project_id, repair_id)
+        return {"accepted": True}
 
     # --- P7: maintenance ----------------------------------------------------------------------------
 
@@ -562,6 +585,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         snapshot = data.pop("snapshot", None)
         data["restorable"] = bool(snapshot) and bool(plan.applied) and plan.status in ("completed", "verification_failed", "failed", "rejected")
         data["blocker"] = blocker_of(plan)
+        data |= orchestrator.change_extras(project_or_404(project_id), plan)
         return data
 
     @app.post("/api/projects/{project_id}/changes/{change_id}/analyze", status_code=202)
@@ -583,9 +607,9 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/changes/{change_id}/reject")
-    async def reject_change(project_id: str, change_id: str) -> dict:
+    async def reject_change(project_id: str, change_id: str, body: ChangeRejectIn | None = None) -> dict:
         plan_or_404(project_or_404(project_id), change_id)
-        return {"status": orchestrator.reject_change(project_id, change_id).status}
+        return {"status": orchestrator.reject_change(project_id, change_id, bool(body and body.keep_applied)).status}
 
     @app.post("/api/projects/{project_id}/changes/{change_id}/restore", status_code=202)
     async def restore_change(project_id: str, change_id: str) -> dict:
@@ -614,6 +638,12 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
             raise HTTPException(status_code=400, detail=str(e)) from None
         except KeyError:
             raise HTTPException(status_code=404, detail="Version not found") from None
+
+    @app.get("/api/showcases")
+    async def get_showcases() -> list[dict]:
+        """Recorded showcase runs of the demo projects: global, not evidence for any one project."""
+        from .insights import showcase_results
+        return showcase_results()
 
     @app.get("/api/projects/{project_id}/evidence")
     async def get_evidence(project_id: str) -> dict:
@@ -650,7 +680,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         return {"limits": orchestrator.budget_limits(project).as_dict(), "defaults": settings.budget.as_dict(),
                 "overrides": meta.budget, "usage": meta.cost.model_dump(),
                 "cache": {"enabled": cache is not None, "entries": cache.size() if cache else 0},
-                "mock": settings.force_mock,
+                "mock": settings.force_mock, "fallback": fallback_view(settings, project),
                 "provider": None if settings.force_mock else await router.provider_budget()}
 
     @app.get("/api/projects/{project_id}/budget")
@@ -667,6 +697,8 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         project.save_meta(meta)
         return await budget_view(project)
 
+    register_observability(app, settings, orchestrator, project_or_404)
+
     @app.post("/api/projects/{project_id}/llm-cache/clear")
     async def clear_cache(project_id: str) -> dict:
         project = project_or_404(project_id)
@@ -679,7 +711,9 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
 
     @app.get("/api/projects/{project_id}/activity")
     async def get_activity(project_id: str) -> list[dict]:
-        return project_or_404(project_id).events()
+        from .outcomes import backfill_results
+        project = project_or_404(project_id)
+        return backfill_results(project.events(), project.history())
 
     @app.get("/api/projects/{project_id}/events")
     async def events(project_id: str, request: Request) -> StreamingResponse:

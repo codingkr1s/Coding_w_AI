@@ -15,6 +15,7 @@ from .models.code import CodeManifest, DeployReport, DriftReport, TestReport
 from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
 from .models.verification import MutationReport
+from .outcomes import deploy_outcome
 from .store import Project
 from .tools.codewriter import CodeWriter
 from .tools.docs import design_diff, requirements_diff
@@ -40,6 +41,7 @@ class InsightsMixin:
         report = project.read("testrun", TestReport)
         deploy = project.read("deploy", DeployReport)
         code_version = meta.versions.get("code", 0)
+        test_currency = self._currency(project, report)
 
         modified_reqs: set[str] = set()
         approved_r = meta.approved_versions.get("requirements")
@@ -120,14 +122,15 @@ class InsightsMixin:
                 reasons = [d for _, d in drift_by.get(cls, [])][:2]
             elif kind == "test":
                 outcome = test_outcome.get(ident)
-                current = report is not None and report.code_version == code_version
+                current = report is not None and test_currency.valid
                 case = test_case.get(ident)
                 status = ("unverified" if outcome is None else "stale" if not current else
                           "verified" if outcome == "passed" else
                           ("blocked" if case is not None and could_not_run(case, local) else "failing")
                           if outcome in ("failed", "error") else "unverified")
                 reasons = ["no run includes this test"] if outcome is None else (
-                    [f"last run on code v{report.code_version}"] if not current else [])
+                    [test_currency.reason] if not current else
+                    [test_currency.reason] if test_currency.state == "equivalent" else [])
             else:
                 status = "draft"
             nodes.append({**n, "status": status, "reasons": reasons, "layer": LAYER.get(kind, 2)})
@@ -172,8 +175,10 @@ class InsightsMixin:
                        for ref in diff["added"] + diff["changed"] + diff["removed"]}
             rel = lambda d: {f"{r.source} -{r.kind}-> {r.target}" for r in d.relationships}  # noqa: E731
             relationships = {"added": sorted(rel(new) - rel(old)), "removed": sorted(rel(old) - rel(new))}
+        from .tools.design_changes import design_changes, requirement_changes
+        changes = requirement_changes(old, new) if artefact == "requirements" else design_changes(old, new)
         return {"artefact": artefact, "a": a, "b": b, "diff": diff, "details": details, "relationships": relationships,
-                "a_meta": history.get(a), "b_meta": history.get(b)}
+                "changes": changes, "a_meta": history.get(a), "b_meta": history.get(b)}
 
     # ------------------------------------------------------------------ Evidence Lab
 
@@ -196,6 +201,8 @@ class InsightsMixin:
         mutation = project.read("mutation", MutationReport)
         rows = verification["requirements"]
         functional = [r for r in rows if r["type"] == "functional"]
+        criteria = verification["quality"].get("criteria", [])
+        deploy_report = project.read("deploy", DeployReport)
         manifest = project.read("code", CodeManifest)
         return {
             "project": {"id": project.id, "name": meta.name, "created_at": meta.created_at,
@@ -205,20 +212,34 @@ class InsightsMixin:
                     "usd": round(meta.cost.usd, 4), "usd_uncertain": meta.cost.uncertain,
                     "failed_calls": sum(e.get("status") == "failed" for e in llm),
                     "models": dict(models), "by_agent": by_agent},
-            "requirements": {"total": len(rows), "functional": len(functional),
+            "scope": "project",
+            "requirements": {"total": len(rows), "functional": len(functional), "non_functional": len(rows) - len(functional),
                              "verified": sum(r["status"] == "verified" for r in functional),
-                             "with_tests": sum(bool(r["tests"]) for r in functional)},
+                             "verified_all": sum(r["status"] == "verified" for r in rows),
+                             "with_tests": sum(bool(r["tests"]) for r in functional),
+                             "by_status": dict(Counter(r["status"] for r in rows)),
+                             "criteria": len(criteria),
+                             "criteria_with_passing_evidence": sum(c["status"] == "passed" for c in criteria),
+                             "criteria_by_status": dict(Counter(c["status"] for c in criteria)),
+                             "versions": {"requirements": meta.versions.get("requirements", 0),
+                                          "code": meta.versions.get("code", 0)}},
             "code": {"files": len(manifest.files) if manifest else None,
                      "source_files": sum(f.kind == "source" for f in manifest.files) if manifest else None,
                      "test_files": sum(f.kind == "test" for f in manifest.files) if manifest else None},
             "tests": verification["tests"],
             "fitness": {"passed": sum(c["status"] == "passed" for c in verification["fitness"]),
                         "failed": sum(c["status"] == "failed" for c in verification["fitness"]),
-                        "total": len(verification["fitness"])},
+                        "warnings": sum(c["status"] == "warning" for c in verification["fitness"]),
+                        "not_run": sum(c["status"] == "not_run" for c in verification["fitness"]),
+                        "total": len(verification["fitness"]), "checks": verification["fitness"],
+                        "code_version": meta.versions.get("code", 0)},
             "mutation": ({"score": mutation.score, "killed": mutation.killed, "survived": mutation.survived,
-                          "sampled": len(mutation.mutants), "current": mutation.code_version == meta.versions.get("code", 0)}
+                          "sampled": len(mutation.mutants), "code_version": mutation.code_version,
+                          "current": self._currency(project, mutation, "mutation run").valid,
+                          "currency": verification["mutation"].get("currency") if verification["mutation"] else None}
                          if mutation else None),
-            "deploy": verification["deploy"],
+            "deploy": (verification["deploy"] | {"outcome": deploy_outcome(deploy_report)}
+                       if verification["deploy"] and deploy_report is not None else verification["deploy"]),
             "structure": verification["structure"],
             "changes": {"total": len(plans), "by_status": dict(Counter(p.status for p in plans)),
                         "by_kind": dict(Counter(p.kind for p in plans)),
@@ -227,7 +248,8 @@ class InsightsMixin:
                                    "llm_calls": p.llm_calls, "verification": p.verification.model_dump() if p.verification else None}
                                   for p in plans[:20]]},
             "overrides": [c for c in project._read_jsonl("changes.jsonl") if c.get("kind") == "override"],
-            "showcases": showcase_results(),
+            # Showcase runs of OTHER projects are global and served separately (/api/showcases): they prove nothing
+            # about this project.
         }
 
 

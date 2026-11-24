@@ -28,6 +28,7 @@ from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestio
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
 from .changes import ChangeMixin, intent_note
+from .outcomes import operation_result
 from .failures import classify_failure, interrupted as interrupted_failure
 from .tools.change_intent import classify as classify_change
 from .lifecycle import LifecycleMixin
@@ -198,6 +199,9 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
     def validate_deploy(self, project_id: str) -> None:
         self._launch(project_id, "validating deployment", self._validate_deploy, phase="deploy")
 
+    def apply_deploy_repair(self, project_id: str, repair_id: str) -> None:
+        self._launch(project_id, "repairing deployment", lambda p: self._apply_deploy_repair(p, repair_id), phase="deploy")
+
     def scan_drift(self, project_id: str) -> None:
         self._launch(project_id, "scanning for drift", lambda p: self._sync_call(self._scan_drift, p),
                      phase="maintenance")
@@ -275,6 +279,8 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         self._publish(project, {"type": "busy", "busy": True, "label": label})
         self._publish(project, {"type": "operation", "status": "started", "label": label, "phase": phase})
         outcome, detail, failure = "completed", "", None
+        consent_at_start = meta.fallback_consent
+        started_at = time.time()
         try:
             await job(project)
         except Exception as e:  # every failure is classified and explained; none fails silently
@@ -287,15 +293,20 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         finally:
             meta = project.meta()
             meta.job = None
+            if consent_at_start is not None and meta.fallback_consent == consent_at_start:
+                meta.fallback_consent = None   # a one-time permission covers exactly one operation
             if failure is not None:
                 meta.last_failure = failure
             elif meta.last_failure and meta.last_failure.get("label") == label:
                 meta.last_failure = None   # the same step succeeded: the earlier failure is resolved
             project.save_meta(meta)
             calls, cached = (op.calls, op.cached) if op else (0, 0)
+            # What the operation found (e.g. "image built; the application failed to start"), apart from whether it ran.
+            result = None if failure is not None else operation_result(project, label, started_at)
             self._publish(project, {"type": "operation", "status": outcome, "label": label, "phase": phase,
                                     "calls": calls, "cached": cached, "detail": detail[:300],
-                                    **({"category": failure["category"]} if failure else {})})
+                                    **({"category": failure["category"]} if failure else {}),
+                                    **({"result": result} if result else {})})
             self._running.discard(project_id)
             self._ops.pop(project_id, None)
             self._publish(project, {"type": "busy", "busy": False})
@@ -1001,7 +1012,20 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
             return ProjectTotals(calls=cost.calls, tokens=cost.input_tokens + cost.output_tokens, usd=cost.usd)
 
         return CallScope(limits=self.budget_limits(project), operation=operation, totals=totals,
-                         cache=self.llm_cache(project), fresh=operation.fresh)
+                         cache=self.llm_cache(project), fresh=operation.fresh, fallback=self._fallback_grant(project))
+
+    def _fallback_grant(self, project: Project):
+        """The project's fallback policy for this operation (llm/fallback.py). Consent ("ask") is one-time."""
+        from .llm.fallback import FallbackGrant
+        meta = project.meta()
+        cfg = None if self.settings.force_mock else self.settings.fallback
+        consent = meta.fallback_consent or {}
+        return FallbackGrant(config=cfg, policy=meta.fallback_policy if cfg else "disabled",
+                             consented=bool(cfg and consent.get("model") == cfg.model),
+                             on_used=lambda used: self._say(
+                                 project, "system", f"The primary model could not take this step ({used['reason'].replace('_', ' ')}); "
+                                 f"**{used['model']}** answered instead, as this project allows. Its answer was validated "
+                                 "against the same schema.", kind="notice", payload={"fallback": used}))
 
     def _publish(self, project: Project, event: dict[str, Any]) -> None:
         op = self._ops.get(project.id)

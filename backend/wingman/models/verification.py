@@ -33,6 +33,8 @@ class Mutant(BaseModel):
 class MutationReport(BaseModel):
     ran_at: float = 0.0
     code_version: int = 0
+    fingerprint: dict[str, str] = {}
+    raw: dict[str, str] = {}
     runner: str = ""
     candidates: int = 0              # mutation sites found
     mutants: list[Mutant] = []
@@ -67,6 +69,11 @@ class FitnessCheck(BaseModel):
     status: Literal["passed", "failed", "warning", "not_run"]
     detail: str = ""
     items: list[str] = []
+    # What the check requires, what it is computed from, and where the developer resolves a failure.
+    expected: str = ""
+    basis: str = ""
+    screen: str = ""
+    action: str = ""
 
 
 # --- test quality (deterministic analysis of the generated tests) -------------------------------------------
@@ -77,7 +84,9 @@ class CriterionCoverage(BaseModel):
     text: str
     tests: list[str] = []
     mapping: Literal["marker", "inferred", "none"] = "none"   # marker = @pytest.mark.criterion; inferred = by wording
-    status: Literal["passed", "failed", "not_run", "stale", "no_test"] = "no_test"
+    # blocked = linked tests did not reach the behaviour (environment or test setup): no evidence either way
+    status: Literal["passed", "failed", "blocked", "not_run", "stale", "no_test"] = "no_test"
+    results: dict[str, str] = {}         # linked test id -> outcome in the latest run (parametrised variants merged)
 
 
 class EntryPointEvidence(BaseModel):

@@ -96,6 +96,8 @@ export const api = {
   generateDeploy: (id: string, overrideReason?: string) =>
     request(`/api/projects/${id}/deploy/generate`, post({ override_reason: overrideReason })),
   validateDeploy: (id: string) => request(`/api/projects/${id}/deploy/validate`, post()),
+  applyDeployRepair: (id: string, repairId: string) =>
+    request(`/api/projects/${id}/deploy/repair/${encodeURIComponent(repairId)}`, post()),
   maintenance: (id: string) => request<MaintenanceResponse>(`/api/projects/${id}/maintenance`),
   scanDrift: (id: string) => request(`/api/projects/${id}/maintenance/scan`, post()),
   reconcile: (id: string, direction: string, accept?: string[]) =>
@@ -126,7 +128,8 @@ export const api = {
   approveChange: (id: string, changeId: string, resolution?: string) =>
     request(`/api/projects/${id}/changes/${changeId}/approve`, post({ resolution: resolution ?? null })),
   approveChangeCode: (id: string, changeId: string) => request(`/api/projects/${id}/changes/${changeId}/approve-code`, post()),
-  rejectChange: (id: string, changeId: string) => request<{ status: string }>(`/api/projects/${id}/changes/${changeId}/reject`, post()),
+  rejectChange: (id: string, changeId: string, keepApplied = false) =>
+    request<{ status: string }>(`/api/projects/${id}/changes/${changeId}/reject`, post({ keep_applied: keepApplied })),
   restoreChange: (id: string, changeId: string) => request(`/api/projects/${id}/changes/${changeId}/restore`, post()),
   repairChange: (id: string, changeId: string) => request(`/api/projects/${id}/changes/${changeId}/repair`, post()),
 
@@ -145,4 +148,11 @@ export const api = {
   saveBudget: (id: string, limits: Partial<BudgetLimits>) =>
     request<BudgetResponse>(`/api/projects/${id}/budget`, { method: "PUT", body: JSON.stringify(limits) }),
   clearCache: (id: string) => request<{ removed: number }>(`/api/projects/${id}/llm-cache/clear`, post()),
+  cacheSummary: (id: string) => request<import("./types-evidence").CacheSummary>(`/api/projects/${id}/llm-cache`),
+  fallback: (id: string) => request<import("./types-evidence").FallbackView>(`/api/projects/${id}/fallback`),
+  setFallbackPolicy: (id: string, policy: import("./types-evidence").FallbackPolicy) =>
+    request<import("./types-evidence").FallbackView>(`/api/projects/${id}/fallback`, { method: "PUT", body: JSON.stringify({ policy }) }),
+  allowFallbackOnce: (id: string, model: string) =>
+    request<import("./types-evidence").FallbackView>(`/api/projects/${id}/fallback/consent`, post({ model })),
+  showcases: () => request<import("./types-v2").ShowcaseResult[]>("/api/showcases"),
 };

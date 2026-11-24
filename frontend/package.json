@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "node --test src/lib/phase.test.ts src/lib/hints.test.ts src/lib/groups.test.ts src/lib/reqflow.test.ts src/lib/reqdiff.test.ts src/lib/graph.test.ts src/lib/changeflow.test.ts src/lib/verdict.test.ts src/lib/presentation.test.ts src/lib/designReview.test.ts src/lib/diagramZoom.test.ts src/lib/architecture.test.ts src/lib/testing.test.ts"
+    "test": "node --test src/lib/phase.test.ts src/lib/hints.test.ts src/lib/groups.test.ts src/lib/reqflow.test.ts src/lib/reqdiff.test.ts src/lib/graph.test.ts src/lib/changeflow.test.ts src/lib/verdict.test.ts src/lib/presentation.test.ts src/lib/outcomes.test.ts src/lib/designReview.test.ts src/lib/diagramZoom.test.ts src/lib/architecture.test.ts src/lib/testing.test.ts src/lib/deploy.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
