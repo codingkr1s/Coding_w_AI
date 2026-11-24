@@ -47,6 +47,8 @@ class FindingGroup(BaseModel):
     repair_ids: list[str] = []
     # The Architect already returned the design unchanged for this cause at the current version (no repeat call).
     fix_unchanged: bool = False
+    status: Literal["open", "revised", "accepted"] = "open"   # AI findings only; rule findings disappear when fixed
+    status_note: str = ""
 
 
 class RepairChange(BaseModel):
@@ -152,7 +154,9 @@ def group_findings(findings: list[Finding], design: DesignModel | None = None) -
         groups.append(FindingGroup(
             key=key, rule=rule, subject=subject, severity=severity, source=items[0].source, title=title,
             explanation=explanation, finding_ids=[f.id for f in items], elements=elements,
-            messages=[f.message for f in items], suggestion=next((f.suggestion for f in items if f.suggestion), "")))
+            messages=[f.message for f in items], suggestion=next((f.suggestion for f in items if f.suggestion), ""),
+            status=items[0].status if all(f.status == items[0].status for f in items) else "open",
+            status_note=items[0].status_note))
     groups.sort(key=lambda g: (_RANK[g.severity], g.source == "llm", -len(g.finding_ids)))
     return groups
 
@@ -527,8 +531,9 @@ def assess(design: DesignModel, requirements: RequirementsDoc | None, findings: 
             by_group.setdefault(k, []).append(r.id)
     for g in groups:
         g.repair_ids = by_group.get(g.key, [])
-    blocking = [g for g in groups if g.severity == "error"]
-    return DesignQuality(groups=groups, repairs=repairs, blocking=sum(1 for f in findings if f.severity == "error"),
+    blocking = [g for g in groups if g.severity == "error" and g.status != "accepted"]
+    return DesignQuality(groups=groups, repairs=repairs,
+                         blocking=sum(1 for f in findings if f.severity == "error" and f.status != "accepted"),
                          blocking_groups=len(blocking),
                          needs_judgement=[g.key for g in blocking if not g.repair_ids])
 

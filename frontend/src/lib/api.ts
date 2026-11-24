@@ -119,6 +119,8 @@ export const api = {
   change: (id: string, changeId: string) => request<ChangePlan>(`/api/projects/${id}/changes/${changeId}`),
   createChange: (id: string, kind: ChangeKind | "auto", text: string, file = "") => request<ChangePlan>(`/api/projects/${id}/changes`, post({ kind, text, file })),
   suggestChange: (id: string, text: string) => request<ChangeSuggestion>(`/api/projects/${id}/changes/suggest?text=${encodeURIComponent(text)}`),
+  setFindingStatus: (id: string, findingId: string, status: "accepted" | "open", reason = "") =>
+    request(`/api/projects/${id}/design/findings/${findingId}`, post({ status, reason })),
   retargetChange: (id: string, changeId: string, kind: ChangeKind, file = "") => request(`/api/projects/${id}/changes/${changeId}/retarget`, post({ kind, file })),
   reanalyzeChange: (id: string, changeId: string, fresh = false) => request(`/api/projects/${id}/changes/${changeId}/analyze`, post({ fresh })),
   approveChange: (id: string, changeId: string, resolution?: string) =>

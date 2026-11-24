@@ -597,7 +597,8 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
                     payload={"removed": surprises["removed"]})
             design = revised
             report = await reviewer.review(design, requirements, semantic=False)
-            report.findings += _carried_over(llm_carry)
+            report.findings += _carried_over(llm_carry, {g.key for g in groups}, project.meta().versions.get("design", 0))
+            llm_carry = [f for f in report.findings if f.source == "llm"]
             new_keys = {g.key for g in group_findings(report.errors, design)} - signature
             if new_keys:
                 self._say(project, "system", "The revision fixed some problems but introduced "
@@ -632,12 +633,33 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         note = next((h.get("summary", "") for h in reversed(project.history()) if h.get("artefact") == "design"), "")
         # The stored review may be older than the design; rule findings are re-checked against the current model.
         findings, _ = check_design(design, requirements)
-        llm = [f for f in (review.findings if review else []) if f.source == "llm"]
+        llm = [_normalise_legacy(f) for f in (review.findings if review else []) if f.source == "llm"]
         quality = assess(design, requirements, findings + llm, previous, note)
         unchanged = {k for k, v in (review.unchanged_fixes if review else {}).items() if v == version}
         for group in quality.groups:
             group.fix_unchanged = group.key in unchanged
         return quality
+
+    def set_finding_status(self, project_id: str, finding_id: str, status: str, reason: str = "") -> None:
+        """Accept an AI-review finding with a reason (it then stops blocking), or reopen it. No AI call; recorded."""
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
+        project = self.store.get(project_id)
+        review = project.read("review", ReviewReport)
+        finding = next((f for f in (review.findings if review else []) if f.id == finding_id and f.source == "llm"), None)
+        if finding is None:
+            raise KeyError(finding_id)
+        if status == "accepted":
+            if len(reason.strip()) < 5:
+                raise ValueError("Say why the finding is accepted (at least a few words); the reason is recorded.")
+            update = {"status": "accepted", "status_note": f"Accepted: {reason.strip()[:300]}"}
+        else:
+            update = {"status": "open", "status_note": "Reopened by the developer."}
+        review.findings = [_normalise_legacy(f).model_copy(update=update) if f.id == finding_id else f for f in review.findings]
+        project.write("review", review, agent="developer", summary=f"{finding_id} {update['status']}")
+        self._record_change(project, "finding_" + update["status"], f"AI-review finding {finding_id} {update['status']}: "
+                            + (reason.strip()[:200] if status == "accepted" else finding.message[:150]))
+        self._publish(project, {"type": "artefact", "artefact": "review"})
 
     def repair_design(self, project_id: str, repair_ids: list[str]) -> None:
         project = self.store.get(project_id)
@@ -733,7 +755,8 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
                      if f.source == "llm" and f"ai-review:{f.id}" in targeted]
         untouched = [f for f in (old_review.findings if old_review else [])
                      if f.source == "llm" and f"ai-review:{f.id}" not in targeted]
-        report = ReviewReport(findings=findings + untouched + _carried_over(addressed),
+        report = ReviewReport(findings=findings + _carried_over(untouched + addressed, targeted,
+                                                                project.meta().versions.get("design", 0)),
                               summary=_rule_summary(findings), coverage=coverage)
         version = project.write("review", report, agent="reviewer", summary=report.summary)
         self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
@@ -1094,10 +1117,31 @@ def _rule_summary(findings: list) -> str:
     return f"Rule-based checks: {errors} error(s), {warnings} warning(s)."
 
 
-def _carried_over(findings: list) -> list:
-    """AI-review findings from before a fix stay visible. They are not re-checked (that would cost another review);
-    an error the Architect says it fixed is shown as a warning, so it is neither hidden nor still blocking."""
-    note = " (reported before the fix; not re-checked)"
-    return [f.model_copy(update={"message": f.message if f.message.endswith(note) else f.message + note,
-                                 "severity": "warning" if f.severity == "error" else f.severity})
-            for f in findings]
+LEGACY_NOTE = " (reported before the fix; not re-checked)"
+
+
+def _carried_over(findings: list, sent: set[str], version: int) -> list:
+    """AI-review findings stay visible after a design revision; they are not re-checked (that would cost another
+    review). Only a finding that was actually sent to the Architect becomes "revised" (an error is shown as a warning:
+    neither hidden nor still blocking). The others stay open, marked as reported for an earlier design version."""
+    out = []
+    for f in findings:
+        if f.status == "accepted":
+            out.append(f)
+        elif f"ai-review:{f.id}" in sent:
+            out.append(f.model_copy(update={"status": "revised", "severity": "warning" if f.severity == "error" else f.severity,
+                                            "status_note": f"The Architect revised the design for this (design v{version}). "
+                                                           "Not re-checked: that needs a new AI review."}))
+        else:
+            out.append(f.model_copy(update={"status_note": f.status_note or f"Reported for an earlier design version; "
+                                                                           f"not re-checked since v{version}."}))
+    return out
+
+
+def _normalise_legacy(f):
+    """Reports written before finding states existed carried a text note instead. It did not say whether the finding
+    was actually sent to the Architect, so it is read as open, with the honest note."""
+    if f.source == "llm" and f.message.endswith(LEGACY_NOTE):
+        return f.model_copy(update={"message": f.message[: -len(LEGACY_NOTE)],
+                                    "status_note": f.status_note or "Reported before a later design revision; not re-checked."})
+    return f

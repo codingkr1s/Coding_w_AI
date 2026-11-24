@@ -21,6 +21,13 @@ class Finding(BaseModel):
     # for reports written before these fields existed (design_quality derives them from the message then).
     rule: str = ""
     subject: str = ""
+    # Where an AI-review finding stands. Rule findings are re-checked after every change and simply disappear when
+    # resolved; AI findings are only re-checked by a new AI review, so their state is recorded:
+    #   open      reported, not worked on (status_note says if it was reported for an earlier design version)
+    #   revised   the Architect revised the design for exactly this finding; NOT re-checked (no claim it is fixed)
+    #   accepted  the developer reviewed it and accepted it, with a reason (no longer blocks)
+    status: Literal["open", "revised", "accepted"] = "open"
+    status_note: str = ""
 
 
 class LLMFinding(BaseModel):

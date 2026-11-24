@@ -109,6 +109,11 @@ class DeclareIn(BaseModel):
     code_version: int
 
 
+class FindingStatusIn(BaseModel):
+    status: str = Field(pattern="^(accepted|open)$")
+    reason: str = Field(default="", max_length=500)
+
+
 class ChangeRetargetIn(BaseModel):
     kind: str = Field(pattern="^(requirement|design|code|bug|tests|edit)$")
     file: str = Field(default="", max_length=400)
@@ -321,6 +326,18 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         except KeyError:
             raise HTTPException(status_code=404, detail="These problems are no longer reported") from None
         return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/design/findings/{finding_id}")
+    async def set_finding_status(project_id: str, finding_id: str, body: FindingStatusIn) -> dict:
+        """Accept an AI-review finding with a reason, or reopen it (no AI call)."""
+        project_or_404(project_id)
+        try:
+            orchestrator.set_finding_status(project_id, finding_id, body.status, body.reason)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="No such AI-review finding") from None
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        return {"status": body.status}
 
     @app.get("/api/projects/{project_id}/diagrams/{name}.svg")
     async def get_diagram(project_id: str, name: str) -> Response:

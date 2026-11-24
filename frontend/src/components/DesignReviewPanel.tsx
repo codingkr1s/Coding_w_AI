@@ -131,7 +131,7 @@ export function DesignReviewPanel(props: ReviewPanelProps) {
 }
 
 function GroupCard({
-  group, repairs, aiBlocked, trace, busy, onSelect, onRepair, onAskArchitect,
+  group, repairs, aiBlocked, trace, busy, onSelect, onRepair, onAskArchitect, projectId,
 }: ReviewPanelProps & { group: FindingGroup; repairs: Repair[]; aiBlocked: string | null }) {
   const { icon: Icon, tone } = SEVERITY[group.severity];
   const [open, setOpen] = useState(false);
@@ -155,9 +155,13 @@ function GroupCard({
             <span className="flex shrink-0 gap-1.5">
               {count > 1 && <Badge tone={group.severity === "error" ? "rose" : "slate"}>{count} findings</Badge>}
               <Badge tone={group.source === "rule" ? "slate" : "violet"}>{group.source === "rule" ? "rule check" : "AI review"}</Badge>
+              {group.source === "llm" && <Badge tone={group.status === "accepted" ? "emerald" : group.status === "revised" ? "amber" : "slate"}>
+                {group.status === "accepted" ? "accepted" : group.status === "revised" ? "revised · not re-checked" : "open"}</Badge>}
             </span>
           </div>
           {group.explanation && <p className={cn("mt-1 text-sm leading-relaxed text-slate-400", !open && "line-clamp-2")}>{group.explanation}</p>}
+          {group.source === "llm" && group.status_note && <p className="mt-1 text-xs text-slate-500">{group.status_note}</p>}
+          {group.source === "llm" && <FindingStatus projectId={projectId} group={group} busy={busy} />}
           {others.length > 0 && !open && (
             <p className="mt-1 truncate text-xs text-slate-500">Affects {others.slice(0, 4).join(", ")}{others.length > 4 ? ` and ${others.length - 4} more` : ""}</p>
           )}
@@ -217,6 +221,28 @@ function GroupCard({
       </div>
     </div>
   );
+}
+
+/** Accept an AI finding with a reason (it stops blocking; recorded) or reopen it. No AI call. */
+function FindingStatus({ projectId, group, busy }: { projectId: string; group: FindingGroup; busy: boolean }) {
+  const [reason, setReason] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const id = group.finding_ids[0];
+  const set = async (status: "accepted" | "open") => {
+    setError(null);
+    try { await api.setFindingStatus(projectId, id, status, reason); setEditing(false); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
+  if (group.status === "accepted") return <button className="mt-1.5 text-xs font-medium text-[var(--accent)] hover:underline" disabled={busy} onClick={() => void set("open")}>Reopen</button>;
+  return editing ? (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <input aria-label="Why is this finding acceptable?" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is it acceptable? (recorded)"
+        className="h-8 min-w-0 flex-1 rounded-md bg-[var(--surface)] px-2 text-sm ring-1 ring-inset ring-[var(--line-strong)]" />
+      <Button size="sm" disabled={busy || reason.trim().length < 5} onClick={() => void set("accepted")}>Accept finding</Button>
+      <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+      {error && <span role="alert" className="text-xs tone-danger">{error}</span>}
+    </div>
+  ) : <button className="mt-1.5 text-xs font-medium text-[var(--accent)] hover:underline" disabled={busy} onClick={() => setEditing(true)}>Accept this finding…</button>;
 }
 
 function RepairCard({ repair, busy, onApply }: { repair: Repair; busy: boolean; onApply: () => void }) {

@@ -216,6 +216,9 @@ export interface FindingGroup {
   repair_ids: string[];
   /** the Architect already returned the design unchanged for this cause at the current version */
   fix_unchanged?: boolean;
+  /** AI findings: open | revised (not re-checked) | accepted by the developer */
+  status?: "open" | "revised" | "accepted";
+  status_note?: string;
 }
 
 /** A deterministic repair the model (or its previous version, or the requirements) proves; no AI involved. */

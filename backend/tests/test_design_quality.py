@@ -396,9 +396,10 @@ async def test_targeted_fix_sends_only_the_chosen_cause_and_rechecks(client, lm,
     review_after = project.read("review", ReviewReport)
     assert not review_after.errors
     l4 = next(f for f in review_after.findings if f.id == "L-4")
-    assert l4.message.endswith("(reported before the fix; not re-checked)")  # addressed, but honestly not verified
+    assert l4.status == "revised" and "Not re-checked" in l4.status_note        # addressed, but honestly not verified
     l5 = next(f for f in review_after.findings if f.id == "L-5")
     assert l5.message == next(f.message for f in review.findings if f.id == "L-5")  # untouched findings unchanged
+    assert l5.status == "open" and "earlier design version" in l5.status_note  # never sent: not called "revised"
     notice = [m for m in project.chat() if m["kind"] == "notice"][-1]
     assert "1 of 1 rule problem resolved" in notice["text"] and "not re-checked automatically" in notice["text"]
     assert project.meta().versions["design"] == 2 and project.meta().phases["design"].status == "review"
@@ -455,3 +456,36 @@ async def test_an_unchanged_architect_fix_resolves_nothing_and_is_not_repeated(s
     assert "unchanged" in project.chat()[-1]["text"]
     with pytest.raises(SuggestionError):
         orch.fix_design_issues(project.id, ["ai-review:L1"])
+
+
+# --- finding states: open / revised (not re-checked) / accepted --------------------------------------------------
+
+async def test_an_ai_finding_can_be_accepted_with_a_reason_and_reopened(client, lm):
+    _, _, _, review = lm
+    project = await broken_project(client, lm, with_history=False)
+    orch = client.app.state.orchestrator
+    stored = project.read("review", ReviewReport)
+    error = next(f for f in stored.findings if f.source == "llm")
+    stored.findings = [f.model_copy(update={"severity": "error"}) if f.id == error.id else f for f in stored.findings]
+    project.write("review", stored, agent="reviewer", summary="one AI finding blocks")
+    blocking_before = orch.design_quality(project).blocking
+    r = await client.post(f"/api/projects/{project.id}/design/findings/{error.id}", json={"status": "accepted", "reason": "ok"})
+    assert r.status_code == 422                                                   # a reason is required
+    r = await client.post(f"/api/projects/{project.id}/design/findings/{error.id}",
+                          json={"status": "accepted", "reason": "Handled by the CLI layer, not the model"})
+    assert r.status_code == 200
+    quality = orch.design_quality(project)
+    group = next(g for g in quality.groups if g.key == f"ai-review:{error.id}")
+    assert group.status == "accepted" and "Handled by the CLI layer" in group.status_note
+    assert quality.blocking == blocking_before - 1                                # an accepted finding no longer blocks
+    assert any(c["kind"] == "finding_accepted" for c in project._read_jsonl("changes.jsonl"))
+    await client.post(f"/api/projects/{project.id}/design/findings/{error.id}", json={"status": "open"})
+    assert next(g for g in orch.design_quality(project).groups if g.key == f"ai-review:{error.id}").status == "open"
+    assert (await client.post(f"/api/projects/{project.id}/design/findings/R-1", json={"status": "open"})).status_code == 404
+
+
+def test_old_reports_with_the_text_note_are_read_as_open_not_revised():
+    from wingman.orchestrator import LEGACY_NOTE, _normalise_legacy
+    old = Finding(id="L-9", severity="warning", category="quality", source="llm", message="Booking lacks court" + LEGACY_NOTE)
+    new = _normalise_legacy(old)
+    assert new.message == "Booking lacks court" and new.status == "open" and "not re-checked" in new.status_note
