@@ -28,7 +28,7 @@ import type { ViewProps } from "./Workspace";
 const VIEW_NAME: Record<string, string> = {
   overview: "Overview", requirements: "Requirements", design: "Design", review: "Design review", code: "Code", tests: "Tests",
   deploy: "Deployment", maintenance: "Maintenance", changes: "Changes", blueprint: "Living Blueprint", verify: "Verification",
-  evidence: "Evidence", activity: "Activity",
+  evidence: "Evidence", activity: "Activity", preview: "Run & Preview",
 };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -74,7 +74,7 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
 
   function send(message: string) {
     if (!message.trim() || state.busy) return;
-    actions.sendMessage(message.trim(), focus ? focus.id : null);
+    actions.sendMessage(message.trim(), focus ? focus.id : null, view);
     setText("");
   }
 

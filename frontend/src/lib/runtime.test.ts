@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { eventText, historyStep, runView, stripAnsi } from "./runtime.ts";
+import { deployPreviewLink, eventText, historyStep, railIndicator, runView, stripAnsi } from "./runtime.ts";
 import type { RuntimeSession, RuntimeStatus } from "./runtimeApi.ts";
 
 const session = (extra: Partial<RuntimeSession> = {}): RuntimeSession => ({
@@ -46,4 +46,30 @@ test("history navigation", () => {
 
 test("event texts include the command outcome but no arguments", () => {
   assert.equal(eventText({ id: "1", ts: 0, action: "command", exit_code: 2 }), "Command run (exit 2)");
+});
+
+test("sidebar mark: only for a live or failed session, never from the deployment approval", () => {
+  assert.equal(railIndicator(null), null);
+  assert.equal(railIndicator(status()), null);                                     // no session: neutral
+  assert.equal(railIndicator(status({ session: session({ state: "stopped" }) })), null);
+  assert.equal(railIndicator(status({ session: session({ state: "expired" }) })), null);
+  assert.deepEqual(railIndicator(status({ session: session() })), { tone: "emerald", label: "Running" });
+  assert.deepEqual(railIndicator(status({ session: session({ state: "launching" }) })), { tone: "sky", label: "Launching" });
+  assert.deepEqual(railIndicator(status({ session: session(), outdated: true })), { tone: "amber", label: "Outdated" });
+  assert.deepEqual(railIndicator(status({ session: session({ state: "failed" }) })), { tone: "rose", label: "Failed" });
+  // a verified deployment alone does not make the preview "running"
+  assert.equal(railIndicator(status({ deployment: { verified: true, outcome: "ok" } })), null);
+});
+
+test("P6 link: prominent only when the deployment is verified; failures point to the repair first", () => {
+  assert.equal(deployPreviewLink("verified", status()).primary, true);
+  const failed = deployPreviewLink("failed", status({ deployment: { verified: false, outcome: "x" } }));
+  assert.equal(failed.primary, false);
+  assert.equal(failed.tone, "rose");
+  assert.match(failed.text, /Resolve it here first/);
+  assert.equal(deployPreviewLink("stale", status()).tone, "amber");
+  assert.equal(deployPreviewLink("files_ready", status()).primary, false);
+  const unavailable = deployPreviewLink("verified", status({ available: false, reason: "Docker is not running." }));
+  assert.equal(unavailable.primary, false);
+  assert.equal(unavailable.text, "Docker is not running.");
 });

@@ -1,13 +1,14 @@
-import { AlertTriangle, Check, CircleCheckBig, Container, Copy, FileCode2, Hammer, Pencil, Rocket, Stethoscope, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, CircleCheckBig, Container, Copy, FileCode2, Hammer, Pencil, Play, Rocket, Stethoscope, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { api } from "../lib/api";
 import { deployHeadline, lineDiff } from "../lib/deploy";
+import { deployPreviewLink, runView } from "../lib/runtime";
+import { useRuntimeContext } from "../lib/useRuntime";
 import type { DeployDiagnosis, DeployRepair } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { CodeBlock, DiffView } from "./CodeBlock";
 import { GateDialog } from "./GateDialog";
-import { RunPreview } from "./RunPreview";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, EmptyState, SectionTitle, cn } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -15,7 +16,7 @@ import type { ViewProps } from "./Workspace";
 const CHECK_TONE = { passed: "emerald", failed: "rose", unavailable: "amber", skipped: "slate" } as const;
 const CONFIDENCE_TONE = { confirmed: "emerald", likely: "sky", possible: "amber", unclear: "slate" } as const;
 
-export function DeployView({ state, actions }: ViewProps) {
+export function DeployView({ state, actions, goto }: ViewProps) {
   const projectId = state.meta!.id;
   const phase = state.meta!.phases.deploy;
   const testsApproved = state.meta!.phases.tests.status === "approved";
@@ -71,7 +72,7 @@ export function DeployView({ state, actions }: ViewProps) {
             {head.stage === "verified" && <span className="text-slate-400"> Evidence from a real container run.</span>}
           </Banner>
 
-          <RunPreview projectId={projectId} appName={state.meta!.name} busy={state.busy} onRunChecks={() => void api.validateDeploy(projectId)} />
+          {!running && <PreviewLink stage={head.stage} onOpen={() => goto("preview")} />}
 
           {report.diagnosis && !running && (
             <DiagnosisCard diagnosis={report.diagnosis} busy={state.busy} onRepair={(r) => setRepairGate(r)} />
@@ -375,6 +376,32 @@ function DeployFiles({ projectId, files, selected, onSelect, busy }: { projectId
           )}
         </>
       )}
+    </Card>
+  );
+}
+
+/**
+ * The way from P6 to Run & Preview. P6 answers "can Wingman build and start this application?"; Run & Preview lets the
+ * developer use it. The link is prominent once the deployment is verified; otherwise it explains what to fix first.
+ */
+function PreviewLink({ stage, onOpen }: { stage: string; onOpen: () => void }) {
+  const { status } = useRuntimeContext();
+  const link = deployPreviewLink(stage, status);
+  const live = runView(status);
+  const session = live.view === "running" || live.view === "outdated" || live.view === "launching" ? live.label : null;
+  return (
+    <Card className="mb-5 flex flex-wrap items-center gap-3 p-4" >
+      <Play className={cn("size-4 shrink-0", link.primary ? "text-[var(--accent)]" : "text-slate-500")} aria-hidden />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm font-semibold text-slate-100">Run &amp; Preview</h2>
+        <p className={cn("text-sm", link.tone === "rose" ? "text-rose-200" : "text-slate-400")} data-testid="preview-link-text">
+          {link.text}
+          {session && <span className="text-slate-300"> Preview session: {session}.</span>}
+        </p>
+      </div>
+      <Button variant={link.primary ? "primary" : "secondary"} onClick={onOpen}>
+        Open Run &amp; Preview <ArrowRight className="size-4" aria-hidden />
+      </Button>
     </Card>
   );
 }

@@ -275,6 +275,13 @@ const VIEW_QUESTIONS: Record<string, (meta: ProjectMeta) => Suggestion[]> = {
     ...(meta.phases.deploy.status === "failed" ? [{ label: "Why did the deployment fail?", text: "Explain why the last deployment check failed, using the recorded check output." }] : []),
     { label: "How do I run it?", text: "How do I build and run this application with the generated deployment files?" },
   ] : [],
+  // Run & Preview: questions about using the running application. Opening the page asks nothing (no AI call); the
+  // runtime state goes with the question only when the developer sends one.
+  preview: (meta) => (meta.versions.deploy ?? 0) ? [
+    { label: "How do I use this application?", text: "How do I use this application in Run & Preview? Which commands or pages does it offer?" },
+    { label: "Why did the last command fail?", text: "Why did the last command in Run & Preview fail, and what should I run instead?" },
+    { label: "Why does the preview not start?", text: "Why does the application not start in Run & Preview, and how do I fix it?" },
+  ] : [],
   blueprint: (meta) => (meta.versions.code ?? 0) ? [{ label: "Explain the statuses", text: "Explain what the Blueprint statuses mean for this project right now, and what is stale or unverified." }] : [],
   verify: (meta) => (meta.versions.testrun ?? 0) ? [{ label: "Biggest verification gap?", text: "What is the biggest gap in the verification evidence of this project, and what would close it?" }] : [],
 };
@@ -306,6 +313,7 @@ const VIEW_PHASES: Record<string, PhaseId[]> = {
   tests: ["tests"],
   verify: ["tests", "code"],
   deploy: ["deploy"],
+  preview: ["deploy"],
   maintenance: ["maintenance", "code"],
   changes: ["maintenance"],
 };

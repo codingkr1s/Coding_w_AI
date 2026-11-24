@@ -349,6 +349,7 @@ export type WingmanEvent =
   | ({ type: "llm" } & LLMCall)
   | { type: "phase"; phase: PhaseId; status: PhaseStatus; note: string }
   | { type: "artefact"; artefact: string; version?: number; change_id?: string; status?: string }
+  | { type: "runtime"; action: string; session?: string }
   | OperationEvent
   | ToolEvent;
 

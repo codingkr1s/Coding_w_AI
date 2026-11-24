@@ -26,6 +26,8 @@ export interface Activity {
 
 export interface ProjectState {
   tick: number;
+  /** bumps on every Run & Preview event (launch, ready, command, stop, crash...): the runtime status is reloaded */
+  runtimeTick: number;
   meta: ProjectMeta | null;
   busy: boolean;
   busyLabel: string;
@@ -52,6 +54,7 @@ export type ProjectActions = ReturnType<typeof useProject>["actions"];
 export function useProject(projectId: string) {
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [tick, setTick] = useState(0);
+  const [runtimeTick, setRuntimeTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("");
   const [pendingQuestions, setPendingQuestions] = useState(false);
@@ -151,6 +154,9 @@ export function useProject(projectId: string) {
             m ? { ...m, phases: { ...m.phases, [event.phase]: { status: event.status, note: event.note, updated_at: Date.now() / 1000 } } } : m,
           );
           break;
+        case "runtime":
+          setRuntimeTick((t) => t + 1);
+          break;
         case "artefact": {
           setTick((t) => t + 1);
           const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
@@ -182,7 +188,7 @@ export function useProject(projectId: string) {
   );
 
   const actions = {
-    sendMessage: (text: string, requirementId?: string | null) => run(() => api.sendMessage(projectId, text, requirementId)),
+    sendMessage: (text: string, requirementId?: string | null, view?: string) => run(() => api.sendMessage(projectId, text, requirementId, view)),
     assist: (action: AssistAction, requirementId: string, text?: string) => run(() => api.assist(projectId, action, requirementId, text)),
     reviewRequirements: () => run(() => api.reviewRequirements(projectId)),
     /** Applies an accepted proposal through the normal edit path (versioning, approval reopening, stale marking). */
@@ -213,6 +219,7 @@ export function useProject(projectId: string) {
 
   const state: ProjectState = {
     tick,
+    runtimeTick,
     meta,
     busy,
     busyLabel,

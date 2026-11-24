@@ -9,6 +9,7 @@ import { useFocusTrap } from "../lib/useFocusTrap";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useProject } from "../lib/useProject";
 import { useRemote } from "../lib/useRemote";
+import { RuntimeContext, useRuntime } from "../lib/useRuntime";
 import { ActivityView } from "./ActivityView";
 import { ChangeStudioView } from "./ChangeStudioView";
 import { ChatPanel } from "./ChatPanel";
@@ -21,6 +22,7 @@ import { MaintenanceView } from "./MaintenanceView";
 import { OverviewView } from "./OverviewView";
 import { PhaseRail } from "./PhaseRail";
 import { RequirementsView } from "./RequirementsView";
+import { RunPreviewView } from "./RunPreviewView";
 import { TestsView } from "./TestsView";
 import { ThemeToggle } from "./ThemeToggle";
 import { TraceDrawer } from "./TraceDrawer";
@@ -31,7 +33,7 @@ import { VerificationView } from "./VerificationView";
 const BlueprintView = lazy(() => import("./BlueprintView").then((m) => ({ default: m.BlueprintView })));
 
 /** Views that are not one of the seven phases: the "next step" hint is not repeated there. */
-const CROSS_VIEWS = new Set(["overview", "changes", "blueprint", "verify", "evidence", "activity"]);
+const CROSS_VIEWS = new Set(["overview", "changes", "blueprint", "verify", "evidence", "activity", "preview"]);
 
 export function Workspace({ projectId, view, health, navigate }: {
   projectId: string;
@@ -40,6 +42,8 @@ export function Workspace({ projectId, view, health, navigate }: {
   navigate: (projectId: string | null, view?: string) => void;
 }) {
   const { state, actions } = useProject(projectId);
+  // Run & Preview session status at workspace level: it survives moving between views (the backend owns the session).
+  const runtime = useRuntime(projectId, state.runtimeTick);
   const [selected, setSelected] = useState<string | null>(null);
   const [assistant, setAssistant] = useState(false);          // closed by default: opened on demand
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,6 +130,7 @@ export function Workspace({ projectId, view, health, navigate }: {
 
   return (
     <PresentationContext.Provider value={presentation}>
+    <RuntimeContext.Provider value={runtime}>
       <div className="shell bg-[var(--bg)]" data-assist={assistant && docked ? "docked" : undefined}>
         {/* the app routes by hash, so the link must not change it: move focus by hand */}
         <a href="#content" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById("content")?.focus(); }}>Skip to content</a>
@@ -158,7 +163,7 @@ export function Workspace({ projectId, view, health, navigate }: {
         </header>
 
         <div className="shell-rail max-[899px]:hidden">
-          <PhaseRail view={view} onNavigate={goto} statuses={presentation.statuses} pendingChanges={pendingChanges} current={next.phase} />
+          <PhaseRail view={view} onNavigate={goto} statuses={presentation.statuses} pendingChanges={pendingChanges} current={next.phase} runtime={runtime.status} />
         </div>
 
         <main id="main" className="shell-main relative overflow-hidden">
@@ -183,6 +188,7 @@ export function Workspace({ projectId, view, health, navigate }: {
             {view === "code" && <CodeView {...shared} />}
             {view === "tests" && <TestsView {...shared} />}
             {view === "deploy" && <DeployView {...shared} />}
+            {view === "preview" && <RunPreviewView {...shared} />}
             {view === "maintenance" && <MaintenanceView {...shared} />}
             {view === "changes" && <ChangeStudioView {...shared} />}
             {view === "verify" && <VerificationView {...shared} />}
@@ -197,7 +203,7 @@ export function Workspace({ projectId, view, health, navigate }: {
           </div>
         )}
         {assistant && !docked && <AssistantOverlay onClose={closeAssistant}><ChatPanel {...shared} view={view} context={chatContext} onContext={setChatContext} onCollapse={closeAssistant} /></AssistantOverlay>}
-        {menuOpen && <NavSheet onClose={() => setMenuOpen(false)}><PhaseRail view={view} onNavigate={goto} statuses={presentation.statuses} pendingChanges={pendingChanges} current={next.phase} /></NavSheet>}
+        {menuOpen && <NavSheet onClose={() => setMenuOpen(false)}><PhaseRail view={view} onNavigate={goto} statuses={presentation.statuses} pendingChanges={pendingChanges} current={next.phase} runtime={runtime.status} /></NavSheet>}
 
         {state.error && (
           <div role="alert" className="fade-up fixed bottom-5 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-lg bg-rose-600 px-4 py-2.5 text-sm text-white shadow-xl">
@@ -208,6 +214,7 @@ export function Workspace({ projectId, view, health, navigate }: {
           </div>
         )}
       </div>
+    </RuntimeContext.Provider>
     </PresentationContext.Provider>
   );
 }

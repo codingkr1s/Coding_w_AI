@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   MessagesSquare,
   Microscope,
+  Play,
   Rocket,
   Shapes,
   ShieldCheck,
@@ -17,6 +18,8 @@ import {
 
 import { ARCHITECTURE_NAV, isArchitectureView } from "../lib/architecture";
 import { DISPLAY, PHASES as PHASE_DEFS, type DisplayStatus } from "../lib/presentation";
+import { railIndicator } from "../lib/runtime";
+import type { RuntimeStatus } from "../lib/runtimeApi";
 import type { PhaseId } from "../lib/types";
 import { StatusMark } from "./StatusBadge";
 import { cn } from "./ui";
@@ -48,14 +51,17 @@ const INSIGHTS = [
  * Project navigation. Overview first; the seven required phases as one compact "Build" group with their status;
  * cross-phase tools below. Every entry has an accessible name even when only its icon is visible (narrow widths).
  */
-export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, current }: {
+export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, current, runtime }: {
   view: string;
   onNavigate: (view: string) => void;
   statuses: Record<PhaseId, DisplayStatus>;
   pendingChanges?: number;
   /** the phase the next action points at (highlighted as "current") */
   current?: PhaseId;
+  /** Run & Preview session status: only a live or failed session is marked (never the deployment approval) */
+  runtime?: RuntimeStatus | null;
 }) {
+  const preview = railIndicator(runtime);
   const item = (target: string, label: string, Icon: LucideIcon, extra?: React.ReactNode, sub?: string) => {
     const selected = view === target;
     return (
@@ -80,7 +86,7 @@ export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, curr
         const status = merged ? statuses.refinement : statuses[p.id];
         const selected = merged ? isArchitectureView(view) : view === p.view;
         const isCurrent = merged ? current === "design" || current === "refinement" : current === p.id;
-        return (
+        const button = (
           <button key={p.id} onClick={() => onNavigate(entry.view)} aria-current={selected ? "page" : undefined}
             aria-label={`${entry.code} ${entry.label}, ${DISPLAY[status].label}`}
             className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
@@ -95,6 +101,13 @@ export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, curr
             </span>
           </button>
         );
+        if (p.id !== "deploy") return button;
+        // Run & Preview sits right below P6: a workspace to use the application, not a phase (no code, no approval).
+        return [button, item("preview", "Run & Preview", Play, preview ? (
+          <span className="rail-label flex items-center gap-1 text-[11px] text-slate-500">
+            <span className={cn("size-1.5 rounded-full", RAIL_DOT[preview.tone])} aria-hidden />{preview.label}
+          </span>
+        ) : undefined, preview ? `preview ${preview.label.toLowerCase()}` : undefined)];
       })}
       <Section title="Explore" />
       {EXPLORE.map((e) => item(e.view, e.label, e.icon, e.view === "changes" && pendingChanges > 0 ? (
@@ -105,6 +118,8 @@ export function PhaseRail({ view, onNavigate, statuses, pendingChanges = 0, curr
     </nav>
   );
 }
+
+const RAIL_DOT = { sky: "bg-sky-400", emerald: "bg-emerald-400", amber: "bg-amber-400", rose: "bg-rose-400" } as const;
 
 function Section({ title }: { title: string }) {
   return <div className="rail-label mt-3 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500" aria-hidden>{title}</div>;

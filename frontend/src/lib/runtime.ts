@@ -55,3 +55,40 @@ export function eventText(e: RuntimeEvent): string {
   if (e.action === "failed" && e.kind) return `${base}: ${e.kind}`;
   return base;
 }
+
+/**
+ * The small status mark of the Run & Preview entry in the sidebar: only for a session that exists and matters
+ * (launching, running, outdated, failed). Stopped, expired or no session: no mark, the entry stays neutral.
+ * It is the preview session's state, never the deployment approval.
+ */
+export function railIndicator(status: RuntimeStatus | null | undefined): { tone: "sky" | "emerald" | "amber" | "rose"; label: string } | null {
+  const { view } = runView(status);
+  if (view === "launching") return { tone: "sky", label: "Launching" };
+  if (view === "running") return { tone: "emerald", label: "Running" };
+  if (view === "outdated") return { tone: "amber", label: "Outdated" };
+  if (view === "failed") return { tone: "rose", label: "Failed" };
+  return null;
+}
+
+/**
+ * What P6 says about Run & Preview. `stage` is P6's own deployment stage (lib/deploy.deployHeadline); `status` is the
+ * runtime status. The link is prominent only once the deployment is verified; it never bypasses a check.
+ */
+export function deployPreviewLink(stage: string, status: RuntimeStatus | null | undefined): {
+  primary: boolean;
+  tone: "sky" | "amber" | "rose" | "slate";
+  text: string;
+} {
+  if (status && !status.available) return { primary: false, tone: "slate", text: status.reason || "Run & Preview is not available for this project." };
+  if (stage === "verified") {
+    return { primary: true, tone: "sky", text: "The deployment is verified. Launch the application and use it yourself in Run & Preview." };
+  }
+  if (stage === "failed") {
+    return { primary: false, tone: "rose",
+      text: "The last deployment check failed. Resolve it here first (diagnosis and repair below): Run & Preview would start the same failing image." };
+  }
+  if (stage === "stale") {
+    return { primary: false, tone: "amber", text: "The files changed since the last check. Build and verify again, then open Run & Preview." };
+  }
+  return { primary: false, tone: "slate", text: "Build and start the container first, so Run & Preview runs a verified image." };
+}
