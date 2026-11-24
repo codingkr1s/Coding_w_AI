@@ -180,6 +180,8 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
 
     from .tests_authoring import register as register_test_authoring
     register_test_authoring(app, orchestrator, project_or_404)
+    from .api_runtime import register as register_runtime
+    register_runtime(app, orchestrator, project_or_404)
 
     @app.get("/api/health")
     async def health() -> dict:
