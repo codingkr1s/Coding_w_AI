@@ -7,6 +7,7 @@ import type { DeployDiagnosis, DeployRepair } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { CodeBlock, DiffView } from "./CodeBlock";
 import { GateDialog } from "./GateDialog";
+import { RunPreview } from "./RunPreview";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, EmptyState, SectionTitle, cn } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -70,6 +71,8 @@ export function DeployView({ state, actions }: ViewProps) {
             {head.stage === "verified" && <span className="text-slate-400"> Evidence from a real container run.</span>}
           </Banner>
 
+          <RunPreview projectId={projectId} appName={state.meta!.name} busy={state.busy} onRunChecks={() => void api.validateDeploy(projectId)} />
+
           {report.diagnosis && !running && (
             <DiagnosisCard diagnosis={report.diagnosis} busy={state.busy} onRepair={(r) => setRepairGate(r)} />
           )}
@@ -129,7 +132,7 @@ export function DeployView({ state, actions }: ViewProps) {
               <Card className="p-4">
                 <SectionTitle>How to run it (outside Wingman)</SectionTitle>
                 <p className="mb-2 text-xs text-slate-500">Open the project folder, then its app/ subfolder:</p>
-                <pre className="overflow-auto rounded-lg bg-[var(--surface-2)] p-3 font-mono text-xs text-slate-300">{report.commands.join("\n")}</pre>
+                <pre tabIndex={0} role="region" aria-label="Commands to run the application outside Wingman" className="overflow-auto rounded-lg bg-[var(--surface-2)] p-3 font-mono text-xs text-slate-300">{report.commands.join("\n")}</pre>
               </Card>
               {!!report.repair_history?.length && (
                 <Card className="p-4">
