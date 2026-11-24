@@ -145,3 +145,20 @@ test("scenario 8: a classified failure becomes the next action with its recovery
   assert.equal(nextAction({ meta: m, busy: false }).cta, "Open Code");
   assert.equal(nextAction({ meta: m, busy: true }).kind, "working");      // a running job wins over an old failure
 });
+
+test("screen questions appear only where there is evidence to explain, and never while the agents work", () => {
+  const m = meta({ requirements: { status: "approved" }, design: { status: "approved" }, code: { status: "approved" }, tests: { status: "failed" }, deploy: { status: "failed" } }, { requirements: 1, design: 1, code: 3, testrun: 2, deploy: 1 });
+  assert.deepEqual(assistantSuggestions("tests", m, idle).map((s) => s.label), ["Explain the failing tests", "What is not verified yet?"]);
+  assert.deepEqual(assistantSuggestions("deploy", m, idle).map((s) => s.label), ["Why did the deployment fail?", "How do I run it?"]);
+  assert.deepEqual(assistantSuggestions("tests", m, { busy: true }), []);
+  assert.deepEqual(assistantSuggestions("overview", m, idle), []);                     // no generic prompts
+  assert.ok(assistantSuggestions("tests", m, idle).every((s) => !/approve|generate|run the tests|apply/i.test(s.text))); // explain only
+});
+
+test("a fallback offer points to the budget panel where the developer decides", () => {
+  const m = meta({ requirements: { status: "approved" }, design: { status: "approved" }, code: { status: "failed" } }, { requirements: 1, design: 1 });
+  m.last_failure = { label: "generating code", phase: "code", at: 0, category: "fallback_offer", title: "The primary model could not take this step; g:flash could", detail: "", recovery: "Allow g:flash once…", retry: true, resumable: true, resets_at: null, offer: { model: "g:flash", reason: "provider_unavailable", reason_text: "", from: "a:m" } };
+  const n = nextAction({ meta: m, busy: false });
+  assert.equal(n.view, "activity");
+  assert.equal(n.cta, "Decide on the fallback");
+});

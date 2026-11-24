@@ -54,3 +54,7 @@ class ProjectMeta(BaseModel):
     repair_attempts: int = 0
     # Per-project overrides of the LLM budget (see llm/budget.py); empty = the configured defaults.
     budget: dict[str, float | int | None] = {}
+    # How the configured fallback model may be used (llm/fallback.py): disabled | ask | auto. Default: never.
+    fallback_policy: str = "disabled"
+    # "ask": a one-time permission for the next operation ({"model", "granted_at"}); cleared when that operation ends.
+    fallback_consent: dict[str, Any] | None = None

@@ -166,4 +166,36 @@ def fitness_checks(design: DesignModel | None, manifest: CodeManifest | None, so
     if drift is not None and drift.edited_files:
         checks.append(FitnessCheck(id="F10", title="No unreconciled hand edits", status="warning",
                                    detail="Files edited outside Wingman's change flow.", items=drift.edited_files))
+    for check in checks:
+        expected, basis, screen, action = FITNESS_DEFINITIONS.get(check.id, ("", "", "", ""))
+        check.expected, check.screen = expected, screen
+        check.basis = basis.format(code=f"code v{code_version}", design="the current design")
+        check.action = "" if check.status == "passed" else action
     return checks
+
+
+# id -> (what must hold, what it is computed from, screen that resolves it, what to do when it fails)
+FITNESS_DEFINITIONS = {
+    "F0": ("Code has been generated", "the code manifest", "code", "Generate the code."),
+    "F1": ("Every generated Python module parses", "AST parse of every source file of {code}", "code",
+           "Open the file named in the problem and fix the syntax error."),
+    "F2": ("Every class of the design exists in the code", "{design} vs AST classes of {code}", "maintenance",
+           "Reconcile design and code (Maintenance), or regenerate the missing class."),
+    "F3": ("Every designed method exists", "{design} vs AST methods of {code}", "maintenance",
+           "Reconcile design and code (Maintenance)."),
+    "F4": ("Parameter names and types match the design", "{design} vs AST signatures of {code}", "maintenance",
+           "Accept the code's signature into the design, or change the code back."),
+    "F5": ("Base classes and enum values match the design", "{design} vs AST of {code}", "maintenance",
+           "Reconcile design and code (Maintenance)."),
+    "F6": ("Imports only point to lower layers (models <- repositories <- services <- controllers)",
+           "import statements of {code}", "code", "Move the import or the logic to the correct layer."),
+    "F7": ("Package imports exist; third-party imports are declared in requirements.txt",
+           "import statements and requirements.txt of {code}", "code",
+           "Declare the dependency in requirements.txt or fix the import."),
+    "F8": ("The recorded entry point module exists", "code manifest and files of {code}", "code",
+           "Regenerate the entry point or record the correct one."),
+    "F9": ("A container built from the current code starts and answers", "the last deployment check", "deploy",
+           "Open Deployment: inspect the failed check, repair, and validate again."),
+    "F10": ("Every file change went through Wingman (or was reconciled)", "recorded hashes vs files on disk", "maintenance",
+            "Reconcile the hand edits in Maintenance."),
+}

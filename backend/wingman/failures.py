@@ -3,8 +3,8 @@
 The exception types already carry the cause (Wingman's own budget, the provider's spending limit, an LLM that is
 unavailable, a reply that never matched the schema, the sandbox …). This turns them into one record:
 
-    category   budget | quota | auth | configuration | provider_unavailable | invalid_output | sandbox | interrupted
-               | internal
+    category   budget | quota | auth | configuration | provider_unavailable | invalid_output | fallback_offer | sandbox
+               | interrupted | internal
     title      one sentence
     detail     the original message (no secrets: provider messages never contain keys)
     recovery   what to do next
@@ -22,6 +22,7 @@ import time
 from typing import Any
 
 from .llm import BudgetExceededError, LLMUnavailableError, ProviderQuotaError
+from .llm.fallback import FallbackConsentRequired
 
 _AUTH = re.compile(r"refused the key|rejected the api key|api key lacks|_API_KEY is not set|permission", re.I)
 _CONFIG = re.compile(r"does not serve this model|unknown (gemini )?model|check the model id", re.I)
@@ -43,6 +44,13 @@ def classify_failure(error: BaseException, label: str, phase: str = "") -> dict[
                              + ", then run the step again. Completed calls are re-used from the cache; Wingman does not "
                              "switch to another paid model on its own."),
                 "retry": False, "resumable": True, "resets_at": error.resets_at}
+    if isinstance(error, FallbackConsentRequired):
+        offer = error.offer
+        return {**base, "category": "fallback_offer", "offer": offer,
+                "title": f"The primary model could not take this step; {offer['model']} could",
+                "recovery": (f"Allow {offer['model']} once for the next step and run it again, or wait and retry with the "
+                             "primary model. Its calls count against the same budget; nothing switches without you."),
+                "retry": True, "resumable": True}
     if isinstance(error, LLMUnavailableError):
         if _AUTH.search(message):
             return {**base, "category": "auth", "title": "The AI provider refused the API key",

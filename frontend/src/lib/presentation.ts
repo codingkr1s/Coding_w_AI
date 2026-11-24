@@ -155,9 +155,10 @@ export function nextAction(ctx: Context): NextAction {
   if (failure) {
     // The backend classified why the last job failed: say that, and the one way forward.
     const where = (failure.phase && PHASES.find((p) => p.id === failure.phase)?.view) || "activity";
-    const budget = failure.category === "budget";
+    // budget and fallback decisions are made in the AI budget panel (Activity & budget)
+    const budget = failure.category === "budget" || failure.category === "fallback_offer";
     return { kind: "fix", title: failure.title, detail: failure.recovery, view: budget ? "activity" : where,
-      cta: budget ? "Open Activity & budget" : where === "activity" ? "Open Activity" : `Open ${phaseLabel(failure.phase as PhaseId)}`,
+      cta: failure.category === "fallback_offer" ? "Decide on the fallback" : budget ? "Open Activity & budget" : where === "activity" ? "Open Activity" : `Open ${phaseLabel(failure.phase as PhaseId)}`,
       needsYou: true, phase: (failure.phase || undefined) as PhaseId | undefined };
   }
   for (const id of order) {
@@ -264,8 +265,24 @@ export function elementLabel(ref: string): string {
  * No generic questions, never approvals or generation (those belong to the screens' gates), nothing while busy.
  * A suggestion is only sent when the developer clicks it (an explicit AI request).
  */
-export function assistantSuggestions(_view: string, meta: ProjectMeta, run: Runtime, selected?: string | null): Suggestion[] {
-  if (run.busy || !selected || !(meta.versions.design ?? 0)) return [];
+/** Questions that fit the screen (no duplicate of its own buttons: these only ask the agents to explain). */
+const VIEW_QUESTIONS: Record<string, (meta: ProjectMeta) => Suggestion[]> = {
+  tests: (meta) => (meta.versions.testrun ?? 0) ? [
+    ...(meta.phases.tests.status === "failed" ? [{ label: "Explain the failing tests", text: "Explain the current test failures: which causes are shared, and what evidence supports each one." }] : []),
+    { label: "What is not verified yet?", text: "Which requirements and acceptance criteria have no passing test evidence, and why?" },
+  ] : [],
+  deploy: (meta) => (meta.versions.deploy ?? 0) ? [
+    ...(meta.phases.deploy.status === "failed" ? [{ label: "Why did the deployment fail?", text: "Explain why the last deployment check failed, using the recorded check output." }] : []),
+    { label: "How do I run it?", text: "How do I build and run this application with the generated deployment files?" },
+  ] : [],
+  blueprint: (meta) => (meta.versions.code ?? 0) ? [{ label: "Explain the statuses", text: "Explain what the Blueprint statuses mean for this project right now, and what is stale or unverified." }] : [],
+  verify: (meta) => (meta.versions.testrun ?? 0) ? [{ label: "Biggest verification gap?", text: "What is the biggest gap in the verification evidence of this project, and what would close it?" }] : [],
+};
+
+export function assistantSuggestions(view: string, meta: ProjectMeta, run: Runtime, selected?: string | null): Suggestion[] {
+  if (run.busy) return [];
+  if (!selected) return VIEW_QUESTIONS[view]?.(meta) ?? [];
+  if (!(meta.versions.design ?? 0)) return [];
   if (/^REQ-\d+$/.test(selected) || selected.startsWith("test:")) return [];   // requirements have their own focus panel
   const label = elementLabel(selected);
   return [{ label: `Explain ${label}`, text: `Explain ${label} (${selected}): what it is responsible for and why it is designed this way.` }];

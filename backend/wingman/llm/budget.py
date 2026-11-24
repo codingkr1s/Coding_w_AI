@@ -88,6 +88,7 @@ class CallScope:
     totals: Callable[[], ProjectTotals]
     cache: "LLMCache | None" = None
     fresh: bool = False          # skip cache reads (an explicit "try again"); results are still stored
+    fallback: Any = None         # llm.fallback.FallbackGrant: what this operation may do when the primary fails
 
     def check(self) -> None:
         t = self.totals()

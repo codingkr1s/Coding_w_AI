@@ -21,6 +21,7 @@ from .mock_provider import MockProvider
 from .ollama_provider import OllamaProvider
 from .openrouter_provider import OpenRouterProvider
 from .budget import CallScope, LLMCache
+from .fallback import REASON_TEXT, FallbackConsentRequired, eligible_reason, incompatibility
 from .router_errors import LLMUnavailableError
 from .schema import extract_json, strict_schema
 
@@ -116,6 +117,7 @@ class LLMRouter:
                                      "cost_usd": 0.0, "cost_known": True, "seconds": 0.0, "op": scope.operation.op_id})
                     return LLMResult(value, entry.get("model", "cache"), Usage(), 0)
 
+        last_error: ProviderError | None = None
         for spec in config.chain:
             provider_name, _, model = spec.partition(":")
             provider = self.providers.get(provider_name)
@@ -142,19 +144,91 @@ class LLMRouter:
                                  "error": str(e)})
                 raise ProviderQuotaError(str(e), resets_at=e.resets_at) from e
             except ProviderError as e:
+                last_error = e
                 failures.append(f"{spec}: {e}")
                 _emit(on_event, {"type": "llm", "agent": agent, "task": task, "model": spec,
                                  "status": "failed", "error": str(e)})
 
-        raise LLMUnavailableError(
-            "No model could complete this step. " + " | ".join(failures)
-            + ". Configure a provider in .env (see .env.example) or set WINGMAN_LLM=mock."
-        )
+        message = ("No model could complete this step. " + " | ".join(failures)
+                   + ". Configure a provider in .env (see .env.example) or set WINGMAN_LLM=mock.")
+        fallback = await self._fallback(
+            config.chain, last_error, message, agent=agent, task=task, system=system, messages=messages, schema=schema,
+            json_schema=json_schema, max_tokens=max_tokens, effort=config.effort, on_event=on_event, scope=scope)
+        if fallback is not None:
+            return fallback
+        raise LLMUnavailableError(message)
+
+    async def _fallback(
+        self, chain: list[str], error: ProviderError | None, message: str, *, agent: str, task: str, system: str,
+        messages: list[dict[str, Any]], schema: type[BaseModel] | None, json_schema: dict | None, max_tokens: int,
+        effort: str | None, on_event: EventSink | None, scope: CallScope | None,
+    ) -> LLMResult | None:
+        """The project's explicitly authorised fallback (llm/fallback.py), or None when it must not or cannot be used."""
+        grant = scope.fallback if scope is not None else None
+        if grant is None or grant.config is None or grant.policy == "disabled":
+            return None
+        cfg = grant.config
+        reason = eligible_reason(error, chain, cfg)
+        if reason is None:
+            return None
+        base = {"type": "llm", "agent": agent, "task": task, "model": cfg.model, "fallback_from": chain[0] if chain else "",
+                "fallback_reason": reason, **({"op": scope.operation.op_id} if scope else {})}
+        provider = self.providers.get(cfg.provider)
+        problem = incompatibility(cfg, schema_required=schema is not None, system=system, messages=messages,
+                                  max_tokens=max_tokens)
+        if provider is None:
+            problem = f"provider '{cfg.provider}' is unknown"
+        elif problem is None:
+            ok, detail = await provider.status()
+            problem = None if ok else f"it is not configured ({detail})"
+        if problem is not None:
+            _emit(on_event, {**base, "status": "fallback_rejected", "error": problem})
+            raise LLMUnavailableError(f"{message} The fallback {cfg.model} was not used: {problem}.")
+        if not grant.allowed:
+            _emit(on_event, {**base, "status": "fallback_offered"})
+            raise FallbackConsentRequired(
+                f"{message} A fallback model ({cfg.model}) could take this step because {REASON_TEXT[reason]}; this "
+                "project asks before switching.",
+                {"model": cfg.model, "reason": reason, "reason_text": REASON_TEXT[reason], "from": chain[0] if chain else ""})
+        key = None
+        if scope is not None and scope.cache is not None:
+            # Stored under the FALLBACK model's identity: a later run on the primary never reuses it as its own answer.
+            key = LLMCache.key(agent=agent, task=task, chain=[cfg.model], effort=effort, system=system,
+                               messages=messages, schema=json_schema)
+            entry = None if scope.fresh else scope.cache.get(key)
+            if entry is not None:
+                try:
+                    value = schema.model_validate(entry["value"]) if schema else str(entry["value"])
+                except (ValidationError, KeyError, TypeError):
+                    value = None
+                if value is not None:
+                    scope.operation.cached += 1
+                    _emit(on_event, {**base, "model": entry.get("model", cfg.model), "status": "cached", "attempt": 0,
+                                     "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "cost_known": True,
+                                     "seconds": 0.0})
+                    return LLMResult(value, entry.get("model", cfg.model), Usage(), 0)
+        _emit(on_event, {**base, "status": "fallback_started"})
+
+        def tagged(event: dict[str, Any]) -> None:
+            _emit(on_event, {**event, "fallback_from": base["fallback_from"], "fallback_reason": reason})
+
+        result = await self._complete_with(
+            provider, cfg.model.partition(":")[2], cfg.model, agent=agent, task=task, system=system, messages=messages,
+            schema=schema, json_schema=json_schema, max_tokens=max_tokens, effort=effort, on_event=tagged, scope=scope,
+            ceiling=cfg.max_output_tokens)
+        if key is not None and scope is not None and scope.cache is not None:
+            stored = result.value.model_dump(mode="json") if isinstance(result.value, BaseModel) else result.value
+            scope.cache.put(key, {"value": stored, "model": result.model, "agent": agent, "task": task,
+                                  "fallback_from": base["fallback_from"], "fallback_reason": reason})
+        if grant.on_used is not None:
+            grant.on_used({"model": cfg.model, "reason": reason, "agent": agent, "task": task})
+        return result
 
     async def _complete_with(
         self, provider: Provider, model: str, spec: str, *, agent: str, task: str, system: str,
         messages: list[dict[str, Any]], schema: type[BaseModel] | None, json_schema: dict | None,
         max_tokens: int, effort: str | None, on_event: EventSink | None, scope: CallScope | None = None,
+        ceiling: int = MAX_TOKENS_CEILING,
     ) -> LLMResult:
         conversation = list(messages)
         total = Usage()
@@ -186,9 +260,9 @@ class LLMRouter:
             except (ValueError, ValidationError) as e:
                 last_error = _short_error(e)
 
-            if response.stop_reason == "max_tokens" and max_tokens < MAX_TOKENS_CEILING:
+            if response.stop_reason == "max_tokens" and max_tokens < ceiling:
                 # Output was cut off: same conversation, more room.
-                max_tokens = min(max_tokens * 2, MAX_TOKENS_CEILING)
+                max_tokens = min(max_tokens * 2, ceiling)
                 continue
             conversation = conversation + [
                 _assistant_turn(provider.name, response),

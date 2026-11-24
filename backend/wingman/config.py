@@ -10,6 +10,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from .llm.budget import BudgetLimits
+from .llm.fallback import FallbackConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,6 +42,8 @@ class Settings:
     allow_unsandboxed: bool = False  # run generated tests directly on the host (explicit opt-in only)
     budget: BudgetLimits = field(default_factory=BudgetLimits)
     llm_cache: bool = True           # reuse validated answers for identical requests (per project)
+    # Optional fallback model ([fallback] in models.toml). Each project decides whether it may be used (llm/fallback.py).
+    fallback: FallbackConfig | None = None
 
     def agent_config(self, agent: str) -> AgentModelConfig:
         if self.force_mock:
@@ -83,4 +86,14 @@ def load_settings(env_file: Path | None = None) -> Settings:
         agents=agents,
         budget=BudgetLimits.from_dict(raw.get("budget", {})),
         llm_cache=os.getenv("WINGMAN_LLM_CACHE", "1").strip() != "0",
+        fallback=_fallback_config(raw.get("fallback", {})),
     )
+
+
+def _fallback_config(raw: dict) -> FallbackConfig | None:
+    model = (os.getenv("WINGMAN_FALLBACK_MODEL") or raw.get("model") or "").strip()
+    if not model or ":" not in model:
+        return None
+    return FallbackConfig(model=model, structured=bool(raw.get("structured", True)),
+                          context_tokens=int(raw.get("context_tokens", 128_000)),
+                          max_output_tokens=int(raw.get("max_output_tokens", 32_000)))

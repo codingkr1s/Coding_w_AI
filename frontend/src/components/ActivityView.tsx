@@ -8,11 +8,14 @@ import { ViewHeader } from "./ViewHeader";
 import { Badge, Card, cn, formatCost, SectionTitle, timeAgo } from "./ui";
 import type { ViewProps } from "./Workspace";
 
-export function ActivityView({ state, health }: ViewProps & { health: Health | null }) {
-  const calls = [...state.calls].reverse();
-  const ok = state.calls.filter((c) => c.status === "ok");
-  const cached = state.calls.filter((c) => c.status === "cached").length;
-  const failed = state.calls.length - ok.length - cached;
+export function ActivityView({ state, health, goto }: ViewProps & { health: Health | null }) {
+  // fallback_* entries are routing notices, not requests: they are not counted as calls
+  const requests = state.calls.filter((c) => c.status === "ok" || c.status === "cached" || c.status === "failed");
+  const calls = [...requests].reverse();
+  const ok = requests.filter((c) => c.status === "ok");
+  const cached = requests.filter((c) => c.status === "cached").length;
+  const failed = requests.filter((c) => c.status === "failed").length;
+  const viaFallback = ok.filter((c) => c.fallback_from).length;
   const tokens = ok.reduce((n, c) => n + (c.input_tokens ?? 0) + (c.output_tokens ?? 0), 0);
   const seconds = ok.reduce((n, c) => n + (c.seconds ?? 0), 0);
 
@@ -25,17 +28,19 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
-        <Stat label="LLM calls" value={String(ok.length)} hint={`${failed ? `${failed} failed` : "no failures"}${cached ? ` · ${cached} reused from cache` : ""}`} />
-        <Stat label="Tokens" value={tokens.toLocaleString()} />
-        <Stat label="Cost" value={formatCost(state.meta?.cost.usd ?? 0)} />
-        <Stat label="Model time" value={`${seconds.toFixed(0)} s`} />
+        <Stat label="AI requests (this project)" value={String(ok.length)} hint={`${failed ? `${failed} failed` : "no failed request"}${cached ? ` · ${cached} answered from cache` : ""}${viaFallback ? ` · ${viaFallback} by the fallback model` : ""}`} />
+        <Stat label="Tokens (this project)" value={tokens.toLocaleString()} hint="input + output of paid requests" />
+        <Stat label="Project spend" value={formatCost(state.meta?.cost.usd ?? 0)} hint={`as reported per request${state.meta?.cost.uncertain ? "; some prices unknown" : ""}`} />
+        <Stat label="Model time" value={`${seconds.toFixed(0)} s`} hint="sum of request durations" />
       </div>
 
       <div className="mb-5 grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <OperationsInspector ops={state.ops} calls={state.calls} busy={state.busy} />
+          <OperationsInspector ops={state.ops} calls={state.calls} busy={state.busy} goto={goto} />
         </div>
-        <BudgetPanel projectId={state.meta!.id} tick={state.tick} busy={state.busy} />
+        <BudgetPanel projectId={state.meta!.id} tick={state.tick} busy={state.busy}
+          offer={state.meta?.last_failure?.category === "fallback_offer" ? state.meta.last_failure.offer : null}
+          failedStep={state.meta?.last_failure?.label} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -63,6 +68,7 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
                       <td className="px-2 py-1.5 font-mono text-slate-400">{c.task}</td>
                       <td className="px-2 py-1.5 font-mono text-slate-300">
                         {c.model}
+                        {c.fallback_from && <div className="mt-0.5 font-sans text-violet-300">fallback for {c.fallback_from} ({c.fallback_reason?.replace(/_/g, " ")})</div>}
                         {c.status === "failed" && <div className="mt-0.5 font-sans text-rose-300">{c.error}</div>}
                         {c.attempt && c.attempt > 1 && <div className="mt-0.5 font-sans text-amber-300">repair attempt {c.attempt}</div>}
                       </td>
@@ -108,8 +114,8 @@ export function ActivityView({ state, health }: ViewProps & { health: Health | n
             </ul>
           )}
           <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
-            Fallback chains live in <code className="font-mono">config/models.toml</code>. Green marks the model currently
-            in use.
+            Chains live in <code className="font-mono">config/models.toml</code>. Green marks the model currently in use. An
+            optional fallback model is enabled per project under AI budget.
           </p>
         </Card>
       </div>

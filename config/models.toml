@@ -79,3 +79,15 @@ effort = "low"
 # An entry whose provider has no key is skipped, so a chain with a gemini entry first and an
 # anthropic entry second works with either key. "effort" becomes Gemini's thinking level for
 # Gemini 3 and later; older models (2.5) ignore it.
+
+# --- Optional fallback model (off unless configured here AND enabled per project) -----------------------
+# Used only when the chain above fails in a way another model can help with (outage, a rate limit on a
+# different provider, an unsupported response mode, invalid structure after repair), never for Wingman's
+# budget, the key's spending limit, key/configuration errors or refusals. Each project chooses under
+# Activity & budget: disabled (default) / ask before switching / automatic. Declare what it supports:
+# Wingman checks structured output, context window and output limit before every use.
+# [fallback]
+# model = "gemini:gemini-3.6-flash"      # needs GEMINI_API_KEY; or WINGMAN_FALLBACK_MODEL in .env
+# structured = true
+# context_tokens = 1000000
+# max_output_tokens = 65536
