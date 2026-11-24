@@ -115,6 +115,59 @@ The axe run found two real accessibility issues, both fixed:
 
 The existing `deploy-check.mjs` (diagnosis, approval and repair of the SQLite failure) was re-run with Run & Preview on the same page, on a copy with the original faulty Dockerfile: all checks passed. A timing wait was added before clicking the repair button.
 
+## Dedicated workspace (24 Nov 2026)
+
+Run & Preview was moved out of P6 into its own page, `#/p/<id>/preview`. Again **no real LLM call** was made: the mock server, and the mock provider in tests.
+
+| Suite | Result |
+|---|---|
+| Backend pytest, full suite | **412 passed, 8 skipped, 0 failed** (5 new in `tests/test_runtime_workspace.py`) |
+| Frontend `npm test` | **115 passed** (2 new: the sidebar mark and the P6 link) |
+| TypeScript `tsc --noEmit` | no errors |
+| Production build | succeeded |
+| `frontend/scripts/run-preview-check.mjs` (rewritten for the page) | **98/98 passed** |
+| `frontend/scripts/deploy-check.mjs` (P6 regression, copy with the faulty Dockerfile) | **all 28 passed** |
+
+`test_runtime_workspace.py` covers:
+- **The assistant's runtime summary:** the type, the session, the usage lines from the help, the commands with exit codes and output, outdated, and the startup error.
+- **A question from the page:** it is answered by DevOps with that summary, and the output is not copied into the chat.
+- **Without the page context:** the summary is not sent.
+- **An unknown `view`:** refused with 422.
+- **Polling the status:** makes no AI call.
+
+`run-preview-check.mjs` ran with real Edge, real Docker and a workspace of copies (the Sports Booking Manager, Greeter and Broken greeter).
+- **Navigation:**
+  - The entry sits directly between P6 and P7, with its own icon, and is neutral without a session. "P8" appears nowhere.
+  - The sidebar entry and P6's "Open Run & Preview" both open the route.
+  - P6 no longer embeds the console, iframe or state.
+  - A direct URL works at 1440, 1280 and 900 px, with no horizontal scroll.
+- **CLI:**
+  - Launched, with suggestions from the help and a template with its usage line.
+  - Court, customer and two bookings created; the list persisted.
+  - The 24-hour rule gives exit 1, an unknown command gives exit 2, and the app keeps running. ArrowUp works.
+  - The runner measures 840×584 px at 1440. The input and the Run button stay usable at 1280 and 900.
+- **Session across navigation:**
+  - The sidebar shows "Running" on other pages.
+  - Living Blueprint and back: the same session id, the same output, and no second launch.
+  - Browser back and forward work.
+  - Switching to another project shows its own state; switching back gives the same session.
+  - After a refresh, the same session.
+- **Restart:** a new session with the same data.
+- **Outdated:** a source file in the copy was changed while running. The page then said "This preview is running an older version. Rebuild and relaunch to use the latest changes.", and the sidebar showed "Outdated". "Rebuild and relaunch" ran the new code.
+- **Assistant:** it shows the page context and suggestions, and opening it made no AI call. A suggested question was answered by DevOps (mock answer).
+- **Stop and reset:** stop makes the entry neutral. Reset needs confirmation and empties the database.
+- **Web:**
+  - Real readiness, embedded from its own origin and sandboxed.
+  - "Open in browser" opens a new tab with `noopener`, and the iframe is 680 px high.
+  - The static JS and CSS and the form work. The page cannot read Wingman, and a forged API call is blocked.
+  - Evidence and back: the same session, still **one** container, and the server kept its state (#2).
+  - Refresh, the collapsible logs (`POST /api/greet`) and the session details work.
+  - Stop: the URL is gone and no container is left.
+- **Startup failure:** "Failed to run" with the real `GREETER_SECRET` error. The sidebar shows the preview as failed, not the deployment, and "Run deployment checks" is offered. No container is left.
+- **axe (WCAG 2.2 AA):** 0 serious or critical issues, light and dark, in six states.
+
+**Not verified in the browser:** the 30-minute idle expiry. It is covered by the Docker test `test_runtime.py`, which sets the session's activity time back. The UI shows "Stopped (expired)" from the backend state.
+
 ## Not verified
 
 - **WebSocket traffic in a preview.** It is architecturally possible (direct port, no proxy), but the fixture has no WebSocket.

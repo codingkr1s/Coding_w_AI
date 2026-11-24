@@ -1,7 +1,7 @@
 # Run & Preview: implementation
 
-Run the real generated application from P6 Deployment: command-line tools through a command runner, web services as
-a live page. No AI call is involved at any point. Security model: `RUN_PREVIEW_SECURITY.md`. Evidence:
+Run the real generated application in its own workspace, **Run & Preview** (`#/p/<project>/preview`), directly below
+P6 Deployment in the sidebar: command-line tools through a command runner, web services as a live page. No AI call is involved at any point. Security model: `RUN_PREVIEW_SECURITY.md`. Evidence:
 `RUN_PREVIEW_VALIDATION.md`.
 
 ## Audit (what existed, what is reused)
@@ -21,7 +21,30 @@ Nothing like a runtime or preview existed.
 
 - `wingman/runtime.py`: `RuntimeManager`, which owns sessions, Docker calls, cleanup and versioning. It is created once per app.
 - `wingman/api_runtime.py`: the HTTP contract, registered from `api.py`, plus an Origin guard for state-changing requests.
-- `frontend/src/components/RunPreview.tsx`: the section in P6. It contains the command console (CLI), the embedded page (web), controls, logs and runtime activity. The pure helpers live in `lib/runtime.ts`, with tests.
+- `frontend/src/components/RunPreviewView.tsx`: the Run & Preview page, the one implementation of launch, stop, restart, reset, the command console (CLI), the embedded page (web), logs, session details and runtime activity. The pure helpers live in `lib/runtime.ts`, with tests.
+- `frontend/src/lib/useRuntime.ts`: the runtime status of the open project, held by the workspace (`RuntimeContext`). The sidebar, P6 and the page read the same status, so leaving the page neither stops the session nor starts a second one.
+
+## Workspace, navigation and P6
+
+- **Route.** `#/p/<project>/preview`, in the existing hash router (`useHashRoute`): direct links, refresh, back and forward and project switching work like every other view.
+- **Not a phase.** The seven phases are unchanged. Run & Preview is a sidebar entry right below P6 Deployment, with a play icon and no phase code or approval.
+  - The entry is neutral while no session exists.
+  - It shows a small mark only for a session that is launching, running, outdated or failed (`railIndicator`).
+  - The mark is the preview session's state, never P6's approval status.
+- **P6.** It is back to deployment: files, checks, build, startup verification, diagnosis, repair and approval. The embedded console is gone. A "Run & Preview" card links to the workspace (`deployPreviewLink`):
+  - prominent once the deployment is verified;
+  - after a failure, it says to resolve the failure in P6 first;
+  - when stale, it asks to verify again.
+
+  The link never bypasses a check.
+- **Session across navigation.** The backend owns the session and its command history (the last 50 commands).
+  - The status is reloaded on every runtime event from the event stream. It is polled every second while launching, and every 15 s while running, to notice a crash or an idle expiry.
+  - Returning to the page shows the same session and output.
+  - Polling never keeps a session alive: only an open web preview reports activity, once a minute while visible.
+- **Assistant.** On the page, the assistant shows "Run & Preview" with page-specific suggestions. Opening the page or the assistant makes no AI call.
+  - A question sent from the page carries `context: {view: "preview"}`. The backend then adds a deterministic summary of the runtime state (`RuntimeManager.assistant_context`): the type, the session, the startup error, the usage lines from the help, and the last six commands with exit codes and shortened output.
+  - Questions are answered by DevOps (`devops.explain`). Changes and approvals keep their normal path.
+  - Runtime output goes to the model only with such a question, and it is never copied into the conversation.
 
 Session states are `launching`, `running`, `stopping`, `stopped`, `failed` and `expired`. Two further states are derived:
 - `outdated`: the code changed since the launch;
@@ -66,7 +89,7 @@ Session states are `launching`, `running`, `stopping`, `stopped`, `failed` and `
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/projects/{id}/runtime` | availability, session, outdated flag, suggestions, recent runtime events |
+| GET | `/api/projects/{id}/runtime` | availability, session, outdated flag, suggestions, recent runtime events (no AI call) |
 | POST | `/api/projects/{id}/runtime/launch` | start (returns at once; the state goes from launching to running or failed) |
 | POST | `/api/projects/{id}/runtime/{sid}/command` | CLI: `{line}` → `{argv, exit_code, stdout, stderr, duration, timed_out}` |
 | POST | `/api/projects/{id}/runtime/{sid}/stop` | idempotent |

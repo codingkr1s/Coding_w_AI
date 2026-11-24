@@ -45,6 +45,15 @@ Each claim below is tested in `backend/tests/test_runtime.py`, which runs real D
 - **Reset.** It needs `{confirm: true}` (otherwise 422) and a confirmation dialog in the UI. It removes only that volume. The project folder is never used as the database: no `*.db` appears in `app/`.
 - **Logging.** Runtime events record the outcome (exit code, number of arguments), **not** the command text, because it may contain personal data. Tested: the stored events contain no argument. The command history is kept only in memory, for the running session.
 
+## The dedicated workspace (`#/p/<id>/preview`)
+
+Moving Run & Preview out of P6 changed only the frontend: the same endpoints, guards, limits and isolation apply.
+
+- **No new host access, no new endpoint.** The only backend additions are an optional chat context `view: "preview"` (a literal; anything else is refused with 422) and a read-only text summary of the session for the assistant.
+- **No second session.** The status lives at workspace level and the backend lock keeps one session per project. Tested: navigating away and back, browser back and forward, refresh and project switching keep the same session id and one container.
+- **No hidden keep-alive.** Status polling does not count as activity. Only an open web preview reports activity, so a forgotten session still expires after 30 minutes.
+- **The assistant.** Runtime output reaches the model only when the developer sends a question from the page. It is never copied into the chat history. Opening the page makes no AI call (tested).
+
 ## Not protected / out of scope
 
 - **Single-user only.** Wingman has no user accounts. Run & Preview inherits that: anyone who can reach Wingman on this machine can operate it, and Wingman binds to `127.0.0.1`.
