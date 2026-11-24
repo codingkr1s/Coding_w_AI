@@ -1,48 +1,65 @@
-import { AlertTriangle, Check, ChevronDown, CircleCheckBig, FlaskConical, PackageCheck, Play, ShieldAlert, Stethoscope, Wand2, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, CircleCheckBig, FlaskConical, History, Info, Loader2, PackageCheck, PenLine, Play, ShieldAlert, Stethoscope, Wand2 } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../lib/api";
-import { CATEGORY, lead, recoveryFor, REQUIREMENT_STATE, SECTION_ORDER, semanticTests, type Recovery } from "../lib/testing";
-import type { FailureGroup, PreflightReport, SandboxStatus, TestCase } from "../lib/types";
+import { CATEGORY, CERTAINTY, groupSummary, lead, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, type Recovery } from "../lib/testing";
+import { testingApi } from "../lib/testingApi";
+import type { FailureCategory, FailureGroup, PreflightReport, SandboxStatus, TestCase } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
 import { GateDialog, type GateInfo } from "./GateDialog";
+import { CoverageGrid } from "./testing/CoverageGrid";
+import { ResultsBrowser, TestRow } from "./testing/ResultsBrowser";
+import { TestDraftDrawer, type Draft } from "./testing/TestDraftDrawer";
+import { TestFiles } from "./testing/TestFiles";
 import { Banner, ViewHeader } from "./ViewHeader";
-import { Badge, Button, Card, cn, EmptyState, RefChip, SectionTitle } from "./ui";
+import { Badge, Button, Card, cn, EmptyState, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
 
-const OUTCOME = {
-  passed: { tone: "emerald", icon: Check, label: "passed" },
-  failed: { tone: "rose", icon: X, label: "failed" },
-  error: { tone: "amber", icon: ShieldAlert, label: "could not run" },
-  skipped: { tone: "slate", icon: AlertTriangle, label: "skipped" },
-} as const;
+type Tab = "results" | "coverage" | "files";
+type PendingGate = "approve" | "regenerate" | { recovery: Recovery } | { targeted: string[] };
+const GROUPS_SHOWN = 5;
 
 /**
- * P5. The run is read through its root causes: a missing dependency that breaks 55 tests is one finding with one
- * repair, not 55 red rows. Every recovery says whether it uses AI, changes files and needs approval. The individual
- * results stay one click away.
+ * P5. What tests exist, what ran, what passed, what failed, what is not verified, and what to do next. The run is read
+ * through its failure groups (a missing dependency that breaks 55 tests is one finding, not 55 red rows); every recovery
+ * says whether it uses AI, changes files and needs approval. All results are browsable directly; coverage is shown per
+ * acceptance criterion; tests can be added by hand or requested from the Tester for selected criteria.
  */
 export function TestsView({ state, actions, selected, onSelect, goto }: ViewProps) {
   const projectId = state.meta!.id;
   const phase = state.meta!.phases.tests;
   const codeApproved = state.meta!.phases.code.status === "approved";
   const { data } = useRemote(() => api.tests(projectId), state.tick);
+  const inventory = useRemote(() => testingApi.inventory(projectId), state.tick).data;
   const sandbox = useRemote<SandboxStatus>(() => api.sandbox(), state.tick).data;
-  const [gate, setGate] = useState<"approve" | { recovery: Recovery } | null>(null);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const verification = useRemote(() => (tab === "coverage" ? api.verification(projectId) : Promise.resolve(null)), state.tick, tab).data;
+  const [gate, setGate] = useState<PendingGate | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [applied, setApplied] = useState<string | null>(null);
+  const [allGroups, setAllGroups] = useState(false);
+  const [category, setCategory] = useState<FailureCategory | "all">("all");
 
   const report = data?.report ?? null;
   const analysis = data?.analysis ?? null;
   const preflight = data?.preflight ?? null;
+  const currency = analysis?.currency ?? null;
   const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "test_fix" ? data.proposal : null;
-  const hasTests = phase.status !== "locked" && phase.status !== "active" ? true : !!report;
+  const hasTests = (inventory?.files.length ?? 0) > 0;
   const blocking = preflight?.issues.filter((i) => i.severity === "blocking") ?? [];
-  // A blocking preflight taken after the last run ended: that run attempt stopped before the tests ("Run anyway" runs
-  // them; its preflight then lies inside the run's time window).
   const notRun = blocking.length > 0 && (!report || preflight!.checked_at > (report.started_at ?? 0) + report.duration + 1);
-  const top = lead(analysis, preflight, !notRun);
+  const stage = testingStage({
+    phase: phase.status, busyLabel: state.busy ? state.busyLabel : "", hasTests, report,
+    currency, proposalPending: !!proposal && Object.keys(proposal.diffs).length > 0,
+  });
+  const working = ["generating", "preflight", "running", "diagnosing", "applying"].includes(stage);
+  const historical = !!report && (stage === "running" || stage === "applying");
+  const top = historical ? null : lead(analysis, preflight, !notRun);
   const toDiagnose = analysis ? semanticTests(analysis) : 0;
+  const activeTab: Tab = tab ?? (report ? "results" : "files");
+  const outcomes = Object.fromEntries((report?.cases ?? []).map((c) => [c.id, c.outcome]));
 
   const perform = async (r: Recovery) => {
     setError(null);
@@ -60,6 +77,13 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
     }
   };
   const start = (r: Recovery) => (r.approval ? setGate({ recovery: r }) : void perform(r));
+  const run = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
+  const groups = analysis?.groups ?? [];
+  const filtered = groups.filter((g) => category === "all" || g.category === category);
+  const visibleGroups = allGroups ? filtered : filtered.slice(0, GROUPS_SHOWN);
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-6">
@@ -70,13 +94,16 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
         status={phase.status}
         actions={
           <>
-            <Button disabled={!codeApproved || state.busy} onClick={() => api.generateTests(projectId)}>
-              <FlaskConical className="size-4" aria-hidden /> {report ? "Regenerate tests" : "Generate tests"}
+            <Button disabled={!codeApproved || state.busy} onClick={() => (hasTests ? setGate("regenerate") : void run(() => api.generateTests(projectId)))}>
+              <FlaskConical className="size-4" aria-hidden /> {hasTests ? "Regenerate tests" : "Generate tests"}
             </Button>
-            <Button variant={blocking.length ? "secondary" : "primary"} disabled={!hasTests || state.busy || phase.status === "locked"} onClick={() => api.runTests(projectId)}>
+            <Button disabled={!hasTests || state.busy} onClick={() => setDraft({ path: "tests/test_added.py", content: "import pytest\n\n\n", baseSha: "", isNew: true })}>
+              <PenLine className="size-4" aria-hidden /> Add a test
+            </Button>
+            <Button variant={blocking.length || !hasTests ? "secondary" : "primary"} disabled={!hasTests || state.busy || phase.status === "locked"} onClick={() => void run(() => api.runTests(projectId))}>
               <Play className="size-4" aria-hidden /> Run tests
             </Button>
-            {report?.ok && phase.status !== "approved" && (
+            {report?.ok && currency?.valid !== false && phase.status !== "approved" && (
               <Button onClick={() => setGate("approve")} disabled={state.busy}>
                 <CircleCheckBig className="size-4" aria-hidden /> Approve
               </Button>
@@ -91,34 +118,68 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
           <span className="text-[13px] opacity-90"> — {sandbox.detail}</span>
         </Banner>
       )}
-      {(phase.status === "stale" || analysis?.stale) && (
+
+      {/* where the testing workflow stands: one line, derived from the backend */}
+      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-[var(--surface)] px-4 py-2.5 text-sm shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]" data-test-stage={stage}>
+        <Badge tone={STAGE[stage].tone}>{working && <Loader2 className="size-3 animate-spin" aria-hidden />} {STAGE[stage].label}</Badge>
+        {inventory && hasTests && <span className="text-slate-400">{inventory.files.length} test files · {inventory.total} tests</span>}
+        {report && <span className="text-slate-400">· last run on code v{report.code_version}{report.cases.length ? ` · ${report.cases.length} results` : ""} · {report.runner}</span>}
+        <span className="text-slate-500">· code v{data?.code_version ?? "?"}</span>
+        <NextStep stage={stage} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0} />
+      </div>
+
+      {historical && (
+        <Banner tone="sky" icon={<History className="size-4" aria-hidden />}>
+          <b>{stage === "applying" ? "Applying the repair, then running the tests again." : "Running the tests now."}</b> The results below are from the
+          previous run (code v{report!.code_version}) and are shown as history until this run finishes; they are not the current state.
+        </Banner>
+      )}
+      {!historical && currency?.state === "stale" && (
         <Banner tone="amber" icon={<AlertTriangle className="size-4" aria-hidden />}>
-          These results are from code v{report?.code_version}; the code changed since ({phase.note || "newer version"}). Run the tests again before relying on them.
+          {currency.reason}
+        </Banner>
+      )}
+      {!historical && currency?.state !== "stale" && phase.status === "stale" && report && (
+        <Banner tone="amber" icon={<AlertTriangle className="size-4" aria-hidden />}>
+          {phase.note || "The tests changed since this run."} Run the tests to turn the current tests into evidence.
+        </Banner>
+      )}
+      {!historical && currency?.state === "equivalent" && (
+        <Banner tone="sky" icon={<Info className="size-4" aria-hidden />}>
+          {currency.reason}
+        </Banner>
+      )}
+      {applied && (
+        <Banner tone="sky" icon={<Info className="size-4" aria-hidden />}>
+          <span>Saved <span className="font-mono">{applied}</span>. It is not evidence until it runs.</span>{" "}
+          <Button size="sm" variant="primary" className="ml-2" disabled={state.busy} onClick={() => { setApplied(null); void run(() => api.runTests(projectId)); }}>
+            <Play className="size-3.5" aria-hidden /> Run the tests
+          </Button>
         </Banner>
       )}
       {error && <p role="alert" className="mb-3 text-sm tone-danger">{error}</p>}
 
-      {preflight && (blocking.length > 0 || preflight.issues.some((i) => i.severity === "warning")) && (
+      {preflight && !historical && (blocking.length > 0 || preflight.issues.some((i) => i.severity === "warning")) && (
         <PreflightCard preflight={preflight} busy={state.busy} notRun={notRun} onRecover={start}
-          onRunAnyway={() => void api.runTests(projectId, true)} onCheck={() => void api.preflight(projectId)} />
+          onRunAnyway={() => void run(() => api.runTests(projectId, true))} onCheck={() => void run(() => api.preflight(projectId))} />
       )}
 
-      {!report && !notRun && (
-        <EmptyState icon={<FlaskConical className="size-5" />} title={codeApproved ? "No test run yet" : "Approve the code first"}>
-          Tests are written from the requirements and design, tagged with the requirement they verify, then executed in isolation.
+      {!report && !hasTests && !notRun && (
+        <EmptyState icon={<FlaskConical className="size-5" />} title={stage === "generating" ? "The Tester is writing the tests" : codeApproved ? "No tests yet" : "Approve the code first"}>
+          Tests are written from the requirements and design, tagged with the requirement and acceptance criterion they verify, then executed in isolation.
           Before each run Wingman checks that the test environment can import the application.
         </EmptyState>
       )}
 
       {report && (
-        <>
+        <div className={cn(historical && "opacity-60")}>
           {top && (
             <section aria-label="Diagnosis" className={cn("mb-5 rounded-xl p-4 ring-1 ring-inset",
               top.tone === "ok" ? "bg-tone-success ring-emerald-400/25" : top.tone === "warn" ? "bg-tone-warning ring-amber-400/25" : "bg-[var(--surface)] shadow-[var(--shadow)] ring-[var(--line)]")}>
               <h2 className="text-base font-semibold text-slate-100">{notRun ? `Last run (code v${report.code_version}): ` : ""}{top.title}</h2>
               {top.detail && <p className="mt-1 text-sm text-slate-400">{top.detail}</p>}
-              {analysis?.groups[0] && !CATEGORY[analysis.groups[0].category].ran && (() => {
-                const { recovery } = recoveryFor(analysis.groups[0], preflight);
+              {groups[0] && !CATEGORY[groups[0].category].ran && (() => {
+                const { recovery } = recoveryFor(groups[0], preflight);
                 return recovery ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Button variant="primary" disabled={state.busy} onClick={() => start(recovery)}>
@@ -136,7 +197,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             <Stat label="Failed assertions" value={analysis?.summary.failed_assertions ?? 0} tone="rose" hint="ran, wrong result" />
             <Stat label="Could not run" value={analysis?.summary.could_not_run ?? 0} tone="amber" hint="environment or setup" />
             <Stat label="Skipped" value={analysis?.summary.skipped ?? 0} />
-            <Stat label="Distinct causes" value={analysis?.summary.groups ?? 0} hint={`${report.cases.length} tests · ${report.runner} · ${report.duration}s`} />
+            <Stat label="Failure groups" value={analysis?.summary.groups ?? 0}
+              hint={analysis?.summary.groups ? `${analysis.summary.shared_causes ?? 0} shared · ${analysis.summary.individual ?? 0} individual` : `${report.cases.length} tests · ${report.duration}s`} />
           </div>
 
           {report.error && !notRun && (
@@ -146,96 +208,113 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             </Banner>
           )}
 
-          {proposal && Object.keys(proposal.diffs).length === 0 && (
+          {proposal && !historical && Object.keys(proposal.diffs).length === 0 && (
             <details className="mb-5 rounded-xl bg-[var(--surface)] px-4 py-3 text-sm ring-1 ring-inset ring-[var(--line)]">
               <summary className="cursor-pointer text-slate-300">Earlier AI diagnosis: {proposal.classification.replace("_", " ")} (no change proposed)</summary>
               <p className="mt-2 whitespace-pre-wrap text-slate-400">{proposal.explanation}</p>
             </details>
           )}
-          {proposal && Object.keys(proposal.diffs).length > 0 && (
+          {proposal && !historical && Object.keys(proposal.diffs).length > 0 && (
             <Card className="mb-5 p-4">
               <div className="mb-2 flex items-center gap-2">
                 <Stethoscope className="size-4 text-[var(--accent)]" aria-hidden />
                 <span className="text-sm font-semibold text-slate-100">Tester's diagnosis: {proposal.classification.replace("_", " ")}</span>
               </div>
               <p className="mb-3 whitespace-pre-wrap text-sm text-slate-300">{proposal.explanation}</p>
-              {Object.keys(proposal.diffs).length > 0 ? (
-                <>
-                  <p className="mb-2 text-sm text-slate-400">Proposed fix: {proposal.summary}</p>
-                  {Object.entries(proposal.diffs).map(([path, diff]) => (
-                    <div key={path} className="mb-3">
-                      <div className="mb-1 font-mono text-xs text-slate-500">{path}</div>
-                      <DiffView diff={diff} />
-                    </div>
-                  ))}
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="primary" disabled={state.busy} onClick={() => api.applyProposal(projectId)}>
-                      <Wand2 className="size-4" aria-hidden /> Apply fix and re-run tests
-                    </Button>
-                    <span className="self-center text-xs text-slate-500">Nothing is changed until you apply it. Repair attempts used: {data?.repair_attempts ?? 0} / 3</span>
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm tone-warning">No file change is proposed for this kind of problem.</p>
+              <p className="mb-2 text-sm text-slate-400">Proposed fix: {proposal.summary}</p>
+              {Object.entries(proposal.diffs).map(([path, diff]) => (
+                <div key={path} className="mb-3">
+                  <div className="mb-1 font-mono text-xs text-slate-500">{path}</div>
+                  <DiffView diff={diff} />
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" disabled={state.busy} onClick={() => void run(() => api.applyProposal(projectId))}>
+                  <Wand2 className="size-4" aria-hidden /> Apply fix and re-run tests
+                </Button>
+                <span className="self-center text-xs text-slate-500">Nothing is changed until you apply it. Repair attempts used: {data?.repair_attempts ?? 0} / 3</span>
+              </div>
+            </Card>
+          )}
+
+          {groups.length > 0 && (
+            <details open={!historical} className="mb-6">
+              <summary className="mb-2 cursor-pointer list-none">
+                <span className="flex flex-wrap items-center gap-2">
+                  <ChevronDown className="size-4 text-slate-500" aria-hidden />
+                  <span className="text-sm font-semibold text-slate-100">{historical ? "Failure groups of the previous run" : "What failed, grouped by cause"}</span>
+                  <span className="text-xs text-slate-500">{groupSummary(analysis!.summary)}</span>
+                </span>
+              </summary>
+              <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Filter failure groups by category">
+                {(["all", ...SECTION_ORDER] as const).map((cat) => {
+                  const n = cat === "all" ? groups.length : groups.filter((g) => g.category === cat).length;
+                  if (cat !== "all" && !n) return null;
+                  return (
+                    <button key={cat} onClick={() => setCategory(cat)} aria-pressed={category === cat}
+                      className={cn("h-7 rounded-md px-2.5 text-xs font-medium ring-1 ring-inset",
+                        category === cat ? "bg-[var(--accent)]/15 text-[var(--accent)] ring-[var(--accent)]/40" : "text-slate-400 ring-[var(--line)] hover:text-slate-200")}>
+                      {cat === "all" ? "All" : CATEGORY[cat].label} <span className="tabular-nums">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="space-y-2">
+                {visibleGroups.map((g) => (
+                  <GroupCard key={g.key} group={g} cases={report.cases} preflight={preflight} busy={state.busy || historical}
+                    onRecover={start} onSelect={onSelect} selected={selected} diagnoseCount={toDiagnose} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0} />
+                ))}
+              </div>
+              {filtered.length > GROUPS_SHOWN && (
+                <Button size="sm" variant="ghost" className="mt-2" onClick={() => setAllGroups(!allGroups)}>
+                  {allGroups ? "Show the most important only" : `Show all ${filtered.length} groups`}
+                </Button>
               )}
-            </Card>
+            </details>
           )}
+        </div>
+      )}
 
-          {analysis && analysis.groups.length > 0 && (
-            <div className="mb-6 space-y-5">
-              {SECTION_ORDER.map((cat) => {
-                const groups = analysis.groups.filter((g) => g.category === cat);
-                if (!groups.length) return null;
-                return (
-                  <section key={cat} aria-labelledby={`cat-${cat}`}>
-                    <h3 id={`cat-${cat}`} className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      {CATEGORY[cat].label} · {groups.reduce((n, g) => n + g.test_ids.length, 0)} test{groups.reduce((n, g) => n + g.test_ids.length, 0) === 1 ? "" : "s"}
-                    </h3>
-                    <p className="mb-2 text-xs text-slate-500">{CATEGORY[cat].blurb}</p>
-                    <div className="space-y-2">
-                      {groups.map((g) => (
-                        <GroupCard key={g.key} group={g} cases={report.cases} preflight={preflight} busy={state.busy}
-                          onRecover={start} onSelect={onSelect} selected={selected} diagnoseCount={toDiagnose} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0} />
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="grid gap-5 lg:grid-cols-3">
-            <Card className="p-4 lg:col-span-2">
-              <details>
-                <summary className="cursor-pointer text-sm font-medium text-slate-200">All test results ({report.cases.length})</summary>
-                <ul className="mt-2 divide-y divide-[var(--line)]">
-                  {report.cases.map((c) => <TestRow key={c.id} c={c} onSelect={onSelect} selected={selected} />)}
-                </ul>
-              </details>
-            </Card>
-            <Card className="p-4">
-              <SectionTitle>Requirement verification</SectionTitle>
-              <p className="mb-2 text-xs text-slate-500">Only tests that ran can verify or disprove a requirement.</p>
-              {report.uncovered.length > 0 && <p className="mb-2 text-xs tone-warning">No test for: {report.uncovered.join(", ")}</p>}
-              <table className="w-full text-sm">
-                <tbody>
-                  {state.requirements?.document?.requirements.map((r) => {
-                    const cov = report.coverage[r.id];
-                    const st = analysis?.requirements[r.id];
-                    const meta = st ? REQUIREMENT_STATE[st] : null;
-                    return (
-                      <tr key={r.id} className="border-t border-[var(--line)]">
-                        <td className="py-1.5"><RefChip id={r.id} onSelect={onSelect} active={selected === r.id} /></td>
-                        <td className="px-2 text-xs text-slate-400">{cov ? `${cov.passed}/${cov.tests} passed` : r.type === "functional" ? "untested" : "n/a"}</td>
-                        <td className="text-right">{meta && <Badge tone={meta.tone}>{meta.label}</Badge>}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </Card>
+      {(report || hasTests) && (
+        <Card className="p-4">
+          <div role="tablist" aria-label="Test views" className="mb-4 flex flex-wrap gap-1 border-b border-[var(--line)]">
+            {([["results", `Results${report ? ` (${report.cases.length})` : ""}`], ["coverage", "Criterion coverage"], ["files", `Test files${inventory ? ` (${inventory.files.length})` : ""}`]] as const).map(([id, label]) => (
+              (id !== "results" || report) && (
+                <button key={id} role="tab" aria-selected={activeTab === id} onClick={() => setTab(id)}
+                  className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                    activeTab === id ? "border-[var(--accent)] text-slate-100" : "border-transparent text-slate-500 hover:text-slate-300")}>
+                  {label}
+                </button>
+              )
+            ))}
           </div>
-        </>
+          {activeTab === "results" && report && (
+            <>
+              {historical && <p className="mb-2 text-xs text-slate-500">Previous run (code v{report.code_version}), shown as history.</p>}
+              <ResultsBrowser key={report.started_at} cases={report.cases} onSelect={onSelect} selected={selected} historical={historical} />
+            </>
+          )}
+          {activeTab === "coverage" && (
+            verification ? (
+              <CoverageGrid criteria={verification.quality.criteria} requirements={state.requirements?.document?.requirements ?? []} states={analysis?.requirements}
+                onSelect={onSelect} selected={selected} busy={state.busy}
+                onAskAi={(criteria) => setGate({ targeted: criteria })}
+                onWrite={(rid, index, text) => setDraft({ path: `tests/test_${rid.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_added.py`,
+                  content: testTemplate(rid, index, text), baseSha: "", isNew: true })} />
+            ) : <p className="text-sm text-slate-500">Loading the criterion evidence…</p>
+          )}
+          {activeTab === "files" && (
+            inventory && hasTests ? (
+              <TestFiles projectId={projectId} inventory={inventory} outcomes={outcomes}
+                onEdit={(path, content, sha) => setDraft({ path, content, baseSha: sha, isNew: false })} />
+            ) : <p className="text-sm text-slate-500">No test files yet.</p>
+          )}
+        </Card>
+      )}
+
+      {draft && (
+        <TestDraftDrawer projectId={projectId} draft={draft} busy={state.busy} onClose={() => setDraft(null)}
+          onApplied={(path) => { setDraft(null); setApplied(path); setTab("files"); }} />
       )}
 
       {gate === "approve" && report && (
@@ -244,20 +323,62 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             title: "Approve the test results?",
             action: "Approve tests",
             happens: "The DevOps agent can then prepare the deployment files for this code version.",
-            verified: [`${data?.counts?.passed ?? 0} test(s) passed (${report.runner}, code v${report.code_version})`],
+            verified: [`${data?.counts?.passed ?? 0} test(s) passed (${report.runner}, code v${report.code_version})`,
+              ...(currency?.state === "equivalent" ? [currency.reason] : [])],
             notVerified: [...(report.uncovered.length ? [`No test for: ${report.uncovered.join(", ")}`] : []), "Test strength: run mutation testing in Verification to measure it"],
-            undo: "Any later code change marks the tests out of date again.",
+            undo: "Any later change to code the tests depend on marks the tests out of date again.",
           }}
           onCancel={() => setGate(null)}
           onConfirm={() => { setGate(null); void actions.approve("tests"); }}
         />
       )}
-      {gate && gate !== "approve" && (
+      {gate === "regenerate" && (
+        <GateDialog
+          info={{
+            title: "Regenerate the whole test suite?",
+            action: "Regenerate tests",
+            happens: "The Tester writes the complete suite again from the requirements and design (AI calls). Generated test files are replaced; files you added or edited by hand are not overwritten (they are reported as conflicts).",
+            changes: (inventory?.files ?? []).filter((f) => f.origin !== "developer-edit").map((f) => f.path),
+            notVerified: ["The new tests are not evidence until they run", "To add tests for a few criteria only, use Criterion coverage instead"],
+            undo: "Every earlier version of the test files stays in the code history.",
+          }}
+          onCancel={() => setGate(null)}
+          onConfirm={() => { setGate(null); void run(() => api.generateTests(projectId)); }}
+        />
+      )}
+      {gate && typeof gate === "object" && "targeted" in gate && (
+        <GateDialog
+          info={{
+            title: `Ask the Tester for tests for ${gate.targeted.length} criteri${gate.targeted.length === 1 ? "on" : "a"}?`,
+            action: "Ask the Tester",
+            happens: "Opens a test change in Changes. The Tester receives only these criteria, their requirements and the design contract (one AI call) and proposes new test files. Nothing is written until you approve the diff there; then the tests run.",
+            changes: gate.targeted,
+            notVerified: ["Whether the proposed tests check the criteria well: review them in the diff"],
+            undo: "Reject the change in Changes; no file is written before approval.",
+          }}
+          onCancel={() => setGate(null)}
+          onConfirm={() => { const g = gate; setGate(null); void run(async () => { await testingApi.targeted(projectId, g.targeted); goto("changes"); }); }}
+        />
+      )}
+      {gate && typeof gate === "object" && "recovery" in gate && (
         <GateDialog info={recoveryGate(gate.recovery, preflight)} onCancel={() => setGate(null)}
           onConfirm={() => { const r = gate.recovery; setGate(null); void perform(r); }} />
       )}
     </div>
   );
+}
+
+function NextStep({ stage, hasProposal }: { stage: ReturnType<typeof testingStage>; hasProposal: boolean }) {
+  const text: Partial<Record<ReturnType<typeof testingStage>, string>> = {
+    not_generated: "Next: generate the tests.",
+    generated: "Next: run the tests.",
+    failed: hasProposal ? "Next: review the proposed repair." : "Next: investigate the failure groups below.",
+    repair_proposed: "Next: review the proposed repair.",
+    stale: "Next: run the tests again.",
+    passed: "Next: check criterion coverage, then approve.",
+    reused: "Next: approve, or re-run to get a fresh result.",
+  };
+  return text[stage] ? <span className="ml-auto text-xs font-medium text-slate-300">{text[stage]}</span> : null;
 }
 
 function recoveryGate(r: Recovery, preflight: PreflightReport | null): GateInfo {
@@ -355,12 +476,15 @@ function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selecte
   const affected = cases.filter((c) => group.test_ids.includes(c.id));
   const phases = Object.entries(group.phases).map(([p, n]) => `${n} in ${p}`).join(", ");
   const diagnose = recovery?.id === "diagnose";
+  const certainty = CERTAINTY[group.certainty ?? (group.confidence === "high" ? "confirmed" : group.confidence === "medium" ? "likely" : "possible")];
   return (
     <div data-failure-group={group.key} className="rounded-xl bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]">
       <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
         <h4 className="min-w-0 flex-1 text-sm font-medium text-slate-100">{group.title}</h4>
         <Badge tone={CATEGORY[group.category].ran ? "rose" : "amber"}>{group.test_ids.length} test{group.test_ids.length === 1 ? "" : "s"}</Badge>
-        <Badge tone="slate">{group.confidence} confidence</Badge>
+        <Badge tone="slate">{CATEGORY[group.category].label}</Badge>
+        {group.sharing && group.test_ids.length > 1 && <Badge tone={group.sharing === "shared" ? "indigo" : "slate"}>{SHARING[group.sharing]}</Badge>}
+        <span title={certainty.hint} className="inline-flex"><Badge tone={certainty.tone}>{certainty.label}</Badge></span>
       </div>
       <p className={cn("mt-1 text-sm text-slate-400", !open && "line-clamp-2")}>{group.explanation}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -379,6 +503,7 @@ function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selecte
       {open && (
         <div id={`fg-${id}`} className="mt-3 space-y-3 border-t border-[var(--line)] pt-3 text-xs">
           {recovery && note && <p className="text-slate-400"><span className="font-medium text-slate-300">Recommended: </span>{note}</p>}
+          <p className="text-slate-500">Certainty: <b className="text-slate-300">{certainty.label}</b> ({certainty.hint})</p>
           <div>
             <div className="font-medium text-slate-300">Evidence</div>
             <ul className="mt-1 list-disc pl-5 text-slate-400">
@@ -403,33 +528,6 @@ function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selecte
         </div>
       )}
     </div>
-  );
-}
-
-function TestRow({ c, onSelect, selected }: { c: TestCase; onSelect: (id: string) => void; selected: string | null }) {
-  const [open, setOpen] = useState(false);
-  const { tone, icon: Icon, label } = OUTCOME[c.outcome];
-  return (
-    <li className="py-1.5">
-      <div className="flex items-center gap-2">
-        <button onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" aria-expanded={open}>
-          <Badge tone={tone}><Icon className="size-3" aria-hidden /> {label}</Badge>
-          <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-slate-200">{c.name}</span>
-        </button>
-        {/* plain text here (small adjacent chips would be too small to tap); links in the expanded row */}
-        <span className="hidden font-mono text-[11px] text-slate-500 sm:inline">{c.requirement_ids.join(" ")}</span>
-        <span className="w-12 text-right text-xs text-slate-500">{c.duration.toFixed(2)}s</span>
-      </div>
-      {open && (
-        <div className={cn("mt-2 rounded-lg bg-[var(--surface-2)] p-3 text-xs", c.outcome === "passed" && "text-slate-400")}>
-          <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-slate-500">{c.file}
-            {c.requirement_ids.map((r) => <RefChip key={r} id={r} onSelect={onSelect} active={selected === r} />)}</div>
-          {c.message && <div className="mb-2 tone-danger">{c.message}</div>}
-          {c.traceback && <pre className="max-h-56 overflow-auto whitespace-pre-wrap font-mono text-slate-300">{c.traceback}</pre>}
-          {!c.message && !c.traceback && <span>No output.</span>}
-        </div>
-      )}
-    </li>
   );
 }
 

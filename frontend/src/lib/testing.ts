@@ -75,7 +75,7 @@ export function lead(analysis: TestAnalysis | null, preflight: PreflightReport |
     title: shared
       ? `${s.affected} tests did not pass. ${first.test_ids.length === s.affected ? "One" : "A single"} ${first.category === "environment" ? "environment" : "test-setup"} problem explains ${first.test_ids.length === s.affected ? "all of them" : `${first.test_ids.length} of them`}`
       : `${s.affected} of ${s.total} tests did not pass`,
-    detail: `${s.groups} distinct cause${s.groups === 1 ? "" : "s"}. ${shared ? `Detected: ${first.title}.` : ""}`.trim(),
+    detail: `${groupSummary(s)}. ${shared ? `Detected: ${first.title}.` : ""}`.trim(),
     tone: "bad",
   };
 }
@@ -89,3 +89,158 @@ export const REQUIREMENT_STATE: Record<RequirementTestState, { label: string; to
   unverified: { label: "no test", tone: "slate" },
   stale: { label: "older run", tone: "amber" },
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Certainty and sharing of a failure group: wording never stronger than the backend's evidence.
+
+export const CERTAINTY: Record<string, { label: string; tone: "emerald" | "sky" | "amber" | "slate"; hint: string }> = {
+  confirmed: { label: "confirmed", tone: "emerald", hint: "The evidence identifies the cause." },
+  likely: { label: "likely", tone: "sky", hint: "Strong evidence; one interpretation remains." },
+  possible: { label: "possible", tone: "amber", hint: "Plausible from the error alone; the test or the application may be at fault." },
+  unclear: { label: "unclear", tone: "slate", hint: "Not enough evidence to name a cause." },
+};
+
+export const SHARING: Record<string, string> = {
+  shared: "shared cause",
+  probable: "probably shared",
+  individual: "individual failure",
+};
+
+/** "54 failure groups" is not "54 root causes": say what the grouping established. */
+export function groupSummary(s: { groups: number; shared_causes?: number; probable_shared?: number; individual?: number }): string {
+  const parts: string[] = [];
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  if (s.shared_causes) parts.push(n(s.shared_causes, "shared cause", "shared causes"));
+  if (s.probable_shared) parts.push(n(s.probable_shared, "probably shared", "probably shared"));
+  if (s.individual) parts.push(n(s.individual, "individual failure", "individual failures"));
+  return `${n(s.groups, "failure group", "failure groups")}${parts.length ? ` (${parts.join(", ")})` : ""}`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The P5 lifecycle, derived from the backend's phase, the running job, the report and the evidence currency.
+
+export type TestingStage =
+  | "locked" | "not_generated" | "generating" | "generated" | "preflight" | "running" | "diagnosing" | "repair_proposed"
+  | "applying" | "failed" | "passed" | "stale" | "reused";
+
+export interface StageInput {
+  phase: string;              // backend phase status of "tests"
+  busyLabel: string;          // the running job's label ("" when idle)
+  hasTests: boolean;          // test modules exist (inventory)
+  report: { ok: boolean; code_version: number } | null;
+  currency?: { state: string } | null;
+  proposalPending: boolean;
+}
+
+export function testingStage(i: StageInput): TestingStage {
+  const job = i.busyLabel.toLowerCase();
+  if (job.includes("writing tests")) return "generating";
+  if (job.includes("checking the test environment")) return "preflight";
+  if (job.includes("running tests")) return "running";
+  if (job.includes("diagnosing")) return "diagnosing";
+  if (job.includes("applying")) return "applying";
+  if (i.phase === "locked") return "locked";
+  if (!i.hasTests && !i.report) return "not_generated";
+  if (!i.report) return "generated";
+  if (i.currency?.state === "stale" || i.phase === "stale") return "stale";
+  if (i.proposalPending) return "repair_proposed";
+  if (!i.report.ok) return "failed";
+  return i.currency?.state === "equivalent" ? "reused" : "passed";
+}
+
+export const STAGE: Record<TestingStage, { label: string; tone: "emerald" | "rose" | "amber" | "sky" | "violet" | "slate" }> = {
+  locked: { label: "Waiting for approved code", tone: "slate" },
+  not_generated: { label: "No tests yet", tone: "slate" },
+  generating: { label: "Writing tests", tone: "violet" },
+  generated: { label: "Tests written, not run yet", tone: "sky" },
+  preflight: { label: "Checking the test environment", tone: "violet" },
+  running: { label: "Running tests", tone: "violet" },
+  diagnosing: { label: "Analysing failures", tone: "violet" },
+  repair_proposed: { label: "Repair proposed", tone: "amber" },
+  applying: { label: "Applying repair, then re-testing", tone: "violet" },
+  failed: { label: "Tests failed", tone: "rose" },
+  passed: { label: "All tests passed", tone: "emerald" },
+  stale: { label: "Results out of date", tone: "amber" },
+  reused: { label: "Passed (result reused)", tone: "emerald" },
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Criterion evidence (B3/E3). Separate states; never merged into one percentage.
+
+export type CriterionState = "passed" | "failed" | "blocked" | "not_run" | "stale" | "no_test";
+
+export const CRITERION: Record<CriterionState, { label: string; tone: "emerald" | "rose" | "amber" | "sky" | "slate"; cell: string; legend: string }> = {
+  passed: { label: "passing", tone: "emerald", cell: "bg-emerald-500/70", legend: "linked tests ran on this code and passed" },
+  failed: { label: "failing", tone: "rose", cell: "bg-rose-500/75", legend: "a linked test ran and failed" },
+  blocked: { label: "blocked", tone: "amber", cell: "bg-amber-400/70", legend: "linked tests could not reach the behaviour (environment or setup)" },
+  stale: { label: "out of date", tone: "amber", cell: "bg-amber-400/25 ring-1 ring-inset ring-amber-400/60", legend: "results are from code that changed since" },
+  not_run: { label: "not run", tone: "sky", cell: "bg-sky-400/20 ring-1 ring-inset ring-sky-400/50", legend: "linked tests exist but no run covered them" },
+  no_test: { label: "no linked test", tone: "slate", cell: "bg-[var(--surface-2)] ring-1 ring-inset ring-[var(--line-strong)]", legend: "no test is marked for this criterion" },
+};
+
+export interface CriterionLike { requirement_id: string; index: number; status: string; mapping: string }
+
+/** Counts per state (each criterion counted once): the coverage summary shown next to the grid. */
+export function criterionCounts(criteria: CriterionLike[]): Record<CriterionState, number> {
+  const out: Record<CriterionState, number> = { passed: 0, failed: 0, blocked: 0, stale: 0, not_run: 0, no_test: 0 };
+  for (const c of criteria) if (c.status in out) out[c.status as CriterionState] += 1;
+  return out;
+}
+
+/** Criteria the developer can ask tests for: no linked test (an inferred link by wording counts as weak). */
+export function openCriteria(criteria: CriterionLike[]): string[] {
+  return criteria.filter((c) => c.status === "no_test" || c.mapping === "inferred").map((c) => `${c.requirement_id}#${c.index}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Result browser (B7): filtering, grouping by file and paging are pure so they are testable and cheap.
+
+export interface CaseLike { id: string; name: string; outcome: string; file: string; requirement_ids: string[]; duration: number }
+export interface ResultFilter { outcome: "all" | "passed" | "failed" | "error" | "skipped"; query: string; requirement: string }
+
+export function filterCases<T extends CaseLike>(cases: T[], f: ResultFilter): T[] {
+  const q = f.query.trim().toLowerCase();
+  return cases.filter((c) => (f.outcome === "all" || c.outcome === f.outcome)
+    && (!f.requirement || c.requirement_ids.includes(f.requirement))
+    && (!q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)));
+}
+
+const OUTCOME_RANK: Record<string, number> = { failed: 0, error: 1, skipped: 2, passed: 3 };
+
+/** Group by file; files with failures first, failing tests first inside a file. */
+export function byFile<T extends CaseLike>(cases: T[]): { file: string; cases: T[]; failed: number }[] {
+  const map = new Map<string, T[]>();
+  for (const c of cases) {
+    const file = c.file || c.id.split("::")[0];
+    map.set(file, [...(map.get(file) ?? []), c]);
+  }
+  return [...map.entries()].map(([file, list]) => ({
+    file,
+    cases: [...list].sort((a, b) => (OUTCOME_RANK[a.outcome] ?? 9) - (OUTCOME_RANK[b.outcome] ?? 9) || a.name.localeCompare(b.name)),
+    failed: list.filter((c) => c.outcome === "failed" || c.outcome === "error").length,
+  })).sort((a, b) => b.failed - a.failed || a.file.localeCompare(b.file));
+}
+
+/** A starting point for a hand-written test of one criterion. It fails until the check is written, so an unfinished
+ *  template can never count as passing evidence. */
+export function testTemplate(requirementId: string, index: number, criterion: string): string {
+  const name = `test_${requirementId.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_criterion_${index}`;
+  const text = criterion.replace(/\s+/g, " ").trim();
+  return [
+    "import pytest",
+    "",
+    "",
+    `@pytest.mark.requirement("${requirementId}")`,
+    `@pytest.mark.criterion("${requirementId}", ${index})`,
+    `def ${name}():`,
+    `    """${text.replace(/"""/g, "'''").slice(0, 300)}"""`,
+    `    pytest.fail("Not written yet: replace this line with the check for ${requirementId} criterion ${index}")`,
+    "",
+  ].join("\n");
+}
+
+export function outcomeCounts(cases: CaseLike[]): Record<"all" | "passed" | "failed" | "error" | "skipped", number> {
+  const out = { all: cases.length, passed: 0, failed: 0, error: 0, skipped: 0 };
+  for (const c of cases) if (c.outcome in out) out[c.outcome as "passed"] += 1;
+  return out;
+}

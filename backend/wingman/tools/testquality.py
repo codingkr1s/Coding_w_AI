@@ -99,20 +99,38 @@ def analyze(requirements: RequirementsDoc | None, design: DesignModel | None, ma
         for name, f in test_facts(text).items():
             facts[f"{path}::{name}"] = f
 
+    from .failures import could_not_run
+    from .preflight import local_roots
+    local = local_roots(list(sources))
     outcomes: dict[str, str] = {}
     for case in report.cases if report else []:
-        outcomes[case.id] = case.outcome
+        # "blocked": the test failed before it reached the behaviour (environment / setup); not evidence against it
+        outcomes[case.id] = "blocked" if could_not_run(case, local) else case.outcome
     current = report is not None and report.code_version == code_version
+
+    def results_of(test_ids: list[str]) -> dict[str, str]:
+        found: dict[str, str] = {}
+        rank = {"failed": 0, "error": 0, "blocked": 1, "skipped": 2, "passed": 3}
+        for t in test_ids:
+            for cid, o in outcomes.items():
+                if cid == t or cid.startswith(t + "["):
+                    if t not in found or rank.get(o, 2) < rank.get(found[t], 2):
+                        found[t] = o
+        return found
 
     def status_of(test_ids: list[str]) -> str:
         if not test_ids:
             return "no_test"
-        seen = [o for t in test_ids for cid, o in outcomes.items() if cid == t or cid.startswith(t + "[")]
-        if not seen:
+        seen = list(results_of(test_ids).values())
+        if not seen or all(o == "skipped" for o in seen):
             return "not_run"
         if not current:
             return "stale"
-        return "failed" if any(o in ("failed", "error") for o in seen) else "passed"
+        if any(o in ("failed", "error") for o in seen):
+            return "failed"
+        if any(o == "blocked" for o in seen):
+            return "blocked"
+        return "passed"
 
     for req in requirements.requirements:
         linked = by_req.get(req.id, [])
@@ -127,7 +145,8 @@ def analyze(requirements: RequirementsDoc | None, design: DesignModel | None, ma
             marked = by_crit.get(f"{req.id}#{i}", [])
             tests_i, mapping = (marked, "marker") if marked else (inferred.get(i, []), "inferred" if inferred.get(i) else "none")
             result.criteria.append(CriterionCoverage(requirement_id=req.id, index=i, text=text, tests=sorted(tests_i),
-                                                     mapping=mapping, status=status_of(tests_i)))  # type: ignore[arg-type]
+                                                     mapping=mapping, status=status_of(tests_i),  # type: ignore[arg-type]
+                                                     results=results_of(tests_i)))
     result.by_marker = sum(c.mapping == "marker" for c in result.criteria)
     result.inferred = sum(c.mapping == "inferred" for c in result.criteria)
 

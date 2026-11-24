@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { lead, recoveryFor, semanticTests } from "./testing.ts";
+import { byFile, criterionCounts, filterCases, groupSummary, lead, openCriteria, recoveryFor, semanticTests, testingStage } from "./testing.ts";
 import type { FailureGroup, PreflightReport, TestAnalysis } from "./types.ts";
 
 const group = (over: Partial<FailureGroup>): FailureGroup => ({
@@ -26,7 +26,7 @@ const preflight = (over: Partial<PreflightReport> = {}): PreflightReport => ({
 test("the lead names the shared cause instead of 56 separate problems", () => {
   const l = lead(library, preflight(), true)!;
   assert.match(l.title, /56 tests did not pass\. A single environment problem explains 55 of them/);
-  assert.match(l.detail, /2 distinct causes\. Detected: Missing dependency: jinja2/);
+  assert.match(l.detail, /2 failure groups\. Detected: Missing dependency: jinja2/);
 });
 
 test("a declared but missing dependency gets an environment repair: no AI, no file change, approval", () => {
@@ -53,4 +53,41 @@ test("a blocked preflight without a run says the tests were not run", () => {
 test("all green is said plainly", () => {
   const green: TestAnalysis = { ...library, summary: { ...library.summary, passed: 12, affected: 0, groups: 0 }, groups: [] };
   assert.equal(lead(green, null, true)!.title, "All 12 tests passed");
+});
+
+// --- P5 refinement ------------------------------------------------------------------------------------------------
+
+test("the stage follows the backend: generated tests are not 'no run yet', a running job wins over old results", () => {
+  const base = { phase: "review", busyLabel: "", hasTests: true, report: null, currency: null, proposalPending: false };
+  assert.equal(testingStage(base), "generated");
+  assert.equal(testingStage({ ...base, hasTests: false, phase: "active" }), "not_generated");
+  assert.equal(testingStage({ ...base, busyLabel: "running tests", report: { ok: false, code_version: 3 } }), "running");
+  assert.equal(testingStage({ ...base, report: { ok: true, code_version: 3 }, currency: { state: "stale" } }), "stale");
+  assert.equal(testingStage({ ...base, report: { ok: true, code_version: 3 }, currency: { state: "equivalent" } }), "reused");
+  assert.equal(testingStage({ ...base, report: { ok: false, code_version: 3 }, proposalPending: true }), "repair_proposed");
+});
+
+test("failure groups are not called root causes", () => {
+  assert.equal(groupSummary({ groups: 54, shared_causes: 1, probable_shared: 2, individual: 51 }),
+    "54 failure groups (1 shared cause, 2 probably shared, 51 individual failures)");
+});
+
+test("criterion states are counted separately, and open criteria include weak inferred links", () => {
+  const crits = [
+    { requirement_id: "REQ-1", index: 1, status: "passed", mapping: "marker" },
+    { requirement_id: "REQ-1", index: 2, status: "no_test", mapping: "none" },
+    { requirement_id: "REQ-2", index: 1, status: "stale", mapping: "inferred" },
+    { requirement_id: "REQ-2", index: 2, status: "blocked", mapping: "marker" },
+  ];
+  assert.deepEqual(criterionCounts(crits), { passed: 1, failed: 0, blocked: 1, stale: 1, not_run: 0, no_test: 1 });
+  assert.deepEqual(openCriteria(crits), ["REQ-1#2", "REQ-2#1"]);
+});
+
+test("the result browser filters and puts failing files first", () => {
+  const c = (id: string, outcome: string, reqs: string[] = []) => ({ id, name: id.split("::")[1], outcome, file: id.split("::")[0], requirement_ids: reqs, duration: 0 });
+  const cases = [c("tests/a.py::test_ok", "passed", ["REQ-1"]), c("tests/b.py::test_bad", "failed", ["REQ-2"]), c("tests/b.py::test_fine", "passed")];
+  assert.deepEqual(byFile(cases).map((g) => g.file), ["tests/b.py", "tests/a.py"]);
+  assert.equal(byFile(cases)[0].cases[0].name, "test_bad");
+  assert.deepEqual(filterCases(cases, { outcome: "all", query: "", requirement: "REQ-1" }).map((x) => x.name), ["test_ok"]);
+  assert.deepEqual(filterCases(cases, { outcome: "passed", query: "fine", requirement: "" }).map((x) => x.name), ["test_fine"]);
 });

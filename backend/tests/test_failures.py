@@ -62,8 +62,12 @@ FILES = ["app/__init__.py", "app/main.py", "app/services.py", "requirements.txt"
 def test_the_real_library_run_has_two_root_causes_not_56_problems():
     a = failures.analyse(library_report(), library_files(), None, current_code_version=3, requirement_ids=REQS)
     assert a.summary == {"total": 60, "passed": 4, "failed": 4, "errors": 52, "skipped": 0, "failed_assertions": 1,
-                         "could_not_run": 55, "affected": 56, "groups": 2}
+                         "could_not_run": 55, "affected": 56, "groups": 2,
+                         "shared_causes": 1, "probable_shared": 0, "individual": 1}
     env, wrong = a.groups
+    assert env.sharing == "shared" and env.certainty == "confirmed"
+    assert wrong.sharing == "individual" and wrong.certainty == "likely"
+    assert "1 shared cause (confirmed by evidence), 1 individual failure" in a.headline
     assert env.key == "missing-module:jinja2" and env.category == "environment" and len(env.test_ids) == 55
     assert env.phases == {"setup": 52, "call": 3}                       # 3 tests import the app inside the test body
     assert "library_management_system/main.py" in env.files and env.confidence == "high"
@@ -376,3 +380,33 @@ def test_a_timed_out_run_is_a_cause_of_its_own():
     report = TestReport(runner="docker", error="Timed out after 120s (killed).", cases=[case("a", "passed")])
     a = failures.analyse(report, FILES)
     assert [g.key for g in a.groups] == ["run:timeout"] and a.groups[0].category == "infrastructure"
+
+
+# --- B6: a NoneType AttributeError in the test body does not prove the test is wrong -------------------------------
+
+def test_a_none_value_in_the_test_is_not_declared_a_test_defect():
+    tb = "\n".join(["tests/test_booking.py:40: in test_cancel", "    assert booking.status == 'cancelled'",
+                    "E   AttributeError: 'NoneType' object has no attribute 'status'"])
+    cases = [case(f"t{i}", "failed", "AttributeError: 'NoneType' object has no attribute 'status'", tb) for i in range(3)]
+    g, = failures.analyse(TestReport(runner="docker", cases=cases), FILES).groups
+    assert g.category != "test_quality" and "wrongly" not in g.title
+    assert g.certainty == "possible" and "application" in g.explanation and "does not decide" in g.explanation
+    assert g.sharing == "probable"                       # same error text, no common application frame: not "confirmed"
+    assert g.ai_needed                                   # a diagnosis can look at both sides
+
+
+def test_a_missing_attribute_on_a_real_object_is_only_a_possible_contract_mismatch():
+    tb = "\n".join(["tests/test_booking.py:40: in test_x", "    svc.cancel_all()",
+                    "E   AttributeError: 'BookingService' object has no attribute 'cancel_all'"])
+    g, = failures.analyse(TestReport(runner="docker", cases=[case("t", "failed", "AttributeError: ...", tb)]), FILES).groups
+    assert g.category == "test_quality" and g.title.startswith("Possible") and g.certainty == "possible"
+    assert g.sharing == "individual"
+
+
+def test_an_application_defect_shared_by_several_tests_is_a_confirmed_shared_cause():
+    tb = "\n".join(["tests/test_web.py:21: in test_a", "    main.create_app()",
+                    "app/repositories.py:40: in _connection_of", "    raise AttributeError(",
+                    "E   AttributeError: UnitOfWork does not expose a sqlite3 connection attribute"])
+    a = failures.analyse(TestReport(runner="docker", cases=[case(f"b{i}", "failed", "AttributeError", tb) for i in range(3)]), FILES)
+    assert a.groups[0].sharing == "shared" and a.groups[0].certainty == "confirmed"
+    assert a.summary["shared_causes"] == 1 and "1 failure group: 1 shared cause" in a.headline

@@ -230,7 +230,7 @@ function Mutation({ result, projectId, busy, goto }: { result: MutationResult | 
   return (
     <div>
       <p className="text-sm text-slate-300">
-        <b>{result.killed}</b> of {result.killed + result.survived} judged defects caught, <b>{result.survived}</b> survived{result.equivalent ? `, ${result.equivalent} reviewed as equivalent` : ""} ({result.candidates} sites found; {result.runner}; {timeAgo(result.ran_at)}).
+        <b>{result.killed}</b> of {result.killed + result.survived} judged defects caught, <b>{result.survived}</b> survived{result.equivalent ? `, ${result.equivalent} reviewed as equivalent` : ""}{(() => { const n = result.mutants.filter((m) => m.outcome === "error" || m.outcome === "invalid").length; return n ? `, ${n} not judged (error or invalid mutant, excluded from the score)` : ""; })()} ({result.candidates} sites found; {result.runner}; {timeAgo(result.ran_at)}).
         {!result.current && <span className="ml-1 text-amber-300">From an older code version.</span>}
       </p>
       <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto text-xs">
@@ -362,7 +362,7 @@ function TestQualityCard({ data, projectId, busy, goto, onSelect }: { data: Veri
 
 function CriterionStatus({ c }: { c?: CriterionCoverage }) {
   const status = c?.status ?? "no_test";
-  const map = { passed: ["verified", "passing test"], failed: ["failing", "failing test"], not_run: ["not_run", "not run"], stale: ["stale", "older run"], no_test: ["unverified", "no test"] } as const;
+  const map = { passed: ["verified", "passing test"], failed: ["failing", "failing test"], blocked: ["blocked", "could not run"], not_run: ["not_run", "not run"], stale: ["stale", "older run"], no_test: ["unverified", "no test"] } as const;
   const [pill] = map[status];
   return <span className="shrink-0"><StatusPill status={c?.mapping === "inferred" && status === "passed" ? "approved" : pill} title={c?.mapping === "inferred" ? "matched by wording only" : undefined} /></span>;
 }

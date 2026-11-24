@@ -90,17 +90,24 @@ await open("library/tests");
 await waitText(/did not pass/);
 let t = await text();
 check(/56 tests did not pass\. A single environment problem explains 55 of them/.test(t), "the lead names the shared cause, with measured counts");
-check(/2 distinct causes/.test(t), "two distinct causes are reported");
+check(/2 failure groups \(1 shared cause, 1 individual failure\)/.test(t), "two failure groups, one shared cause");
 const stat = (label) => page.evaluate((l) => [...document.querySelectorAll("div")].find((d) => d.children.length >= 2 && d.children[0].textContent?.trim().toLowerCase() === l.toLowerCase())?.children[1]?.textContent?.trim(), label);
 check((await stat("Passed")) === "4" && (await stat("Failed assertions")) === "1" && (await stat("Could not run")) === "55", "counts: 4 passed, 1 failed assertion, 55 could not run");
 check(!/Diagnose 56 failure/.test(t), "no 'Diagnose 56 failures' button");
 const order = await page.$$eval("[data-failure-group]", (els) => els.map((e) => e.getAttribute("data-failure-group")));
 check(order[0] === "missing-module:jinja2" && order.length === 2, "the environment cause is listed before the assertion");
 check(/Investigate with the Tester \(1 failing test\)/.test(t), "the AI diagnosis covers only the 1 test that ran and failed (not the 55 blocked ones)");
-check(/blocked: environment/.test(t) && /failing/.test(t), "requirements say 'blocked: environment' instead of failing");
-const reqBadges = await page.$$eval("table tr", (rows) => rows.map((r) => r.innerText));
-check(reqBadges.some((r) => /REQ-21/.test(r) && /failing/.test(r)) && reqBadges.some((r) => /REQ-1\b/.test(r) && /blocked: environment/.test(r)), "REQ-21 failing (assertion), REQ-1 blocked");
 await page.screenshot({ path: `${OUT}/01-grouped-56.png` });
+// requirement states live in the criterion coverage view since the P5 refinement
+await clickText("[role=tab]", /Criterion coverage/);
+await waitText(/acceptance criteria\. A cell is/);
+const reqState = async (id) => {
+  await clickText("[data-coverage-grid] button", new RegExp(`^${id}$`));
+  await sleep(200);
+  return page.$eval("[data-coverage-grid] [aria-live]", (e) => e.innerText);
+};
+check(/failing/.test(await reqState("REQ-21")) && /blocked: environment/.test(await reqState("REQ-1")), "REQ-21 failing (assertion), REQ-1 blocked: environment (not failing)");
+await clickText("[role=tab]", /^Results/);
 await page.evaluate(() => [...document.querySelectorAll("[data-failure-group='missing-module:jinja2'] button")].find((b) => /Details and evidence/.test(b.innerText))?.click());
 await waitText(/Representative traceback/);
 check(/No module named 'jinja2'/.test(await text()) && /52 in setup, 3 in call/.test(await text()), "evidence: traceback and phases are shown");
