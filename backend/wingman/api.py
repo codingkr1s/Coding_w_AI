@@ -10,6 +10,8 @@ import re
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -36,8 +38,10 @@ class CreateProject(BaseModel):
 
 
 class ChatContext(BaseModel):
-    """What the developer is looking at when they write. The Analyst receives the real requirement, not a label."""
-    requirement_id: str = Field(pattern=r"^REQ-\d+$")
+    """What the developer is looking at when they write. The Analyst receives the real requirement, not a label;
+    on Run & Preview (`view: "preview"`) the question is answered with the real runtime state."""
+    requirement_id: str | None = Field(default=None, pattern=r"^REQ-\d+$")
+    view: Literal["preview"] | None = None
 
 
 class ChatIn(BaseModel):

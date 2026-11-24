@@ -16,6 +16,7 @@ import uuid
 from typing import Any, Awaitable, Callable
 
 from .agents import AgentContext, Architect, Coordinator, DesignReviewer, RequirementsAnalyst
+from .agents.devops import DevOps
 from .config import Settings
 from .llm import (
     BudgetExceededError, BudgetLimits, CallScope, LLMCache, LLMRouter, LLMUnavailableError, OperationState,
@@ -87,6 +88,8 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         self._tasks: dict[str, asyncio.Task] = {}
         self._ops: dict[str, OperationState] = {}   # the operation (background job) each busy project runs
         self._accounted: dict[str, tuple[int, int]] = {}  # op id -> (calls, cached) already added to a ChangePlan
+        # Run & Preview state for the assistant (set by api_runtime.register): a deterministic text, no Docker call
+        self.runtime_context: Callable[[Project], str] | None = None
 
     # --- entry points (called by the API; long work runs in the background) ---
 
@@ -854,7 +857,9 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         rid = (context or {}).get("requirement_id")
         if not (rid and doc and rid in {r.id for r in doc.requirements}):
             rid = None
-        self._say(project, "developer", text, payload={"context": {"requirement_id": rid}} if rid else None)
+        on_preview = (context or {}).get("view") == "preview" and not rid
+        payload = {"context": {"requirement_id": rid}} if rid else {"context": {"view": "preview"}} if on_preview else None
+        self._say(project, "developer", text, payload=payload)
         meta = project.meta()
         phase = "requirements" if meta.phases["requirements"].status != "approved" else "design"
         waiting = next((p for p in ("requirements", "design", "code", "tests", "deploy") if meta.phases[p].status == "review"), None)
@@ -872,7 +877,17 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
         if rid:
             focus = next(r for r in doc.requirements if r.id == rid)
             summary += f"\nThe developer is looking at {rid} ({focus.title}) and is talking about it."
+        runtime = self.runtime_context(project) if on_preview and self.runtime_context else ""
+        if runtime:
+            summary += "\nThe developer is on Run & Preview (using the running application), asking about it."
         decision = await Coordinator(self._context(project)).route(phase, text, summary)
+        if runtime and decision.intent == "question":
+            # Questions about the running application go to DevOps with the real runtime state (commands, exit codes,
+            # output, startup errors). Changes and approvals keep their normal path.
+            design = project.read("design", DesignModel)
+            DevOps(self._context(project)).say(await DevOps(self._context(project)).explain_runtime(runtime, design, text),
+                                               payload={"context": {"view": "preview"}})
+            return
         if rid and decision.intent != "approve":
             decision = decision.model_copy(update={"target": "analyst"})  # the requirement belongs to the Analyst
         self._publish(project, {"type": "activity", "agent": "coordinator",

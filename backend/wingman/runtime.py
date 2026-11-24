@@ -220,6 +220,44 @@ class RuntimeManager:
                     "Start Docker Desktop, or run it yourself: " + "; ".join(report.commands)}
         return {"available": True, "reason": ""}
 
+    def assistant_context(self, project: Project) -> str:
+        """The Run & Preview state as plain text for the assistant, when the developer asks a question on that page.
+
+        Deterministic and cheap (no Docker call): the deployment spec, the session, its startup error, the usage lines
+        from the program's own help and the last commands with their exit codes and (shortened) output.
+        """
+        report = project.read("deploy", DeployReport)
+        spec = report.spec if report else None
+        lines = [f"Application type: {spec.kind if spec else 'unknown'}; entry point: {spec.entrypoint if spec else '-'}",
+                 f"Deployment verified: {bool(report and report.verified)} ({report.outcome if report and report.outcome else 'no outcome'})"]
+        s = self.sessions.get(self._key(project))
+        if s is None:
+            lines.append("Preview session: none (the application is not running).")
+            return "\n".join(lines)
+        outdated = bool(s.content_hash and s.state in ("running", "launching")
+                        and s.content_hash != content_hash(self._sources(project)))
+        lines.append(f"Preview session: {s.state}{' (OUTDATED: it runs an older code version)' if outdated else ''}; "
+                     f"code version v{s.code_version}; stage: {s.stage or '-'}")
+        if s.url:
+            lines.append(f"Web preview URL: {s.url}")
+        if s.error:
+            lines.append(f"Error ({s.error_kind or 'unknown'}): {s.error}")
+        if s.error_output:
+            lines.append("Error output (end):\n" + s.error_output[-1500:])
+        usage = [f"{x['command']}: {x['usage']}" if x.get("usage") else x["command"]
+                 for x in s.suggestions if x.get("kind") != "help" and x.get("command")]
+        if usage:
+            lines.append("Commands from the program's help:\n" + "\n".join(f"- {u}" for u in usage[:30]))
+        if s.history:
+            lines.append("Last commands (newest last):")
+            for c in s.history[-6:]:
+                lines.append(f"$ {c.line}  -> exit {'timeout' if c.timed_out else c.exit_code}")
+                if c.stdout.strip():
+                    lines.append("stdout: " + c.stdout.strip()[-800:])
+                if c.stderr.strip():
+                    lines.append("stderr: " + c.stderr.strip()[-800:])
+        return "\n".join(lines)
+
     async def status(self, project: Project) -> dict[str, Any]:
         await self.sweep(project)
         report = project.read("deploy", DeployReport)

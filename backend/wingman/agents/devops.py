@@ -20,3 +20,13 @@ class DevOps(Agent):
             block("Source files", "\n\n".join(f"#### {p}\n{t[:5000]}" for p, t in sources.items())),
         ]
         return await self.ask("devops.plan", prompt("devops"), "\n".join(parts), DeploymentSpec, max_tokens=2000)
+
+    async def explain_runtime(self, runtime: str, design: DesignModel | None, question: str) -> str:
+        """Answer a question asked on Run & Preview, grounded in the recorded runtime state (free text)."""
+        self.activity("Looking at the running application")
+        parts = [
+            block("Run & Preview state (recorded by Wingman)", runtime),
+            *([block("Tech stack", design.tech_stack.model_dump_json(indent=1))] if design else []),
+            block("Developer's question", f'"""\n{question}\n"""'),
+        ]
+        return await self.ask("devops.explain", prompt("devops_explain"), "\n".join(parts), max_tokens=3000)

@@ -40,6 +40,7 @@ def allowed_origin(origin: str, host: str) -> bool:
 def register(app: FastAPI, orchestrator, project_or_404: Callable[[str], Project]) -> RuntimeManager:
     manager = RuntimeManager(publish=lambda project, event: orchestrator.bus.publish(project.id, event))
     app.state.runtime = manager
+    orchestrator.runtime_context = manager.assistant_context
 
     @app.middleware("http")
     async def origin_guard(request: Request, call_next):
