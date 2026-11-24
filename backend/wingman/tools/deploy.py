@@ -31,6 +31,10 @@ def render_files(spec: DeploymentSpec, package: str, project_name: str) -> dict[
         cmd = f'["python", "-m", "{spec.entrypoint}"]'
         expose, health = "", ""
     data = f"VOLUME [\"{spec.data_dir}\"]\n" if spec.data_dir else ""
+    if spec.kind == "cli" and spec.data_dir:
+        # A CLI usually opens its files relative to the working directory: run it in the writable data volume (as the
+        # non-root user), with the code importable from /srv/app. Otherwise SQLite cannot create its file in /srv/app.
+        data += f"ENV PYTHONPATH=/srv/app\nWORKDIR {spec.data_dir}\n"
     dockerfile = (
         f"FROM {PYTHON_IMAGE}\n"
         "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\n"
@@ -96,6 +100,18 @@ def static_checks(spec: DeploymentSpec, sources: dict[str, str], files: dict[str
     return checks
 
 
+def image_tag(image_name: str) -> str:
+    return f"wingman-{re.sub(r'[^a-z0-9]+', '-', image_name.lower()).strip('-')}:check"
+
+
+async def probe_image(tag: str, data_dir: str) -> str:
+    """Runtime facts of the built image (user, working directory, ownership/writability). No network, removed after."""
+    from .deploy_diagnosis import PROBE_SCRIPT
+    code, out, _ = await _exec("docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL", "-e",
+                               f"WINGMAN_DATA={data_dir}", "--entrypoint", "sh", tag, "-c", PROBE_SCRIPT, timeout=60)
+    return out if code == 0 else ""
+
+
 async def docker_checks(spec: DeploymentSpec, app_dir: Path, image_name: str, docker_image: str) -> list[DeployCheck]:
     """Build the image and start it; the application must answer (service) or exit 0 (CLI)."""
     status = await docker_status(docker_image)
@@ -105,7 +121,7 @@ async def docker_checks(spec: DeploymentSpec, app_dir: Path, image_name: str, do
         if not daemon_ok:
             return [DeployCheck(name="docker build", status="unavailable", detail=status.detail),
                     DeployCheck(name="container starts and answers", status="unavailable", detail=status.detail)]
-    tag = f"wingman-{re.sub(r'[^a-z0-9]+', '-', image_name.lower()).strip('-')}:check"
+    tag = image_tag(image_name)
     code, out, timed_out = await _exec("docker", "build", "-t", tag, str(app_dir), timeout=BUILD_TIMEOUT_S)
     if code != 0:
         detail = "build timed out" if timed_out else out[-1500:]
@@ -116,12 +132,7 @@ async def docker_checks(spec: DeploymentSpec, app_dir: Path, image_name: str, do
     limits = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "512m", "--cpus", "1",
               "--pids-limit", "256", "--name", name]
     if spec.kind == "cli":
-        argv = spec.smoke_command.split()
-        code, out, timed_out = await _exec("docker", "run", "--rm", *limits, "--network", "none", tag,
-                                           "python", "-m", spec.entrypoint, *argv, timeout=60)
-        checks.append(DeployCheck(name="container starts and answers", status="passed" if code == 0 else "failed",
-                                  detail=f"exit {code}: {out[-400:]}"))
-        return checks
+        return checks + await _cli_checks(spec, tag, limits)
     port = _free_port()
     code, out, _ = await _exec("docker", "run", "-d", *limits, "-p", f"127.0.0.1:{port}:{spec.port}", tag, timeout=60)
     if code != 0:
@@ -145,6 +156,51 @@ async def docker_checks(spec: DeploymentSpec, app_dir: Path, image_name: str, do
                                      detail=f"no 200 within {START_TIMEOUT_S}s ({last}). Logs: {logs[-800:]}")]
     finally:
         await _exec(*cleanup_command(name), timeout=20)
+
+
+async def _cli_checks(spec: DeploymentSpec, tag: str, limits: list[str]) -> list[DeployCheck]:
+    """A command-line tool has no HTTP endpoint: its evidence is process behaviour in fresh containers.
+
+    1. the smoke command exits 0 (with a temporary volume at the data directory, as in production);
+    2. what it wrote to the data directory is still there in a SECOND container (persistence across invocations);
+    3. an invalid argument is rejected with a non-zero exit and without a Python traceback.
+    The temporary volume and containers are Wingman's own and are always removed; user volumes are never touched."""
+    limits = [a for i, a in enumerate(limits) if a != "--name" and (i == 0 or limits[i - 1] != "--name")]
+    volume = f"wingman-smoke-{uuid.uuid4().hex[:8]}"
+    mount = ["-v", f"{volume}:{spec.data_dir}"] if spec.data_dir else []
+    checks: list[DeployCheck] = []
+    try:
+        code, out, timed_out = await _exec("docker", "run", "--rm", *limits, "--network", "none", *mount, tag,
+                                           "python", "-m", spec.entrypoint, *spec.smoke_command.split(), timeout=60)
+        smoke_ok = code == 0
+        checks.append(DeployCheck(name="container starts and answers", status="passed" if smoke_ok else "failed",
+                                  detail=("timed out after 60 s" if timed_out else f"exit {code}: {out[-1500:]}") if not smoke_ok
+                                  else f"`{spec.smoke_command}` exit 0: {out.strip()[-200:]}"))
+        if spec.data_dir:
+            if not smoke_ok:
+                checks.append(DeployCheck(name="data persists across container runs", status="skipped",
+                                          detail="the smoke command failed"))
+            else:
+                code, listing, _ = await _exec("docker", "run", "--rm", *limits, "--network", "none", *mount,
+                                               "--entrypoint", "sh", tag, "-c", f"ls -A {spec.data_dir}", timeout=60)
+                kept = [line for line in listing.split() if line and not line.startswith(".wingman")]
+                checks.append(DeployCheck(
+                    name="data persists across container runs", status="passed" if code == 0 and kept else "failed",
+                    detail=(f"a second container sees {', '.join(kept[:4])} in {spec.data_dir}" if kept else
+                            f"nothing was written to {spec.data_dir}: the application stores its data elsewhere, so it "
+                            "is lost when the container is removed")))
+        code, out, _ = await _exec("docker", "run", "--rm", *limits, "--network", "none", *mount, tag,
+                                   "python", "-m", spec.entrypoint, "--wingman-invalid-argument", timeout=60)
+        clean = code != 0 and "Traceback" not in out
+        last = out.strip().splitlines()[-1][:160] if out.strip() else "no output"
+        checks.append(DeployCheck(name="invalid arguments are rejected cleanly", status="passed" if clean else "failed",
+                                  detail=f"exit {code}" + ("" if clean else (": exit 0 for an unknown option" if code == 0 else
+                                                                             ": a Python traceback instead of an error message"))
+                                  + f" ({last})"))
+    finally:
+        if spec.data_dir:
+            await _exec("docker", "volume", "rm", "-f", volume, timeout=20)
+    return checks
 
 
 def cleanup_command(name: str) -> list[str]:
