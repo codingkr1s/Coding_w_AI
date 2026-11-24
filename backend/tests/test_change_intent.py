@@ -56,6 +56,34 @@ def test_requests_get_the_workflow_they_ask_for(text, kind):
     assert classify(text).kind == kind
 
 
+SBM_CH2 = ("Staff must not be able to cancel a booking less than 24 hours before its scheduled start time. The system "
+           "should reject such cancellation attempts with a clear error message. Existing cancellation behavior outside "
+           "this period must remain unchanged.")
+
+
+@pytest.mark.parametrize("text, kind, category", [
+    (SBM_CH2, "requirement", "feature / requirement change"),            # real CH-2: was suggested as a text edit
+    ("Reject bookings longer than 3 hours and show an error message", "requirement", "feature / requirement change"),
+    ("Change the error message in services.py to 'Court not found'", "edit", "text-only edit"),
+    ("Fix the typo in the error message of services.py", "edit", "text-only edit"),
+    ('Add a comment to services.py saying "bookings must not overlap"', "edit", "text-only edit"),  # rule is the payload
+    ("Update the docstring of BookingService in services.py", "edit", "documentation change"),
+    ("Refactor the booking service into smaller classes", "design", "code refactor"),
+])
+def test_a_rule_with_an_error_message_is_a_behaviour_change_not_a_text_edit(text, kind, category):
+    intent = classify(text)
+    assert (intent.kind, intent.as_dict()["category"]) == (kind, category), intent.reason
+
+
+async def test_an_explicitly_chosen_kind_is_kept_and_the_suggestion_is_recorded(orch):
+    project = await project_with_code(orch)
+    plan = orch.create_change(project.id, "edit", SBM_CH2)
+    await orch.join(project.id)
+    plan = plan_of(orch, project, plan.id)
+    assert plan.kind == "edit"                                                    # the developer's choice wins
+    assert "Chosen by you" in plan.intent_reason and "requirement" in plan.intent_reason
+
+
 def test_text_to_be_written_is_not_read_as_an_instruction():
     instruction, payload = split_payload("Add a comment saying 'this is a test'.")
     assert "test" not in instruction and payload == "this is a test"
@@ -125,7 +153,7 @@ async def test_a_comment_edit_is_a_code_change_with_a_real_diff_and_no_ai_call(o
     assert project.meta().phases["code"].status == "review"                   # an edit does not approve the code
 
 
-async def test_an_edit_of_python_code_runs_the_existing_tests(orch):
+async def test_a_comment_edit_of_python_code_reuses_the_valid_test_run_instead_of_claiming_a_new_one(orch):
     project = await project_with_tests(orch)
     plan = orch.create_change(project.id, "auto", "Add a comment at the top of main.py saying 'entry point'")
     await orch.join(project.id)
@@ -134,7 +162,9 @@ async def test_an_edit_of_python_code_runs_the_existing_tests(orch):
     await run(orch, project, lambda: orch.approve_change_code(project.id, plan.id))
     plan = plan_of(orch, project, plan.id)
     assert app_file(project, "taskflow/main.py").read_text().startswith("# entry point\n")
-    assert plan.status == "completed" and plan.verification.tests_ran and plan.verification.failed == 0
+    v = plan.verification
+    assert plan.status == "completed" and not v.tests_ran and v.evidence == "reused" and v.failed == 0 and v.passed > 0
+    assert "not re-run" in plan.steps[-1].detail
 
 
 # --- scenario H and I: no file named, file missing ---------------------------------------------------------
@@ -255,6 +285,7 @@ async def test_tests_that_already_failed_before_an_edit_do_not_fail_the_edit(orc
     await run(orch, project, lambda: orch.approve_change_code(project.id, plan.id))
     plan = plan_of(orch, project, plan.id)
     v = plan.verification
-    assert v.tests_ran and v.failing_tests and set(v.failing_tests) == set(v.preexisting_failures)
+    # A comment-only edit reuses the baseline run (identical syntax tree): its failures are not blamed on the edit.
+    assert v.evidence == "reused" and v.failing_tests and set(v.failing_tests) == set(v.preexisting_failures)
     assert plan.status == "completed"
-    assert "already failing before this change" in plan.steps[-1].detail
+    assert "still applies" in plan.steps[-1].detail

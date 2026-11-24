@@ -65,7 +65,7 @@ export function CodeBlock({ code, path, className }: { code: string; path?: stri
 export function DiffView({ diff }: { diff: string }) {
   if (!diff.trim()) return <p className="text-xs text-slate-500">No changes against the file on disk.</p>;
   return (
-    <pre className="max-h-80 overflow-auto rounded-lg bg-[var(--code-bg)] p-3 font-mono text-[12px] leading-5 ring-1 ring-white/[0.07]">
+    <pre tabIndex={0} aria-label="Diff" className="max-h-80 overflow-auto rounded-lg bg-[var(--code-bg)] p-3 font-mono text-[12px] leading-5 ring-1 ring-white/[0.07]">
       {diff.split("\n").map((line, i) => (
         <div
           key={i}

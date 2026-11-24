@@ -5,10 +5,10 @@ import { ArrowRight, ArrowUpRight, Check, CircleDashed, Crosshair, GitCompareArr
 import { memo, useEffect, useMemo, useState } from "react";
 
 import { api } from "../lib/api";
-import { COLUMNS, NODE_H, NODE_W, naturalCompare, orderedLayout, overlay, reach, requirementPath, visibleEdges, visibleNodes, type GraphOptions, type Highlight, type RequirementPath } from "../lib/graph";
+import { COLUMNS, NODE_H, NODE_W, naturalCompare, orderedLayout, overlay, reach, requirementPath, visibleEdges, visibleNodes, type GraphOptions, type Highlight } from "../lib/graph";
 import { KIND_LABEL } from "../lib/refs";
 import { STATUS_META, statusMeta } from "../lib/status";
-import type { BlueprintNode, BlueprintResponse, CompareResponse, ImpactItem, TraceNode, TraceRow } from "../lib/types";
+import type { BlueprintNode, BlueprintResponse, CompareResponse, ImpactItem, SemanticChange, TraceNode, TraceRow } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { StatusIcon, StatusPill } from "./StatusPill";
 import { ViewHeader } from "./ViewHeader";
@@ -153,7 +153,7 @@ export function BlueprintView({ state, selected, onSelect, goto }: ViewProps) {
       />
       <Summary data={data} />
       {mode === "path" && <PathMode data={data} onSelect={onSelect} goto={goto} />}
-      {mode === "list" && <ListMode rows={data.matrix} onSelect={onSelect} selected={selected} />}
+      {mode === "list" && <ListMode rows={data.matrix} nodes={data.nodes} changes={changes} projectId={projectId} onSelect={onSelect} selected={selected} />}
       {mode === "compare" && <CompareMode projectId={projectId} versions={data.versions} onSelect={onSelect} selected={selected} />}
       {mode === "graph" && (
         <GraphMode data={data} focus={focus} setFocus={setFocus} picked={picked} setPicked={setPicked} options={options} setOptions={setOptions}
@@ -184,8 +184,16 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
 }) {
   const theme = useDocTheme();
   const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
+  // A change overlay shows the change, not the whole project: what it changes and what is linked to that directly.
+  // Possibly affected elements (longer paths) are added on request.
+  const [onlyChange, setOnlyChange] = useState(true);
+  const [withInferred, setWithInferred] = useState(false);
   const types = useMemo(() => new Map(data.nodes.map((n) => [n.id, n.type])), [data.nodes]);
-  const shown = useMemo(() => visibleNodes(data.nodes, data.edges, options, focus), [data.nodes, data.edges, options, focus]);
+  const changeIds = useMemo(() => (ov.kind === "change" && planImpact ? new Set(planImpact.filter((i) => withInferred || i.relation !== "inferred").map((i) => i.id)) : null), [ov, planImpact, withInferred]);
+  const shown = useMemo(() => {
+    const base = visibleNodes(data.nodes, data.edges, options, focus);
+    return changeIds && onlyChange ? base.filter((n) => changeIds.has(n.id) || n.id === picked) : base;
+  }, [data.nodes, data.edges, options, focus, changeIds, onlyChange, picked]);
   const shownIds = useMemo(() => new Set(shown.map((n) => n.id)), [shown]);
   const positions = useMemo(() => orderedLayout(shown, data.edges), [shown, data.edges]);
 
@@ -246,8 +254,17 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
           <option value="selection">Impact of the selected node</option>
           {changes.map((c) => <option key={c.id} value={c.id}>{`Impact of ${c.id}: ${c.request.slice(0, 40)}`}</option>)}
         </select>
+        {ov.kind === "change" && (
+          <>
+            <label className="flex items-center gap-1.5 text-xs text-slate-400"><input type="checkbox" checked={onlyChange} onChange={(e) => setOnlyChange(e.target.checked)} /> Only this change</label>
+            <label className="flex items-center gap-1.5 text-xs text-slate-400"><input type="checkbox" checked={withInferred} onChange={(e) => setWithInferred(e.target.checked)} /> Include possibly affected</label>
+          </>
+        )}
         <label className="flex items-center gap-1.5 text-xs text-slate-400"><input type="checkbox" checked={options.symbols} onChange={(e) => setOptions({ ...options, symbols: e.target.checked })} /> Methods</label>
         <label className="flex items-center gap-1.5 text-xs text-slate-400"><input type="checkbox" checked={options.context} onChange={(e) => setOptions({ ...options, context: e.target.checked })} /> Actors & decisions</label>
+        <Button size="sm" variant="ghost" onClick={() => flow?.fitView({ padding: 0.08, duration: 200, minZoom: 0.15, maxZoom: 1 })} aria-label="Fit the graph into view">
+          <Crosshair className="size-3.5" /> Fit
+        </Button>
         <Button size="sm" variant="ghost" onClick={() => { setFocus(null); setPicked(null); setOv({ kind: "none" }); setOptions({ symbols: false, context: false, query: "" }); }}>
           <RotateCcw className="size-3.5" /> Reset view
         </Button>
@@ -269,9 +286,14 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
               {shown.length > 40 && <MiniMap pannable zoomable nodeColor={(n) => (n.type === "artifact" ? STRIPE[(n.data as ArtifactData).node.type] ?? "#94a3b8" : "transparent")} />}
             </ReactFlow>
           )}
-          {shown.length > LARGE && !focus && (
+          {shown.length > LARGE && !focus && !changeIds && (
             <div className="absolute bottom-3 right-3 z-10 rounded-md bg-[var(--surface)] px-3 py-2 text-xs text-slate-400 shadow ring-1 ring-[var(--line)]">
               {shown.length} nodes: pick a requirement above to focus.
+            </div>
+          )}
+          {changeIds && onlyChange && (
+            <div className="absolute right-3 top-3 z-10 max-w-xs rounded-md bg-[var(--surface)] px-3 py-2 text-xs text-slate-400 shadow ring-1 ring-[var(--line)]">
+              Showing {shown.length} element{shown.length === 1 ? "" : "s"} of {ov.kind === "change" ? ov.id : "the change"}: changed by it and directly linked{withInferred ? ", plus possibly affected" : ""}. Untick “Only this change” for the whole graph.
             </div>
           )}
         </Card>
@@ -299,10 +321,10 @@ function GraphMode({ data, focus, setFocus, picked, setPicked, options, setOptio
 
 // ------------------------------------------------------------------ requirement path (default)
 
-const PATH_COLUMNS: { key: keyof RequirementPath; title: string; empty: string }[] = [
+const PATH_COLUMNS: { key: "useCases" | "design" | "code" | "tests"; title: string; empty: string }[] = [
   { key: "useCases", title: "Use cases", empty: "No use case realises it yet." },
   { key: "design", title: "Design", empty: "No class or component is linked to it." },
-  { key: "code", title: "Code", empty: "No code implements it yet." },
+  { key: "code", title: "Code (implementing files)", empty: "No code implements it yet." },
   { key: "tests", title: "Tests", empty: "No test is tagged with it." },
 ];
 
@@ -318,6 +340,7 @@ function PathMode({ data, onSelect, goto }: { data: BlueprintResponse; onSelect:
   const visible = requirements.filter((r) => !query.trim() || `${r.id} ${r.label}`.toLowerCase().includes(query.trim().toLowerCase()));
   if (!req || !path) return null;
   const onPath = [...path.useCases, ...path.design, ...path.code, ...path.tests].map((id) => byId.get(id)).filter(Boolean) as BlueprintNode[];
+  const supporting = [...path.supporting.design, ...path.supporting.code];
   const problems = onPath.filter((n) => ATTENTION.has(n.status));
   const testNodes = path.tests.map((id) => byId.get(id)).filter(Boolean) as BlueprintNode[];
   const passing = testNodes.filter((t) => t.status === "verified").length;
@@ -389,8 +412,25 @@ function PathMode({ data, onSelect, goto }: { data: BlueprintResponse; onSelect:
             </section>
           ))}
         </div>
+        {(supporting.length > 0 || path.indirect.length > 0) && (
+          <Card className="p-4">
+            {supporting.length > 0 && (
+              <div>
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Supporting dependencies ({supporting.length})</h3>
+                <p className="mb-2 mt-0.5 text-xs text-slate-500">Components that hold the implementing classes, and classes that take part in its use-case sequences. They support the requirement; they are not its implementation.</p>
+                <div className="flex flex-wrap gap-1">{supporting.map((id) => <RefChip key={id} id={id} onSelect={onSelect} />)}</div>
+              </div>
+            )}
+            {path.indirect.length > 0 && (
+              <details className={supporting.length ? "mt-3" : ""}>
+                <summary className="cursor-pointer text-xs font-medium text-slate-400">Indirectly connected ({path.indirect.length}): reachable through longer links, not responsible for it</summary>
+                <div className="mt-2 flex flex-wrap gap-1">{path.indirect.slice(0, 40).map((id) => <RefChip key={id} id={id} onSelect={onSelect} />)}{path.indirect.length > 40 && <span className="text-xs text-slate-500">+{path.indirect.length - 40} more</span>}</div>
+              </details>
+            )}
+          </Card>
+        )}
         <p className="text-xs text-slate-500">
-          Every item comes from a stored link (requirement ids in the design, code symbols found by AST, requirement markers on tests).
+          The four columns are the direct path: elements that carry the requirement's id, the code that implements those classes, and the tests tagged with it (stored links only).
           Click an item to see its details; <button className="underline" onClick={() => goto("code")}>open the code</button> or the full graph above for more.
         </p>
       </div>
@@ -465,9 +505,9 @@ function Legend({ overlayOn }: { overlayOn: boolean }) {
       </ul>
       {overlayOn && (
         <ul className="mt-3 space-y-1 border-t border-[var(--line)] pt-3 text-xs text-slate-400">
-          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-violet-500" /> changed by the proposal (confirmed)</li>
-          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-amber-500" /> directly linked</li>
-          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-dashed ring-amber-400/70" /> possibly affected (inferred, not certain)</li>
+          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-violet-500" /> actually changed by the proposal</li>
+          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-amber-500" /> directly linked: inspect it, not changed</li>
+          <li className="flex items-center gap-2"><span className="size-3 rounded ring-2 ring-dashed ring-amber-400/70" /> possibly affected through a longer path (not certain)</li>
         </ul>
       )}
     </Card>
@@ -514,6 +554,10 @@ function CompareMode({ projectId, versions, onSelect, selected }: { projectId: s
               </div>
             ))}
           </div>
+          {result.changes && result.changes.length > 0 && <SemanticChanges changes={result.changes} onSelect={onSelect} />}
+          <details>
+            <summary className="cursor-pointer text-xs font-medium text-slate-400">Technical details (field-level diff)</summary>
+            <div className="mt-3 space-y-4">
           {(result.relationships.added.length > 0 || result.relationships.removed.length > 0) && (
             <div>
               <div className="mb-1 text-xs font-medium text-slate-400">Relationships</div>
@@ -525,13 +569,44 @@ function CompareMode({ projectId, versions, onSelect, selected }: { projectId: s
           )}
           {result.diff.changed.length > 0 && (
             <div className="space-y-2">
-              <div className="text-xs font-medium text-slate-400">What changed in modified elements</div>
+              <div className="text-xs font-medium text-slate-400">Raw field changes</div>
               {result.diff.changed.map((id) => <FieldDiff key={id} id={id} before={result.details[id]?.before} after={result.details[id]?.after} />)}
             </div>
           )}
+            </div>
+          </details>
         </div>
       )}
     </Card>
+  );
+}
+
+/** The comparison in words, computed field by field from the structured model (no AI). */
+export function SemanticChanges({ changes, onSelect }: { changes: SemanticChange[]; onSelect: (id: string) => void }) {
+  // theme-aware tones (the fixed Badge shades fail contrast on the light surface)
+  const tone = { added: "bg-tone-success tone-success", changed: "bg-tone-warning tone-warning", removed: "bg-tone-danger tone-danger" } as const;
+  return (
+    <div>
+      <div className="mb-2 text-xs font-medium text-slate-400">What changed ({changes.length})</div>
+      <ul className="space-y-2">
+        {changes.map((c, i) => (
+          <li key={`${c.ref}-${i}`} className="rounded-lg bg-[var(--surface-2)] p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn("rounded px-1.5 py-0.5 text-[11px] font-medium", tone[c.change])}>{c.change}</span>
+              <span className="font-medium text-slate-100">{c.title}</span>
+              {c.requirements.length > 0 && <span className="ml-auto flex flex-wrap gap-1">{c.requirements.slice(0, 4).map((r) => <RefChip key={r} id={r} onSelect={onSelect} />)}</span>}
+            </div>
+            {c.changes.length > 0 && (
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs leading-relaxed text-slate-400">
+                {c.changes.slice(0, 10).map((line, j) => <li key={j} className="break-words">{line}</li>)}
+                {c.changes.length > 10 && <li>… {c.changes.length - 10} more</li>}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-slate-500">Derived field by field from the stored models; it describes the structure, not whether the behaviour is correct.</p>
+    </div>
   );
 }
 
@@ -558,10 +633,41 @@ function summarise(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-function ListMode({ rows, onSelect, selected }: { rows: TraceRow[]; onSelect: (id: string) => void; selected: string | null }) {
+type MatrixFilter = "all" | "no_impl" | "no_evidence" | "failing" | "stale" | "inconsistent" | `change:${string}`;
+
+function ListMode({ rows, nodes, changes, projectId, onSelect, selected }: {
+  rows: TraceRow[]; nodes: BlueprintNode[]; changes: { id: string; request: string; impact: ImpactItem[] }[]; projectId: string;
+  onSelect: (id: string) => void; selected: string | null;
+}) {
+  const [filter, setFilter] = useState<MatrixFilter>("all");
+  const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const gaps = (r: TraceRow) => (r.type === "functional" ? ["design", "code", "tests"].filter((k) => (k === "design" ? r.use_cases.length + r.classes.length === 0 : k === "code" ? r.code.length === 0 : r.tests.length === 0)) : []);
+  const status = (id: string) => byId.get(id)?.status ?? "";
+  const hasEvidence = (r: TraceRow) => r.tests.some((t) => status(t) === "verified");
+  const inconsistent = (r: TraceRow) => [...r.classes.map((c) => `class:${c}`), ...r.code.map((f) => `file:${f}`)].some((id) => ["inconsistent", "missing"].includes(status(id)));
+  const change = filter.startsWith("change:") ? changes.find((c) => c.id === filter.slice(7)) : undefined;
+  const affected = new Set(change?.impact.filter((i) => i.type === "requirement").map((i) => i.id) ?? []);
+  const keep = (r: TraceRow) =>
+    filter === "all" ? true : filter === "no_impl" ? r.type === "functional" && (r.classes.length === 0 || r.code.length === 0)
+      : filter === "no_evidence" ? r.type === "functional" && !hasEvidence(r) : filter === "failing" ? status(r.id) === "failing"
+        : filter === "stale" ? status(r.id) === "stale" || r.tests.some((t) => status(t) === "stale") : filter === "inconsistent" ? inconsistent(r) : affected.has(r.id);
+  const shown = rows.filter(keep);
   return (
     <Card className="overflow-x-auto">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] p-3">
+        <label className="text-xs text-slate-400" htmlFor={`matrix-filter-${projectId}`}>Show</label>
+        <select id={`matrix-filter-${projectId}`} value={filter} onChange={(e) => setFilter(e.target.value as MatrixFilter)} className={cn(FIELD.replace("w-full", ""), "max-w-xs")}>
+          <option value="all">All requirements</option>
+          <option value="no_impl">Missing implementation links</option>
+          <option value="no_evidence">No passing test evidence</option>
+          <option value="failing">Failing tests</option>
+          <option value="stale">Stale evidence</option>
+          <option value="inconsistent">Structural inconsistencies</option>
+          {changes.map((c) => <option key={c.id} value={`change:${c.id}`}>{`Affected by ${c.id}: ${c.request.slice(0, 40)}`}</option>)}
+        </select>
+        <span className="text-xs text-slate-500">{shown.length} of {rows.length}</span>
+      </div>
+      {shown.length === 0 ? <p className="p-4 text-sm text-slate-400">No requirement matches this filter.</p> : (
       <table className="w-full min-w-[820px] text-left text-sm">
         <caption className="sr-only">Requirements and the artefacts linked to them</caption>
         <thead>
@@ -572,7 +678,7 @@ function ListMode({ rows, onSelect, selected }: { rows: TraceRow[]; onSelect: (i
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {shown.map((r) => (
             <tr key={r.id} className="border-t border-[var(--line)] align-top">
               <th scope="row" className="px-3 py-2.5 text-left font-normal">
                 <RefChip id={r.id} onSelect={onSelect} active={selected === r.id} />
@@ -581,22 +687,45 @@ function ListMode({ rows, onSelect, selected }: { rows: TraceRow[]; onSelect: (i
               <Cell ids={r.use_cases} onSelect={onSelect} selected={selected} />
               <Cell ids={r.classes.map((c) => `class:${c}`)} onSelect={onSelect} selected={selected} />
               <Cell ids={r.code.map((f) => `file:${f}`)} onSelect={onSelect} selected={selected} />
-              <Cell ids={r.tests} onSelect={onSelect} selected={selected} />
+              <TestsCell ids={r.tests} byId={byId} onSelect={onSelect} />
               <td className="px-3 py-2.5 text-xs">
-                {gaps(r).length === 0 ? <span className="inline-flex items-center gap-1 text-emerald-600"><Check className="size-3.5" /> none</span> : <span className="text-amber-300">{gaps(r).join(", ")}</span>}
+                {gaps(r).length === 0 ? <span className="inline-flex items-center gap-1 tone-success"><Check className="size-3.5" /> none</span> : <span className="tone-warning">{gaps(r).join(", ")}</span>}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      )}
     </Card>
+  );
+}
+
+/** Long test ids ("tests/integration/test_cli.py::test_cancel_less_than_24h[...]") as short names, with counts. */
+function TestsCell({ ids, byId, onSelect }: { ids: string[]; byId: Map<string, BlueprintNode>; onSelect: (id: string) => void }) {
+  if (ids.length === 0) return <td className="px-3 py-2.5"><span className="text-xs text-slate-500">none</span></td>;
+  const name = (id: string) => id.split("::").pop() ?? id;
+  const passing = ids.filter((t) => byId.get(t)?.status === "verified").length;
+  return (
+    <td className="max-w-[260px] px-3 py-2.5">
+      <div className="text-xs text-slate-400">{ids.length} test{ids.length === 1 ? "" : "s"} · {passing} passing</div>
+      <ul className="mt-1 space-y-0.5">
+        {ids.slice(0, 3).map((t) => (
+          <li key={t}><button className="block min-h-6 max-w-full truncate text-left font-mono text-[11px] leading-6 text-slate-300 hover:underline" title={t} onClick={() => onSelect(t)}>{name(t)}</button></li>
+        ))}
+      </ul>
+      {ids.length > 3 && (
+        <details className="mt-0.5"><summary className="cursor-pointer text-[11px] text-slate-500">{ids.length - 3} more</summary>
+          <ul className="mt-1 space-y-0.5">{ids.slice(3).map((t) => <li key={t}><button className="block min-h-6 max-w-full truncate text-left font-mono text-[11px] leading-6 text-slate-300 hover:underline" title={t} onClick={() => onSelect(t)}>{name(t)}</button></li>)}</ul>
+        </details>
+      )}
+    </td>
   );
 }
 
 function Cell({ ids, onSelect, selected }: { ids: string[]; onSelect: (id: string) => void; selected: string | null }) {
   return (
     <td className="px-3 py-2.5">
-      {ids.length === 0 ? <span className="text-xs text-slate-500">none</span> : <div className="flex flex-wrap gap-1">{ids.map((id) => <RefChip key={id} id={id} onSelect={onSelect} active={selected === id} />)}</div>}
+      {ids.length === 0 ? <span className="text-xs text-slate-500">none</span> : <div className="flex flex-wrap gap-2">{ids.map((id) => <RefChip key={id} id={id} onSelect={onSelect} active={selected === id} />)}</div>}
     </td>
   );
 }

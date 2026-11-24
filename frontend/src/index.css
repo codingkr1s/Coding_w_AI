@@ -27,7 +27,7 @@
   /* text levels and status colours (contrast >= 4.5:1 on every surface, see docs/UX_VALIDATION_REPORT.md) */
   --ink-2: #475467;
   --ink-3: #5d6678;
-  --success: #047857;
+  --success: #036648;   /* #047857 fell to 4.15:1 on tinted rows (selected list item) */
   --success-soft: rgba(4, 120, 87, 0.08);
   --warning: #92400e;
   --warning-soft: rgba(180, 83, 9, 0.09);
@@ -115,7 +115,7 @@ html:not([data-theme="dark"]) {
   --color-amber-700: #92400e;
   --color-amber-200: #92400e;
   --color-emerald-400: #059669;
-  --color-emerald-300: #047857;
+  --color-emerald-300: #036648;
   --color-emerald-200: #065f46;
   --color-rose-400: #e11d48;
   --color-rose-300: #be123c;

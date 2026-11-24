@@ -49,7 +49,7 @@ ALLOWED: dict[str, set[str]] = {
     "completed": {"restored"},
     "failed": {"analyzing", "restored", "rejected"},
     "blocked": {"analyzing", "rejected"},
-    "rejected": {"analyzing"},
+    "rejected": {"analyzing", "restored"},       # restored: a code diff rejected after the plan gate wrote artefacts
     "conflict": {"analyzing"},
     "restored": set(),
 }
@@ -82,6 +82,10 @@ class CodeChange(BaseModel):
     hand_edited: bool = False        # applying overwrites edits the developer made by hand (shown before approval)
     new_file: bool = False
     base_sha: str = ""               # hash of the file the diff was computed against (re-checked before writing)
+    # tools/change_scope.categorize: behaviour | structure | metadata | comments | tests | config | docs
+    category: str = ""
+    summary: str = ""
+    flags: list[str] = []
 
 
 class Verification(BaseModel):
@@ -104,6 +108,10 @@ class Verification(BaseModel):
     files_checked: list[str] = []                  # edited files re-read after the write: they hold the approved text
     files_mismatch: list[str] = []                 # edited files whose content on disk differs from the approved diff
     note: str = ""
+    # Where the behavioural evidence comes from: "executed" (the tests ran after the change), "reused" (not re-run: the
+    # previous run is still valid by content, tools/evidence.py), "not_run" (no tests exist or none could run).
+    evidence: str = ""
+    evidence_note: str = ""
 
 
 class Snapshot(BaseModel):

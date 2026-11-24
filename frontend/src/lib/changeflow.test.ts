@@ -90,13 +90,13 @@ test("an applied edit reports the checked file and does not claim behavioural ve
   assert.match(completionText(edit), /^File edit applied: pkg\/login\.html\. The changed lines were verified on disk\. Behavioural tests were not run/);
   assert.equal(statusBadge(edit).text, "Applied · not tested");
   const tested = plan("completed", { kind: "edit", applied: ["code v3"], verification: { ...edit.verification!, tests_ran: true, passed: 12 } });
-  assert.equal(statusBadge(tested).text, "Verified");
-  assert.match(completionText(tested), /The tests pass \(12\)/);
+  assert.equal(statusBadge(tested).text, "Verified by tests");
+  assert.match(completionText(tested), /The tests ran after the change: 12 passed/);
 });
 
 test("tests that failed before the change are not blamed on it", () => {
   const p = plan("completed", { kind: "edit", applied: ["code v3"], verification: { ran_at: 1, code_version: 3, tests_ran: true, runner: "docker", passed: 4, failed: 4, errors: 52, failing_tests: [], preexisting_failures: Array.from({ length: 56 }, (_, i) => `t${i}`), affected_requirements: {}, structural_differences: 0, files_checked: ["a.html"], note: "" } });
-  assert.match(completionText(p), /56 were already failing before this change, no new failure/);
+  assert.match(completionText(p), /56 were already failing before it, no new failure/);
   assert.equal(statusBadge(p).text, "Applied · no new failures");
 });
 

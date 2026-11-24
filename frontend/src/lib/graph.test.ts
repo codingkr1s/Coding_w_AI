@@ -85,6 +85,32 @@ test("barycenter ordering never increases crossings and lines related nodes up",
   assert.equal(crossings(es, ordered), 0);
 });
 
+test("hubs are reached but not crossed, and deployment links are not followed", () => {
+  const ns = [...nodes, node("component:Domain", "component", 2), node("file:Dockerfile", "file", 3)];
+  const es = [...edges, edge("component:Domain", "class:TaskService", "contains"), edge("component:Domain", "class:Task", "contains"),
+    edge("file:Dockerfile", "component:Domain", "deploys")];
+  const d = reach(es, new Map(ns.map((n) => [n.id, n.type])), ["REQ-1"]);
+  assert.ok(d.has("component:Domain"));
+  assert.ok(!d.has("class:Task"), "Task is only reachable through the shared component");
+  assert.ok(!d.has("file:Dockerfile"), "deployment files are not reached from a requirement");
+});
+
+test("the requirement path separates direct implementation, supporting dependencies and indirect links", () => {
+  const ns = [...nodes, node("component:Domain", "component", 2), node("class:Booking", "class", 2), node("SEQ-1", "sequence", 2),
+    node("class:Repo", "class", 2), node("code:Repo", "code", 3), node("file:app/repo.py", "file", 3),
+    { ...node("file:.dockerignore", "file", 3), detail: "deployment artefact" }];
+  const es = [...edges, edge("component:Domain", "class:TaskService", "contains"), edge("component:Domain", "class:Booking", "contains"),
+    edge("file:.dockerignore", "component:Domain", "deploys"), edge("SEQ-1", "UC-1", "illustrates"), edge("SEQ-1", "class:Repo", "involves"),
+    edge("code:Repo", "class:Repo", "implements"), edge("file:app/repo.py", "code:Repo", "contains")];
+  const path = requirementPath(ns, es, "REQ-1");
+  assert.deepEqual(path.design, ["class:TaskService"]);
+  assert.deepEqual(path.code, ["file:app/services.py"]);
+  assert.deepEqual(path.supporting.design, ["component:Domain", "class:Repo"]);
+  assert.deepEqual(path.supporting.code, ["file:app/repo.py"]);
+  assert.ok(!path.code.includes("file:.dockerignore") && !path.indirect.includes("file:.dockerignore"));
+  assert.ok(!path.design.includes("class:Booking") && !path.supporting.design.includes("class:Booking"));
+});
+
 test("the requirement path collects use cases, design, code files and tests", () => {
   const ns = [...nodes, node("file:app/services.py", "file", 3)];
   const path = requirementPath(ns, edges, "REQ-1");

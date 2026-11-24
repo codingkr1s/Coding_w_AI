@@ -76,11 +76,14 @@ async def test_after_an_applied_edit_all_views_agree_on_versions_and_evidence(or
     await run(orch, project, lambda: orch.approve_change_code(project.id, plan.id))
     plan = orch.get_change(project, plan.id)
     code_version = project.meta().versions["code"]
-    assert plan.status == "completed" and plan.verification.code_version == code_version
+    # A comment-only edit reuses the run (identical syntax tree): every view names the run's version and calls it valid.
+    run_version = plan.verification.code_version
+    assert plan.status == "completed" and plan.verification.evidence == "reused" and run_version < code_version
 
     verification = orch.verification_of(project)
+    assert verification["tests"]["currency"]["state"] == "equivalent"
     rows = verification["requirements"]
-    assert rows and all(r["run_code_version"] == code_version for r in rows)            # evidence from the new code
+    assert rows and all(r["run_code_version"] == run_version for r in rows)             # the run the evidence comes from
     assert {r["status"] for r in rows} <= {"verified", "unverified", "n/a"}
     blueprint = orch.blueprint_of(project)
     assert blueprint["versions"]["code"] == code_version

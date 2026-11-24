@@ -49,8 +49,12 @@ class Tester(Agent):
             block("Design contract", skeleton(design, list(mapping))),
             block("Import paths", "\n".join(f"{n}: from {import_path(p)} import {n}" for n, p in mapping.items())),
             block("Application entry", entry_note),
-            block("Output", f"Return exactly one file, {module_path}. Tag every test with its requirement id."),
         ]
+        from ..tools.change_scope import boundary_hints
+        hints = boundary_hints(targets.requirements)
+        if hints:  # rules with a numeric limit: the boundary and both sides of it (deterministic, from the text)
+            parts.append(block("Boundary cases to cover", "\n".join(f"- {h}" for h in hints)))
+        parts.append(block("Output", f"Return exactly one file, {module_path}. Tag every test with its requirement id."))
         return await self.ask("tester.increment", prompt("tester"), "\n".join(parts), TestSuite, max_tokens=12000)
 
     async def improve_tests(self, design: DesignModel, requirements: RequirementsDoc, entry_note: str, gaps: list[str],

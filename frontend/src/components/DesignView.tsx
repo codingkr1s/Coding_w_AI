@@ -2,6 +2,7 @@ import { CircleCheck, CircleCheckBig, History, Lightbulb, Loader2, MessageSquare
 import { useEffect, useState } from "react";
 
 import { api } from "../lib/api";
+import { SemanticChanges } from "./BlueprintView";
 import { blockerLines, pluralize, reviewState } from "../lib/designReview";
 import { architectureStage, revisionLabel, type ArchitectureStage } from "../lib/architecture";
 import type { CompareResponse, DesignModel, HistoryEntry } from "../lib/types";
@@ -308,6 +309,9 @@ function Revisions({ projectId, versions, approved, current, onSelect }: { proje
         ) : (
           <>
             <h3 className="text-sm font-medium text-slate-100">v{picked - 1} → v{picked}</h3>
+            {result.changes && result.changes.length > 0 && <div className="mt-3"><SemanticChanges changes={result.changes} onSelect={onSelect} /></div>}
+            <details className="mt-3">
+              <summary className="cursor-pointer text-xs font-medium text-slate-400">Technical details: element ids</summary>
             {(["added", "changed", "removed"] as const).map((k) => (
               <div key={k} className="mt-3">
                 <div className="mb-1 text-xs font-medium capitalize text-slate-400">{k} ({result.diff[k].length})</div>
@@ -319,6 +323,7 @@ function Revisions({ projectId, versions, approved, current, onSelect }: { proje
             {(result.relationships.added.length > 0 || result.relationships.removed.length > 0) && (
               <p className="mt-3 text-xs text-slate-400">Relationships: {result.relationships.added.length} added, {result.relationships.removed.length} removed.</p>
             )}
+            </details>
           </>
         )}
       </Card>

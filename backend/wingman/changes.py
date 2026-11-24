@@ -30,6 +30,7 @@ from .store.project_store import _atomic_write
 from .tools.failures import outcome_status
 from .tools.preflight import local_roots
 from .tools.change_intent import classify, deterministic_edit, mentioned_files, resolve_files
+from .tools.change_scope import ORDER as CHANGE_ORDER, categorize, is_trivial, outcome as change_outcome, scope as change_scope
 from .tools.codegen import module_map, package_name, sanitize_path
 from .tools.codetrace import impact
 from .tools.codewriter import CodeWriter, sha
@@ -221,7 +222,10 @@ class ChangeMixin:
             raise ChangeError(f"{plan.id} has no code change waiting for approval.")
         self._launch(project_id, f"applying the code of {plan.id}", lambda p: self._apply_change_code(p, change_id))
 
-    def reject_change(self, project_id: str, change_id: str) -> ChangePlan:
+    def reject_change(self, project_id: str, change_id: str, keep_applied: bool = False) -> ChangePlan:
+        """Decline the pending gate. At the code gate of a requirement/design change, the first gate already wrote new
+        approved requirement/design versions. Rejecting the code then RESTORES them by default (no mixed state: a design
+        the code does not implement); `keep_applied` keeps them deliberately, and the code is marked stale."""
         from .orchestrator import BusyError
         if self.is_busy(project_id):
             raise BusyError("The agents are still working; try again in a moment.")
@@ -234,11 +238,54 @@ class ChangeMixin:
             self._move(project, plan, "rejected", "developer", "Dismissed the request", "Nothing was applied.", "info")
             self._record_change(project, "change_rejected", f"{plan.id} dismissed: {plan.request[:150]}")
             return plan
-        detail = ("The requirement/design part stays applied; only the code proposal was declined. Restore the change "
-                  "to undo everything." if plan.status == "awaiting_code_approval" and plan.applied else "Nothing was applied.")
-        self._move(project, plan, "rejected", "developer", "Rejected the proposal", detail, "info")
+        partial = plan.status == "awaiting_code_approval" and bool(plan.applied)
+        if not partial:
+            self._move(project, plan, "rejected", "developer", "Rejected the proposal", "Nothing was applied.", "info")
+            self._record_change(project, "change_rejected", f"{plan.id} rejected: {plan.request[:150]}")
+            return plan
+        if keep_applied:
+            self._move(project, plan, "rejected", "developer", "Rejected the code diff, kept the rest",
+                       f"Kept: {', '.join(plan.applied)}. The code was not changed, so it does not implement them yet; "
+                       "the code is marked stale. Restore the change to undo them.", "warning")
+            self._mark_stale(project, ["code"], f"{plan.id}: the code diff was rejected; the code does not implement "
+                             f"{', '.join(plan.applied)} yet")
+            self._record_change(project, "change_rejected", f"{plan.id} code rejected, {', '.join(plan.applied)} kept")
+            return plan
+        self._move(project, plan, "rejected", "developer", "Rejected the code diff",
+                   f"Restoring what the approved plan wrote ({', '.join(plan.applied)}), so requirements, design and code "
+                   "stay consistent.", "info")
         self._record_change(project, "change_rejected", f"{plan.id} rejected: {plan.request[:150]}")
+        self._launch(project_id, f"restoring the state before {plan.id}", lambda p: self._restore_change(p, change_id))
         return plan
+
+    def change_extras(self, project: Project, plan: ChangePlan) -> dict:
+        """Read model for the Change Studio: scope buckets, edit categories, approval gates and an honest outcome."""
+        manifest = self._manifest(project)
+        deploy = {f.path for f in manifest.files if f.kind == "deploy"} if manifest else set()
+        snap = plan.snapshot.files if plan.snapshot else {}
+        categories = []
+        for c in plan.code_changes:
+            if c.category:
+                cat = {"category": c.category, "summary": c.summary, "flags": c.flags}
+            elif c.path in snap or c.new_file:      # plans recorded before categories: compare with the snapshot
+                cat = categorize(c.path, snap.get(c.path), c.content)
+            else:
+                cat = {"category": "", "summary": "", "flags": []}
+            categories.append({"path": c.path, **cat})
+        valid_now = None
+        if plan.verification is not None and plan.status == "completed":
+            report = project.read("testrun", TestReport)
+            if report is not None and report.code_version >= plan.verification.code_version:
+                valid_now = self._currency(project, report).valid
+        trivial = plan.kind == "edit" and is_trivial([c for c in categories if c["category"]])
+        return {
+            "scope": change_scope(plan, deploy),
+            "categories": categories,
+            "trivial": trivial,
+            "show_blueprint": bool(plan.impact) and not trivial and plan.kind != "edit",
+            "outcome": change_outcome(plan, valid_now),
+            "gates": _gates(plan),
+        }
 
     def restore_change(self, project_id: str, change_id: str) -> None:
         project = self.store.get(project_id)
@@ -484,7 +531,13 @@ class ChangeMixin:
         if not plan.code_changes:
             raise ChangeBlocked("no_edit", "No file change could be prepared from this request. Describe the exact edit "
                                 "(what to change, and where), or pick another kind of change.")
-        if any(p.endswith(".py") for p in targets):
+        cats = [{"category": c.category} for c in plan.code_changes]
+        if is_trivial(cats):
+            plan.impact = []
+            self._step(plan, "tool:ast", "Compared the syntax trees (no AI)",
+                       "Only comments, formatting, docstrings or annotations change: no behaviour or structure is affected, "
+                       "so there is no impact on the design to trace.", "info")
+        elif any(p.endswith(".py") for p in targets):
             self._plan_impact(project, plan, [f"file:{p}" for p in targets], set())
 
     async def _analyze_tests(self, project: Project, plan: ChangePlan) -> None:
@@ -494,6 +547,19 @@ class ChangeMixin:
             raise ChangeBlocked("no_tests", "There are no generated tests yet; generate them in P5 first.")
         quality = self.test_quality_of(project)
         gaps = [g for g in quality.gaps if g.kind != "criterion_failing"][:12]
+        from .tests_authoring import selected_gaps
+        crits, named = selected_gaps(plan.request)
+        if crits or named:   # targeted request from P5: only the gaps the developer selected (no full-suite rewrite)
+            gaps = [g for g in quality.gaps if g.kind != "criterion_failing" and (
+                (g.requirement_id, g.criterion) in crits or (g.requirement_id in named and g.requirement_id))][:12]
+            if not gaps:
+                plan.findings = [g.model_dump() for g in quality.gaps]
+                plan.understanding = ("The selected criteria already have linked tests; there is no gap for new tests "
+                                      "to close. " + quality.summary)
+                self._step(plan, "tool:test-quality", "Analysed the selected criteria (no AI)", plan.understanding, "ok")
+                plan.resolution_options = ["close"]
+                plan.risks.append("No gap among the selected criteria. Close this change.")
+                return
         plan.findings = [g.model_dump() for g in quality.gaps]
         plan.understanding = quality.summary
         self._step(plan, "tool:test-quality", "Analysed the test suite (no AI)", quality.summary,
@@ -540,8 +606,10 @@ class ChangeMixin:
                                     reason=f"{verb} by this change")
         for seed in known:
             if seed not in items:
-                items[seed] = ImpactItem(id=seed, type=nodes[seed]["type"], label=nodes[seed]["label"], relation="direct",
-                                         reason="named by the request or the analysis")
+                changed = seed in confirmed      # a design element the proposal edits is changed, not merely linked
+                items[seed] = ImpactItem(id=seed, type=nodes[seed]["type"], label=nodes[seed]["label"],
+                                         relation="confirmed" if changed else "direct",
+                                         reason="changed by the proposal" if changed else "named by the request or the analysis")
         for group in result["affected"].values():
             for item in group:
                 if item["id"] in items:
@@ -570,6 +638,10 @@ class ChangeMixin:
         files |= {i.id.removeprefix("file:") for i in plan.impact if i.type == "file" and i.relation != "inferred"}
         if manifest is not None:
             known_files = {f.path for f in manifest.files}
+            # Deployment files are never a modification target of a behaviour or design change (they are revalidated
+            # after it); they were listed as "direct" through the component they deploy (observed in CH-2).
+            deploy = {f.path for f in manifest.files if f.kind == "deploy"}
+            files -= deploy
             plan.affected_files = sorted({*plan.affected_files, *(f for f in files if f in known_files or f.endswith(".py"))})
             disk = CodeWriter(project).disk_hashes()
             edited = [f.path for f in manifest.files if f.path in plan.affected_files and disk.get(f.path) not in (None, f.sha256)]
@@ -749,9 +821,12 @@ class ChangeMixin:
                 continue
             if before is not None and sha(before) == sha(content):
                 continue
+            cat = categorize(path, before, content)
             changes.append(CodeChange(path=path, content=content, diff=writer.preview(path, content), new_file=before is None,
                                       base_sha=sha(before) if before is not None else "",
-                                      hand_edited=before is not None and disk.get(path) not in (None, recorded.get(path))))
+                                      hand_edited=before is not None and disk.get(path) not in (None, recorded.get(path)),
+                                      category=cat["category"], summary=cat["summary"], flags=cat["flags"]))
+        changes.sort(key=lambda c: (CHANGE_ORDER.get(c.category, 9), c.path))
         plan.code_changes = changes
         plan.code_base_version = project.meta().versions.get("code", 0)
         if changes:
@@ -882,7 +957,13 @@ class ChangeMixin:
         has_tests = manifest is not None and any(f.kind == "test" for f in manifest.files)
         before = project.read("testrun", TestReport) if has_tests else None
         baseline = {c.id for c in before.cases if c.outcome in ("failed", "error")} if before else set()
-        report = await self._run_tests(project) if has_tests else None
+        comment_only = plan.kind == "edit" and bool(plan.code_changes) and all(c.category == "comments" for c in plan.code_changes)
+        reuse = self._currency(project, before) if (comment_only and before is not None and before.cases) else None
+        if reuse is not None and reuse.valid:
+            report = None
+        else:
+            reuse = None
+            report = await self._run_tests(project) if has_tests else None
         drift = self._scan_drift(project, quiet=True) if manifest is not None else None
         structural = len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]) if drift else 0
         meta = project.meta()
@@ -897,8 +978,20 @@ class ChangeMixin:
                        "ok" if not v.files_mismatch else "failed")
         rids = set(plan.requirements_diff.get("added", [])) | set(plan.requirements_diff.get("changed", [])) | \
             {i.id for i in plan.impact if i.type == "requirement"}
-        if report is not None:
+        if reuse is not None:
+            counts = before.counts
+            v.evidence, v.evidence_note = "reused", (
+                "The tests were not re-run: the edit changes only comments or formatting (identical Python syntax tree). "
+                + reuse.reason)
+            v.runner, v.passed, v.failed, v.errors = before.runner, counts["passed"], counts["failed"], counts["error"]
+            v.failing_tests = [c.id for c in before.cases if c.outcome in ("failed", "error")]
+            v.preexisting_failures = list(v.failing_tests)
+            v.code_version = before.code_version
+            for rid in sorted(rids):
+                v.affected_requirements[rid] = "unverified"
+        elif report is not None:
             counts = report.counts
+            v.evidence = "executed" if report.cases else "not_run"
             v.tests_ran = bool(report.cases)
             v.runner, v.passed, v.failed, v.errors = report.runner, counts["passed"], counts["failed"], counts["error"]
             v.failing_tests = [c.id for c in report.cases if c.outcome in ("failed", "error")]
@@ -911,12 +1004,18 @@ class ChangeMixin:
             if report.error:
                 v.note = report.error
         else:
+            v.evidence = "not_run"
             v.affected_requirements = {rid: "unverified" for rid in sorted(rids)}
             v.note = "No tests exist yet, so behaviour is unverified." if manifest is not None else "No code exists yet."
         plan.verification = v
         new_failures = [t for t in v.failing_tests if t not in baseline]
+        if reuse is not None:
+            self._step(plan, "tool:evidence", f"Tests not re-run; the previous run (code v{before.code_version}) still applies",
+                       v.evidence_note, "info")
         self._step(plan, "tool:pytest" if report else "system",
-                   f"Tests: {v.passed} passed, {v.failed + v.errors} failing" if v.tests_ran else "No tests ran",
+                   f"Tests: {v.passed} passed, {v.failed + v.errors} failing" if v.tests_ran else
+                   f"Tests: {v.passed} passed on code v{before.code_version} (reused, not re-run)" if reuse is not None else
+                   "No tests ran",
                    (f"{len(v.preexisting_failures)} of them already failed before this change; "
                     f"{len(new_failures)} new failure(s). " if v.preexisting_failures else "") + v.note,
                    "ok" if v.tests_ran and not new_failures and not v.preexisting_failures else "warning")
@@ -948,14 +1047,21 @@ class ChangeMixin:
         elif plan.kind == "edit":
             self._finish(project, plan, "completed", "File edit applied",
                          "The changed lines were verified on disk. "
-                         + ((f"The tests ran: {v.passed} passed; {len(v.preexisting_failures)} were already failing before "
-                             "this change, no new failure." if v.preexisting_failures else f"The tests pass ({v.passed}).")
-                            if v.tests_ran else "Behavioural tests were not run"
-                            + (" (no tests exist yet)." if report is None else "."))
+                         + ((f"The tests ran after the edit: {v.passed} passed; {len(v.preexisting_failures)} were already "
+                             "failing before it, no new failure." if v.preexisting_failures else
+                             f"The tests ran after the edit: {v.passed} passed.")
+                            if v.tests_ran else
+                            f"Tests not re-run: only comments or formatting changed, so the previous run ({v.passed} passed"
+                            + (f", {len(v.failing_tests)} already failing" if v.failing_tests else "")
+                            + f" on code v{v.code_version}) still applies." if reuse is not None else
+                            "Behavioural tests were not run" + (" (no tests exist yet)." if not has_tests else "."))
                          + (" The deployment was revalidated." if v.deployment == "validated" else ""))
         else:
+            unverified = [r for r, s in v.affected_requirements.items() if s != "verified"]
             self._finish(project, plan, "completed", "Completed",
-                         "Tests pass and the code matches the design (structure)." if v.tests_ran else v.note)
+                         (f"The tests ran after the change: {v.passed} passed, and the code matches the design (structure)."
+                          + (f" {', '.join(unverified)} has no passing test of its own yet." if unverified else ""))
+                         if v.tests_ran else v.note)
 
     async def _revalidate_deployment(self, project: Project, plan: ChangePlan) -> str:
         """An existing deployment never vouches for new code: rebuild and start it again (no AI), or mark it stale."""
@@ -1042,9 +1148,28 @@ class ChangeMixin:
                     project.save_meta(meta)
                     self._phase(project, "design", "approved", f"Restored before {plan.id}")
                     self._phase(project, "refinement", "approved", "Design approved")
-        if snap.files:
-            writer = CodeWriter(project)
-            for path, content in snap.files.items():
+        writer = CodeWriter(project)
+        differing = {}
+        for path, content in snap.files.items():
+            try:
+                now = writer.read(path)
+            except Exception:
+                continue
+            if now != content:
+                differing[path] = content
+        code_touched = bool(differing) or project.meta().versions.get("code", 0) != snap.versions.get("code", 0)
+        if not code_touched and restored:
+            # Only requirements/design were written and now restored: the code and its test evidence were never
+            # changed, so phases the design write marked stale return to approved if they were approved before.
+            meta = project.meta()
+            for phase, artefact in (("code", "code"), ("tests", "testrun")):
+                approved_before = snap.approved_versions.get(phase)
+                if meta.phases[phase].status == "stale" and approved_before and \
+                        meta.approved_versions.get(phase) == approved_before and \
+                        meta.versions.get(artefact, 0) == snap.versions.get(artefact, 0):
+                    self._phase(project, phase, "approved", f"Unchanged; restored the design before {plan.id}")
+        if snap.files and code_touched:                # the code is only restored (and marked for re-testing) if it changed
+            for path, content in differing.items():
                 if content is None:
                     try:
                         target = writer.resolve(path)
@@ -1071,6 +1196,30 @@ class ChangeMixin:
         self._move(project, plan, "restored", "developer", "Restored the previous state", ", ".join(restored) or "nothing differed")
         self._say(project, "system", f"Restored the state before **{plan.id}**: {', '.join(restored) or 'nothing differed'}.",
                   kind="notice", payload={"change_id": plan.id})
+
+
+def _gates(plan: ChangePlan) -> list[dict]:
+    """The approval gates of this plan and what each one makes authoritative (shown before and after approving)."""
+    actions = [s.action for s in plan.steps]
+    two_step = plan.kind in ("requirement", "design")
+    gates = []
+    if plan.kind not in ("edit", "bug") or not plan.code_changes or "Approved the plan" in actions:
+        writes = ("new approved versions of the requirements and the design (the code is proposed as a diff afterwards)"
+                  if two_step else "the resolution you pick" if plan.kind == "code" else
+                  "the new test files" if plan.kind == "tests" else "the proposed files")
+        done = "Approved the plan" in actions
+        gates.append({"id": "plan", "title": "Approve the plan", "writes": writes,
+                      "state": "approved" if done else "rejected" if plan.status == "rejected" else
+                      "pending" if plan.status == "awaiting_approval" else "not_reached"})
+    if plan.code_changes or "Approved the code diff" in actions or plan.kind in ("edit", "bug"):
+        done = "Approved the code diff" in actions
+        gates.append({"id": "code", "title": "Approve the code diff",
+                      "writes": f"{len(plan.code_changes)} file(s) through the guarded writer, then the tests run",
+                      "state": "approved" if done else "rejected" if plan.status == "rejected" else
+                      "pending" if plan.status == "awaiting_code_approval" else "not_reached"})
+    authoritative = [] if plan.status == "restored" else list(plan.applied)
+    return [*gates, {"id": "authoritative", "title": "Authoritative now", "writes": ", ".join(authoritative) or "nothing",
+                     "state": "info"}]
 
 
 def intent_note(intent, kind: str) -> str:

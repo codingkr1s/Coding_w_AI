@@ -75,21 +75,33 @@ def add_code_to_trace(trace: dict[str, Any], design: DesignModel | None, manifes
     return trace
 
 
+# Nodes that connect many unrelated things. They are reported when reached, but a walk never passes THROUGH one
+# that is not a seed: a component "contains" every class of a layer and "is deployed by" every deployment file, an
+# actor takes part in every use case, a file contains every class of its module, and a requirement is shared work.
+# Passing through them made REQ-1 "Register a customer" reach the booking classes and .dockerignore (observed).
+HUB_TYPES = {"requirement", "component", "actor", "file"}
+
+
 def impact(trace: dict[str, Any], seeds: list[str], max_depth: int = 4) -> dict[str, Any]:
-    """Artefacts reachable from the seeds. Distance 1 = explicit reference (direct); more = inferred through others."""
+    """Artefacts reachable from the seeds. Distance 1 = explicit reference (direct); more = inferred through others.
+    Hubs (HUB_TYPES) are reached but not crossed; deployment edges are only followed from a deployment file."""
+    nodes = {n["id"]: n for n in trace["nodes"]}
     adjacency: dict[str, set[str]] = defaultdict(set)
+    deploy_seed = any(nodes.get(s, {}).get("detail") == "deployment artefact" for s in seeds)
     for e in trace["edges"]:
+        if e["kind"] == "deploys" and not deploy_seed:
+            continue
         adjacency[e["source"]].add(e["target"])
         adjacency[e["target"]].add(e["source"])
-    nodes = {n["id"]: n for n in trace["nodes"]}
     seen = {s: 0 for s in seeds}
     queue = deque(seeds)
     while queue:
         current = queue.popleft()
         if seen[current] >= max_depth:
             continue
+        if current not in seeds and nodes.get(current, {}).get("type") in HUB_TYPES:
+            continue                                   # reached, not crossed
         for nxt in adjacency.get(current, ()):
-            # requirements are hubs: passing through a *different* requirement would drag in unrelated work
             if nxt not in seen and not (nxt in nodes and nodes[nxt]["type"] == "requirement" and nxt not in seeds):
                 seen[nxt] = seen[current] + 1
                 queue.append(nxt)

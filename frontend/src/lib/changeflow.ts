@@ -45,6 +45,8 @@ export type ChangeAction =
   | { id: "approve"; label: string; resolution?: string; primary?: boolean }
   | { id: "approve-code"; label: string; primary?: boolean }
   | { id: "reject"; label: string }
+  /** at the code gate of a requirement/design change: reject the diff but keep the requirements/design already written */
+  | { id: "reject-keep"; label: string }
   | { id: "reanalyze"; label: string; fresh?: boolean; primary?: boolean }
   | { id: "repair"; label: string; primary?: boolean }
   | { id: "restore"; label: string }
@@ -142,6 +144,13 @@ export function actionsFor(plan: ChangePlan): ChangeAction[] {
     case "awaiting_code_approval": {
       const n = plan.code_changes?.length ?? plan.code_files ?? 0;
       const apply = plan.kind === "edit" ? `Apply the edit${n > 1 ? ` (${n} files)` : ""}` : n ? `Apply ${n} file change${n === 1 ? "" : "s"} and verify` : "Apply and verify";
+      if (plan.applied.length && plan.kind !== "edit") {
+        return [
+          { id: "approve-code", label: apply, primary: true },
+          { id: "reject", label: "Reject and restore requirements & design" },
+          { id: "reject-keep", label: "Reject the code, keep requirements & design" },
+        ];
+      }
       return [
         { id: "approve-code", label: apply, primary: true },
         { id: "reject", label: plan.kind === "edit" ? "Reject" : "Reject the code change" },
@@ -181,11 +190,14 @@ export function completionText(plan: ChangePlan): string {
   const v = plan.verification;
   const testsPassed = !!v?.tests_ran && !(v.failed + v.errors);
   const before = v?.preexisting_failures?.length ?? 0;
+  // Executed after the change, reused (not re-run, still valid by content) and not run are never mixed up.
   const testsLine = v?.tests_ran
-    ? testsPassed ? `The tests pass (${v.passed}).`
-      : before === v.failed + v.errors ? `The tests ran: ${v.passed} passed; ${before} were already failing before this change, no new failure.`
+    ? testsPassed ? `The tests ran after the change: ${v.passed} passed.`
+      : before === v.failed + v.errors ? `The tests ran after the change: ${v.passed} passed; ${before} were already failing before it, no new failure.`
         : `${v.failed + v.errors - before} test(s) fail that passed before.`
-    : `Behavioural tests were not run${/no tests/i.test(v?.note ?? "") ? " (no tests exist yet)" : ""}.`;
+    : v?.evidence === "reused"
+      ? `Tests not re-run: only comments or formatting changed, so the previous run (${v.passed} passed${v.failed + v.errors ? `, ${v.failed + v.errors} already failing` : ""}, code v${v.code_version}) still applies.`
+      : `Behavioural tests were not run${/no tests/i.test(v?.note ?? "") ? " (no tests exist yet)" : ""}.`;
   if (plan.kind === "edit") {
     const checked = v?.files_checked ?? [];
     return `File edit applied${checked.length ? `: ${list(checked)}` : ""}. ${checked.length ? "The changed lines were verified on disk. " : ""}${testsLine}`;
@@ -219,7 +231,7 @@ export function headline(plan: ChangePlan): { text: string; needsYou: boolean } 
         text: plan.kind === "edit"
           ? "Review the edit below. The file is unchanged until you apply it."
           : plan.applied.length
-            ? "Requirements and design are applied. Review the code diff; the code is unchanged until you approve."
+            ? `Step 1 of 2 is approved: ${list(plan.applied)} ${plan.applied.length === 1 ? "is" : "are"} written and authoritative (restorable). Step 2: review the code diff; no file is written until you approve. Rejecting it restores step 1.`
             : "Review the proposed code diff. No file is written until you approve.",
         needsYou: true,
       };
@@ -236,7 +248,7 @@ export function headline(plan: ChangePlan): { text: string; needsYou: boolean } 
     case "conflict":
       return { text: "The project changed since this plan was made, so nothing was applied. Analyse it again.", needsYou: true };
     case "rejected":
-      return { text: "Rejected. " + (plan.applied.length ? "The parts applied before stay; restore to undo them." : "Nothing was applied."), needsYou: false };
+      return { text: "Rejected. " + (plan.applied.length ? `The code was not changed; ${list(plan.applied)} ${plan.applied.length === 1 ? "was" : "were"} kept on purpose, so the code is marked stale. Restore to undo ${plan.applied.length === 1 ? "it" : "them"}.` : "Nothing was applied."), needsYou: plan.applied.length > 0 };
     case "restored":
       return { text: "The state before this change was restored.", needsYou: false };
   }
@@ -270,13 +282,16 @@ export const STATUS_TEXT: Record<ChangeStatus, string> = {
 export type StatusTone = "emerald" | "rose" | "amber" | "slate" | "sky";
 
 /** The short status shown in lists: "Completed" is split by what was actually evidenced. */
-export function statusBadge(plan: Pick<ChangePlan, "status" | "kind" | "verification" | "applied" | "resolution" | "blocker">): { text: string; tone: StatusTone } {
+export function statusBadge(plan: Pick<ChangePlan, "status" | "kind" | "verification" | "applied" | "resolution" | "blocker"> & { outcome?: ChangePlan["outcome"] }): { text: string; tone: StatusTone } {
   if (plan.blocker && (plan.status === "failed" || plan.status === "blocked")) return { text: "Blocked", tone: "amber" };
   if (plan.status === "completed") {
     const v = plan.verification;
     if (plan.kind === "code" && plan.resolution === "defer") return { text: "Deferred", tone: "slate" };
     if (!plan.applied.length) return { text: "Closed", tone: "slate" };
-    if (v?.tests_ran && !(v.failed + v.errors)) return { text: "Verified", tone: "emerald" };
+    if (plan.outcome?.state === "stale") return { text: "Verification stale", tone: "amber" };
+    if (plan.outcome?.state === "partially_verified") return { text: "Partially verified", tone: "sky" };
+    if (v?.evidence === "reused") return { text: "Applied · evidence reused", tone: "sky" };
+    if (v?.tests_ran && !(v.failed + v.errors)) return { text: "Verified by tests", tone: "emerald" };
     if (v?.tests_ran && (v.preexisting_failures?.length ?? 0) === v.failed + v.errors) return { text: "Applied · no new failures", tone: "sky" };
     return { text: "Applied · not tested", tone: "sky" };
   }

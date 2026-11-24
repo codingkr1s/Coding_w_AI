@@ -44,17 +44,24 @@ export function adjacency(edges: TraceEdge[]): Map<string, Set<string>> {
 }
 
 /**
- * Nodes reachable from `seeds` (undirected), with their distance. Like the backend impact analysis, a walk never
- * passes THROUGH another requirement: requirements are hubs, and crossing them would drag in unrelated work.
+ * Hubs connect many unrelated things: a component contains every class of a layer and is deployed by every deployment
+ * file, an actor takes part in every use case, a file contains every class of its module. Like the backend impact
+ * analysis (tools/codetrace.py), a walk reaches a hub but never passes THROUGH one that is not a seed; requirements
+ * are never even entered (crossing them would drag in unrelated work). Deployment links are only followed from a
+ * deployment file.
  */
+export const HUB_TYPES = new Set(["requirement", "component", "actor", "file"]);
+
 export function reach(edges: TraceEdge[], types: Map<string, string>, seeds: string[], maxDepth = 4): Map<string, number> {
-  const adj = adjacency(edges);
+  const deploySeed = seeds.some((s) => edges.some((e) => e.kind === "deploys" && e.source === s));
+  const adj = adjacency(deploySeed ? edges : edges.filter((e) => e.kind !== "deploys"));
   const seen = new Map<string, number>(seeds.map((s) => [s, 0]));
   const queue = [...seeds];
   while (queue.length) {
     const current = queue.shift()!;
     const d = seen.get(current)!;
     if (d >= maxDepth) continue;
+    if (!seeds.includes(current) && HUB_TYPES.has(types.get(current) ?? "")) continue;   // reached, not crossed
     for (const next of adj.get(current) ?? []) {
       if (seen.has(next)) continue;
       if (types.get(next) === "requirement" && !seeds.includes(next)) continue;
@@ -177,16 +184,54 @@ export function crossings(edges: TraceEdge[], positions: Map<string, { x: number
 }
 
 export interface RequirementPath {
+  /** direct: linked to the requirement itself (its id is on the element, or the element implements such a class) */
   useCases: string[];
   design: string[];
   code: string[];
   tests: string[];
+  /** supporting dependencies: components holding the direct classes, classes taking part in its use-case sequences */
+  supporting: { design: string[]; code: string[] };
+  /** reachable through longer stored paths (bounded, hubs not crossed): related, not responsible */
+  indirect: string[];
 }
 
-/** The artefacts on the path from one requirement to its tests (stored links only; never crosses other requirements). */
+/**
+ * The artefacts behind one requirement, in three tiers. Transitive reachability is never shown as implementation
+ * responsibility: REQ-1 "Register a customer" used to list the booking classes (through the shared Domain component)
+ * and .dockerignore (through "deploys") as its implementation.
+ */
 export function requirementPath(nodes: BlueprintNode[], edges: TraceEdge[], requirementId: string): RequirementPath {
   const types = new Map(nodes.map((n) => [n.id, n.type]));
+  const typeOf = (id: string) => types.get(id) ?? "";
+  const linked = (id: string) => edges.filter((e) => e.source === id || e.target === id).map((e) => (e.source === id ? e.target : e.source));
+  const toReq = linked(requirementId);
+  const sort = (ids: Iterable<string>) => [...new Set(ids)].filter((id) => types.has(id)).sort(naturalCompare);
+
+  const useCases = sort(toReq.filter((id) => typeOf(id) === "use-case"));
+  const classes = sort(toReq.filter((id) => typeOf(id) === "class"));
+  const tests = sort(toReq.filter((id) => typeOf(id) === "test"));
+  // code: symbols linked to the requirement, or implementing a direct class (and their methods), and their files
+  const symbols = new Set(toReq.filter((id) => typeOf(id) === "code"));
+  for (const e of edges) {
+    if (e.kind === "implements" && classes.includes(e.target) && typeOf(e.source) === "code") symbols.add(e.source);
+  }
+  for (const e of edges) {
+    if (e.kind === "member of" && symbols.has(e.target) && typeOf(e.source) === "code") symbols.add(e.source);
+  }
+  const isDeploy = (id: string) => nodes.find((n) => n.id === id)?.detail === "deployment artefact";
+  const filesOf = (syms: Set<string>) => sort(edges.filter((e) => e.kind === "contains" && syms.has(e.target) && typeOf(e.source) === "file" && !isDeploy(e.source)).map((e) => e.source));
+  const code = filesOf(symbols);
+
+  // supporting: components holding direct classes or naming the requirement; classes in the use cases' sequences
+  const components = sort([...toReq.filter((id) => typeOf(id) === "component"),
+    ...edges.filter((e) => e.kind === "contains" && classes.includes(e.target) && typeOf(e.source) === "component").map((e) => e.source)]);
+  const sequences = new Set(edges.filter((e) => e.kind === "illustrates" && useCases.includes(e.target)).map((e) => e.source));
+  const helperClasses = sort(edges.filter((e) => e.kind === "involves" && sequences.has(e.source) && !classes.includes(e.target)).map((e) => e.target));
+  const helperSymbols = new Set(edges.filter((e) => e.kind === "implements" && helperClasses.includes(e.target) && typeOf(e.source) === "code").map((e) => e.source));
+  const supportingCode = filesOf(helperSymbols).filter((f) => !code.includes(f));
+
+  const shown = new Set([requirementId, ...useCases, ...classes, ...tests, ...code, ...components, ...helperClasses, ...supportingCode, ...sequences]);
   const near = reach(edges, types, [requirementId]);
-  const pick = (kinds: string[]) => [...near.keys()].filter((id) => kinds.includes(types.get(id) ?? "")).sort(naturalCompare);
-  return { useCases: pick(["use-case"]), design: pick(["class", "component"]), code: pick(["file"]), tests: pick(["test"]) };
+  const indirect = sort([...near.keys()].filter((id) => !shown.has(id) && ["class", "component", "file", "use-case"].includes(typeOf(id)) && !isDeploy(id)));
+  return { useCases, design: classes, code, tests, supporting: { design: [...components, ...helperClasses], code: supportingCode }, indirect };
 }

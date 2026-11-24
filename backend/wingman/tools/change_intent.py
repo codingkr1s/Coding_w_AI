@@ -51,6 +51,25 @@ BUG_RE = re.compile(
     r"|not working|regression|500 error|error when|throws)\b"
     r"|\bis (?:accepted|allowed|possible),? (?:although|but|even)\b|\b(?:must|should) (?:be rejected|not be (?:accepted|allowed|possible))\b",
     re.I)
+# A rule the system must enforce: modal verbs, accept/reject, limits with numbers and units. When the request states
+# such a rule, an "error message" in it is part of the behaviour ("reject ... with a clear error message"), not a text
+# edit (observed: CH-2 of the Sports Booking Manager was suggested as an edit because of "error message").
+BEHAVIOUR_RE = re.compile(
+    r"\b(?:must(?:n'?t| not)?|should(?:n'?t| not)?|cannot|can ?not|can'?t|(?:not|no longer) be able to|be able to"
+    r"|only (?:if|when|be|allow\w*)|reject(?:s|ed|ing)?|prevent(?:s|ed|ing)?|disallow\w*|forbid\w*|refuse[sd]?"
+    r"|(?:is|are|be) (?:allowed|permitted|blocked)|(?:less|more|fewer|greater) than|at (?:least|most)|no (?:more|later|earlier) than"
+    r"|within \d+|\d+\s*(?:minutes?|hours?|days?|weeks?|months?|years?|%|percent)|maximum|minimum|limit(?:s|ed)? (?:to|of)"
+    r"|cut-?off|deadline|business rule|validat(?:e|es|ion) (?:that|whether|if))\b", re.I)
+# Text operations that stay text operations whatever the surrounding words (the rule is then in the payload).
+PURE_TEXT_RE = re.compile(r"^(?:comments?|docstrings?|typos?|spelling|rename|indent(?:ation)?|whitespace)$", re.I)
+
+CATEGORIES = {
+    "edit": "text-only edit", "requirement": "feature / requirement change", "design": "architecture change",
+    "bug": "bug fix", "tests": "test improvement", "code": "code/design reconciliation",
+}
+DOC_RE = re.compile(r"\b(docstrings?|readme|documentation|docs?)\b|\.md\b", re.I)
+REFACTOR_RE = re.compile(r"\b(refactor\w*|restructur\w*|extract (?:a |the )?(?:method|class|function)|clean ?up|simplif\w*)\b", re.I)
+
 DESIGN_RE = re.compile(
     r"\b(architecture|architect|class(?:es)?|interface|adapter|component|layer(?:s|ed)?|refactor|pattern|repository"
     r"|uml|design|sqlite|database|persistence|dependency injection|microservice|module structure)\b", re.I)
@@ -63,10 +82,11 @@ class Intent:
     reason: str
     files: list[str] = field(default_factory=list)   # file names as the developer wrote them
     payload: str = ""                    # text the developer wants written, if any
+    category: str = ""                   # finer label: text-only / documentation / refactor / bug fix / ...
 
     def as_dict(self) -> dict:
         return {"kind": self.kind, "confidence": self.confidence, "reason": self.reason, "files": self.files,
-                "payload": self.payload}
+                "payload": self.payload, "category": self.category or CATEGORIES.get(self.kind, self.kind)}
 
 
 def split_payload(text: str) -> tuple[str, str]:
@@ -95,7 +115,19 @@ def mentioned_files(text: str) -> list[str]:
 
 
 def classify(text: str) -> Intent:
-    """The most likely workflow for a request, with the words that led to it."""
+    """The most likely workflow for a request, with the words that led to it (and a finer category)."""
+    intent = _classify(text)
+    instruction, _ = split_payload(text)
+    if intent.kind == "edit" and DOC_RE.search(instruction + " " + " ".join(intent.files)):
+        intent.category = "documentation change"
+    elif intent.kind == "design" and REFACTOR_RE.search(instruction):
+        intent.category = "code refactor"
+    else:
+        intent.category = CATEGORIES.get(intent.kind, intent.kind)
+    return intent
+
+
+def _classify(text: str) -> Intent:
     instruction, payload = split_payload(text)
     files = mentioned_files(instruction) or mentioned_files(text)
 
@@ -112,10 +144,15 @@ def classify(text: str) -> Intent:
     # "comment", "typo", "rename", "label", ... name a text edit even next to bug words ("fix the wrong error message");
     # a position alone ("line 42", "imports") only does when nothing goes wrong ("it crashes on line 42" is a bug).
     weak = bool(edit) and re.fullmatch(r"line\s+\d+|\w+\s+line|imports?", edit.group(0).lower()) is not None
+    rule = BEHAVIOUR_RE.search(instruction)
+    if edit and rule and not PURE_TEXT_RE.match(edit.group(0)) and not bug:
+        # "reject such cancellations with a clear error message": the message belongs to a rule -> behaviour change
+        return because("requirement", "high", "states a rule the system must enforce; the "
+                       f"“{edit.group(0).strip()}” is part of that behaviour, not a text edit", rule)
     if edit and not (weak and bug):
         return because("edit", "high" if files or payload else "medium",
                        "is a local edit of source text, not a change of behaviour or structure", edit)
-    if files and not bug:
+    if files and not bug and not rule:
         return because("edit", "medium", f"names a file ({files[0]}) to change directly")
     if m := TESTS_RE.search(instruction):
         return because("tests", "high", "asks for better tests or coverage", m)

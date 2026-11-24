@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 import { agentMeta } from "../lib/agents";
 import { api } from "../lib/api";
 import { actionsFor, blockerDetail, CHANGE_STEPS, compactSteps, headline, isActive, KIND_LABEL, positionOf, statusBadge, type ChangeAction } from "../lib/changeflow";
-import type { ChangeKind, ChangePlan, ChangeSuggestion, ImpactItem, Requirement } from "../lib/types";
+import type { ChangeCategory, ChangeKind, ChangePlan, ChangeSuggestion, CodeChange, ImpactItem, Requirement } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
 import { GateDialog, type GateInfo } from "./GateDialog";
@@ -164,9 +164,15 @@ export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps)
   );
 }
 
+// Theme-aware tones: the fixed Badge shades fail contrast on the selected (accent-tinted) list row in light mode.
+const STATUS_TONE: Record<string, string> = {
+  emerald: "bg-tone-success tone-success", rose: "bg-tone-danger tone-danger", amber: "bg-tone-warning tone-warning",
+  sky: "bg-tone-info tone-info", slate: "bg-tone-neutral tone-neutral",
+};
+
 function PlanStatus({ plan }: { plan: ChangePlan }) {
   const { text, tone } = statusBadge(plan);
-  return <Badge tone={tone}>{text}</Badge>;
+  return <span className={cn("inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium", STATUS_TONE[tone])}>{text}</span>;
 }
 
 const EXAMPLES = [
@@ -333,6 +339,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
       if (action.id === "approve") await api.approveChange(projectId, plan.id, action.resolution);
       else if (action.id === "approve-code") await api.approveChangeCode(projectId, plan.id);
       else if (action.id === "reject") await api.rejectChange(projectId, plan.id);
+      else if (action.id === "reject-keep") await api.rejectChange(projectId, plan.id, true);
       else if (action.id === "reanalyze") await api.reanalyzeChange(projectId, plan.id, action.fresh);
       else if (action.id === "repair") await api.repairChange(projectId, plan.id);
       else if (action.id === "restore") await api.restoreChange(projectId, plan.id);
@@ -359,6 +366,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
         <blockquote className="mt-3 border-l-2 border-[var(--accent)]/50 pl-3 text-[15px] text-slate-100">{plan.request}</blockquote>
         {plan.intent_reason && <p className="mt-1.5 pl-3.5 text-xs text-slate-500">{plan.intent_reason}</p>}
         <Stepper current={pos.current} state={pos.state} />
+        {plan.gates && plan.gates.filter((g) => g.id !== "authoritative").length > 1 && <Gates gates={plan.gates} />}
         <div role="status" className={cn("mt-4 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset",
           head.needsYou ? "bg-amber-500/[0.08] text-amber-100 ring-amber-400/30" : "bg-[var(--surface-2)] text-slate-200 ring-[var(--line)]")}>
           {isActive(plan.status) ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden /> : head.needsYou ? <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Check className="mt-0.5 size-4 shrink-0" aria-hidden />}
@@ -375,9 +383,9 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
                 {a.label}
               </Button>
             ))}
-            {plan.impact.length > 0 && (
+            {(plan.show_blueprint ?? plan.impact.length > 0) && (
               <Button variant="ghost" onClick={() => { try { sessionStorage.setItem("wingman-overlay", plan.id); } catch { /* ignore */ } goto("blueprint"); }}>
-                <Waypoints className="size-4" /> Show impact in the Blueprint
+                <Waypoints className="size-4" /> Show the focused impact in the Blueprint
               </Button>
             )}
           </div>
@@ -400,7 +408,14 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
         </Banner>
       )}
 
-      {plan.impact.length > 0 && <ImpactCard items={plan.impact} onSelect={onSelect} selected={selected} files={plan.affected_files} tests={plan.tests_to_run} toWrite={plan.tests_to_write} />}
+      {plan.trivial ? (
+        <Card className="p-5">
+          <SectionTitle>Impact</SectionTitle>
+          <p className="text-sm text-slate-300">Only comments, formatting or annotations change ({(plan.code_changes ?? []).map((c) => c.path).join(", ")}): no behaviour, structure or requirement is affected, so there is nothing to trace in the Blueprint.</p>
+        </Card>
+      ) : plan.impact.length > 0 && (
+        <ImpactCard items={plan.impact} onSelect={onSelect} selected={selected} files={plan.affected_files} tests={plan.tests_to_run} toWrite={plan.tests_to_write} plan={plan} />
+      )}
 
       <RequirementChanges plan={plan} current={requirements} />
       <DesignChanges plan={plan} onSelect={onSelect} selected={selected} />
@@ -415,18 +430,7 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
             </p>
           )}
           {plan.code_note && <p className="mb-3 text-sm text-slate-400">{plan.code_note}</p>}
-          <div className="space-y-4">
-            {plan.code_changes!.map((c) => (
-              <div key={c.path}>
-                <div className="mb-1.5 flex items-center gap-2 text-sm">
-                  <span className="font-mono text-slate-200">{c.path}</span>
-                  {c.new_file && <Badge tone="emerald">new file</Badge>}
-                  {c.hand_edited && plan.kind !== "edit" && <Badge tone="amber">contains your hand edits: they are replaced</Badge>}
-                </div>
-                <DiffView diff={c.diff} />
-              </div>
-            ))}
-          </div>
+          <CodeChangeGroups plan={plan} />
         </Card>
       )}
 
@@ -486,16 +490,25 @@ function Stepper({ current, state }: { current: number; state: string }) {
   );
 }
 
-function ImpactCard({ items, onSelect, selected, files, tests, toWrite }: { items: ImpactItem[]; onSelect: (id: string) => void; selected: string | null; files: string[]; tests: string[]; toWrite: string[] }) {
+function ImpactCard({ items, onSelect, selected, files, tests, toWrite, plan }: { items: ImpactItem[]; onSelect: (id: string) => void; selected: string | null; files: string[]; tests: string[]; toWrite: string[]; plan: ChangePlan }) {
   const groups: [ImpactItem["relation"], string, string][] = [
     ["confirmed", "Changed by this proposal", "These elements are edited by the proposal itself."],
-    ["direct", "Directly linked", "Referenced explicitly by an id; likely to need attention."],
+    ["direct", "Directly linked (inspect)", "Referenced explicitly by an id. Inspect them; they are not changed."],
     ["inferred", "Possibly affected", "Reached through other artefacts. Review them; they are not certain to change."],
   ];
+  const scope = plan.scope;
   return (
     <Card className="p-5">
       <SectionTitle>Impact</SectionTitle>
       <p className="mb-4 text-[15px] leading-relaxed text-slate-200">{impactSentence(items, files, tests)}</p>
+      {scope && (
+        <dl className="mb-4 grid gap-2 sm:grid-cols-4" aria-label="Scope of this change">
+          <ScopeBucket title="Files modified" hint={plan.code_changes?.length ? "written when you approve the diff" : "known once the code diff is proposed"} value={scope.modified.length ? scope.modified.map((p) => p.split("/").pop()).join(", ") : "none yet"} count={scope.modified.length} />
+          <ScopeBucket title="To review" hint="requirement and design elements it adds or changes" value={scope.review.slice(0, 6).join(", ") || "none"} count={scope.review.length} />
+          <ScopeBucket title="Direct dependencies" hint="linked by one stored link; inspect, not changed" value={`${scope.direct.length} element${scope.direct.length === 1 ? "" : "s"}`} count={scope.direct.length} />
+          <ScopeBucket title="Possible indirect impact" hint="longer paths; not certain" value={`${scope.indirect_total} element${scope.indirect_total === 1 ? "" : "s"}`} count={scope.indirect_total} />
+        </dl>
+      )}
       <details>
         <summary className="mb-3 cursor-pointer text-xs font-medium text-[var(--accent)]">Show the affected artefacts</summary>
       <div className="grid gap-4 md:grid-cols-3">
@@ -517,8 +530,8 @@ function ImpactCard({ items, onSelect, selected, files, tests, toWrite }: { item
       </div>
       </details>
       <div className="mt-4 grid gap-3 border-t border-[var(--line)] pt-3 text-sm text-slate-400 md:grid-cols-3">
-        <div><b className="text-slate-200">{files.length}</b> file(s) in scope{files.length ? ": " : ""}<span className="font-mono text-xs">{files.slice(0, 4).join(", ")}{files.length > 4 ? " …" : ""}</span></div>
-        <div><b className="text-slate-200">{tests.length}</b> linked test(s) run after the change</div>
+        <div><b className="text-slate-200">{files.length}</b> code file(s) to inspect{files.length ? ": " : ""}<span className="font-mono text-xs">{files.slice(0, 4).join(", ")}{files.length > 4 ? " …" : ""}</span></div>
+        <div>{tests.length ? <><b className="text-slate-200">{tests.length}</b> existing test(s) linked to the affected requirements; the whole suite runs after the change</> : "No existing test is linked to the affected requirements; the whole suite runs after the change"}</div>
         <div>{toWrite.length ? <>New tests needed for <b className="text-slate-200">{toWrite.join(", ")}</b></> : "No new requirement needs a new test"}</div>
       </div>
     </Card>
@@ -611,14 +624,26 @@ function CodeFindings({ plan }: { plan: ChangePlan }) {
 
 function VerificationCard({ plan }: { plan: ChangePlan }) {
   const v = plan.verification!;
+  const reused = v.evidence === "reused";
+  const failing = v.failed + v.errors;
+  const tests = v.tests_ran
+    ? { value: `ran after the change: ${v.passed} passed · ${failing} failing`, tone: (failing ? "rose" : "emerald") as "rose" | "emerald", hint: `${v.runner}, code v${v.code_version}` }
+    : reused
+      ? { value: `not re-run · previous run reused (${v.passed} passed)`, tone: "slate" as const, hint: `run on code v${v.code_version}; only comments/formatting changed since` }
+      : { value: "not run after the change", tone: "slate" as const, hint: v.note };
+  const behaviour = v.tests_ran && !failing ? "evidenced by tests run after the change" : reused && !failing ? "still evidenced by the reused run" : "not evidenced";
   return (
     <Card className="p-5">
       <SectionTitle>Verification</SectionTitle>
+      {plan.outcome?.label && (
+        <p className="mb-3 text-sm text-slate-200"><span className="font-medium">{plan.outcome.label}.</span> <span className="text-slate-400">{plan.outcome.detail}</span></p>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
-        <Metric label="Tests" value={v.tests_ran ? `${v.passed} passed · ${v.failed + v.errors} failing` : "not run"} tone={v.tests_ran ? (v.failed + v.errors ? "rose" : "emerald") : "slate"} hint={v.tests_ran ? `${v.runner}, code v${v.code_version}` : v.note} />
+        <Metric label="Tests" value={tests.value} tone={tests.tone} hint={tests.hint} />
         <Metric label="Structure (design ↔ code)" value={`${v.structural_differences} difference${v.structural_differences === 1 ? "" : "s"}`} tone={v.structural_differences ? "rose" : "emerald"} hint="AST comparison" />
-        <Metric label="Behaviour" value={v.tests_ran && !(v.failed + v.errors) ? "evidenced by passing tests" : "not evidenced"} tone={v.tests_ran && !(v.failed + v.errors) ? "emerald" : "slate"} hint="only tests count as behavioural evidence" />
+        <Metric label="Behaviour" value={behaviour} tone={behaviour === "not evidenced" ? "slate" : "emerald"} hint="only tests count as behavioural evidence" />
       </div>
+      {reused && v.evidence_note && <p className="mt-3 text-xs text-slate-500">{v.evidence_note}</p>}
       {Object.keys(v.affected_requirements).length > 0 && (
         <div className="mt-4">
           <div className="mb-1.5 text-xs font-medium text-slate-400">Affected requirements</div>
@@ -697,12 +722,105 @@ function gateFor(plan: ChangePlan, action: ChangeAction): GateInfo {
     case "restore":
       return { title: `Restore the state before ${plan.id}?`, action: action.label, happens: "Requirements and design are written back as new versions, touched files get their earlier content, files the change created are removed. Tests and deployment are marked out of date.", changes: plan.applied, undo: "The restored state is itself versioned; you can apply the change again by analysing a new one." };
     case "reject":
-      return { title: `Reject ${plan.id}?`, action: action.label, happens: plan.applied.length ? "The code proposal is dropped. Requirements and design changes that were already applied stay; restore to undo them." : "The proposal is dropped. Nothing was applied.", undo: "You can analyse it again later." };
+      return plan.applied.length && plan.status === "awaiting_code_approval"
+        ? { title: `Reject the code of ${plan.id} and restore?`, action: action.label, happens: `The code diff is dropped and what the approved plan wrote (${plan.applied.join(", ")}) is restored, so requirements, design and code stay consistent. No code file is written.`, changes: plan.applied.map((a) => `restore: ${a}`), undo: "Every version stays in the history; analyse the change again to redo it." }
+        : { title: `Reject ${plan.id}?`, action: action.label, happens: "The proposal is dropped. Nothing was applied.", undo: "You can analyse it again later." };
+    case "reject-keep":
+      return { title: `Keep ${plan.applied.join(" and ")} without the code?`, action: action.label, happens: `The code diff is dropped. ${plan.applied.join(" and ")} stay approved and authoritative, but the code does not implement them: the code is marked stale until you change it.`, changes: plan.applied.map((a) => `kept: ${a}`), undo: "Restore the change later to undo the kept requirement and design versions." };
     default:
       return { title: action.label, action: action.label, happens: "", undo: "" };
   }
 }
 
+
+function ScopeBucket({ title, hint, value, count }: { title: string; hint: string; value: string; count: number }) {
+  return (
+    <div className="rounded-lg bg-[var(--surface-2)] p-3">
+      <dt className="flex items-baseline justify-between gap-2 text-xs font-medium text-slate-400">{title}<span className="font-mono text-slate-300">{count}</span></dt>
+      <dd className="mt-1 truncate text-sm text-slate-200" title={value}>{value}</dd>
+      <dd className="mt-0.5 text-[11px] text-slate-500">{hint}</dd>
+    </div>
+  );
+}
+
+/** Approval gates of a two-step change and what each makes authoritative. */
+function Gates({ gates }: { gates: NonNullable<ChangePlan["gates"]> }) {
+  const tone = { approved: "emerald", pending: "amber", rejected: "rose", not_reached: "slate", info: "slate" } as const;
+  const text = { approved: "approved", pending: "waiting for you", rejected: "rejected", not_reached: "not reached", info: "" } as const;
+  return (
+    <ol className="mt-3 grid gap-2 sm:grid-cols-3" aria-label="Approval gates">
+      {gates.map((g, i) => (
+        <li key={g.id} className="rounded-md bg-[var(--surface-2)] px-3 py-2 text-xs ring-1 ring-inset ring-[var(--line)]">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-slate-200">{g.id === "authoritative" ? g.title : `Gate ${i + 1}: ${g.title}`}</span>
+            {g.state !== "info" && <Badge tone={tone[g.state]}>{text[g.state]}</Badge>}
+          </div>
+          <p className="mt-0.5 text-slate-400">{g.id === "authoritative" ? g.writes : `Writes ${g.writes}.`}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const CATEGORY_LABEL: Record<ChangeCategory, string> = {
+  behaviour: "Behaviour", structure: "Structure", tests: "Tests", config: "Configuration", metadata: "Metadata & traceability",
+  docs: "Documentation", comments: "Comments / formatting",
+};
+const CATEGORY_HINT: Record<ChangeCategory, string> = {
+  behaviour: "Function or method bodies change: this is what the request asks for.",
+  structure: "Classes, methods or signatures are added, removed or changed.",
+  tests: "Test modules.",
+  config: "Dependencies and configuration.",
+  metadata: "Docstrings and traceability annotations (e.g. a requirement id added to a class). Important links, but not the behaviour itself.",
+  docs: "Documentation text.",
+  comments: "Only comments or formatting: the Python syntax tree is identical.",
+};
+const CATEGORY_ORDER: ChangeCategory[] = ["behaviour", "structure", "tests", "config", "metadata", "docs", "comments"];
+
+/** Substantive changes first; metadata-only edits grouped and collapsed, never hidden. */
+function CodeChangeGroups({ plan }: { plan: ChangePlan }) {
+  const changes = plan.code_changes ?? [];
+  const categoryOf = (c: CodeChange): ChangeCategory | "" => c.category || plan.categories?.find((x) => x.path === c.path)?.category || "";
+  const summaryOf = (c: CodeChange) => c.summary || plan.categories?.find((x) => x.path === c.path)?.summary || "";
+  const known = CATEGORY_ORDER.map((cat) => [cat, changes.filter((c) => categoryOf(c) === cat)] as const).filter(([, list]) => list.length);
+  const unknown = changes.filter((c) => !categoryOf(c));
+  const one = (c: CodeChange) => (
+    <div key={c.path}>
+      <div className="mb-1.5 flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-mono text-slate-200">{c.path}</span>
+        {c.new_file && <Badge tone="emerald">new file</Badge>}
+        {c.hand_edited && plan.kind !== "edit" && <Badge tone="amber">contains your hand edits: they are replaced</Badge>}
+        {summaryOf(c) && <span className="text-xs text-slate-500">{summaryOf(c)}</span>}
+      </div>
+      <DiffView diff={c.diff} />
+    </div>
+  );
+  if (!known.length) return <div className="space-y-4">{changes.map(one)}</div>;
+  return (
+    <div className="space-y-5">
+      {known.map(([cat, list]) => {
+        const minor = cat === "metadata" || cat === "comments" || cat === "docs";
+        const body = <div className="mt-2 space-y-4">{list.map(one)}</div>;
+        return (
+          <section key={cat} aria-label={CATEGORY_LABEL[cat]}>
+            {minor && known.length > 1 ? (
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-slate-300">{CATEGORY_LABEL[cat]} ({list.length}) <span className="font-normal text-slate-500">· {CATEGORY_HINT[cat]}</span></summary>
+                {body}
+              </details>
+            ) : (
+              <>
+                <h3 className="text-sm font-medium text-slate-200">{CATEGORY_LABEL[cat]} ({list.length}) <span className="font-normal text-slate-500">· {CATEGORY_HINT[cat]}</span></h3>
+                {body}
+              </>
+            )}
+          </section>
+        );
+      })}
+      {unknown.length > 0 && <div className="space-y-4">{unknown.map(one)}</div>}
+    </div>
+  );
+}
 
 /** "This change may affect two requirements, one class, three code files and four tests." From the computed impact. */
 function impactSentence(items: ImpactItem[], files: string[], tests: string[]): string {
