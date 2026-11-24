@@ -95,6 +95,7 @@ check(/\+WORKDIR \/data/.test(t), "repair diff adds WORKDIR /data");
 await axe("deploy diagnosis");
 
 // 4. Apply only through the gate dialog, then rebuild and verify.
+await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => /Review and apply repair/.test(b.innerText) && !b.disabled), { timeout: 60000 });
 check(await click(/Review and apply repair/), "open the approval dialog");
 await waitText(/Apply the deployment repair\?/);
 await axe("deploy repair gate");
