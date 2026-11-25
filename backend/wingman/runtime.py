@@ -117,10 +117,45 @@ def parse_command(line: str, entrypoint: str) -> list[str]:
     return argv
 
 
+_SECTION = re.compile(r"^(\S[^:]*):\s*$")
+_GROUP = re.compile(r"^( +)(\S+)\s*$")                       # "  entity" or "  {a,b}": the subparser's own line
+_CHOICE = re.compile(r"^( +)([A-Za-z0-9_][A-Za-z0-9_.-]*)(?:\s{2,}\S.*)?$")   # "    court     Manage courts."
+
+
 def help_subcommands(text: str) -> list[str]:
-    """Subcommands from argparse help ("{customer,court,booking}"). Only plain tokens are accepted."""
+    """Subcommands from argparse help, only names the help itself lists. Two layouts:
+
+    - the choices in braces: "usage: notes [-h] {note,tag} ..." (no metavar);
+    - a subparser with a metavar ("entity", "action"): its line inside a section such as "positional arguments:",
+      followed by the choices indented deeper, one per line ("    court     Manage courts.").
+
+    A positional argument with a help text of its own is an ordinary argument, not a subcommand group. Only plain
+    tokens are accepted; anything else yields no suggestion rather than an invented command."""
     m = re.search(r"\{([A-Za-z0-9_,.-]+)\}", text)
-    return [t for t in m.group(1).split(",") if SAFE_TOKEN.match(t)] if m else []
+    if m:
+        return [t for t in m.group(1).split(",") if SAFE_TOKEN.match(t)]
+    found: list[str] = []
+    in_section = False
+    group_indent: int | None = None
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        section = _SECTION.match(line)
+        if section:
+            in_section = section.group(1).strip().lower() not in ("options", "optional arguments", "usage")
+            group_indent = None
+            continue
+        if not in_section:
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if group_indent is not None and indent > group_indent:
+            choice = _CHOICE.match(line)
+            if choice and SAFE_TOKEN.match(choice.group(2)) and choice.group(2) not in found:
+                found.append(choice.group(2))
+            continue
+        group = _GROUP.match(line)
+        group_indent = len(group.group(1)) if group and not group.group(2).startswith("-") else None
+    return found
 
 
 def usage_needs_arguments(text: str, command: str = "") -> bool:

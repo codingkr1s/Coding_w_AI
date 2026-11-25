@@ -246,6 +246,17 @@ ORDER = {"environment": 0, "infrastructure": 1, "application": 2, "test_quality"
 BLOCKED = {"environment": "blocked_environment", "infrastructure": "blocked_infrastructure"}
 
 
+def _rank(group: FailureGroup, affected: int) -> tuple:
+    """Which cause to show first. A blocker of the run itself (stopped run, tests that cannot be collected) or an
+    environment/setup problem that hits a real share of the failures comes first: nothing else can be judged before
+    it is fixed. Otherwise the cause that explains the most tests leads (one application crash behind 84 failures
+    outranks an isolated, probably secondary error), then the category order, then the key (stable)."""
+    size = len(group.test_ids)
+    critical = group.key.startswith(("run:", "collection:")) or (
+        group.category in BLOCKED and size >= max(2, affected / 4))
+    return (0 if critical else 1, -size, ORDER[group.category], group.key)
+
+
 def analyse(report: TestReport, files: list[str], preflight: PreflightReport | None = None,
             current_code_version: int = 0, requirement_ids: list[str] | None = None) -> TestAnalysis:
     from .preflight import local_roots
@@ -284,7 +295,7 @@ def analyse(report: TestReport, files: list[str], preflight: PreflightReport | N
             explanation=report.error + " Tests that had not finished have no result.", confidence="high",
             evidence=[report.error], remediation="Look for tests that wait for input, the network or an endless loop; "
             "the sandbox has no network.", action="review_tests", certainty="confirmed")
-    ordered = sorted(groups.values(), key=lambda g: (ORDER[g.category], -len(g.test_ids), g.key))
+    ordered = sorted(groups.values(), key=lambda g: _rank(g, sum(len(x.test_ids) for x in groups.values())))
 
     counts = report.counts
     could_not_run = sum(len(g.test_ids) for g in ordered if g.category in BLOCKED)
