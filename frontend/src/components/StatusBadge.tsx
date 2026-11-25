@@ -10,6 +10,7 @@ const ICON: Record<DisplayStatus, typeof Check> = {
   needs_input: MessageCircleQuestion,
   needs_review: AlertTriangle,
   approved: Check,
+  approved_unverified: ShieldAlert,
   out_of_date: Clock,
   failed: X,
   blocked: ShieldAlert,

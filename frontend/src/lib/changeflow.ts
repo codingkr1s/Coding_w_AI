@@ -272,7 +272,10 @@ export function headline(plan: ChangePlan): { text: string; needsYou: boolean } 
     case "failed":
       return { text: plan.partial ? "Failed after a partial write. Restore to return to the state before the change." : "Failed before anything was written.", needsYou: true };
     case "conflict":
-      return { text: "The project changed since this plan was made, so nothing was applied. Analyse it again.", needsYou: true };
+      // Superseded by a design approved elsewhere: the reason names the plan that is actionable now.
+      return isSuperseded(plan)
+        ? { text: plan.error || "Superseded by a newer approved design. Nothing of this plan was applied.", needsYou: false }
+        : { text: "The project changed since this plan was made, so nothing was applied. Analyse it again.", needsYou: true };
     case "rejected":
       if (isContinuation(plan)) {
         return { text: plan.steps.some((s) => s.action === "Superseded") ? "Superseded: the code was updated another way. Nothing of this plan was applied." : `Rejected. Nothing was written; design v${plan.design_to} stays approved and the code stays marked out of date.`, needsYou: false };
@@ -316,7 +319,13 @@ export const STATUS_TEXT: Record<ChangeStatus, string> = {
 export type StatusTone = "emerald" | "rose" | "amber" | "slate" | "sky";
 
 /** The short status shown in lists: "Completed" is split by what was actually evidenced. */
-export function statusBadge(plan: Pick<ChangePlan, "status" | "kind" | "verification" | "applied" | "resolution" | "blocker"> & { outcome?: ChangePlan["outcome"] }): { text: string; tone: StatusTone } {
+/** Closed because another path made it obsolete (a newer approved design, a direct reconciliation, a regeneration). */
+export function isSuperseded(plan: { steps?: ChangePlan["steps"] }): boolean {
+  return (plan.steps ?? []).some((s) => s.action.startsWith("Superseded"));
+}
+
+export function statusBadge(plan: Pick<ChangePlan, "status" | "kind" | "verification" | "applied" | "resolution" | "blocker"> & { outcome?: ChangePlan["outcome"]; steps?: ChangePlan["steps"] }): { text: string; tone: StatusTone } {
+  if ((plan.status === "conflict" || plan.status === "rejected") && isSuperseded(plan)) return { text: "Superseded", tone: "slate" };
   if (plan.blocker && (plan.status === "failed" || plan.status === "blocked")) return { text: "Blocked", tone: "amber" };
   if (plan.status === "completed") {
     const v = plan.verification;

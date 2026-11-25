@@ -70,6 +70,16 @@ export function lead(analysis: TestAnalysis | null, preflight: PreflightReport |
   if (!s.affected && analysis.groups[0]) return { title: analysis.groups[0].title, detail: analysis.groups[0].explanation, tone: "warn" };
   if (!s.affected) return { title: `All ${s.passed} tests passed`, detail: analysis.stale ? "This run is from an older code version; run the tests again." : "", tone: "ok" };
   const first = analysis.groups[0];
+  // One crash of the application behind many failures: say so first, so the next step is a diagnosis of that one
+  // defect (often wiring in the entry point), not a rewrite of the tests.
+  if (first && first.key.startsWith("app-crash:") && first.test_ids.length > 1) {
+    const n = first.test_ids.length;
+    return {
+      title: `${s.affected} tests did not pass. One application crash explains ${n === s.affected ? "all of them" : `${n} of them`}`,
+      detail: `${groupSummary(s)}. Detected: ${first.title}. Investigate it with the Tester before changing any test; the tests are probably right.`,
+      tone: "bad",
+    };
+  }
   const shared = first && first.test_ids.length > 1 && !CATEGORY[first.category].ran;
   return {
     title: shared

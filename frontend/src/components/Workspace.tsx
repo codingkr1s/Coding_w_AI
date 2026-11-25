@@ -98,10 +98,11 @@ export function Workspace({ projectId, view, health, navigate }: {
 
   const presentation: PresentationValue | null = useMemo(() => {
     if (!state.meta) return null;
-    const run = { busy: state.busy, jobPhase: state.meta.job?.phase };
+    const run = { busy: state.busy, jobPhase: state.meta.job?.phase,
+      deployVerified: state.alignment?.deployment ? state.alignment.deployment.verified : undefined };
     return { meta: state.meta, run, view, statuses: phaseStatuses(state.meta, run), next: nextAction({ meta: state.meta, ...run, busyLabel: state.busyLabel, pendingChanges, codeBlocking,
       designBlocking: { findings: designFindings, causes: designCauses } }) };
-  }, [state.meta, state.busy, state.busyLabel, pendingChanges, codeBlocking, designFindings, designCauses, view]);
+  }, [state.meta, state.busy, state.busyLabel, state.alignment, pendingChanges, codeBlocking, designFindings, designCauses, view]);
 
   if (state.notFound) {
     return (

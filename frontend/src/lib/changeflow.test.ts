@@ -135,3 +135,14 @@ test("passing regression tests with untested new behaviour is not 'verified by t
   assert.match(statusBadge(done).text, /Regression passed/);
   assert.match(completionText(done), /no test covers the new BookingService\.get_active_booking_count/);
 });
+
+test("B5: a plan superseded by a newer approved design is not shown as an actionable update", () => {
+  const stale = plan("conflict", { kind: "design", error: "Design v9 was approved in Architecture after this plan was made … The current code update is CH-6.",
+    steps: [{ ts: 0, actor: "system", action: "Superseded by CH-6", detail: "", status: "warning" }] });
+  assert.equal(statusBadge(stale).text, "Superseded");
+  assert.equal(headline(stale).needsYou, false);
+  assert.match(headline(stale).text, /CH-6/);
+  const plain = plan("conflict");
+  assert.equal(statusBadge(plain).text, "Version conflict");
+  assert.equal(headline(plain).needsYou, true);
+});

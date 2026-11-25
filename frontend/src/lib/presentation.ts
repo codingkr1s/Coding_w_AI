@@ -13,6 +13,7 @@ export type DisplayStatus =
   | "needs_input"
   | "needs_review"
   | "approved"
+  | "approved_unverified"
   | "out_of_date"
   | "failed"
   | "blocked";
@@ -30,6 +31,7 @@ export const DISPLAY: Record<DisplayStatus, DisplayMeta> = {
   needs_input: { label: "Needs your input", tone: "warning", hint: "Wingman is waiting for your answers." },
   needs_review: { label: "Needs your review", tone: "warning", hint: "Ready for you to review and approve." },
   approved: { label: "Approved", tone: "success", hint: "You approved this version." },
+  approved_unverified: { label: "Approved · not verified", tone: "warning", hint: "You approved the configuration, but there is no successful container start for the current code." },
   out_of_date: { label: "Out of date", tone: "danger", hint: "Something it was built from has changed." },
   failed: { label: "Failed", tone: "danger", hint: "The last step failed. Open it to see why and retry." },
   blocked: { label: "Blocked", tone: "warning", hint: "It cannot continue until a precondition is met." },
@@ -62,6 +64,8 @@ export interface Runtime {
   busy: boolean;
   /** phase of the running job ("" or undefined when the job is not tied to a phase) */
   jobPhase?: string;
+  /** is the deployment verified for the current code (alignment.deployment.verified); undefined = no deployment yet */
+  deployVerified?: boolean;
 }
 
 export function displayStatus(id: PhaseId, state: PhaseState, run: Runtime, all?: Record<PhaseId, PhaseState>): DisplayStatus {
@@ -97,6 +101,9 @@ export function displayStatus(id: PhaseId, state: PhaseState, run: Runtime, all?
 export function phaseStatuses(meta: ProjectMeta, run: Runtime): Record<PhaseId, DisplayStatus> {
   const out = {} as Record<PhaseId, DisplayStatus>;
   for (const p of PHASES) out[p.id] = displayStatus(p.id, meta.phases[p.id], run, meta.phases);
+  // Approving the deployment configuration is not evidence that it runs: without a verified container start for the
+  // current code the phase says so.
+  if (out.deploy === "approved" && run.deployVerified === false) out.deploy = "approved_unverified";
   return out;
 }
 
@@ -192,6 +199,9 @@ export function nextAction(ctx: Context): NextAction {
       const [title, detail, cta] = READY[id]!;
       return { kind: "start", title, detail, view: view(id), cta, needsYou: true, phase: id };
     }
+  }
+  if (statuses.deploy === "approved_unverified") {
+    return { kind: "stale", title: "The deployment is approved but not verified", detail: "No successful container start exists for the current code. Run the deployment checks (build and start, no AI call).", view: "deploy", cta: "Verify the deployment", needsYou: true, phase: "deploy" };
   }
   if (statuses.requirements !== "approved") {
     return { kind: "working", title: "Requirements are being prepared", detail: "Open Requirements to follow the progress.", view: "requirements", cta: "Open requirements", needsYou: false, phase: "requirements" };

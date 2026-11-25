@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { codeUpdateText, driftState } from "./alignment.ts";
+import { codeNextStep, codeUpdateText, driftState } from "./alignment.ts";
 import type { Alignment } from "./types-v2.ts";
 
 function alignment(extra: Partial<Alignment> = {}): Alignment {
@@ -51,4 +51,18 @@ test("matching structure with code from an older design is not called in sync", 
   assert.ok(s.current);
   assert.match(s.text, /built from design v6/);
   assert.doesNotMatch(s.text, /match \(structure\)\.$/);
+});
+
+test("B4: a revised design waiting for approval is the next step on the Code page, not tests or regeneration", () => {
+  const review = codeNextStep(alignment({ design_in_review: true, design_version: 8, code_design_version: 7 }), { tests: "stale", deploy: "stale" })!;
+  assert.equal(review.action, "Approve revised design");
+  assert.equal(review.view, "design");
+  assert.match(review.detail, /Do not regenerate the code or re-run the tests/);
+  // after the approval the tracked update leads (banner), then the evidence once the code is current
+  assert.equal(codeNextStep(alignment({ code_state: "update_pending", pending_change: pending, code_design_version: 6 }), { tests: "stale" }), null);
+  assert.equal(codeUpdateText(alignment({ code_state: "update_pending", pending_change: pending, code_design_version: 6 }))!.action, "Update affected code");
+  const evidence = codeNextStep(alignment(), { tests: "stale", deploy: "stale" })!;
+  assert.equal(evidence.action, "Review current test and deployment evidence");
+  assert.equal(evidence.view, "tests");
+  assert.equal(codeNextStep(alignment(), { tests: "approved", deploy: "approved" }), null);
 });

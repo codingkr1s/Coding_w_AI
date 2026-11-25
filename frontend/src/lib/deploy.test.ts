@@ -50,3 +50,11 @@ test("lineDiff marks added lines and keeps unchanged ones", () => {
   assert.doesNotMatch(d, /-USER app/);
   assert.equal(lineDiff("a", "a", "f"), "");
 });
+
+test("B8: an approved configuration without a verified container start is labelled as such", () => {
+  const h = deployHeadline({ report: report(), status: { stage: "files_ready", label: "Files ready; not built yet", current: false, reason: "", approved: true, verified: false } }, false);
+  assert.match(h.title, /^Configuration approved, deployment not verified/);
+  assert.match(h.detail, /Run the deployment checks/);
+  const ok = deployHeadline({ report: report({ verified: true, validated: true }), status: { stage: "verified", label: "Deployment verified", current: true, reason: "", approved: true, verified: true } }, false);
+  assert.equal(ok.title, "Deployment verified");
+});

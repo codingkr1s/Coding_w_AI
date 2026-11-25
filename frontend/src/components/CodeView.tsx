@@ -9,7 +9,7 @@ import type { CodeResponse, Deviation } from "../lib/types";
 import { CodeBlock } from "./CodeBlock";
 import { Drawer } from "./Drawer";
 import { GateDialog } from "./GateDialog";
-import { codeUpdateText } from "../lib/alignment";
+import { codeNextStep, codeUpdateText } from "../lib/alignment";
 import { CodeUpdateBanner } from "./CodeUpdateBanner";
 import { RegenerateDialog } from "./RegenerateDialog";
 import { ViewHeader, Banner } from "./ViewHeader";
@@ -78,6 +78,7 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
   const steps = jobOp ? state.trail.filter((a) => a.op === jobOp) : [];
   const [starting, setStarting] = useState(false);
   const [regen, setRegen] = useState(false);
+  const nextStep = codeNextStep(state.alignment, { tests: state.meta!.phases.tests.status, deploy: state.meta!.phases.deploy.status });
   const generate = async (overwrite?: boolean, replaceRepaired = false) => {
     setStarting(true);
     try {
@@ -92,9 +93,14 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
   // The project already has code of a version this screen has not loaded yet (first render, reload, a generation
   // that just finished): show loading rather than "Ready to generate".
   if (codeVersion > 0 && (data?.version ?? 0) !== codeVersion && !error && generation.stage !== "running") {
+    // The page heading exists from the first render, so focus moves to it after navigation (and screen readers
+    // announce the page) while the files load.
     return (
-      <div className="grid h-60 place-items-center" aria-busy="true">
-        <Loader2 className="size-5 animate-spin text-slate-500" aria-label="Loading the code" />
+      <div className="mx-auto max-w-[1280px] px-6 py-6" aria-busy="true">
+        <ViewHeader code="P4" title="Code" subtitle="Loading the generated files…" status={phase.status} />
+        <div className="grid h-40 place-items-center">
+          <Loader2 className="size-5 animate-spin text-slate-500" aria-label="Loading the code" />
+        </div>
       </div>
     );
   }
@@ -207,9 +213,11 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
         </Banner>
       )}
       <CodeUpdateBanner alignment={state.alignment} projectId={projectId} busy={state.busy} goto={goto} />
-      {phase.status === "stale" && !codeUpdateText(state.alignment) && (
+      {!codeUpdateText(state.alignment) && nextStep && (
         <Banner tone="amber" icon={<AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}>
-          {phase.note || "The code is out of date."} Re-run the tests and validate the deployment; the files themselves are unchanged.
+          <div className="font-medium">{nextStep.title}</div>
+          <p className="mt-0.5 text-slate-300">{nextStep.detail}</p>
+          <Button size="sm" variant="primary" className="mt-2" onClick={() => goto(nextStep.view)}>{nextStep.action}</Button>
         </Banner>
       )}
       {manifest.smoke && manifest.smoke.status !== "passed" && manifest.smoke.code_version === codeVersion && (

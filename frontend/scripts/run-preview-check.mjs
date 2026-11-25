@@ -145,7 +145,8 @@ check(/No courts found/.test(out) && /exit 0/.test(out), "court list → No cour
 await click(/^court add …$/);
 await sleep(200);
 check((await page.$eval("#cli-input", (i) => i.value)) === "court add ", "a template suggestion inserts the command");
-check(/usage: .*--slot-minutes MINUTES/.test(await text()), "the usage line from the help is shown");
+// the metavar is whatever the program prints (MINUTES in the v11 CLI, SLOT_MINUTES since v12)
+check(/usage: .*--slot-minutes (MINUTES|SLOT_MINUTES)/.test(await text()), "the usage line from the help is shown");
 out = await command('court add --name "Court 1" --sport tennis --slot-minutes 60');
 check(/Court created: id=1, name=Court 1/.test(out), "register a court");
 out = await command('customer add --name "Ana Lopez" --phone +41791234567');

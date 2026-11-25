@@ -91,3 +91,16 @@ test("the result browser filters and puts failing files first", () => {
   assert.deepEqual(filterCases(cases, { outcome: "all", query: "", requirement: "REQ-1" }).map((x) => x.name), ["test_ok"]);
   assert.deepEqual(filterCases(cases, { outcome: "passed", query: "fine", requirement: "" }).map((x) => x.name), ["test_fine"]);
 });
+
+test("B7: one application crash behind most failures leads, with diagnosis as the way forward", () => {
+  const crash: TestAnalysis = {
+    summary: { total: 120, passed: 28, failed: 92, errors: 0, skipped: 0, failed_assertions: 8, could_not_run: 1, affected: 92, groups: 10 },
+    groups: [group({ key: "app-crash:TypeError:x", category: "application", title: "The application crashes when started: TypeError", action: "diagnose_code", test_ids: Array.from({ length: 84 }, (_, i) => `c${i}`) }),
+      group({ key: "environment:OperationalError:x", category: "environment", test_ids: ["e"] })],
+    requirements: {}, headline: "", stale: false,
+  };
+  const l = lead(crash, null, true)!;
+  assert.match(l.title, /One application crash explains 84 of them/);
+  assert.match(l.detail, /Investigate it with the Tester before changing any test/);
+  assert.doesNotMatch(l.detail, /regenerat/i);
+});

@@ -62,3 +62,33 @@ export function driftState(a: Alignment | null): { current: boolean; text: strin
         : `Design v${a.design_version} and code v${a.code_version} match (structure).`,
   };
 }
+
+export interface NextStepText {
+  title: string;
+  detail: string;
+  action: string;
+  view: string;
+}
+
+/** The Code page's next step when no tracked code update is pending: a revised design that is not approved yet comes
+ *  first (approve it in Architecture), and after a code update the evidence (tests, deployment) is next. */
+export function codeNextStep(a: Alignment | null, phases: { tests?: string; deploy?: string; code?: string }): NextStepText | null {
+  if (!a || a.code_state === "none") return null;
+  if (a.design_in_review) {
+    return {
+      title: `Design v${a.design_version} was revised and is not approved yet`,
+      detail: `The code was built from design v${a.code_design_version}. Review and approve the revised design in Architecture; Wingman then prepares a focused code update. Do not regenerate the code or re-run the tests for it yet.`,
+      action: "Approve revised design",
+      view: "design",
+    };
+  }
+  if (a.code_state === "current" && (phases.tests === "stale" || phases.deploy === "stale")) {
+    return {
+      title: "The code is current",
+      detail: "Its evidence is not: the tests and/or the deployment were made for an earlier code version. Run them again to turn the current code into evidence.",
+      action: "Review current test and deployment evidence",
+      view: phases.tests === "stale" ? "tests" : "deploy",
+    };
+  }
+  return null;
+}

@@ -510,6 +510,8 @@ export interface Alignment {
   pending_change: PendingCodeUpdate | null;
   drift: { current: boolean; structural: number | null; edited_files: number | null; scanned_design_version: number; scanned_code_version: number } | null;
   smoke: SmokeCheck | null;
+  /** deployment configuration approval and verified deployment, kept apart */
+  deployment?: { stage: string; label: string; verified: boolean; approved: boolean; current: boolean } | null;
 }
 
 /** GET /code/regenerate-preview */

@@ -162,3 +162,14 @@ test("a fallback offer points to the budget panel where the developer decides", 
   assert.equal(n.view, "activity");
   assert.equal(n.cta, "Decide on the fallback");
 });
+
+test("B8: the deployment phase says 'approved · not verified' and asks for the checks", () => {
+  const m = meta({ requirements: { status: "approved" }, design: { status: "approved" }, refinement: { status: "approved" }, code: { status: "approved" },
+    tests: { status: "approved" }, deploy: { status: "approved" }, maintenance: { status: "active", note: "Watching for drift and changes" } });
+  assert.equal(phaseStatuses(m, { busy: false, deployVerified: false }).deploy, "approved_unverified");
+  assert.equal(phaseStatuses(m, { busy: false, deployVerified: true }).deploy, "approved");
+  assert.equal(phaseStatuses(m, { busy: false }).deploy, "approved");             // no deployment info: unchanged
+  const next = nextAction({ meta: m, busy: false, deployVerified: false });
+  assert.equal(next.cta, "Verify the deployment");
+  assert.equal(next.view, "deploy");
+});

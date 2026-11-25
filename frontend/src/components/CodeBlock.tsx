@@ -54,7 +54,7 @@ export function CodeBlock({ code, path, className }: { code: string; path?: stri
       <pre aria-hidden className="select-none border-r border-white/[0.06] px-3 py-3 text-right text-slate-500">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
       </pre>
-      <pre className="min-w-0 flex-1 px-4 py-3 text-slate-300" tabIndex={0} aria-label={path ? `Source of ${path}` : "Source code"}>
+      <pre className="min-w-0 flex-1 px-4 py-3 text-slate-300" tabIndex={0} role="region" aria-label={path ? `Source of ${path}` : "Source code"}>
         <code>{isPython ? highlight(code) : code}</code>
       </pre>
     </div>

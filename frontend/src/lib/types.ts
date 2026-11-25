@@ -557,7 +557,11 @@ export interface DeployResponse {
     diagnosis?: DeployDiagnosis | null;
     repair_history?: { id: string; title: string; files: string[]; ts: number }[];
   } | null;
-  status?: { stage: DeployStage; label: string; current: boolean; reason: string; changed?: string[]; outcome?: string };
+  status?: { stage: DeployStage; label: string; current: boolean; reason: string; changed?: string[]; outcome?: string;
+    /** verified for the current code (built, started, answered) */
+    verified?: boolean;
+    /** the developer approved the deployment configuration (not evidence that it runs) */
+    approved?: boolean };
 }
 
 export interface DriftItem {

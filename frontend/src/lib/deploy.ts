@@ -7,6 +7,21 @@ export function deployHeadline(data: DeployResponse | null | undefined, running:
   title: string;
   detail: string;
 } {
+  const head = baseHeadline(data, running);
+  // An approved configuration without a verified container start for the current code: say both, never "deployed".
+  if (data?.status?.approved && head.stage !== "verified" && head.stage !== "validating" && head.stage !== "none") {
+    return { ...head, title: `Configuration approved, deployment not verified: ${head.title}`,
+      detail: `${head.detail} Run the deployment checks to verify it.`.trim() };
+  }
+  return head;
+}
+
+function baseHeadline(data: DeployResponse | null | undefined, running: boolean): {
+  stage: DeployStage;
+  tone: "sky" | "amber" | "rose";
+  title: string;
+  detail: string;
+} {
   const report = data?.report ?? null;
   const status = data?.status;
   if (!report) return { stage: "none", tone: "amber", title: "No deployment files", detail: "" };
