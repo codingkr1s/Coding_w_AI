@@ -310,7 +310,46 @@ class ChangeMixin:
             raise ChangeError(f"{plan.id} has not written anything, so there is nothing to restore.")
         if not plan.can_move_to("restored") and plan.status not in ("rejected",):
             raise ChangeError(f"{plan.id} cannot be restored while it is {plan.status.replace('_', ' ')}.")
+        newer = self._changed_since_applied(project, plan)
+        if newer:
+            raise ChangeError(f"{', '.join(newer)} changed after {plan.id} was applied. Restoring would overwrite that newer "
+                              "work, so nothing was restored. Restore or undo the later change first, or edit the file by hand.")
         self._launch(project_id, f"restoring the state before {plan.id}", lambda p: self._restore_change(p, change_id))
+
+    def _changed_since_applied(self, project: Project, plan: ChangePlan) -> list[str]:
+        """Files this plan wrote whose content is now neither what it wrote nor what was there before (newer work)."""
+        writer = CodeWriter(project)
+        before = plan.snapshot.files if plan.snapshot else {}
+        changed = []
+        for change in plan.code_changes:
+            try:
+                now = writer.read(change.path)
+            except Exception:
+                continue
+            if now not in (change.content, before.get(change.path)):
+                changed.append(change.path)
+        return changed
+
+    def _rebase_equivalent_design(self, project: Project) -> bool:
+        """The code was built from design vA; the approved design is vB with the same content (a restore writes old
+        content under a new number). Record vB as the code's design, so no false code update appears. History stays."""
+        manifest = self._manifest(project)
+        meta = project.meta()
+        approved = meta.approved_versions.get("design", 0)
+        if manifest is None or not approved or not manifest.design_version or manifest.design_version == approved:
+            return False
+        old = project.version("design", manifest.design_version, DesignModel)
+        new = project.version("design", approved, DesignModel)
+        if old is None or new is None or any(design_diff(old, new).values()):
+            return False
+        approved_r = meta.approved_versions.get("requirements", 0)
+        if manifest.requirements_version and approved_r and manifest.requirements_version != approved_r and                 self._requirements_differ(project, manifest.requirements_version, approved_r):
+            return False
+        manifest.design_version = approved
+        if approved_r:
+            manifest.requirements_version = approved_r
+        project.put("code", manifest)
+        return True
 
     def repair_change(self, project_id: str, change_id: str) -> None:
         project = self.store.get(project_id)
@@ -349,7 +388,8 @@ class ChangeMixin:
         code_v = meta.versions.get("code", 0)
         if manifest is None:
             return {"code_state": "none", "design_version": design_v, "approved_design_version": approved,
-                    "code_version": 0, "code_design_version": 0, "pending_change": None, "drift": None, "smoke": None}
+                    "code_version": 0, "code_design_version": 0, "pending_change": None, "drift": None, "smoke": None,
+                    "deployment": None}
         pending = self.pending_code_update(project)
         behind = bool(approved) and manifest.design_version != approved
         drift = project.read("drift", DriftReport)
@@ -373,7 +413,16 @@ class ChangeMixin:
                       "scanned_design_version": drift.design_version if drift else 0,
                       "scanned_code_version": drift.code_version if drift else 0},
             "smoke": manifest.smoke.model_dump() if manifest.smoke else None,
+            "deployment": self._deployment_state(project),
         }
+
+    def _deployment_state(self, project: Project) -> dict | None:
+        """Approval of the deployment configuration and verified deployment, kept apart (see deploy_status)."""
+        status = self.deploy_status(project)
+        if status["stage"] == "none":
+            return None
+        return {"stage": status["stage"], "label": status["label"], "verified": status["verified"],
+                "approved": status["approved"], "current": status["current"]}
 
     def continue_design(self, project_id: str) -> None:
         """Create (or reuse) the code update for the approved design on request (Code page), deterministic."""
@@ -399,7 +448,11 @@ class ChangeMixin:
         old = project.version("design", manifest.design_version, DesignModel) if manifest.design_version else None
         new = project.read("design", DesignModel)
         built_from = manifest.design_version
-        if old is not None and new is not None and not any(design_diff(old, new).values()):
+        approved_r = project.meta().approved_versions.get("requirements", 0)
+        requirements_moved = bool(manifest.requirements_version) and bool(approved_r) and \
+            manifest.requirements_version != approved_r and self._requirements_differ(project, manifest.requirements_version,
+                                                                                      approved_r)
+        if old is not None and new is not None and not any(design_diff(old, new).values()) and not requirements_moved:
             # Same content under a new number: the code still implements it. Record that, without a new code version.
             manifest.design_version = version
             project.put("code", manifest)
@@ -425,6 +478,11 @@ class ChangeMixin:
                   + ". Open it to request a focused code proposal (one AI call); no file is written until you approve "
                   "the diff. Full regeneration is not needed.",
                   kind="approval", payload={"change_id": plan.id, "continuation": True})
+
+    def _requirements_differ(self, project: Project, a: int, b: int) -> bool:
+        old_r = project.version("requirements", a, RequirementsDoc)
+        new_r = project.version("requirements", b, RequirementsDoc)
+        return old_r is not None and new_r is not None and any(requirements_diff(old_r, new_r).values())
 
     async def _continue_design(self, project: Project) -> ChangePlan | None:
         manifest = self._manifest(project)
@@ -453,7 +511,27 @@ class ChangeMixin:
             plan.request, plan.code_changes, plan.resolution = request, [], ""
         self._save_plan(project, plan)
         await self._analyze_change(project, plan.id)
+        self._supersede_competing(project, plan.id)
         return self.get_change(project, plan.id)
+
+    def _supersede_competing(self, project: Project, current_id: str) -> None:
+        """Plans that would update the code from an older design than the one now approved can never apply (their diff
+        or base is stale). They are marked "conflict" with the reason and the plan that is actionable now; nothing of
+        them is discarded or rebased, and the version checks at their gates stay in force."""
+        design_now = project.meta().versions.get("design", 0)
+        for other in self.list_changes(project):
+            if other.id == current_id or other.source == CONTINUATION:
+                continue
+            stale = (other.status == "awaiting_code_approval" and other.code_design_version
+                     and other.code_design_version != design_now) or \
+                    (other.status == "awaiting_approval" and other.kind in ("design", "requirement")
+                     and other.base_versions.get("design", design_now) != design_now)
+            if stale and other.can_move_to("conflict"):
+                other.error = (f"Design v{design_now} was approved in Architecture after this plan was made, so its "
+                               f"{'code diff' if other.status == 'awaiting_code_approval' else 'proposal'} is out of date and "
+                               f"cannot be applied. The current code update is {current_id}; analyse this plan again only if "
+                               "it is still needed.")
+                self._move(project, other, "conflict", "system", f"Superseded by {current_id}", other.error, "warning")
 
     def _continuation_request(self, project: Project, built_from: int, approved: int) -> str:
         notes = [h.get("summary", "") for h in project.history()
@@ -480,7 +558,31 @@ class ChangeMixin:
         changed_classes = sorted({r.removeprefix("class:") for r in _design_refs(plan.design_diff) if r.startswith("class:")})
         self._step(plan, "tool:design-diff", f"Compared design v{plan.design_to} with design v{plan.design_from}",
                    _diff_line(plan.design_diff) or "no element differs", "info")
-        seeds = plan.design_diff.get("changed", []) + plan.design_diff.get("removed", [])
+        # Requirements the code does not implement yet: from the requirements version the code was built from (the
+        # manifest's baseline moves only when code implements a design) to the approved version, across any number of
+        # intermediate revisions. Added functional requirements become test obligations, exactly as in a Change Studio
+        # requirement change (_plan_impact -> tests_to_write -> written at the code gate).
+        base_r = manifest.requirements_version
+        approved_r = meta.approved_versions.get("requirements", 0)
+        plan.requirements_diff = {}
+        if base_r and approved_r and base_r != approved_r:
+            old_r = project.version("requirements", base_r, RequirementsDoc)
+            new_r = project.version("requirements", approved_r, RequirementsDoc)
+            if old_r is not None and new_r is not None:
+                plan.requirements_diff = requirements_diff(old_r, new_r)
+                self._step(plan, "tool:requirements-diff",
+                           f"Compared requirements v{approved_r} with v{base_r} (the code's baseline)",
+                           _diff_line(plan.requirements_diff) or "no requirement differs", "info")
+                changed_ids = plan.requirements_diff.get("changed", [])
+                if changed_ids:
+                    plan.risks.append("Changed requirements (" + ", ".join(changed_ids) + "): their existing tests run after "
+                                      "the update and may assert the old wording; new acceptance criteria are listed under "
+                                      "Criterion coverage in P5.")
+                if plan.requirements_diff.get("removed"):
+                    plan.risks.append("Removed requirements (" + ", ".join(plan.requirements_diff["removed"]) + "): tests "
+                                      "linked to them are kept; remove them deliberately if they no longer apply.")
+        seeds = (plan.design_diff.get("changed", []) + plan.design_diff.get("removed", [])
+                 + plan.requirements_diff.get("changed", []) + plan.requirements_diff.get("removed", []))
         self._plan_impact(project, plan, seeds, _design_refs(plan.design_diff))
         # Removed classes live in the module of the OLD design; structural drift adds what the AST comparison sees.
         if old is not None:
@@ -512,14 +614,29 @@ class ChangeMixin:
         if not sources:
             plan.risks.append("No source module maps to the changed design elements. If the code already does what the "
                               "design says, keep it as it is; the structure check runs before that is accepted.")
+        if plan.tests_to_write:
+            plan.risks.append("New requirements without tests: " + ", ".join(plan.tests_to_write) + ". With the code diff "
+                              "(or when keeping the code) the Tester writes tests for only these requirements (one AI call) "
+                              "as a new test file; existing tests are not changed.")
 
-    def _close_continuations(self, project: Project, reason: str) -> None:
-        """Open continuations the code has caught up with (regenerated, updated by another change) are superseded."""
+    def _close_continuations(self, project: Project, reason: str, require_structure: bool = False) -> None:
+        """Open continuations the code has caught up with (regenerated, updated by another change, reconciled directly)
+        are superseded; their record stays. With `require_structure`, only when the AST comparison finds no remaining
+        difference; otherwise the plan stays open with a note (partly resolved)."""
         manifest = self._manifest(project)
         if manifest is None:
             return
+        remaining = 0
+        if require_structure:
+            drift = project.read("drift", DriftReport)
+            remaining = len([i for i in (drift.items if drift else []) if i.severity != "info" and i.kind != "file_edited"])
         for plan in self.list_changes(project):
             if plan.source != CONTINUATION or not _is_open(plan) or plan.status in ("analyzing", "draft"):
+                continue
+            if remaining and plan.design_to and manifest.design_version < plan.design_to:
+                self._step(plan, "system", "Partly resolved elsewhere",
+                           f"{reason}; {remaining} structural difference(s) remain, so this update stays open.", "warning")
+                self._save_plan(project, plan)
                 continue
             if plan.design_to and manifest.design_version >= plan.design_to and plan.can_move_to("rejected"):
                 self._move(project, plan, "rejected", "system", "Superseded", reason + ". Nothing of this plan was applied.",
@@ -542,7 +659,8 @@ class ChangeMixin:
             return
         manifest = self._manifest(project)
         version = self._save_manifest(project, manifest, "maintainer",
-                                      f"{plan.id}: confirmed for design v{plan.design_to} (no file changed)")
+                                      f"{plan.id}: confirmed for design v{plan.design_to} (no file changed)",
+                                      implements_design=True)
         meta = project.meta()
         meta.basis["code"] = meta.versions.get("design", 0)
         was_approved = bool(meta.approved_versions.get("code"))
@@ -552,6 +670,13 @@ class ChangeMixin:
         plan.applied.append(f"code v{version} (confirmed for design v{plan.design_to}; no file changed)")
         if was_approved:
             self._phase(project, "code", "approved", f"Confirmed for design v{plan.design_to} by {plan.id}")
+        if plan.tests_to_write and any(f.kind == "test" for f in manifest.files):
+            # New requirements still need tests of their own, also when the code already fits (same mechanism as the
+            # code gate of a requirement change); then the tests run as for every applied change.
+            self._save_plan(project, plan)
+            await self._write_change_tests(project, plan)
+            await self._verify_change(project, plan)
+            return
         report = project.read("testrun", TestReport)
         if report is not None and report.ok and self._currency(project, report).valid and \
                 project.meta().phases["tests"].status == "stale":
@@ -1177,7 +1302,8 @@ class ChangeMixin:
                                        for i in compare_design_code(design, parse_sources(src), set(manifest.known_extras))
                                        if i.severity == "error"]
             code_was_approved = project.meta().phases["code"].status == "approved"
-            version = self._save_manifest(project, manifest, origin, f"{plan.id}: {plan.request}"[:200])
+            version = self._save_manifest(project, manifest, origin, f"{plan.id}: {plan.request}"[:200],
+                                          implements_design=plan.kind in ("requirement", "design", "code"))
             meta = project.meta()
             if plan.kind != "edit":
                 meta.basis["code"] = meta.versions.get("design", 0)
@@ -1531,6 +1657,16 @@ class ChangeMixin:
                     project.write_file(writer.project_relative(path), content)
                     restored.append(path)
             old_manifest = project.version("code", snap.versions.get("code", 0), CodeManifest) if snap.versions.get("code") else None
+            produced = plan.verification.code_version if plan.verification else 0
+            if old_manifest is not None and produced and meta.versions.get("code", 0) > produced:
+                # Later code versions exist (other changes): keep their records and restore only the entries of the
+                # files this plan touched, so no newer work loses its provenance.
+                current = self._manifest(project)
+                entries = {f.path: f for f in old_manifest.files}
+                kept = [f for f in current.files if f.path not in differing]
+                restored_entries = [entries[p] for p in differing if p in entries and differing[p] is not None]
+                current.files = sorted([*kept, *restored_entries], key=lambda f: f.path)
+                old_manifest = current
             if old_manifest is not None:
                 v = project.write("code", old_manifest, agent="developer", summary=f"Restored the state before {plan.id}")
                 restored.append(f"code manifest v{v}")
@@ -1540,6 +1676,10 @@ class ChangeMixin:
             self._mark_stale(project, ["tests", "deploy"], f"Restored the state before {plan.id}; re-run the tests")
             self._phase(project, "code", "review", f"Restored the state before {plan.id}")
             self._scan_drift(project, quiet=True)
+        if self._rebase_equivalent_design(project):
+            restored.append("code recorded for the restored design (same content)")
+            self._scan_drift(project, quiet=True)
+            self._close_continuations(project, f"restored before {plan.id}: the code implements the approved design")
         self._record_change(project, "restore", f"Restored the state before {plan.id}", artefacts=restored)
         self._move(project, plan, "restored", "developer", "Restored the previous state", ", ".join(restored) or "nothing differed")
         self._say(project, "system", f"Restored the state before **{plan.id}**: {', '.join(restored) or 'nothing differed'}.",
@@ -1558,7 +1698,9 @@ def _gates(plan: ChangePlan) -> list[dict]:
                   "pending" if plan.status == "awaiting_approval" else "not_reached"}]
         if plan.code_changes or "Approved the code diff" in actions:
             gates.append({"id": "code", "title": "Approve the code diff",
-                          "writes": f"{len(plan.code_changes)} file(s) through the guarded writer, then the tests run",
+                          "writes": f"{len(plan.code_changes)} file(s) through the guarded writer"
+                                    + (f", then a new test file for {', '.join(plan.tests_to_write)} (one Tester call)"
+                                       if plan.tests_to_write else "") + ", then the tests run",
                           "state": "approved" if "Approved the code diff" in actions else "rejected"
                           if plan.status == "rejected" else "pending" if plan.status == "awaiting_code_approval"
                           else "not_reached"})

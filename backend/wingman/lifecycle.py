@@ -236,10 +236,17 @@ class LifecycleMixin:
         notes += [f"{p}: edited by hand, not overwritten" for p in result.conflicts]
         return manifest, notes
 
-    def _save_manifest(self, project: Project, manifest: CodeManifest, agent: str, summary: str) -> int:
+    def _save_manifest(self, project: Project, manifest: CodeManifest, agent: str, summary: str,
+                       implements_design: bool = False) -> int:
+        """New code version. `implements_design`: the operation made the code implement the CURRENT design and
+        requirements (generation, an applied design/requirement/reconciliation change, "keep the code"). Only then do
+        the design and requirements versions the code is built from move forward; a test fix, a deployment repair or
+        new test files leave that provenance unchanged (otherwise code that does not implement a newer design would
+        count as current, and the requirements baseline for test planning would be lost)."""
         meta = project.meta()
-        manifest.design_version = meta.versions.get("design", 0)
-        manifest.requirements_version = meta.versions.get("requirements", 0)
+        if implements_design or not manifest.design_version:
+            manifest.design_version = meta.versions.get("design", 0)
+            manifest.requirements_version = meta.versions.get("requirements", 0)
         version = project.write("code", manifest, agent=agent, summary=summary)
         self._publish(project, {"type": "artefact", "artefact": "code", "version": version, "agent": agent})
         # Every code version gets a drift result of its own (deterministic, cheap): Maintenance never shows a scan of
@@ -409,7 +416,8 @@ class LifecycleMixin:
         manifest.entrypoint = f"{pkg}.main:app" if f"{pkg}/main.py" in final else f"{pkg}"
         manifest.deviations = deviations
         manifest.preserved = preserved
-        version = self._save_manifest(project, manifest, "engineer", f"Generated {len(files)} files from design v{meta.versions['design']}")
+        version = self._save_manifest(project, manifest, "engineer", f"Generated {len(files)} files from design v{meta.versions['design']}",
+                                     implements_design=True)
         smoke = await self._smoke(project)
         if smoke.status == "failed":
             manifest = self._manifest(project)
@@ -892,7 +900,13 @@ class LifecycleMixin:
         before = self._snapshot(project)
         origin = "tester" if proposal.kind == "test_fix" else "maintainer"
         manifest, notes = self._store_files(project, proposal.files, infos, overwrite=True, origin=origin, manifest=manifest)
-        self._save_manifest(project, manifest, origin, f"Applied: {proposal.summary}"[:200])
+        # A direct "update code from design" makes the code implement the current design only when no structural
+        # difference remains; otherwise the code keeps the design version it was built from (still out of date).
+        design = project.read("design", DesignModel)
+        remaining = [i for i in self._conformance(design, {p: t for p, t in self._sources(project).items()
+                                                           if not p.startswith("tests/")}) if i.severity == "error"]             if design is not None and proposal.kind == "sync_code" else []
+        version = self._save_manifest(project, manifest, origin, f"Applied: {proposal.summary}"[:200],
+                                      implements_design=proposal.kind == "sync_code" and not remaining)
         proposal.applied = True
         project.write("proposal", proposal, agent=origin, summary="applied")
         after = self._snapshot(project)
@@ -903,6 +917,11 @@ class LifecycleMixin:
             project.save_meta(meta)
         self._say(project, "system", f"Applied: {proposal.summary} ({', '.join(proposal.files)}).", kind="approval", payload={"notes": notes})
         self._scan_drift(project, quiet=True)
+        if proposal.kind == "sync_code":
+            # The same design -> code step may be open as a tracked continuation: resolved here, not left actionable.
+            self._close_continuations(project, f"Resolved through Maintenance (direct reconciliation, untracked): "
+                                               f"code v{version} implements design v{project.meta().versions.get('design', 0)}",
+                                      require_structure=True)
         if proposal.kind == "test_fix":
             await self._run_tests(project)  # re-run after the fix
         else:
@@ -1030,7 +1049,8 @@ class LifecycleMixin:
         report = project.read("deploy", DeployReport)
         phase = project.meta().phases["deploy"]
         if report is None:
-            return {"stage": "none", "label": "No deployment files", "current": False, "reason": ""}
+            return {"stage": "none", "label": "No deployment files", "current": False, "reason": "", "verified": False,
+                    "approved": False}
         legacy_deploy_report(report)
         changed: list[str] = []
         if report.validated and report.raw:
@@ -1055,7 +1075,8 @@ class LifecycleMixin:
             reason = (f"Validated on {time.strftime('%d %b %H:%M', time.localtime(report.validated_at))}" if report.validated_at else
                       f"Validated for code v{report.code_version}") + f"; since then changed: {', '.join(changed[:5])}. "                      "Build and start the container again."
         return {"stage": stage, "label": label, "current": current, "reason": reason, "changed": changed,
-                "outcome": report.outcome}
+                "outcome": report.outcome, "verified": bool(report.verified and current),
+                "approved": phase.status == "approved"}
 
     def _approve_deploy(self, project: Project) -> None:
         report = project.read("deploy", DeployReport)
@@ -1065,10 +1086,20 @@ class LifecycleMixin:
         meta = project.meta()
         meta.approved_versions["deploy"] = meta.versions.get("deploy", 0)
         project.save_meta(meta)
-        self._phase(project, "deploy", "approved", "Verified" if report.verified else "Approved without a container check")
+        # Approving the configuration is the developer's decision; "verified" is evidence (built, started, answered, for
+        # the current files). The approval never claims the evidence it does not have.
+        status = self.deploy_status(project)
+        verified = status["verified"]
+        note = ("Configuration approved; deployment verified for the current code" if verified else
+                f"Configuration approved; NOT verified ({status['label'].rstrip('.')}). Run the deployment checks")
+        self._phase(project, "deploy", "approved", note)
         if meta.phases["maintenance"].status == "locked":
             self._phase(project, "maintenance", "active", "Watching for drift and changes")
-        self._say(project, "system", "Deployment approved. Maintenance is active: edit code or request a change.", kind="approval")
+        self._say(project, "system", ("Deployment approved and verified: the container was built, started and answered. "
+                                      if verified else
+                                      f"Deployment configuration approved, but the deployment is **not verified** "
+                                      f"({status['label'].rstrip('.')}). Run the deployment checks in P6 to verify it. ")
+                  + "Maintenance is active: edit code or request a change.", kind="approval")
 
     # ------------------------------------------------------------------ P7: maintenance
 
@@ -1150,7 +1181,7 @@ class LifecycleMixin:
                     f.sha256 = sha(disk)
             extras = [i.element for i in compare_design_code(new_design, parse_sources(src_py)) if i.kind.startswith("extra_")]
             manifest.known_extras = sorted(set(extras))
-            self._save_manifest(project, manifest, "maintainer", "Re-baselined after code-to-design update")
+            self._save_manifest(project, manifest, "maintainer", "Re-baselined after code-to-design update", implements_design=True)
             self._phase(project, "design", "review", "Updated from the code; review and approve")
             if project.meta().phases["code"].status == "review":
                 self._phase(project, "code", "approved", "Hand edits accepted into the design")
