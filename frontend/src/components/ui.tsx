@@ -107,7 +107,7 @@ export function RefChip({ id, onSelect, active }: { id: string; onSelect?: (id: 
         onSelect?.(id);
       }}
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-inset transition-colors",
+        "inline-flex min-h-6 items-center whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-inset transition-colors",
         chipClasses(id),
         active && "ring-2 ring-amber-400/70",
         !onSelect && "cursor-default",

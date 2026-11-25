@@ -16,7 +16,7 @@ import { ViewHeader, Banner } from "./ViewHeader";
 import { Button, Card, cn, EmptyState, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
 
-export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps) {
+export function CodeView({ state, actions, selected, onSelect, goto, setAssistFocus }: ViewProps) {
   const projectId = state.meta!.id;
   const phase = state.meta!.phases.code;
   const designApproved = state.meta!.phases.design.status === "approved";
@@ -41,6 +41,11 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
 
   const files = data?.files ?? [];
   const current = files.find((f) => f.path === path) ?? null;
+  // The open file is what "this file" means in the assistant (cleared when the page closes).
+  useEffect(() => {
+    setAssistFocus?.(current ? { file: current.path } : {});
+    return () => setAssistFocus?.({});
+  }, [current?.path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     // Open the most substantial source file (most design elements), never an empty package marker.

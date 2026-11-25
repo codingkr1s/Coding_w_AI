@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight, Cpu, Loader2, Menu, MessagesSquare, Wifi, Wif
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../lib/api";
+import { keepsRequirementFocus } from "../lib/assistant";
 import { nextAction, phaseStatuses } from "../lib/presentation";
 import { PresentationContext, type PresentationValue } from "../lib/presentationContext";
 import type { AssistAction, Health } from "../lib/types";
@@ -48,6 +49,14 @@ export function Workspace({ projectId, view, health, navigate }: {
   const [assistant, setAssistant] = useState(false);          // closed by default: opened on demand
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatContext, setChatContext] = useState<string | null>(null);
+  // "Keep while navigating": otherwise a requirement in focus ends when the developer leaves P1, so the assistant never
+  // answers a question on another page about a requirement that is no longer on screen.
+  const [chatPinned, setChatPinned] = useState(false);
+  // What the current page has open (a source file, a change request), reported by the page itself.
+  const [assistFocus, setAssistFocus] = useState<AssistFocus>({});
+  useEffect(() => {
+    if (!keepsRequirementFocus(view, chatPinned)) setChatContext(null);
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleRef = useRef<HTMLButtonElement>(null);
   const docked = useMediaQuery("(min-width: 1280px)");
   const goto = (target: string) => {
@@ -121,7 +130,10 @@ export function Workspace({ projectId, view, health, navigate }: {
     );
   }
 
-  const shared = { state, actions, selected, onSelect: setSelected, goto, askAbout };
+  const shared = { state, actions, selected, onSelect: setSelected, goto, askAbout, setAssistFocus };
+  const chatProps = { view, context: chatContext, onContext: (id: string | null) => { setChatContext(id); if (!id) setChatPinned(false); },
+    pinned: chatPinned, onPin: setChatPinned, focus: assistFocus, onFocus: setAssistFocus, onClearSelected: () => setSelected(null),
+    onCollapse: () => closeAssistant() };
   const next = presentation.next;
   const showHint = !CROSS_VIEWS.has(view) && next.needsYou && next.view !== view;
   const closeAssistant = () => {
@@ -200,10 +212,10 @@ export function Workspace({ projectId, view, health, navigate }: {
 
         {assistant && docked && (
           <div className="shell-assist border-l border-[var(--line)]" id="assistant">
-            <ChatPanel {...shared} view={view} context={chatContext} onContext={setChatContext} onCollapse={closeAssistant} />
+            <ChatPanel {...shared} {...chatProps} />
           </div>
         )}
-        {assistant && !docked && <AssistantOverlay onClose={closeAssistant}><ChatPanel {...shared} view={view} context={chatContext} onContext={setChatContext} onCollapse={closeAssistant} /></AssistantOverlay>}
+        {assistant && !docked && <AssistantOverlay onClose={closeAssistant}><ChatPanel {...shared} {...chatProps} /></AssistantOverlay>}
         {menuOpen && <NavSheet onClose={() => setMenuOpen(false)}><PhaseRail view={view} onNavigate={goto} statuses={presentation.statuses} pendingChanges={pendingChanges} current={next.phase} runtime={runtime.status} /></NavSheet>}
 
         {state.error && (
@@ -277,4 +289,11 @@ export interface ViewProps {
   goto: (view: string) => void;
   /** Open the agent assistant about one requirement, optionally running a quick action (an explicit AI call). */
   askAbout: (requirementId: string | null, action?: AssistAction) => void;
+  /** Tell the assistant what this page has open (only what the page really shows). */
+  setAssistFocus?: (focus: AssistFocus) => void;
+}
+
+export interface AssistFocus {
+  file?: string;
+  change_id?: string;
 }

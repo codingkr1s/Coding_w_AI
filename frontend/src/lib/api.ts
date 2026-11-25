@@ -1,6 +1,8 @@
 import type { Alignment, PendingCodeUpdate, RegenerationPreview, TestRegenerationPreview } from "./types-v2";
 import type {
   BlueprintResponse,
+  ChatContextIn,
+  DesignProposal,
   BudgetLimits,
   BudgetResponse,
   ChangeKind,
@@ -73,8 +75,12 @@ export const api = {
     request<{ meta: ProjectMeta; busy: boolean; pending_questions: boolean; alignment?: Alignment }>(`/api/projects/${id}`),
   chat: (id: string) => request<ChatMessage[]>(`/api/projects/${id}/chat`),
   /** `view: "preview"`: the message was written on Run & Preview; the backend adds the runtime state to the question. */
-  sendMessage: (id: string, text: string, requirementId?: string | null, view?: string) =>
-    request(`/api/projects/${id}/chat`, post({ text, context: requirementId ? { requirement_id: requirementId } : view === "preview" ? { view } : null })),
+  /** The context is a hint about what the developer is looking at; the server checks every id against the project. */
+  sendMessage: (id: string, text: string, context?: ChatContextIn | null) =>
+    request(`/api/projects/${id}/chat`, post({ text, context: context ?? null })),
+  designProposals: (id: string) => request<DesignProposal[]>(`/api/projects/${id}/design/proposals`),
+  resolveDesignProposal: (id: string, proposalId: string, decision: "accept" | "reject") =>
+    request(`/api/projects/${id}/design/proposals/${proposalId}/${decision}`, post()),
   assist: (id: string, action: AssistAction, requirementId: string, text?: string) =>
     request(`/api/projects/${id}/requirements/assist`, post({ action, requirement_id: requirementId, text })),
   reviewRequirements: (id: string) => request(`/api/projects/${id}/requirements/review`, post()),

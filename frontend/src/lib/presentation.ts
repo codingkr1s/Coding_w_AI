@@ -292,6 +292,10 @@ const VIEW_QUESTIONS: Record<string, (meta: ProjectMeta) => Suggestion[]> = {
     { label: "Why did the last command fail?", text: "Why did the last command in Run & Preview fail, and what should I run instead?" },
     { label: "Why does the preview not start?", text: "Why does the application not start in Run & Preview, and how do I fix it?" },
   ] : [],
+  // Answered from the real artefacts: the open source file, the stored drift scan, the recorded costs.
+  code: (meta) => (meta.versions.code ?? 0) ? [{ label: "Explain the open file", text: "Explain the open source file: what it is responsible for, how it works, and which design element it implements." }] : [],
+  maintenance: (meta) => (meta.versions.code ?? 0) ? [{ label: "Explain the drift", text: "Explain the differences between the design and the code that the last drift scan found, and the ways to resolve them." }] : [],
+  activity: (meta) => meta.cost?.calls ? [{ label: "What has this cost?", text: "What has this project cost so far in AI calls and money, and which agents used the most?" }] : [],
   blueprint: (meta) => (meta.versions.code ?? 0) ? [{ label: "Explain the statuses", text: "Explain what the Blueprint statuses mean for this project right now, and what is stale or unverified." }] : [],
   verify: (meta) => (meta.versions.testrun ?? 0) ? [{ label: "Biggest verification gap?", text: "What is the biggest gap in the verification evidence of this project, and what would close it?" }] : [],
 };

@@ -604,3 +604,26 @@ export interface SandboxStatus {
   available: boolean;
   detail: string;
 }
+
+/** What the developer is looking at when they write (a hint; the server validates every id). */
+export interface ChatContextIn {
+  view?: string;
+  requirement_id?: string;
+  element?: string;
+  file?: string;
+  change_id?: string;
+  failure_group?: string;
+}
+
+/** A design change asked for in the chat before the design approval: nothing changes until it is accepted. */
+export interface DesignProposal {
+  id: string;
+  ts: number;
+  instruction: string;
+  summary: string;
+  base_version: number;
+  diff: { added: string[]; changed: string[]; removed: string[] };
+  unrequested: { removed?: string[]; changed?: string[] };
+  findings: string[];
+  status: "pending" | "accepted" | "rejected" | "outdated";
+}

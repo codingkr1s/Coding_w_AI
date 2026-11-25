@@ -11,6 +11,8 @@ import {
   Sparkles,
   TriangleAlert,
   PanelRightClose,
+  Pin,
+  PinOff,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -19,11 +21,14 @@ import { agentMeta } from "../lib/agents";
 import { isArchitectureView } from "../lib/architecture";
 import { assistantSuggestions, conversation, elementLabel, PHASES } from "../lib/presentation";
 import { usePresentation } from "../lib/presentationContext";
-import type { AssistAction, ChatMessage, Finding, RequirementsResponse } from "../lib/types";
+import { api } from "../lib/api";
+import { chatContextOf, draftProblem, MAX_MESSAGE } from "../lib/assistant";
+import { useRemote } from "../lib/useRemote";
+import type { AssistAction, ChatMessage, DesignProposal, Finding, RequirementsResponse } from "../lib/types";
 import { ASSIST_ITEMS } from "./requirements/AskAiMenu";
 import { SuggestionCard } from "./requirements/SuggestionCard";
 import { Badge, Button, cn, Markdown, RefChip } from "./ui";
-import type { ViewProps } from "./Workspace";
+import type { AssistFocus, ViewProps } from "./Workspace";
 
 const VIEW_NAME: Record<string, string> = {
   overview: "Overview", requirements: "Requirements", design: "Design", review: "Design review", code: "Code", tests: "Tests",
@@ -34,9 +39,14 @@ const VIEW_NAME: Record<string, string> = {
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const STATUS_KEY = "wingman-chat-status";
-
-export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse, context, onContext, view }: ViewProps & { onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void; view: string }) {
+export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse, context, onContext, view, pinned, onPin, focus: open = {}, onFocus, onClearSelected }: ViewProps & {
+  onCollapse?: () => void; context: string | null; onContext: (id: string | null) => void; view: string;
+  pinned?: boolean; onPin?: (pinned: boolean) => void; focus?: AssistFocus; onFocus?: (focus: AssistFocus) => void;
+  onClearSelected?: () => void;
+}) {
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   // One conversation in every view. Status lines (progress, approvals, change states) live in Activity and the Change
   // Studio; showing them here too is an option in the menu, remembered per browser.
   const [showStatus, setShowStatus] = useState(() => {
@@ -72,10 +82,25 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
   const suggestions = focus || !state.meta ? [] : assistantSuggestions(view, state.meta, ctx?.run ?? { busy: state.busy }, selected);
   const mock = state.calls.some((c) => c.model?.startsWith("mock:"));
 
-  function send(message: string) {
-    if (!message.trim() || state.busy) return;
-    actions.sendMessage(message.trim(), focus ? focus.id : null, view);
-    setText("");
+  const proposals = useRemote(() => (state.meta ? api.designProposals(state.meta.id) : Promise.resolve([])), state.tick).data ?? [];
+
+  async function send(message: string) {
+    const body = message.trim();
+    const problem = draftProblem(message, state.busy, sending);
+    if (problem === "empty" || problem === "busy") return;    // no empty or duplicate sends
+    if (problem) {
+      setSendError(problem);
+      return;
+    }
+    setSending(true);
+    setSendError(null);
+    const ok = await actions.sendMessage(body, chatContextOf(view, focus ? focus.id : null, selected, open));
+    setSending(false);
+    if (ok) setText("");                                      // the draft is cleared only once the server accepted it
+    else {
+      setText(message);
+      setSendError("Not sent. Your text is kept; try again in a moment.");
+    }
   }
 
   function applySuggestion(suggestion: string) {
@@ -94,7 +119,7 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-slate-100">Assistant</h2>
           <span className="min-w-0 truncate rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] text-slate-400" title="What the assistant knows you are looking at">
-            {phaseOfView ? `${phaseOfView.code} ${phaseOfView.label}` : VIEW_NAME[view] ?? view}{selected && !focus ? ` · ${elementLabel(selected)}` : ""}
+            {phaseOfView ? `${phaseOfView.code} ${phaseOfView.label}` : VIEW_NAME[view] ?? view}
           </span>
           <div className="relative ml-auto">
             <button onClick={() => setMenu(!menu)} aria-label="Assistant options" aria-expanded={menu} aria-haspopup="true"
@@ -131,6 +156,9 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
         </p>
       </div>
 
+      <ContextBar selected={focus ? null : selected} open={open} onClearSelected={onClearSelected}
+        onClearOpen={onFocus ? (key) => onFocus({ ...open, [key]: undefined }) : undefined} />
+
       {focus && (
         <div className="border-b border-[var(--line)] bg-[var(--accent-soft)] px-4 py-3" role="region" aria-label="Requirement in focus">
           <div className="flex items-start gap-2">
@@ -142,6 +170,14 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
                 {focus.title}
               </div>
             </div>
+            {onPin && (
+              <button onClick={() => onPin(!pinned)} aria-pressed={!!pinned}
+                aria-label="Keep this requirement when you change pages"
+                title={pinned ? "Kept while you navigate" : "Ends when you leave P1 unless you keep it"}
+                className="rounded-md p-1 text-slate-500 hover:bg-[var(--surface)] hover:text-slate-200">
+                {pinned ? <PinOff className="size-3.5" aria-hidden /> : <Pin className="size-3.5" aria-hidden />}
+              </button>
+            )}
             <button onClick={() => onContext(null)} aria-label="Stop talking about this requirement" className="rounded-md p-1 text-slate-500 hover:bg-[var(--surface)] hover:text-slate-200">
               <X className="size-3.5" />
             </button>
@@ -189,6 +225,8 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
               busy={state.busy}
               resolve={actions.resolveSuggestion}
               approved={requirementsApproved}
+              proposals={proposals}
+              resolveProposal={actions.resolveDesignProposal}
             />
           ),
         )}
@@ -214,24 +252,30 @@ export function ChatPanel({ state, actions, onSelect, selected, goto, onCollapse
           <textarea
             ref={input}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => { setText(e.target.value); if (sendError) setSendError(null); }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                send(text);
+                void send(text);
               }
             }}
             rows={Math.min(5, Math.max(1, text.split("\n").length))}
             aria-label="Message to the agents"
             placeholder={state.busy ? "The agents are working…" : focus ? `Ask about ${focus.id}…` : "Ask a question or describe a change…"}
-            disabled={state.busy}
+            disabled={state.busy || sending}
+            aria-invalid={text.trim().length > MAX_MESSAGE || undefined}
+            aria-describedby="chat-hint"
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 disabled:opacity-60"
           />
-          <Button variant="primary" size="sm" className="h-8 w-8 px-0" onClick={() => send(text)} disabled={!text.trim() || state.busy} aria-label="Send">
+          <Button variant="primary" size="sm" className="h-8 w-8 px-0" onClick={() => void send(text)} disabled={!text.trim() || state.busy || sending} aria-label="Send">
             <SendHorizontal className="size-4" aria-hidden />
           </Button>
         </div>
-        <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+        {sendError && <p role="alert" className="mt-1.5 text-xs tone-danger">{sendError}</p>}
+        {text.length > MAX_MESSAGE * 0.8 && (
+          <p className={cn("mt-1 text-right text-[11px]", text.trim().length > MAX_MESSAGE ? "tone-danger" : "text-slate-500")}>{text.trim().length} / {MAX_MESSAGE}</p>
+        )}
+        <p id="chat-hint" className="mt-1.5 text-[11px] leading-snug text-slate-500">
           {mock ? "Mock mode: replies are simulated, no AI budget is used." : "Sending asks an AI agent (uses the AI budget). Changes come back as proposals; nothing is applied without you."}
         </p>
       </div>
@@ -302,8 +346,12 @@ function Message({
   busy,
   resolve,
   approved,
+  proposals,
+  resolveProposal,
 }: {
   approved: boolean;
+  proposals: DesignProposal[];
+  resolveProposal: (id: string, decision: "accept" | "reject") => void;
   message: ChatMessage;
   interactive: boolean;
   onSelect: (ref: string) => void;
@@ -330,7 +378,7 @@ function Message({
       <div className="fade-up flex justify-end">
         <div className="max-w-[85%] rounded-2xl rounded-br-md bg-emerald-500/[0.12] px-3.5 py-2.5 text-sm text-emerald-50 ring-1 ring-emerald-400/20">
           <Markdown text={message.text} />
-          <div className="mt-1 text-right text-[10px] text-emerald-300/50">{time}</div>
+          <div className="mt-1 text-right text-[10px] text-slate-400">{time}</div>
         </div>
       </div>
     );
@@ -364,12 +412,13 @@ function Message({
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-baseline gap-2">
           <span className={cn("text-xs font-semibold", meta.label)}>{meta.name}</span>
+          <ModeBadge message={message} />
           {message.kind === "handoff" && (
             <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
               <ArrowRight className="size-3" /> {agentMeta(message.payload.to).short}
             </span>
           )}
-          <span className="text-[10px] text-slate-600">{time}</span>
+          <span className="text-[10px] text-slate-500">{time}</span>
         </div>
         <div className="rounded-2xl rounded-tl-md bg-white/[0.035] px-3.5 py-2.5 text-sm text-slate-200 ring-1 ring-white/[0.07]">
           <Markdown text={message.text} />
@@ -382,6 +431,16 @@ function Message({
                 </Button>
               )}
             </>
+          )}
+          <Sources message={message} />
+          {message.payload.action?.view && (
+            <Button size="sm" className="mt-3" onClick={() => goto(message.payload.action.view)}>
+              {message.payload.action.label ?? "Open"} <ArrowRight className="size-3.5" />
+            </Button>
+          )}
+          {message.kind === "design_proposal" && (
+            <DesignProposalCard message={message} proposal={proposals.find((p) => p.id === message.payload.proposal_id)} busy={busy}
+              onResolve={(d) => resolveProposal(message.payload.proposal_id, d)} onSelect={onSelect} goto={goto} />
           )}
           {message.kind === "suggestion" && <SuggestionInChat id={message.payload.suggestion_id} requirements={requirements} busy={busy} resolve={resolve} goto={goto} approved={approved} />}
           {message.kind === "changes" && <DiffChips diff={message.payload.diff} onSelect={onSelect} />}
@@ -408,6 +467,91 @@ function Message({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Which project data the assistant actually had: shown after the bar, and what it could not get. */
+function ContextBar({ selected, open, onClearSelected, onClearOpen }: {
+  selected: string | null; open: AssistFocus; onClearSelected?: () => void; onClearOpen?: (key: keyof AssistFocus) => void;
+}) {
+  const items: { key: string; label: string; clear?: () => void }[] = [];
+  if (selected) items.push({ key: "selected", label: elementLabel(selected), clear: onClearSelected });
+  if (open.file) items.push({ key: "file", label: open.file, clear: onClearOpen ? () => onClearOpen("file") : undefined });
+  if (open.change_id) items.push({ key: "change", label: open.change_id, clear: onClearOpen ? () => onClearOpen("change_id") : undefined });
+  if (!items.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--line)] px-4 py-2" role="region" aria-label="In context">
+      <span className="text-[11px] text-slate-500">In context:</span>
+      {items.map((i) => (
+        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[11px] text-slate-300 ring-1 ring-inset ring-[var(--line)]">
+          <span className="min-w-0 truncate font-mono" title={i.label}>{i.label}</span>
+          {i.clear && (
+            <button onClick={i.clear} aria-label={`Remove ${i.label} from the assistant's context`} className="rounded-full p-0.5 text-slate-500 hover:text-slate-200">
+              <X className="size-3" aria-hidden />
+            </button>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const MODES: Record<string, { label: string; tone: "slate" | "amber" | "sky" | "rose" }> = {
+  explanation: { label: "Explanation", tone: "slate" },
+  proposal: { label: "Proposal · needs your decision", tone: "amber" },
+  guidance: { label: "Your action", tone: "sky" },
+  clarification: { label: "Question to you", tone: "sky" },
+  scope: { label: "Out of scope", tone: "slate" },
+};
+
+function ModeBadge({ message }: { message: ChatMessage }) {
+  const mode = message.kind === "suggestion" || message.kind === "design_proposal" ? "proposal" : message.payload?.mode;
+  const m = mode ? MODES[mode] : undefined;
+  return m ? <Badge tone={m.tone}>{m.label}</Badge> : null;
+}
+
+function Sources({ message }: { message: ChatMessage }) {
+  const used: string[] = message.payload?.sources ?? [];
+  const missing: string[] = message.payload?.missing ?? [];
+  if (!used.length && !missing.length) return null;
+  return (
+    <div className="mt-2.5 space-y-1 border-t border-white/[0.06] pt-2 text-[11px] text-slate-500">
+      {used.length > 0 && <p><span className="font-medium text-slate-400">Read from the project:</span> {used.join(" · ")}</p>}
+      {missing.length > 0 && <p><span className="font-medium tone-warning">Not available:</span> {missing.join(" · ")}</p>}
+    </div>
+  );
+}
+
+function DesignProposalCard({ message, proposal, busy, onResolve, onSelect, goto }: {
+  message: ChatMessage; proposal?: DesignProposal; busy: boolean; onResolve: (d: "accept" | "reject") => void;
+  onSelect: (ref: string) => void; goto: (view: string) => void;
+}) {
+  const status = proposal?.status ?? "pending";
+  const unrequested = [...(message.payload.unrequested?.removed ?? []), ...(message.payload.unrequested?.changed ?? [])];
+  const findings: string[] = message.payload.findings ?? [];
+  return (
+    <div className="mt-3 rounded-lg bg-[var(--surface)] p-3 ring-1 ring-[var(--line)]" role="group" aria-label={`Design proposal ${message.payload.proposal_id}`}>
+      <p className="text-xs text-slate-400">Proposed change to design v{message.payload.base_version}. The design is unchanged until you accept it.</p>
+      <DiffChips diff={message.payload.diff} onSelect={onSelect} />
+      {unrequested.length > 0 && (
+        <p className="mt-2 text-xs tone-warning">Also touches elements your request did not name: {unrequested.join(", ")}.</p>
+      )}
+      {findings.length > 0 && (
+        <p className="mt-2 text-xs tone-warning">{findings.length} blocking design rule finding{findings.length === 1 ? "" : "s"} in the proposal: {findings.slice(0, 2).join("; ")}</p>
+      )}
+      {status === "pending" ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => onResolve("accept")}>Accept and apply</Button>
+          <Button size="sm" disabled={busy} onClick={() => onResolve("reject")}>Reject</Button>
+          <button className="text-xs font-medium text-[var(--accent)] hover:underline" onClick={() => goto("design")}>Open Architecture</button>
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-slate-400">
+          {status === "accepted" ? "Accepted: written as a new design version." : status === "rejected" ? "Rejected: nothing was changed."
+            : "Outdated: the design changed since (or was approved). Ask again for a current proposal."}
+        </p>
+      )}
     </div>
   );
 }

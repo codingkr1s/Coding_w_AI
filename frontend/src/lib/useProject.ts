@@ -4,6 +4,7 @@ import { api, ApiError } from "./api";
 import type { Alignment } from "./types-v2";
 import type {
   AssistAction,
+  ChatContextIn,
   ChatMessage,
   DesignResponse,
   HistoryEntry,
@@ -197,7 +198,19 @@ export function useProject(projectId: string) {
   );
 
   const actions = {
-    sendMessage: (text: string, requirementId?: string | null, view?: string) => run(() => api.sendMessage(projectId, text, requirementId, view)),
+    /** Resolves to true when the server accepted the message; the caller keeps the draft otherwise. */
+    sendMessage: async (text: string, context?: ChatContextIn | null): Promise<boolean> => {
+      try {
+        setError(null);
+        await api.sendMessage(projectId, text, context);
+        return true;
+      } catch (e) {
+        report(e);
+        return false;
+      }
+    },
+    resolveDesignProposal: (proposalId: string, decision: "accept" | "reject") =>
+      run(() => api.resolveDesignProposal(projectId, proposalId, decision)),
     assist: (action: AssistAction, requirementId: string, text?: string) => run(() => api.assist(projectId, action, requirementId, text)),
     reviewRequirements: () => run(() => api.reviewRequirements(projectId)),
     /** Applies an accepted proposal through the normal edit path (versioning, approval reopening, stale marking). */

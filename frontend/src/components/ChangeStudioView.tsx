@@ -79,7 +79,7 @@ const KINDS: { kind: ChangeKind; icon: typeof Bug; title: string; text: string; 
   },
 ];
 
-export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps) {
+export function ChangeStudioView({ state, onSelect, selected, goto, setAssistFocus }: ViewProps) {
   const projectId = state.meta!.id;
   const list = useRemote(() => api.changes(projectId), state.tick);
   const [current, setCurrent] = useState<string | null>(() => {
@@ -106,6 +106,10 @@ export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps)
   useEffect(() => {
     if (!current && !creating && plans.length) setCurrent(plans[0].id);
   }, [plans, current, creating]);
+  useEffect(() => {
+    setAssistFocus?.(current && !creating ? { change_id: current } : {});
+    return () => setAssistFocus?.({});
+  }, [current, creating]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showForm = creating || (!list.loading && plans.length === 0);
 
