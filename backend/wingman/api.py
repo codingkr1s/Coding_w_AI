@@ -53,6 +53,10 @@ class ChatContext(BaseModel):
     failure_group: str | None = Field(default=None, max_length=300)
 
 
+class ApplyIn(BaseModel):
+    override_reason: str | None = Field(default=None, max_length=500)
+
+
 class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
     context: ChatContext | None = None
@@ -362,6 +366,16 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
             raise HTTPException(status_code=404, detail=f"Repair no longer applies: {e}") from None
         return {"accepted": True}
 
+    @app.post("/api/projects/{project_id}/design/rereview", status_code=202)
+    async def rereview_design(project_id: str) -> dict:
+        """Re-run the AI design review on the current design (one AI call). Read-only for the design itself."""
+        project_or_404(project_id)
+        try:
+            orchestrator.rereview_design(project_id)
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from None
+        return {"accepted": True}
+
     @app.post("/api/projects/{project_id}/design/fix", status_code=202)
     async def fix_design(project_id: str, body: FixIssuesIn) -> dict:
         """One targeted Architect revision (an LLM call) for the chosen root causes."""
@@ -522,9 +536,43 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
                 "repair_attempts": project.meta().repair_attempts}
 
     @app.post("/api/projects/{project_id}/proposal/apply", status_code=202)
-    async def apply_proposal(project_id: str) -> dict:
+    async def apply_proposal(project_id: str, body: ApplyIn | None = None) -> dict:
+        project = project_or_404(project_id)
+        override = (body.override_reason or "").strip() if body else ""
+        proposal = project.read("proposal", Proposal)
+        if proposal is not None and proposal.kind == "test_fix" and not proposal.applied:
+            blocker = orchestrator._repair_blocker(project, proposal, override or None)
+            if blocker:
+                raise HTTPException(status_code=409, detail=blocker)
+        orchestrator.apply_proposal(project_id, override or None)
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/proposal/validate", status_code=202)
+    async def validate_proposal(project_id: str) -> dict:
         project_or_404(project_id)
-        orchestrator.apply_proposal(project_id)
+        try:
+            orchestrator.revalidate_proposal(project_id)
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from None
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/proposal/reject")
+    async def reject_proposal(project_id: str) -> dict:
+        project_or_404(project_id)
+        try:
+            orchestrator.reject_proposal(project_id)
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from None
+        return {"rejected": True}
+
+    @app.get("/api/projects/{project_id}/repairs")
+    async def repair_history(project_id: str) -> list[dict]:
+        return orchestrator.repair_history(project_or_404(project_id))
+
+    @app.post("/api/projects/{project_id}/repairs/{proposal_id}/restore", status_code=202)
+    async def restore_repair(project_id: str, proposal_id: str) -> dict:
+        project_or_404(project_id)
+        orchestrator.restore_repair(project_id, proposal_id)
         return {"accepted": True}
 
     # --- P6: deployment ---------------------------------------------------------------------------

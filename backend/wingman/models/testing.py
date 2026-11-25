@@ -77,6 +77,14 @@ class FailureGroup(BaseModel):
     #   probable   several tests with the same normalised exception text only (no common application frame)
     #   individual one test
     sharing: Literal["shared", "probable", "individual"] = "individual"
+    # Where to look, by role (only paths that exist in the project are marked exists=True; nothing is guessed):
+    #   observed        where the failure surfaced (the test module pytest could not import, the failing test)
+    #   expected_source the module that should provide a missing symbol / the project module that is missing
+    #   raising         the application frame that raised
+    locations: list[dict] = []
+    # Deterministic observations that question the test itself (never a verdict): e.g. the asserted text is in the
+    # output, but on another line than the one the test checks.
+    hints: list[str] = []
 
 
 RequirementState = Literal["verified", "failing", "blocked_environment", "blocked_infrastructure", "not_run",

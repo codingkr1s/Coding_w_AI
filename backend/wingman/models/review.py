@@ -26,8 +26,12 @@ class Finding(BaseModel):
     #   open      reported, not worked on (status_note says if it was reported for an earlier design version)
     #   revised   the Architect revised the design for exactly this finding; NOT re-checked (no claim it is fixed)
     #   accepted  the developer reviewed it and accepted it, with a reason (no longer blocks)
-    status: Literal["open", "revised", "accepted"] = "open"
+    status: Literal["open", "revised", "accepted", "uncertain"] = "open"
     status_note: str = ""
+    # AI findings after a re-review (tools/review_reconcile.py): still_open | new | uncertain (not reported again and not
+    # confirmed resolved); resolved / superseded findings move to ReviewReport.closed.
+    reconciliation: Literal["", "still_open", "new", "uncertain", "resolved", "superseded"] = ""
+    first_design_version: int = 0         # design version an AI review first reported it for
 
 
 class LLMFinding(BaseModel):
@@ -38,9 +42,17 @@ class LLMFinding(BaseModel):
     suggestion: str = Field(description="A concrete fix.")
 
 
+class PreviousVerdict(BaseModel):
+    id: str = Field(description="Id of the earlier finding, e.g. L-2.")
+    verdict: Literal["still_open", "resolved", "uncertain"]
+    evidence: str = Field(default="", description="What in the current design shows it (one sentence).")
+
+
 class LLMReview(BaseModel):
     findings: list[LLMFinding]
     summary: str = Field(description="Overall assessment in 1-2 sentences.")
+    previous: list[PreviousVerdict] = Field(default_factory=list,
+                                            description="One verdict per earlier AI finding listed for re-checking.")
 
 
 class ReviewReport(BaseModel):
@@ -50,6 +62,13 @@ class ReviewReport(BaseModel):
     # Root causes the Architect was asked to fix but returned the design unchanged for: group key -> design version.
     # While the design is still at that version, asking again would only repeat the same call (the UI says so).
     unchanged_fixes: dict[str, int] = {}
+    # The design version the AI (semantic) review last examined, and when; 0 = no AI review yet. Rule findings are always
+    # for the current design; AI findings are for `ai_design_version` (stale when the design moved on).
+    ai_design_version: int = 0
+    ai_reviewed_at: float = 0.0
+    # Findings an AI re-review closed (resolved per the AI's re-check, or superseded because their elements are gone).
+    closed: list[Finding] = []
+    reconciled: dict[str, int] = {}       # still_open / new / uncertain / resolved / superseded -> count
 
     @property
     def errors(self) -> list[Finding]:

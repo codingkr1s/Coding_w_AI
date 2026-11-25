@@ -79,7 +79,8 @@ class Tester(Agent):
         return await self.ask("tester.improve", prompt("tester_improve"), "\n".join(parts), TestSuite, max_tokens=12000)
 
     async def diagnose(self, design: DesignModel, requirements: RequirementsDoc, report: TestReport,
-                       tools: Toolbox, sources: dict[str, str], bug_report: str = "") -> Diagnosis:
+                       tools: Toolbox, sources: dict[str, str], bug_report: str = "",
+                       test_sources: dict[str, str] | None = None, analysis: str = "") -> Diagnosis:
         failed = [c for c in report.cases if c.outcome in ("failed", "error")]
         failures = "\n\n".join(
             f"{c.id} ({', '.join(c.requirement_ids) or 'no requirement'})\n{c.message}\n{c.traceback[-1500:]}"
@@ -96,6 +97,9 @@ class Tester(Agent):
             block("Design contract", skeleton(design, list(module_map(design)))),
             block("Files you looked at", observations or "\n\n".join(
                 f"#### {p}\n{t[:5000]}" for p, t in list(sources.items())[:8])),
+            *([block("Source of the failing tests", "\n\n".join(
+                f"#### {p}\n{t[:6000]}" for p, t in list(test_sources.items())[:4]))] if test_sources else []),
+            *([block("Deterministic failure analysis (Wingman, no AI)", analysis)] if analysis else []),
         ]
         self.activity("Diagnosing the failures")
         return await self.ask("tester.diagnose", prompt("tester_diagnose"), "\n".join(parts), Diagnosis,

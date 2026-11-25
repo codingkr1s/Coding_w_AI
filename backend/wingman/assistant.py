@@ -475,9 +475,21 @@ class AssistantMixin:
             f"(serves {', '.join(d.requirement_ids) or '-'})" for d in design.decisions) or "No design decisions recorded."))
         review = project.read("review", ReviewReport)
         if review:
-            findings = [f for f in review.findings if f.severity != "info"]
-            out.append(Evidence("Design review findings", "\n".join(f"[{f.severity}] {f.message}" for f in findings[:25])
-                                or "No errors or warnings."))
+            version = project.meta().versions.get("design", 0)
+            ai = review.ai_design_version
+            fresh = ("No AI review has run yet." if not ai else
+                     f"The AI review examined design v{ai}, the current design is v{version}: its findings may no longer "
+                     "apply; 'Re-run AI review' checks the current version." if ai != version else
+                     f"The AI review is current (design v{version}).")
+            findings = [f for f in review.findings if f.severity != "info" or f.source == "llm"]
+            out.append(Evidence("Design review findings", fresh + " Rule findings are deterministic and always for the "
+                                "current design; AI findings are semantic judgements.\n" + "\n".join(
+                f"[{f.severity}] ({'rule' if f.source == 'rule' else 'AI'}"
+                + (f", {f.status}" if f.source == "llm" else "") + (f", {f.reconciliation}" if f.reconciliation else "")
+                + f") {f.message}" for f in findings[:25]) or "No findings."))
+            if review.closed:
+                out.append(Evidence("Closed by the last AI re-review", "\n".join(
+                    f"{f.reconciliation}: {f.message} - {f.status_note}" for f in review.closed[:10])))
         out.append(Evidence("Design model", design.model_dump_json(indent=1)))
         return out
 
@@ -545,7 +557,21 @@ class AssistantMixin:
         currency = analysis.currency or {}
         head = ("CURRENT: the run is valid for the current code." if currency.get("valid") else
                 f"OUTDATED: {currency.get('reason') or 'the run is for an older code version'}")
-        out = [Evidence("Latest test run", head + "\n" + _test_failures(ctx, None))]
+        s = analysis.summary
+        collection = ""
+        if s.get("collection_errors"):
+            collection = (f"\nCOLLECTION FAILED: {s['collection_errors']} test module(s) could not be imported, so their tests "
+                          f"did not run. Tests that ran: {s.get('total', 0)}. These are not failed tests and not the size of "
+                          "the suite." + (f" The previous run (v{s['previous_version']}) collected {s['previous_collected']} "
+                                          "tests (history, not current)." if s.get("previous_collected") else ""))
+        out = [Evidence("Latest test run", head + collection + "\n" + _test_failures(ctx, None))]
+        for g in analysis.groups[:6]:
+            extra = [f"{l['role']}: {l['path']}" + (f" ({l['symbol']})" if l.get("symbol") else "")
+                     + ("" if l.get("exists") else " [does not exist]") for l in g.locations]
+            if extra or g.hints:
+                out.append(Evidence(f"Where to look: {g.key}", "\n".join(extra + [f"hint (observation, not a verdict): {h}"
+                                                                                  for h in g.hints])))
+        out += self._ev_repair(project)
         if focus.failure_group:
             out.append(Evidence(f"Failure group {focus.failure_group}", _failure_group(ctx, GroupArg(key=focus.failure_group))))
         elif analysis.groups:
@@ -553,6 +579,32 @@ class AssistantMixin:
         if analysis.requirements:
             out.append(Evidence("Requirement verification states", "\n".join(f"{k}: {v}" for k, v in analysis.requirements.items())))
         return out
+
+    def _ev_repair(self, project: Project) -> list[Evidence]:
+        from .models.code import Proposal
+        p = project.read("proposal", Proposal)
+        if p is None or p.kind != "test_fix":
+            return []
+        lines = [f"Repair proposal {p.id}: {p.status}; diagnosis {p.classification} ({p.confidence or '?'} confidence); "
+                 f"changes {p.scope or 'nothing'}: {', '.join(p.files) or '-'}",
+                 "A proposal is not a fix. It is applied only after the developer approves it."]
+        if p.dropped:
+            lines.append("Dropped from the proposal (outside its scope): " + ", ".join(p.dropped))
+        v = p.validation
+        if v is None:
+            lines.append("Not validated yet.")
+        else:
+            lines.append(f"Isolated validation: {v.outcome} - {v.summary}")
+            lines.append(f"Baseline: run v{v.baseline_run_version or '-'} {v.baseline_counts}; candidate {v.candidate_counts}")
+            if v.delta.regressed:
+                lines.append("Regressed: " + ", ".join(v.delta.regressed[:8]))
+            if v.delta.fixed:
+                lines.append("Fixed: " + ", ".join(v.delta.fixed[:8]))
+            lines += [f"Static check: {i.detail}" for i in v.issues[:6]]
+        if p.applied:
+            lines.append("Applied" + (f" with an override: {p.override_reason}" if p.override_reason else "")
+                         + ("; later restored." if p.restored else "."))
+        return [Evidence("Tester repair proposal", "\n".join(lines))]
 
     def _ev_verification(self, project: Project, focus: Focus, text: str) -> list[Evidence]:
         v = self.verification_of(project)

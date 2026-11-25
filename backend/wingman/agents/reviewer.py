@@ -12,8 +12,10 @@ from .base import Agent, as_json, block, prompt
 class DesignReviewer(Agent):
     name = "reviewer"
     title = "Design Reviewer"
+    previous_verdicts: dict[str, tuple[str, str]] = {}
 
-    async def review(self, design: DesignModel, requirements: RequirementsDoc, *, semantic: bool = True) -> ReviewReport:
+    async def review(self, design: DesignModel, requirements: RequirementsDoc, *, semantic: bool = True,
+                     previous: list[Finding] | None = None) -> ReviewReport:
         """Rule checks always run (deterministic, free). The LLM review only runs when `semantic` is True."""
         self.activity("Checking coverage and cross-diagram consistency")
         findings, coverage = check_design(design, requirements)
@@ -25,6 +27,9 @@ class DesignReviewer(Agent):
                 block("Requirements", as_json(requirements)),
                 block("Design model", as_json(design)),
                 block("Rule-based findings (already reported)", rule_text),
+                *([block("Earlier AI findings to re-check against the current design", "\n".join(
+                    f"- {f.id} [{f.severity}/{f.category}] {f.message} (elements: {', '.join(f.elements) or '-'})"
+                    for f in previous))] if previous else []),
             ])
             llm: LLMReview = await self.ask("reviewer.review", prompt("reviewer"), content, LLMReview, max_tokens=8000)
             findings += [
@@ -32,6 +37,7 @@ class DesignReviewer(Agent):
                 for i, f in enumerate(llm.findings, start=1)
             ]
             summary = llm.summary or summary
+            self.previous_verdicts = {v.id: (v.verdict, v.evidence) for v in llm.previous}
         return ReviewReport(findings=findings, summary=summary, coverage=coverage)
 
 

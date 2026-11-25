@@ -196,8 +196,8 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
     def diagnose(self, project_id: str) -> None:
         self._launch(project_id, "diagnosing failures", self._diagnose, phase="tests")
 
-    def apply_proposal(self, project_id: str) -> None:
-        self._launch(project_id, "applying the change", self._apply_proposal)
+    def apply_proposal(self, project_id: str, override: str | None = None) -> None:
+        self._launch(project_id, "applying the change", lambda p: self._apply_proposal(p, override))
 
     def generate_deploy(self, project_id: str, override: str | None = None) -> None:
         self._launch(project_id, "preparing deployment", lambda p: self._generate_deploy(p, override), phase="deploy")
@@ -572,7 +572,15 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         reviewer, architect = DesignReviewer(ctx), Architect(ctx)
         requirements = project.read("requirements", RequirementsDoc)
         design = project.read("design", DesignModel)
+        previous = project.read("review", ReviewReport)
         report = await reviewer.review(design, requirements, semantic=semantic)
+        if semantic:
+            report.ai_design_version, report.ai_reviewed_at = project.meta().versions.get("design", 0), time.time()
+        elif previous is not None:
+            # No new AI review: the earlier AI findings stay visible, labelled with the version they were made for.
+            report.ai_design_version, report.ai_reviewed_at = previous.ai_design_version, previous.ai_reviewed_at
+            report.findings += _carried_over([f for f in previous.findings if f.source == "llm"], set(),
+                                             project.meta().versions.get("design", 0))
         llm_carry = [f for f in report.findings if f.source == "llm"]
         attempted: set[frozenset[str]] = set()
 
@@ -706,7 +714,10 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
                                 summary="Deterministic repair: " + "; ".join(r.title for r in repairs))
         llm = [f for f in (old_review.findings if old_review else []) if f.source == "llm"]
         _, coverage = check_design(repaired, requirements)
-        report = ReviewReport(findings=check.findings + llm, summary=_rule_summary(check.findings), coverage=coverage)
+        report = ReviewReport(findings=check.findings + llm, summary=_rule_summary(check.findings), coverage=coverage,
+                              ai_design_version=old_review.ai_design_version if old_review else 0,
+                              ai_reviewed_at=old_review.ai_reviewed_at if old_review else 0.0,
+                              closed=old_review.closed if old_review else [])
         version = project.write("review", report, agent="reviewer", summary=report.summary)
         self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
         remaining = sum(f.severity == "error" for f in report.findings)
@@ -717,6 +728,50 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
                   kind="notice", payload={"repairs": [r.id for r in repairs], "resolved": check.resolved})
         self._phase(project, "design", "review", "Repaired; review again" if was_approved else "Ready for your review")
         self._phase(project, "refinement", "active", f"{remaining} errors")
+
+    # --- AI design re-review (read-only for the design) -------------------------------------------------------
+
+    def rereview_design(self, project_id: str) -> None:
+        """Re-run the AI design review on the current design version: one reviewer call, reconciled with the earlier
+        AI findings. It never changes the design, its approval, the code or the Change Studio."""
+        project = self.store.get(project_id)
+        if not project.exists("design") or not project.exists("requirements"):
+            raise ValueError("There is no design to review yet.")
+        self._launch(project_id, "re-running the AI design review", self._rereview_design)
+
+    async def _rereview_design(self, project: Project) -> None:
+        from .tools.review_reconcile import reconcile
+        requirements = project.read("requirements", RequirementsDoc)
+        design = project.read("design", DesignModel)
+        version = project.meta().versions.get("design", 0)
+        previous = project.read("review", ReviewReport)
+        earlier_ai = [f for f in (previous.findings if previous else []) if f.source == "llm"]
+        reviewer = DesignReviewer(self._context(project))
+        report = await reviewer.review(design, requirements, semantic=True, previous=earlier_ai)
+        new_ai = [f for f in report.findings if f.source == "llm"]
+        rules = [f for f in report.findings if f.source != "llm"]
+        current, closed, counts = reconcile(earlier_ai, new_ai, reviewer.previous_verdicts, design, version)
+        now = project.meta().versions.get("design", 0)
+        if now != version:
+            # The design moved on while the review ran: keep the result as a review of v{version}, and the rule
+            # findings for the design as it is now. The UI offers a fresh review for the newer version.
+            rules = (await reviewer.review(project.read("design", DesignModel), requirements, semantic=False)).findings
+            current = [f.model_copy(update={"status_note": f"{f.status_note} Reviewed design v{version}; the design is "
+                                                           f"now v{now}."}) for f in current]
+        report = ReviewReport(findings=rules + current, summary=report.summary, coverage=report.coverage,
+                              ai_design_version=version, ai_reviewed_at=time.time(),
+                              closed=closed + [f for f in (previous.closed if previous else [])][:40], reconciled=counts)
+        written = project.write("review", report, agent="reviewer", summary=f"AI re-review of design v{version}")
+        self._publish(project, {"type": "artefact", "artefact": "review", "version": written})
+        parts = [f"{v} {k.replace('_', ' ')}" for k, v in counts.items() if v]
+        reviewer.say(f"AI re-review of design v{version}: " + (", ".join(parts) if parts else "no AI findings") + ". "
+                     "Resolved means the reviewer judged it resolved; uncertain findings were not reported again but are "
+                     "not confirmed fixed. A review without findings is not a guarantee that the design is correct."
+                     + (f" The design changed to v{now} meanwhile: re-run the review for it." if now != version else "")
+                     + " The design itself was not changed.",
+                     kind="review", payload={"counts": {s: sum(f.severity == s for f in report.findings)
+                                                        for s in ("error", "warning", "info")},
+                                             "reconciled": counts, "ai_design_version": version})
 
     def fix_design_issues(self, project_id: str, group_keys: list[str]) -> None:
         project = self.store.get(project_id)
@@ -774,7 +829,10 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
                      if f.source == "llm" and f"ai-review:{f.id}" not in targeted]
         report = ReviewReport(findings=findings + _carried_over(untouched + addressed, targeted,
                                                                 project.meta().versions.get("design", 0)),
-                              summary=_rule_summary(findings), coverage=coverage)
+                              summary=_rule_summary(findings), coverage=coverage,
+                              ai_design_version=old_review.ai_design_version if old_review else 0,
+                              ai_reviewed_at=old_review.ai_reviewed_at if old_review else 0.0,
+                              closed=old_review.closed if old_review else [])
         version = project.write("review", report, agent="reviewer", summary=report.summary)
         self._publish(project, {"type": "artefact", "artefact": "review", "version": version})
         rule_targets = [k for k in targeted if not k.startswith("ai-review:")]

@@ -295,3 +295,28 @@ async def test_blank_messages_and_unknown_pages_are_rejected_by_the_api(client):
     assert (await client.post(f"/api/projects/{pid}/chat", json={"text": "hi", "context": {"view": "admin"}})).status_code == 422
     assert (await client.post(f"/api/projects/{pid}/chat", json={"text": "x" * 8001})).status_code == 422
     assert (await client.post(f"/api/projects/{pid}/chat", json={"text": "hi", "context": {"file": "a;rm"}})).status_code == 422
+
+
+# --- integration with P5 collection semantics and the design re-review ----------------------------------------------
+
+async def test_a_collection_failure_is_explained_as_such_with_the_source_module(orch, seen):
+    project = await project_with_tests(orch)
+    app_file(project, "tests/test_extra.py").write_text("from taskflow.services import NoSuchFormatter\n\n\n"
+                                                        "def test_x():\n    assert NoSuchFormatter\n")
+    await run(orch, project, lambda: orch.run_tests(project.id))
+    seen.clear()
+    await say(orch, project, "Explain the current test failures?", view="tests")
+    content = answers(seen)[-1][3]
+    assert "COLLECTION FAILED: 1 test module(s)" in content and "not the size of the suite" in content
+    assert "expected_source: taskflow/services.py (NoSuchFormatter)" in content
+    assert "observed: tests/test_extra.py" in content
+
+
+async def test_the_design_answer_says_when_the_ai_review_is_stale(orch, seen):
+    project = await project_with_design(orch)
+    design = project.read("design", DesignModel)
+    project.write("design", design, agent="architect", summary="newer")
+    seen.clear()
+    await say(orch, project, "Why is there a TaskService?", view="design")
+    content = answers(seen)[-1][3]
+    assert "may no longer apply" in content and "Re-run AI review" in content

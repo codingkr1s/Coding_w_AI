@@ -61,7 +61,7 @@ FILES = ["app/__init__.py", "app/main.py", "app/services.py", "requirements.txt"
 
 def test_the_real_library_run_has_two_root_causes_not_56_problems():
     a = failures.analyse(library_report(), library_files(), None, current_code_version=3, requirement_ids=REQS)
-    assert a.summary == {"total": 60, "passed": 4, "failed": 4, "errors": 52, "skipped": 0, "failed_assertions": 1,
+    assert a.summary == {"total": 60, "collection_errors": 0, "executed": 60, "previous_collected": 0, "previous_version": 0, "passed": 4, "failed": 4, "errors": 52, "skipped": 0, "failed_assertions": 1,
                          "could_not_run": 55, "affected": 56, "groups": 2,
                          "shared_causes": 1, "probable_shared": 0, "individual": 1}
     env, wrong = a.groups
@@ -351,7 +351,7 @@ async def test_a_project_environment_really_provides_jinja2_and_tests_stay_offli
     report = preflight.analyse({"app/main.py": "from jinja2 import Environment\nfrom fastapi import FastAPI\n"},
                                ["app/main.py", "requirements.txt"], "fastapi\njinja2\npython-multipart\n", after, tag, "project")
     assert report.ok, [i.detail for i in report.issues]
-    code, out, _ = await sandbox._exec(*sandbox.docker_command(tag, str(FIXTURE), "wingman-net-check")[:-8],
+    code, out, _ = await sandbox._exec(*sandbox.docker_command(tag, str(FIXTURE), "wingman-net-check")[:-(len(sandbox._PYTEST) + 1)],
                                        tag, "python", "-c", "import socket; socket.create_connection(('pypi.org', 443), 3)",
                                        timeout=30)
     assert code != 0                                                       # still no network when tests run

@@ -1186,6 +1186,9 @@ class ChangeMixin:
                                               summary=f"{plan.id}: {plan.understanding}"[:200])
             requirements = project.read("requirements", RequirementsDoc)
             report = await DesignReviewer(self._context(project)).review(plan.proposed_design, requirements, semantic=False)
+            earlier = project.read("review", ReviewReport)
+            if earlier is not None:   # the AI review still refers to the design version it examined
+                report.ai_design_version, report.ai_reviewed_at = earlier.ai_design_version, earlier.ai_reviewed_at
             project.write("review", report, agent="reviewer", summary=f"{plan.id}: {report.summary}")
             meta = project.meta()
             meta.approved_versions["design"] = version

@@ -31,7 +31,12 @@ from .pyast import requirement_markers
 TEST_TIMEOUT_S = 120
 MEMORY = "512m"
 OUTPUT_LIMIT = 20_000
-_PYTEST = ["-m", "pytest", "-p", "no:cacheprovider", "-q", "--tb=short", "--junitxml=.wingman-junit.xml"]
+# junit_logging=all: the captured output of each test goes into the report (evidence for a diagnosis, e.g. the text a
+# test looked for is printed, but on another line).
+# --continue-on-collection-errors: one test module that cannot be imported must not stop every other module; its error
+# is reported as a collection error and the rest of the suite still produces evidence.
+_PYTEST = ["-m", "pytest", "-p", "no:cacheprovider", "-q", "--tb=short", "--junitxml=.wingman-junit.xml",
+           "-o", "junit_logging=all", "--continue-on-collection-errors"]
 
 
 @dataclass
@@ -205,14 +210,16 @@ def parse_junit(xml_text: str, sources: dict[str, str]) -> list[TestCaseResult]:
                 file, chain = candidate, parts[i:]
                 break
         key = "::".join([*chain, name.split("[")[0]])
-        outcome, message, trace = "passed", "", ""
+        outcome, message, trace, output = "passed", "", "", ""
         for child in node:
             if child.tag in ("failure", "error", "skipped"):
                 outcome = "failed" if child.tag == "failure" else child.tag
                 message = (child.get("message") or "")[:600]
                 trace = (child.text or "")[-3000:]
+            elif child.tag in ("system-out", "system-err") and child.text:
+                output += child.text[-1500:]
         cases.append(TestCaseResult(
             id=f"{file or classname}::{'::'.join([*chain, name])}", name=name, outcome=outcome,
             duration=float(node.get("time") or 0), message=message, traceback=trace,
-            requirement_ids=markers.get(file, {}).get(key, []), file=file))
+            requirement_ids=markers.get(file, {}).get(key, []), file=file, output=output[-2000:]))
     return cases

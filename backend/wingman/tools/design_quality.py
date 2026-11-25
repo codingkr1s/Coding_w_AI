@@ -47,7 +47,7 @@ class FindingGroup(BaseModel):
     repair_ids: list[str] = []
     # The Architect already returned the design unchanged for this cause at the current version (no repeat call).
     fix_unchanged: bool = False
-    status: Literal["open", "revised", "accepted"] = "open"   # AI findings only; rule findings disappear when fixed
+    status: Literal["open", "revised", "accepted", "uncertain"] = "open"   # AI findings only; rule findings disappear when fixed
     status_note: str = ""
 
 

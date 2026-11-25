@@ -57,12 +57,29 @@ class DeploymentSpec(BaseModel):
     smoke_command: str = Field(description="For CLI tools: a command line (after the entry module) that must exit 0; else empty.")
 
 
+DiagnosisClass = Literal["code_defect", "test_defect", "requirement_ambiguity", "environment", "design_inconsistency",
+                         "collection_error", "multiple_causes", "insufficient_evidence"]
+
+
+class DiagnosedCause(BaseModel):
+    classification: DiagnosisClass
+    tests: list[str] = Field(default_factory=list, description="Test names or ids this cause explains.")
+    expected: str = Field(default="", description="What the test expected.")
+    actual: str = Field(default="", description="What the application actually did (from the evidence).")
+    requirement_says: str = Field(default="", description="What the requirement / acceptance criterion actually says.")
+    reasoning: str = Field(default="", description="Why this is a code defect, a test defect or an ambiguity.")
+    confidence: Literal["high", "medium", "low"] = "medium"
+
+
 class Diagnosis(BaseModel):
-    classification: Literal["code_defect", "test_defect", "environment", "design_inconsistency"]
+    classification: DiagnosisClass
     explanation: str = Field(description="What went wrong and why, citing test names and file paths.")
     suspect_files: list[str]
     fix_summary: str = Field(description="What the proposed change does.")
     files: list[GeneratedFile] = Field(description="Complete replacement content for every file the fix touches.")
+    confidence: Literal["high", "medium", "low"] = "medium"
+    # One entry per independent cause; several entries only when the evidence shows different causes.
+    causes: list[DiagnosedCause] = Field(default_factory=list)
 
 
 # --- stored artefacts -------------------------------------------------------------------------
@@ -118,6 +135,15 @@ class TestCaseResult(BaseModel):
     traceback: str = ""
     requirement_ids: list[str] = []
     file: str = ""
+    output: str = ""                     # captured stdout/stderr of the test (junit system-out/-err), shortened
+
+
+def is_collection_error(case: "TestCaseResult") -> bool:
+    """pytest reports a module it could not import as ONE error entry (no test name inside the module): it stands for
+    an unknown number of tests that never ran, not for one failed test."""
+    return case.outcome == "error" and ("collection failure" in case.message.lower() or "error collecting" in case.message.lower()
+                                        or (not case.file and "::" not in case.id.split(".py", 1)[-1] and "." in case.name
+                                            and not case.name.startswith("test")))
 
 
 class TestReport(BaseModel):
@@ -209,3 +235,66 @@ class Proposal(BaseModel):
     applied: bool = False
     group_keys: list[str] = []        # failure root causes this proposal was made for (no repeat for the same causes)
     code_version: int = 0
+    # --- repair safety (test fixes): what the proposal was made against and what validating it showed
+    base_hashes: dict[str, str] = {}  # path -> sha256 of the file the diff was computed against (re-checked on apply)
+    scope: Literal["", "code", "tests", "mixed"] = ""   # which kind of files the change touches
+    dropped: list[str] = []           # files the model changed outside the diagnosis' scope (not applied, said so)
+    causes: list[DiagnosedCause] = []
+    confidence: str = ""
+    validation: "RepairValidation | None" = None
+    status: Literal["proposed", "validating", "validated", "applied", "rejected", "superseded"] = "proposed"
+    override_reason: str = ""          # an explicit, recorded decision to apply although validation did not pass
+    applied_at: float = 0.0
+    applied_code_version: int = 0
+    applied_hashes: dict[str, str] = {}   # path -> sha256 right after applying (restore checks against it)
+    before: dict[str, str] = {}           # path -> content before applying (restore source)
+    restored: bool = False
+
+
+class ValidationIssue(BaseModel):
+    kind: Literal["syntax", "removed_symbol", "removed_test", "weakened_test", "scope", "stale_base", "unsafe_path"]
+    path: str = ""
+    symbol: str = ""
+    detail: str
+    blocking: bool = True
+
+
+class TestDelta(BaseModel):
+    __test__ = False
+    fixed: list[str] = []             # failing in the baseline, passing in the candidate
+    regressed: list[str] = []         # passing in the baseline, failing/error in the candidate
+    still_failing: list[str] = []
+    newly_skipped: list[str] = []     # passing in the baseline, skipped in the candidate
+    missing: list[str] = []           # in the baseline, absent from the candidate run (removed, renamed or not collected)
+    added: list[str] = []             # only in the candidate run (new tests)
+
+
+class RepairValidation(BaseModel):
+    """Evidence from running a proposed repair on an isolated copy of the application (the project is untouched)."""
+
+    outcome: Literal["improvement", "no_improvement", "regression", "collection_failed", "blocked", "not_comparable"]
+    summary: str
+    runner: str = ""
+    ran_at: float = 0.0
+    duration: float = 0.0
+    base_code_version: int = 0
+    base_fingerprint: dict[str, str] = {}      # sources the candidate was built on (sha per file)
+    candidate_hashes: dict[str, str] = {}      # sha of every file the candidate changed
+    baseline_run_version: int = 0              # testrun artefact version used as baseline (0: none comparable)
+    baseline_counts: dict[str, int] = {}
+    candidate_counts: dict[str, int] = {}
+    baseline_collected: int = 0
+    candidate_collected: int = 0
+    collection_errors: list[str] = []
+    issues: list[ValidationIssue] = []
+    delta: TestDelta = TestDelta()
+    targeted_fixed: int = 0                    # tests of the diagnosed groups that now pass
+    targeted_total: int = 0
+    output_tail: str = ""
+
+    @property
+    def safe(self) -> bool:
+        return self.outcome == "improvement"
+
+
+Proposal.model_rebuild()

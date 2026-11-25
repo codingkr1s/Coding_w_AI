@@ -18,11 +18,13 @@ from .agents.devops import DevOps
 from .agents.tester import Tester
 from .config import Settings
 from .models.code import (
+    is_collection_error, RepairValidation,
     CodeFile, CodeManifest, Deviation, DeployReport, Diagnosis, DriftReport, Proposal, SmokeCheck, TestReport,
 )
 from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
 from .store import Project
+from .tools import repair_validation as repair_tools
 from .tools import sandbox
 from .tools.codegen import module_map, package_name, plan_layers, sanitize_path
 from .tools.codetrace import add_code_to_trace, impact, symbol_snapshot
@@ -682,9 +684,22 @@ class LifecycleMixin:
         currency = self._currency(project, report, sources=sources)
         analysis = failure_tools.analyse(report, list(sources), project.read("preflight", PreflightReport),
                                          self._evidence_version(project, report, sources),
-                                         [r.id for r in requirements.requirements] if requirements else [])
+                                         [r.id for r in requirements.requirements] if requirements else [],
+                                         previous=self._previous_collected(project) if any(
+                                             is_collection_error(c) for c in report.cases) else None)
         analysis.currency = evidence_tools.to_dict(currency)
         return analysis
+
+    def _previous_collected(self, project: Project, limit: int = 30) -> tuple[int, int] | None:
+        """(tests collected, version) of the latest earlier test run that collected tests (history, not current)."""
+        latest = project.meta().versions.get("testrun", 0)
+        for version in range(latest - 1, max(0, latest - 1 - limit), -1):
+            old = project.version("testrun", version, TestReport)
+            if old is not None:
+                collected = [c for c in old.cases if not is_collection_error(c)]
+                if collected:
+                    return len(collected), version
+        return None
 
     def run_preflight(self, project_id: str) -> None:
         self._launch(project_id, "checking the test environment", self._preflight_job, phase="")
@@ -868,31 +883,198 @@ class LifecycleMixin:
         tools = self._toolbox(project, "tester")
         manifest = self._manifest(project)
         source_paths = {f.path for f in manifest.files if f.kind == "source" and f.path.endswith(".py")} if manifest else set()
-        shown = {p: t for p, t in self._sources(project).items() if p in source_paths}
-        diag: Diagnosis = await tester.diagnose(design, requirements, focused, tools, shown)
+        all_sources = self._sources(project)
+        shown = {p: t for p, t in all_sources.items() if p in source_paths}
+        failing_files = sorted({c.file for c in focused.cases if c.id in failing_ids and c.file})
+        test_sources = {p: all_sources[p] for p in failing_files if p in all_sources}
+        evidence = "\n".join(
+            f"- {g.key} [{g.category}, {len(g.test_ids)} test(s), {g.certainty}]: {g.title}"
+            + "".join(f"\n    hint: {h}" for h in g.hints)
+            + "".join(f"\n    {l['role']}: {l['path']}{(' (' + l['symbol'] + ')') if l.get('symbol') else ''}" for l in g.locations)
+            for g in semantic)
+        diag: Diagnosis = await tester.diagnose(design, requirements, focused, tools, shown, test_sources=test_sources,
+                                                analysis=evidence)
         writer = CodeWriter(project)
-        files, diffs = {}, {}
-        for f in diag.files if diag.classification in ("code_defect", "test_defect") else []:
+        # A code repair changes source files only, a test correction test files only; anything else the model
+        # returned is dropped and said so (never applied silently).
+        scope = {"code_defect": "code", "test_defect": "tests"}.get(diag.classification, "")
+        files, diffs, base, dropped = {}, {}, {}, []
+        for f in diag.files if scope else []:
             path = sanitize_path(f.path, "")
-            if path and writer.read(path) is not None:
-                files[path] = f.content
-                diffs[path] = writer.preview(path, f.content)
+            current = writer.read(path) if path else None
+            if current is None:
+                dropped.append(f.path)
+                continue
+            if (scope == "code") == repair_tools.is_test_path(path):
+                dropped.append(path)
+                continue
+            files[path] = f.content
+            diffs[path] = writer.preview(path, f.content)
+            base[path] = repair_tools.sha(current)
+        previous_open = project.read("proposal", Proposal)
+        if previous_open is not None and previous_open.kind == "test_fix" and previous_open.status in ("proposed", "validated"):
+            previous_open.status = "superseded"
+            project.write("proposal", previous_open, agent="tester", summary="superseded by a new diagnosis")
         proposal = Proposal(id=uuid.uuid4().hex[:8], kind="test_fix", summary=diag.fix_summary, explanation=diag.explanation,
                             classification=diag.classification, files=files, diffs=diffs, created_at=time.time(),
-                            group_keys=keys, code_version=code_version)
+                            group_keys=keys, code_version=code_version, base_hashes=base,
+                            scope=repair_tools.scope_of(list(files)), dropped=dropped, causes=diag.causes,  # type: ignore[arg-type]
+                            confidence=diag.confidence)
         project.write("proposal", proposal, agent="tester", summary=f"{diag.classification}: {diag.fix_summary}"[:200])
         self._publish(project, {"type": "artefact", "artefact": "proposal"})
-        tester.say(f"**{diag.classification.replace('_', ' ')}.** {diag.explanation}\n\n"
-                   + (f"Proposed fix: {diag.fix_summary} ({len(files)} file(s))." if files else "No file change is proposed.")
-                   + (" Review the diff in the **Tests** tab and apply it, or ignore it." if files else ""),
+        label = {"code": "Proposed code repair", "tests": "Proposed TEST correction (the test, not the code, is changed)"}.get(scope, "")
+        tester.say(f"**{diag.classification.replace('_', ' ')}** ({diag.confidence} confidence). {diag.explanation}\n\n"
+                   + (f"{label}: {diag.fix_summary} ({len(files)} file(s)). Wingman now runs it on an isolated copy; "
+                      "your project is unchanged." if files else "No file change is proposed.")
+                   + (f" Not part of the proposal (outside its scope): {', '.join(dropped)}." if dropped else ""),
                    kind="diagnosis", payload={"artefact": "proposal", "tools": tools.log})
+        if files:
+            await self._validate_proposal(project, proposal, failing_ids)
 
-    async def _apply_proposal(self, project: Project) -> None:
-        """Apply the pending proposal. The developer asking for this is the approval; hand edits are overwritten knowingly."""
+    def _repair_baseline(self, project: Project) -> tuple[TestReport | None, int]:
+        """The latest test run, only if it is evidence for the current code (by content); else no baseline."""
+        report = project.read("testrun", TestReport)
+        if report is None or not report.cases or not self._currency(project, report).valid:
+            return None, 0
+        return report, project.meta().versions.get("testrun", 0)
+
+    async def _validate_proposal(self, project: Project, proposal: Proposal, targeted: set[str] | None = None) -> None:
+        """Run the proposed repair on an isolated copy and compare with the baseline. The project is not written."""
+        proposal.status = "validating"
+        project.write("proposal", proposal, agent="tester", summary="validating")
+        self._publish(project, {"type": "activity", "agent": "tester", "text": "Validating the proposed repair on an isolated copy"})
+        writer = CodeWriter(project)
+        sources = self._sources(project)
+        before = {p: sources[p] for p in proposal.files if p in sources}
+        baseline, baseline_version = self._repair_baseline(project)
+        if targeted is None:
+            analysis = self.test_analysis(project)
+            targeted = {t for g in (analysis.groups if analysis else []) if g.key in proposal.group_keys for t in g.test_ids}
+        status = await sandbox.select_runner(self.settings)
+        preflight = project.read("preflight", PreflightReport)
+        image = preflight.image if preflight and status.runner == "docker" and preflight.image else None
+        fp, _ = self._fingerprint(project, sources)
+        result = await repair_tools.validate(self.settings, writer.root, proposal.files, before, sources, baseline,
+                                             baseline_version, project.meta().versions.get("code", 0), fp, targeted,
+                                             scope=proposal.scope, image=image, status=status)
+        proposal.validation = result
+        proposal.status = "validated"
+        project.write("proposal", proposal, agent="tester", summary=f"validation: {result.outcome}")
+        self._publish(project, {"type": "artefact", "artefact": "proposal"})
+        verdict = {"improvement": "Validated improvement", "no_improvement": "No demonstrated improvement",
+                   "regression": "Regression detected", "collection_failed": "Tests cannot be collected",
+                   "blocked": "Validation blocked", "not_comparable": "Evidence not comparable"}[result.outcome]
+        self._say(project, "tester", f"**{verdict}.** {result.summary} Your project was not changed."
+                  + (" You can apply it in the **Tests** tab." if result.safe else
+                     " It cannot be applied through the normal path; reject it, ask for another proposal, or apply it "
+                     "only with a recorded override." ),
+                  kind="notice", payload={"artefact": "proposal", "validation": result.outcome})
+
+    def revalidate_proposal(self, project_id: str) -> None:
+        project = self.store.get(project_id)
+        proposal = project.read("proposal", Proposal)
+        if proposal is None or proposal.kind != "test_fix" or not proposal.files or proposal.status in ("applied", "rejected", "superseded"):
+            raise ValueError("There is no open repair proposal to validate.")
+        self._launch(project_id, "validating the repair", lambda p: self._validate_proposal(p, proposal), phase="tests")
+
+    def reject_proposal(self, project_id: str) -> None:
+        project = self.store.get(project_id)
+        proposal = project.read("proposal", Proposal)
+        if proposal is None or proposal.applied or proposal.status in ("rejected", "superseded"):
+            raise ValueError("There is no open proposal to reject.")
+        proposal.status = "rejected"
+        project.write("proposal", proposal, agent="developer", summary="rejected")
+        self._publish(project, {"type": "artefact", "artefact": "proposal"})
+        self._say(project, "system", f"Rejected the proposed repair ({proposal.summary}). Nothing was changed.", kind="notice")
+
+    def repair_history(self, project: Project) -> list[dict]:
+        """Every repair proposal with its latest state (newest first), without file contents."""
+        seen: dict[str, dict] = {}
+        for version in range(project.meta().versions.get("proposal", 0), 0, -1):
+            p = project.version("proposal", version, Proposal)
+            if p is None or p.kind != "test_fix" or p.id in seen:
+                continue
+            seen[p.id] = p.model_dump(exclude={"files", "before", "diffs"}) | {"files": sorted(p.files), "version": version}
+        return list(seen.values())
+
+    def restore_repair(self, project_id: str, proposal_id: str) -> None:
+        self._launch(project_id, "restoring the files before a repair", lambda p: self._restore_repair(p, proposal_id))
+
+    async def _restore_repair(self, project: Project, proposal_id: str) -> None:
+        """Put back the files an applied repair replaced, only if nobody changed them since (else: say which)."""
+        found = None
+        for version in range(project.meta().versions.get("proposal", 0), 0, -1):
+            p = project.version("proposal", version, Proposal)
+            if p is not None and p.id == proposal_id:
+                found = p
+                break
+        if found is None or not found.applied or not found.before:
+            self._say(project, "system", "This repair was not applied by Wingman with a recorded 'before' state, so it "
+                      "cannot be restored here. Use the file history in P4 or the Change Studio.", kind="notice")
+            return
+        if found.restored:
+            self._say(project, "system", "This repair was already restored.", kind="notice")
+            return
+        sources = self._sources(project)
+        changed = [p for p, h in found.applied_hashes.items() if repair_tools.sha(sources.get(p, "")) != h]
+        if changed:
+            self._say(project, "system", "Not restored: " + ", ".join(changed) + " changed after the repair was applied. "
+                      "Restoring would overwrite that newer work; compare the versions in P4 instead.", kind="notice")
+            return
+        manifest = self._manifest(project) or CodeManifest()
+        existing = {f.path: f for f in manifest.files}
+        infos = {p: {"kind": existing[p].kind, "layer": existing[p].layer, "elements": existing[p].elements,
+                     "requirement_ids": existing[p].requirement_ids} for p in found.before if p in existing}
+        snapshot = self._snapshot(project)
+        manifest, _ = self._store_files(project, found.before, infos, overwrite=True, origin="developer", manifest=manifest)
+        version = self._save_manifest(project, manifest, "developer", f"Restored the files before repair {found.id}")
+        found.restored = True
+        project.write("proposal", found, agent="developer", summary="restored")
+        self._record_change(project, "restore", f"Restored the files before repair {found.id}: {found.summary}"[:200],
+                            snapshot, self._snapshot(project), list(found.before))
+        self._mark_stale(project, ["tests", "deploy"], f"Repair {found.id} restored (code v{version}); re-run the tests")
+        self._scan_drift(project, quiet=True)
+        self._say(project, "system", f"Restored {', '.join(found.before)} to the state before repair {found.id} (code "
+                  f"v{version}). The test evidence is out of date: run the tests again.", kind="approval")
+
+    def _repair_blocker(self, project: Project, proposal: Proposal, override: str | None) -> str:
+        """Why a repair proposal may not be applied now ("" = it may). Validation evidence must belong to the files
+        as they are now; anything but a validated improvement needs a recorded override."""
+        if proposal.status in ("rejected", "superseded"):
+            return f"This proposal was {proposal.status}."
+        sources = self._sources(project)
+        moved = [p for p, h in proposal.base_hashes.items() if repair_tools.sha(sources.get(p, "")) != h]
+        if moved:
+            return ("The files changed after this repair was proposed (" + ", ".join(moved) + "); applying it would "
+                    "overwrite newer work. Diagnose again for a current proposal.")
+        v = proposal.validation
+        if v is None:
+            return "" if override else "The repair has not been validated yet. Validate it first (no AI call)."
+        if v.base_code_version != project.meta().versions.get("code", 0):
+            return "The validation belongs to an older code version. Validate the repair again."
+        if not v.safe and not override:
+            return (f"The validation did not show a safe improvement ({v.outcome.replace('_', ' ')}): {v.summary} "
+                    "Reject it, or apply it with an explicit override reason (recorded; the tests stay unverified).")
+        return ""
+
+    async def _apply_proposal(self, project: Project, override: str | None = None) -> None:
+        """Apply the pending proposal. A repair (test_fix) only after its isolated validation showed an improvement on
+        the current files, or with a recorded override; the files before it are kept for a restore."""
         proposal = project.read("proposal", Proposal)
         if proposal is None or proposal.applied or not proposal.files:
             self._say(project, "system", "There is no pending change to apply.", kind="notice")
             return
+        if proposal.kind == "test_fix":
+            blocker = self._repair_blocker(project, proposal, override)
+            if blocker:
+                self._say(project, "system", "Not applied. " + blocker, kind="notice", payload={"artefact": "proposal"})
+                return
+            current = self._sources(project)
+            proposal.before = {p: current[p] for p in proposal.files if p in current}
+            if override:
+                proposal.override_reason = override[:500]
+                self._record_change(project, "override", f"Applied repair {proposal.id} without a validated improvement "
+                                    f"({proposal.validation.outcome if proposal.validation else 'not validated'}): {override}")
         manifest = self._manifest(project) or CodeManifest()
         existing = {f.path: f for f in manifest.files}
         infos = {p: {"kind": existing[p].kind, "layer": existing[p].layer, "elements": existing[p].elements,
@@ -908,6 +1090,12 @@ class LifecycleMixin:
         version = self._save_manifest(project, manifest, origin, f"Applied: {proposal.summary}"[:200],
                                       implements_design=proposal.kind == "sync_code" and not remaining)
         proposal.applied = True
+        proposal.status = "applied"
+        proposal.applied_at = time.time()
+        proposal.applied_code_version = version
+        if proposal.kind == "test_fix":
+            now = self._sources(project)
+            proposal.applied_hashes = {p: repair_tools.sha(now.get(p, "")) for p in proposal.files}
         project.write("proposal", proposal, agent=origin, summary="applied")
         after = self._snapshot(project)
         self._record_change(project, proposal.kind, proposal.summary, before, after, list(proposal.files))
