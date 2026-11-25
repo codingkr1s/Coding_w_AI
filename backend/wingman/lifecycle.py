@@ -7,6 +7,7 @@ trace graph) do everything that must be reliable.
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
 from typing import Any
@@ -17,7 +18,7 @@ from .agents.devops import DevOps
 from .agents.tester import Tester
 from .config import Settings
 from .models.code import (
-    CodeFile, CodeManifest, Deviation, DeployReport, Diagnosis, DriftReport, Proposal, TestReport,
+    CodeFile, CodeManifest, Deviation, DeployReport, Diagnosis, DriftReport, Proposal, SmokeCheck, TestReport,
 )
 from .models.design import DesignModel
 from .models.requirements import RequirementsDoc
@@ -34,6 +35,9 @@ from .tools.trace import build_trace
 from .tools import evidence as evidence_tools
 from .tools import failures as failure_tools
 from .tools import preflight as preflight_tools
+from .tools import smoke as smoke_tools
+from .tools import wiring as wiring_tools
+from .store.project_store import APP_DIR
 from .models.testing import PreflightReport, TestAnalysis
 
 MAX_REPAIR_ATTEMPTS = 3
@@ -59,6 +63,45 @@ def legacy_deploy_report(report: DeployReport) -> DeployReport:
     if report.validated and not report.outcome:
         report.outcome = deploy_diagnosis.outcome_line(report.checks)
     return report
+
+
+def _coverage_comparison(before: dict[str, str], after: dict[str, str], functional: list[str],
+                         kept: list[str]) -> dict[str, Any]:
+    """Tests per requirement before and after a suite regeneration (requirement markers), and kept change tests whose
+    requirements the new suite covers as well (probable duplicates: shown, never deleted)."""
+    def per_requirement(sources: dict[str, str], skip: frozenset[str] = frozenset()) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for path, text in sources.items():
+            if path.startswith("tests/") and path.endswith(".py") and path not in skip:
+                for ids in requirement_markers(text).values():
+                    for rid in ids:
+                        counts[rid] = counts.get(rid, 0) + 1
+        return counts
+    old, new = per_requirement(before), per_requirement(after)
+    suite = per_requirement(after, frozenset(kept))
+    duplicates = []
+    for path in kept:
+        if re.search(r"(^|/)test_ch_\d+\.py$", path) and path in after:
+            ids = {r for v in requirement_markers(after[path]).values() for r in v}
+            if ids and all(suite.get(r, 0) for r in ids):
+                duplicates.append(path)
+    return {
+        "per_requirement": {r: {"before": old.get(r, 0), "after": new.get(r, 0)}
+                            for r in sorted(set(old) | set(new) | set(functional))},
+        "fewer": sorted(r for r in old if new.get(r, 0) < old[r]),
+        "lost": sorted(r for r in old if old[r] and not new.get(r, 0)),
+        "duplicates": sorted(duplicates),
+    }
+
+
+def _smoke_sentence(smoke: SmokeCheck) -> str:
+    if smoke.status == "passed":
+        return f"Start check passed ({smoke.command}). "
+    if smoke.status == "failed":
+        return f"**The application does not start:** {smoke.detail} "
+    if smoke.status in ("environment", "inconclusive"):
+        return f"Start check inconclusive: {smoke.detail} "
+    return f"Start check not run: {smoke.detail} " if smoke.detail else ""
 
 
 def _text(writer: CodeWriter, path: str) -> str | None:
@@ -199,11 +242,61 @@ class LifecycleMixin:
         manifest.requirements_version = meta.versions.get("requirements", 0)
         version = project.write("code", manifest, agent=agent, summary=summary)
         self._publish(project, {"type": "artefact", "artefact": "code", "version": version, "agent": agent})
+        # Every code version gets a drift result of its own (deterministic, cheap): Maintenance never shows a scan of
+        # an older version as current.
+        self._scan_drift(project, quiet=True)
         return version
 
     # ------------------------------------------------------------------ P4: code generation
 
-    async def _generate_code(self, project: Project, overwrite: bool = False, override: str | None = None) -> None:
+    def _repaired_files(self, project: Project, manifest: CodeManifest | None) -> list[str]:
+        """Files whose current content is an accepted repair (written by the Tester's diagnosis or a bug fix, approved by
+        the developer) and is still on disk unchanged. A regeneration from the design would silently undo it."""
+        if manifest is None:
+            return []
+        disk = CodeWriter(project).disk_hashes()
+        return sorted(f.path for f in manifest.files if f.origin == "tester" and f.kind in ("source", "config")
+                      and disk.get(f.path) == f.sha256)
+
+    def regeneration_preview(self, project: Project) -> dict[str, Any]:
+        """What a full regeneration of the code would do, before any AI call (deterministic; shown in the confirmation)."""
+        design = project.read("design", DesignModel)
+        manifest = self._manifest(project)
+        meta = project.meta()
+        if design is None:
+            return {"available": False, "reason": "There is no design yet."}
+        plans = plan_layers(design)
+        disk = CodeWriter(project).disk_hashes()
+        repaired = set(self._repaired_files(project, manifest))
+        files = []
+        for f in (manifest.files if manifest else []):
+            if f.kind not in ("source", "config", "doc"):
+                continue
+            edited = disk.get(f.path) not in (None, f.sha256)
+            files.append({"path": f.path, "origin": f.origin, "generation": f.generation, "kind": f.kind,
+                          "fate": "hand_edited" if edited else "repaired" if f.path in repaired else "regenerated"})
+        tests = [f.path for f in (manifest.files if manifest else []) if f.kind == "test" and not f.path.endswith("__init__.py")]
+        pending = self.pending_code_update(project)
+        return {
+            "available": True,
+            "design_version": meta.versions.get("design", 0),
+            "approved_design_version": meta.approved_versions.get("design", 0),
+            "code_design_version": manifest.design_version if manifest else 0,
+            "code_version": meta.versions.get("code", 0),
+            "layers": [p.path for p in plans],
+            # one call per layer and one for the entry point; up to one repair call per layer that does not match the
+            # design and one for inconsistent wiring (each call can be retried on a malformed answer)
+            "model_calls": {"min": len(plans) + 1, "max": 2 * len(plans) + 2},
+            "files": files,
+            "repaired": sorted(repaired),
+            "hand_edited": sorted(f["path"] for f in files if f["fate"] == "hand_edited"),
+            "tests": tests,
+            "deploy": project.read("deploy", DeployReport) is not None,
+            "pending_change": pending,
+        }
+
+    async def _generate_code(self, project: Project, overwrite: bool = False, override: str | None = None,
+                             replace_repaired: bool = False) -> None:
         if not self._gate(project, "design", "design", override):
             return
         meta = project.meta()
@@ -211,6 +304,8 @@ class LifecycleMixin:
             self._say(project, "system", "The design is stale; carry the requirement changes into it first.", kind="notice")
             return
         design, requirements = self._inputs(project)
+        previous = self._manifest(project)
+        protected = [] if replace_repaired else self._repaired_files(project, previous)
         self._phase(project, "code", "active", "The Developer is implementing the design")
         dev = Developer(self._context(project))
         pkg = package_name(design)
@@ -254,40 +349,109 @@ class LifecycleMixin:
                     collect(fix, infos[path]["layer"], [])
             findings = self._conformance(design, files)
 
-        entry = await dev.write_entrypoint(design, requirements, plans)
+        # The entry point is written against what the layers really contain (constructors, public functions), not only
+        # the design skeleton, which does not say how a class is constructed.
+        writer = CodeWriter(project)
+        kept = {p: writer.read(p) or "" for p in protected}
+        layer_sources = {p: t for p, t in {**files, **kept}.items() if p.endswith(".py")}
+        notes_text = "\n".join(f"- {d.element}: {d.message}" for d in deviations if d.severity == "info")[:4000]
+        entry = await dev.write_entrypoint(design, requirements, plans, wiring_tools.interface_summary(layer_sources),
+                                           notes_text)
         collect(entry, "entrypoint", [])
-        for item in self._conformance(design, files):
+
+        # Accepted repairs stay as they are (they are not in the design, so a regeneration would undo them silently).
+        preserved = [p for p in protected if p in files and files[p] != kept[p]]
+        for path in preserved:
+            del files[path]
+        final = {**files, **{p: kept[p] for p in preserved}}
+
+        # Do the modules fit together? Calls checked against the generated signatures; one targeted repair round for
+        # the generated files, then whatever remains blocks approval (it would crash at the first start).
+        wiring = wiring_tools.check_calls({p: t for p, t in final.items() if p.endswith(".py")})
+        fixable = sorted({i.path for i in wiring if i.path in files})
+        for path in fixable:
+            items = [i for i in wiring if i.path == path]
+            fix = await dev.revise(design, requirements, {path: files[path]},
+                                   "The calls below do not fit the code that was actually generated. Change the calls (not "
+                                   "the other modules) so they match these signatures exactly:\n"
+                                   + "\n".join(f"- {i.detail}" for i in items)
+                                   + "\n\nGenerated interfaces:\n" + wiring_tools.interface_summary(
+                                       {p: t for p, t in final.items() if p.endswith(".py")}, limit=6000),
+                                   [c.name for c in design.classes])
+            collect(fix, infos.get(path, {}).get("layer", "entrypoint"), [])
+            for kept_path in preserved:           # a repair answer never replaces a protected file
+                files.pop(kept_path, None)
+            final = {**files, **{p: kept[p] for p in preserved}}
+        if fixable:
+            wiring = wiring_tools.check_calls({p: t for p, t in final.items() if p.endswith(".py")})
+        for issue in wiring:
+            kept_note = (" The calling file was kept because it holds an accepted repair; regenerate it on purpose "
+                         "(replace repaired files) or fix the call." if issue.path in preserved else "")
+            deviations.append(Deviation(element=f"wiring:{issue.path}:{issue.line}", severity="error",
+                                        message="The modules do not fit together: " + issue.detail + kept_note))
+
+        for item in self._conformance(design, final):
             deviations.append(Deviation(element=item.element, severity=item.severity, message=item.detail))
         deviations.extend(Deviation(element="files", severity="warning", message=p) for p in problems)
         # One manifest for tests and deployment: every third-party import must be declared in requirements.txt (the
         # project test environment and the deployment image both install exactly that file).
-        static = preflight_tools.analyse(files, list(files), files.get("requirements.txt", ""), None)
+        static = preflight_tools.analyse(final, list(final), final.get("requirements.txt", ""), None)
         for issue in static.issues:
             if issue.kind in ("not_declared", "unresolved", "invalid_requirement"):
                 deviations.append(Deviation(element="dependencies", severity="warning", message=issue.detail))
 
         manifest = self._manifest(project)
         manifest, notes = self._store_files(project, files, infos, overwrite=overwrite, origin="developer", manifest=manifest)
-        sources = {p: files[p] for p in files if p.endswith(".py")}
+        sources = {p: final[p] for p in final if p.endswith(".py")}
         extras = [i.element for i in compare_design_code(design, parse_sources(sources)) if i.kind.startswith("extra_")]
         manifest.known_extras = sorted(set(extras))
         manifest.module_map = module_map(design)
-        manifest.entrypoint = f"{pkg}.main:app" if f"{pkg}/main.py" in files else f"{pkg}"
+        manifest.entrypoint = f"{pkg}.main:app" if f"{pkg}/main.py" in final else f"{pkg}"
         manifest.deviations = deviations
+        manifest.preserved = preserved
         version = self._save_manifest(project, manifest, "engineer", f"Generated {len(files)} files from design v{meta.versions['design']}")
+        smoke = await self._smoke(project)
+        if smoke.status == "failed":
+            manifest = self._manifest(project)
+            manifest.deviations.append(Deviation(element="smoke", severity="error", message=smoke.detail))
+            project.put("code", manifest)
         meta = project.meta()
         meta.basis["code"] = meta.versions.get("design", 0)
         project.save_meta(meta)
         self._mark_stale(project, ["tests", "deploy"], "The code was regenerated")
-        errs = sum(d.severity == "error" for d in deviations)
+        manifest = self._manifest(project)
+        errs = sum(d.severity == "error" for d in manifest.deviations)
         self._phase(project, "code", "review", f"{len(manifest.files)} files, {errs} unresolved design deviations")
         self._say(project, "engineer",
                   f"I generated **{len(files)} files** from design v{meta.versions['design']} "
-                  f"({len(plans)} layers). Deviations from the design: **{len(deviations)}** ({errs} blocking). "
+                  f"({len(plans)} layers). Deviations from the design: **{len(manifest.deviations)}** ({errs} blocking). "
                   + (f"Not overwritten (edited by hand): {', '.join(manifest.conflicts)}. " if manifest.conflicts else "")
+                  + (f"Kept because they hold an accepted repair: {', '.join(preserved)}. " if preserved else "")
+                  + _smoke_sentence(smoke)
                   + "Review the code in the **Code** tab and approve it to continue with the tests.",
-                  kind="artefact", payload={"artefact": "code", "version": version, "notes": notes})
+                  kind="artefact", payload={"artefact": "code", "version": version, "notes": notes, "preserved": preserved,
+                                            "smoke": smoke.model_dump()})
         self._scan_drift(project, quiet=True)
+        self._close_continuations(project, f"code v{version} was regenerated from design v{meta.versions['design']}")
+
+    async def _smoke(self, project: Project) -> SmokeCheck:
+        """Start the application once in the sandbox (tools/smoke.py) and record the result on the code manifest."""
+        manifest = self._manifest(project)
+        if manifest is None:
+            return SmokeCheck()
+        writer = CodeWriter(project)
+        files = writer.list_files()
+        image = None
+        status = await sandbox.select_runner(self.settings)
+        if status.runner == "docker":
+            image, _ = await self._environment_image(project)
+        result = await smoke_tools.run(self.settings, project.dir / APP_DIR, manifest.entrypoint, files,
+                                       preflight_tools.local_roots(files), project.meta().versions.get("code", 0), image)
+        manifest = self._manifest(project)
+        manifest.smoke = result
+        project.put("code", manifest)
+        self._publish(project, {"type": "tool", "tool": "smoke", "status": result.status, "detail": result.detail[:300]})
+        return result
 
     def _entry_note(self, design: DesignModel, manifest: CodeManifest, sources: dict[str, str]) -> str:
         """How the application is started and what it reads from the environment (deterministic, from the code)."""
@@ -377,7 +541,32 @@ class LifecycleMixin:
         for pkg_dir in sorted({"tests", *("/".join(p.split("/")[:-1]) for p in files if "/" in p)}):
             files.setdefault(f"{pkg_dir}/__init__.py", "")
             infos.setdefault(f"{pkg_dir}/__init__.py", {"kind": "test", "layer": "tests", "elements": [], "requirement_ids": []})
+
+        # Replacement semantics: the new suite replaces the previous GENERATED suite. Generated files it no longer
+        # contains are retired (moved out of the test folder, restorable), so two suites never run side by side.
+        # Hand-edited files and tests added by tracked changes stay; nothing the developer wrote is deleted.
+        before_sources = self._sources(project)
+        fate = self._test_fates(project, manifest)
+        retired = [p for p, f in fate.items() if f == "generated" and p not in files]
+        kept = sorted(p for p, f in fate.items() if f in ("hand_edited", "change_test"))
+        code_version = project.meta().versions.get("code", 0)
+        writer = CodeWriter(project)
+        for path in retired:
+            content = writer.read(path)
+            if content is not None:
+                project.write_file(f"maintenance/retired-tests/code-v{code_version}/{path}", content)
+                project.remove_file(writer.project_relative(path))
+                target = writer.resolve(path)
+                if target.exists():
+                    target.unlink()
+        if retired and manifest is not None:
+            manifest.files = [f for f in manifest.files if f.path not in retired]
+        replaced = sorted(p for p in files if fate.get(p) == "generated" and not p.endswith("__init__.py")
+                          and p != "tests/conftest.py")
+        added = sorted(p for p in files if p not in fate and not p.endswith("__init__.py") and p != "tests/conftest.py")
         manifest, notes = self._store_files(project, files, infos, overwrite=overwrite, origin="tester", manifest=manifest)
+        after_sources = self._sources(project)
+        comparison = _coverage_comparison(before_sources, after_sources, functional, kept)
         still_missing = [r for r in functional if r not in {x for i in infos.values() for x in i["requirement_ids"]}]
         self._save_manifest(project, manifest, "tester", f"Generated {len(files)} test files")
         meta = project.meta()
@@ -385,10 +574,53 @@ class LifecycleMixin:
         meta.repair_attempts = 0
         project.save_meta(meta)
         self._phase(project, "tests", "review", f"{len(files)} files written; not run yet")
+        summary = {"added": added, "replaced": replaced, "retained": kept, "retired": retired,
+                   "retired_to": f"maintenance/retired-tests/code-v{code_version}" if retired else "", **comparison}
         tester.say(f"I wrote **{len(files)} test files** from the acceptance criteria"
                    + (f"; no test for: {', '.join(still_missing)}" if still_missing else "; every functional requirement has a test")
                    + (f". Not overwritten: {', '.join(manifest.conflicts)}" if manifest.conflicts else "")
-                   + ". Run them in the **Tests** tab.", kind="artefact", payload={"artefact": "tests", "notes": notes + [suite.notes]})
+                   + f". Replaced {len(replaced)}, added {len(added)}"
+                   + (f", retired {len(retired)} earlier generated file(s) (kept in {summary['retired_to']})" if retired else "")
+                   + (f", kept {len(kept)} ({', '.join(kept[:4])})" if kept else "")
+                   + (f". Probable duplicates of the new suite (kept, review them): {', '.join(comparison['duplicates'])}"
+                      if comparison["duplicates"] else "")
+                   + (f". Fewer tests than before for: {', '.join(comparison['fewer'])}" if comparison["fewer"] else "")
+                   + ". Run them in the **Tests** tab.", kind="artefact",
+                   payload={"artefact": "tests", "notes": notes + [suite.notes], "regeneration": summary})
+
+    def _test_fates(self, project: Project, manifest: CodeManifest | None) -> dict[str, str]:
+        """Every recorded test file: generated (by a full suite) | hand_edited | change_test (written by a tracked
+        change for specific requirements or gaps). conftest and package markers are infrastructure."""
+        if manifest is None:
+            return {}
+        disk = CodeWriter(project).disk_hashes()
+        fates: dict[str, str] = {}
+        for f in manifest.files:
+            if f.kind != "test" or f.path.endswith("__init__.py") or f.path == "tests/conftest.py":
+                continue
+            if f.path not in disk:
+                continue
+            if disk[f.path] != f.sha256 or f.origin == "developer-edit":
+                fates[f.path] = "hand_edited"
+            elif re.search(r"(^|/)test_ch_\d+\.py$", f.path):
+                fates[f.path] = "change_test"
+            else:
+                fates[f.path] = "generated"
+        return fates
+
+    def test_regeneration_preview(self, project: Project) -> dict[str, Any]:
+        """What 'Regenerate tests' would do with the current files (deterministic; shown before the AI call)."""
+        manifest = self._manifest(project)
+        fates = self._test_fates(project, manifest)
+        report = project.read("testrun", TestReport)
+        failing = [c.id for c in (report.cases if report else []) if c.outcome in ("failed", "error")]
+        return {
+            "files": [{"path": p, "fate": f} for p, f in sorted(fates.items())],
+            "generated": sorted(p for p, f in fates.items() if f == "generated"),
+            "kept": sorted(p for p, f in fates.items() if f != "generated"),
+            "last_run_failing": len(failing),
+            "last_run_total": len(report.cases) if report else 0,
+        }
 
     async def sandbox_status(self) -> dict[str, Any]:
         status = await sandbox.select_runner(self.settings)
@@ -847,11 +1079,24 @@ class LifecycleMixin:
             return None
         writer = CodeWriter(project)
         report = scan(design, manifest, self._sources(project), writer.disk_hashes(), project.meta().versions.get("design", 0))
+        report.code_version = project.meta().versions.get("code", 0)
         # One source of truth for "does the code match the design": the manifest's structural deviations are replaced by
         # the current scan (developer notes and file/dependency warnings from generation stay). No new version is made.
         kept = [d for d in manifest.deviations if d.severity == "info" or d.element in ("files", "dependencies")]
         current = [Deviation(element=i.element, severity=i.severity, message=i.detail) for i in report.items
                    if i.kind != "file_edited" and i.severity != "info"]
+        # Cross-module wiring is recomputed from the current files (a later fix clears it); a failed start check stays
+        # only while it belongs to the current code version.
+        sources = self._sources(project)
+        source_paths = {f.path for f in manifest.files if f.kind == "source"}
+        for issue in wiring_tools.check_calls({p: t for p, t in sources.items() if p in source_paths}):
+            current.append(Deviation(element=f"wiring:{issue.path}:{issue.line}", severity="error",
+                                     message="The modules do not fit together: " + issue.detail
+                                     + (" The calling file was kept because it holds an accepted repair."
+                                        if issue.path in manifest.preserved else "")))
+        if manifest.smoke and manifest.smoke.status == "failed" and \
+                manifest.smoke.code_version == project.meta().versions.get("code", 0):
+            current.append(Deviation(element="smoke", severity="error", message=manifest.smoke.detail))
         if [d.model_dump() for d in manifest.deviations] != [d.model_dump() for d in kept + current]:
             manifest.deviations = kept + current
             project.put("code", manifest)
@@ -859,9 +1104,17 @@ class LifecycleMixin:
         self._publish(project, {"type": "artefact", "artefact": "drift"})
         actionable = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"]
         meta = project.meta()
+        # Structure is only half of "in sync": code built from an older design version may match it structurally and
+        # still not implement what the newer version decided (behaviour described in methods, decisions).
+        behind = bool(manifest.design_version) and manifest.design_version != meta.versions.get("design", 0)
         if actionable or report.edited_files:
             self._phase(project, "maintenance", "review",
-                        f"{len(actionable)} structural difference(s), {len(report.edited_files)} edited file(s)")
+                        f"{len(actionable)} structural difference(s), {len(report.edited_files)} edited file(s)"
+                        + (f"; the code was built from design v{manifest.design_version}" if behind else ""))
+        elif behind and meta.phases["maintenance"].status != "locked":
+            self._phase(project, "maintenance", "review",
+                        f"The code was built from design v{manifest.design_version}; the design is now "
+                        f"v{meta.versions.get('design', 0)} (structure matches)")
         elif meta.phases["maintenance"].status != "locked":
             self._phase(project, "maintenance", "approved", "Code and design are in sync (structure)")
         if not quiet:
@@ -970,8 +1223,9 @@ class LifecycleMixin:
                   f"Requirement change recorded ({', '.join(changed) or 'no id changed'}). "
                   + (f"New: {', '.join(diff['added'])} (nothing in the design, code or tests covers it yet). " if diff["added"] else "")
                   + f"Existing artefacts affected: **{result['total']}** (see the Maintenance tab). Next: approve the "
-                  "requirements to update the design, approve the design, then use *Update code from design* and "
-                  "regenerate the tests.",
+                  "requirements to update the design and approve the design; Wingman then opens a tracked code update "
+                  "in Changes (a focused diff you approve). The existing tests run again; new tests are only written "
+                  "for what is new.",
                   kind="notice", payload={"impact": result})
         self._mark_stale(project, ["code", "tests", "deploy"], "Requirements changed")
 

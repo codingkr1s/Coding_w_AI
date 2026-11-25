@@ -80,6 +80,7 @@ class FixIssuesIn(BaseModel):
 class GenerateIn(BaseModel):
     overwrite: bool = False          # also overwrite files the developer edited (after reviewing the conflicts)
     override_reason: str | None = Field(default=None, max_length=500)
+    replace_repaired: bool = False   # code only: also regenerate files that hold an accepted repair (default: kept)
 
 
 class FileIn(BaseModel):
@@ -129,7 +130,7 @@ class ChangeRejectIn(BaseModel):
 
 
 class ChangeApproveIn(BaseModel):
-    resolution: str | None = Field(default=None, pattern="^(code_to_design|design_to_code|defer|close)$")
+    resolution: str | None = Field(default=None, pattern="^(code_to_design|design_to_code|defer|close|propose_code|keep_code)$")
 
 
 class ReanalyzeIn(BaseModel):
@@ -214,6 +215,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
             "meta": project.meta().model_dump(),
             "busy": orchestrator.is_busy(project_id),
             "pending_questions": orchestrator.pending_questions(project),
+            "alignment": orchestrator.alignment_of(project),
         }
 
     @app.get("/api/projects/{project_id}/chat")
@@ -383,8 +385,13 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     @app.post("/api/projects/{project_id}/code/generate", status_code=202)
     async def generate_code(project_id: str, body: GenerateIn) -> dict:
         project_or_404(project_id)
-        orchestrator.generate_code(project_id, body.overwrite, body.override_reason)
+        orchestrator.generate_code(project_id, body.overwrite, body.override_reason, body.replace_repaired)
         return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/code/regenerate-preview")
+    async def code_regenerate_preview(project_id: str) -> dict:
+        """What a full regeneration would touch, before any AI call (shown in the confirmation)."""
+        return orchestrator.regeneration_preview(project_or_404(project_id))
 
     @app.get("/api/projects/{project_id}/code")
     async def get_code(project_id: str) -> dict:
@@ -429,6 +436,11 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         project_or_404(project_id)
         orchestrator.generate_tests(project_id, body.overwrite, body.override_reason)
         return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/tests/regenerate-preview")
+    async def tests_regenerate_preview(project_id: str) -> dict:
+        """Which test files a full regeneration replaces, keeps or retires (deterministic, no AI)."""
+        return orchestrator.test_regeneration_preview(project_or_404(project_id))
 
     @app.post("/api/projects/{project_id}/tests/run", status_code=202)
     async def run_tests(project_id: str, body: RunTestsIn | None = None) -> dict:
@@ -528,6 +540,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         drift = project.read("drift", DriftReport)
         proposal = project.read("proposal", Proposal)
         return {"drift": drift.model_dump() if drift else None,
+                "alignment": orchestrator.alignment_of(project),
                 "proposal": proposal.model_dump() if proposal else None,
                 "changes": project._read_jsonl("changes.jsonl")[-100:]}
 
@@ -572,6 +585,14 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         """Which workflow fits a request, and do the files it names exist? Deterministic: no AI call."""
         project_or_404(project_id)
         return orchestrator.suggest_change(project_id, text[:4000])
+
+    @app.post("/api/projects/{project_id}/changes/continue-design")
+    async def continue_design(project_id: str) -> dict:
+        """Create or reuse the tracked code update for the approved design (deterministic, no AI call)."""
+        project = project_or_404(project_id)
+        orchestrator.continue_design(project_id)
+        await orchestrator.join(project_id)
+        return {"pending_change": orchestrator.pending_code_update(project)}
 
     @app.post("/api/projects/{project_id}/changes", status_code=202)
     async def create_change(project_id: str, body: ChangeCreateIn) -> dict:

@@ -205,6 +205,13 @@ def outcome(plan: Any, evidence_valid_now: bool | None) -> dict[str, str]:
             return {"state": "partially_verified", "label": "Partially verified",
                     "detail": f"The tests ran after the change ({v.passed} passed), but {', '.join(unverified)} "
                               "has no passing test of its own."}
+        untested = getattr(v, "untested_symbols", []) or []
+        if untested:
+            # The existing suite still passes (no regression), but nothing exercises what the change added.
+            return {"state": "regression_passed", "label": "Regression passed · new behaviour untested",
+                    "detail": f"The regression suite ran after the change on code v{v.code_version}: {v.passed} passed. "
+                              f"No test refers to {', '.join(untested)}, so that new behaviour is not evidenced; "
+                              "add a requirement or a test for it."}
         return {"state": "verified_by_tests", "label": "Verified by tests",
                 "detail": f"The tests ran after the change on code v{v.code_version}: {v.passed} passed"
                           + (f"; {', '.join(linked)} verified by its own tests." if linked else ".")}

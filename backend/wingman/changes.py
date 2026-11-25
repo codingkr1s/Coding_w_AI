@@ -41,6 +41,8 @@ from .tools.locate import relevant_requirements
 from .tools.pyast import requirement_markers
 
 CHANGES_DIR = "maintenance/changes"
+CONTINUATION = "design_approval"     # ChangePlan.source of the code update after a design approved in Architecture
+OPEN_STATUSES = {"draft", "analyzing", "awaiting_approval", "awaiting_code_approval", "blocked", "conflict"}
 MAX_REPAIR_ROUNDS = 2
 DESIGN_KINDS = ("use-case", "class", "sequence", "component", "decision", "actor")
 
@@ -76,6 +78,11 @@ def blocker_of(plan: ChangePlan) -> str:
     if plan.status == "failed" and not plan.applied:
         return LEGACY_BLOCKERS.get(plan.error, "")
     return ""
+
+
+def _is_open(plan: ChangePlan) -> bool:
+    """Still waiting for the developer or for analysis, and nothing of it is applied yet."""
+    return plan.status in OPEN_STATUSES or (plan.status == "failed" and not plan.applied)
 
 
 def _type_of(ref: str) -> str:
@@ -213,6 +220,8 @@ class ChangeMixin:
             raise ChangeError(f"{plan.id} is not waiting for approval (it is {plan.status.replace('_', ' ')}).")
         if plan.kind == "code" and resolution not in plan.resolution_options:
             raise ChangeError("Choose how to resolve the differences: " + ", ".join(plan.resolution_options))
+        if plan.source == CONTINUATION and resolution not in plan.resolution_options:
+            raise ChangeError("Choose: " + ", ".join(plan.resolution_options))
         self._launch(project_id, f"applying change {plan.id}", lambda p: self._apply_change(p, change_id, resolution))
 
     def approve_change_code(self, project_id: str, change_id: str) -> None:
@@ -239,6 +248,13 @@ class ChangeMixin:
             self._record_change(project, "change_rejected", f"{plan.id} dismissed: {plan.request[:150]}")
             return plan
         partial = plan.status == "awaiting_code_approval" and bool(plan.applied)
+        if plan.source == CONTINUATION:
+            self._move(project, plan, "rejected", "developer", "Rejected the code update",
+                       f"Nothing was written. Design v{plan.design_to} stays approved; the code stays marked out of date "
+                       "(built from design v" + str(plan.design_from) + "). Create the update again from the Code page, "
+                       "or restore an older design in Architecture.", "info")
+            self._record_change(project, "change_rejected", f"{plan.id} code update for design v{plan.design_to} rejected")
+            return plan
         if not partial:
             self._move(project, plan, "rejected", "developer", "Rejected the proposal", "Nothing was applied.", "info")
             self._record_change(project, "change_rejected", f"{plan.id} rejected: {plan.request[:150]}")
@@ -306,6 +322,245 @@ class ChangeMixin:
                               "or restore the change.")
         self._launch(project_id, f"diagnosing the failures of {plan.id}", lambda p: self._repair_change(p, change_id))
 
+    # ------------------------------------------------------------------ design approved outside the Change Studio
+
+    def open_continuation(self, project: Project) -> ChangePlan | None:
+        """The open plan that carries the code to the approved design, if any (at most one is ever open)."""
+        return next((p for p in self.list_changes(project) if p.source == CONTINUATION and _is_open(p)), None)
+
+    def pending_code_update(self, project: Project) -> dict | None:
+        """The tracked change every page points to when the code has to follow the design (None: nothing pending)."""
+        plans = self.list_changes(project)
+        plan = next((p for p in plans if p.source == CONTINUATION and _is_open(p)), None) or next(
+            (p for p in plans if p.kind in ("design", "requirement") and p.status == "awaiting_code_approval"), None)
+        if plan is None:
+            return None
+        return {"id": plan.id, "status": plan.status, "source": plan.source, "design_from": plan.design_from,
+                "design_to": plan.design_to, "code_files": len(plan.code_changes),
+                "files": [f for f in plan.affected_files if f.endswith(".py") and not f.startswith("tests/")]}
+
+    def alignment_of(self, project: Project) -> dict:
+        """One answer for every page: is the code built from the approved design, is a tracked update pending, and is
+        the stored drift result for the CURRENT design and code (never an old 'in sync')."""
+        meta = project.meta()
+        manifest = self._manifest(project)
+        design_v = meta.versions.get("design", 0)
+        approved = meta.approved_versions.get("design", 0)
+        code_v = meta.versions.get("code", 0)
+        if manifest is None:
+            return {"code_state": "none", "design_version": design_v, "approved_design_version": approved,
+                    "code_version": 0, "code_design_version": 0, "pending_change": None, "drift": None, "smoke": None}
+        pending = self.pending_code_update(project)
+        behind = bool(approved) and manifest.design_version != approved
+        drift = project.read("drift", DriftReport)
+        current = drift is not None and drift.design_version == design_v and drift.code_version == code_v
+        structural = len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]) if current else None
+        if not behind:
+            state = "current"
+        elif pending is not None and pending["status"] == "awaiting_code_approval":
+            state = "awaiting_code_approval"
+        elif pending is not None:
+            state = "update_pending"
+        else:
+            state = "update_required"
+        return {
+            "code_state": state,
+            "design_version": design_v, "approved_design_version": approved, "design_in_review": design_v != approved,
+            "code_version": code_v, "code_design_version": manifest.design_version,
+            "pending_change": pending,
+            "drift": {"current": current, "structural": structural,
+                      "edited_files": len(drift.edited_files) if current and drift else None,
+                      "scanned_design_version": drift.design_version if drift else 0,
+                      "scanned_code_version": drift.code_version if drift else 0},
+            "smoke": manifest.smoke.model_dump() if manifest.smoke else None,
+        }
+
+    def continue_design(self, project_id: str) -> None:
+        """Create (or reuse) the code update for the approved design on request (Code page), deterministic."""
+        project = self.store.get(project_id)
+        manifest = self._manifest(project)
+        meta = project.meta()
+        if manifest is None:
+            raise ChangeError("There is no generated code yet; generate it in P4.")
+        if meta.phases["design"].status != "approved":
+            raise ChangeError("The design is not approved; approve it in Architecture first.")
+        if manifest.design_version == meta.approved_versions.get("design", 0):
+            raise ChangeError(f"The code was built from the approved design v{manifest.design_version}; nothing to update.")
+        self._launch(project_id, "preparing the code update", self._continue_design, phase="maintenance"
+                     if meta.phases["maintenance"].status != "locked" else "")
+
+    async def _continue_after_design_approval(self, project: Project, manifest: CodeManifest, version: int) -> None:
+        """Design `version` was just approved and code exists. Code built from an older design gets ONE tracked
+        continuation (no AI call, nothing written); an identical design keeps the code current."""
+        if manifest.design_version == version:
+            self._say(project, "system", f"Design v{version} approved. The code was built from it, so it is still current.",
+                      kind="approval")
+            return
+        old = project.version("design", manifest.design_version, DesignModel) if manifest.design_version else None
+        new = project.read("design", DesignModel)
+        built_from = manifest.design_version
+        if old is not None and new is not None and not any(design_diff(old, new).values()):
+            # Same content under a new number: the code still implements it. Record that, without a new code version.
+            manifest.design_version = version
+            project.put("code", manifest)
+            meta = project.meta()
+            if meta.phases["code"].status == "stale" and meta.approved_versions.get("code") == meta.versions.get("code"):
+                self._phase(project, "code", "approved", f"Design v{version} has the same content; the code is current")
+            self._scan_drift(project, quiet=True)
+            self._close_continuations(project, f"design v{version} has the same content as the code's design")
+            self._say(project, "system", f"Design v{version} approved. It has the same content as design "
+                      f"v{built_from} the code was built from, so the code is still current.",
+                      kind="approval")
+            return
+        plan = await self._continue_design(project)
+        if plan is None:
+            return
+        files = [f for f in plan.affected_files if f.endswith(".py") and not f.startswith("tests/")]
+        self._phase(project, "code", "stale", f"Built from design v{built_from}; {plan.id} updates it to design v{version}")
+        self._say(project, "system",
+                  f"Design v{version} approved. The code was built from design v{built_from}. **{plan.id}** in Changes "
+                  + (f"lists {len(files)} source file{'s' if len(files) != 1 else ''} that may need an update "
+                     f"({', '.join(files[:4])}{'…' if len(files) > 4 else ''})" if files
+                     else "lists the changed design elements (no source module maps to them directly)")
+                  + ". Open it to request a focused code proposal (one AI call); no file is written until you approve "
+                  "the diff. Full regeneration is not needed.",
+                  kind="approval", payload={"change_id": plan.id, "continuation": True})
+
+    async def _continue_design(self, project: Project) -> ChangePlan | None:
+        manifest = self._manifest(project)
+        meta = project.meta()
+        approved = meta.approved_versions.get("design", 0)
+        if manifest is None or not approved or manifest.design_version == approved:
+            return None
+        plan = self.open_continuation(project)
+        if plan is not None and plan.design_to == approved and plan.design_from == manifest.design_version and \
+                plan.base_versions.get("code") == meta.versions.get("code", 0) and \
+                plan.status in ("analyzing", "awaiting_approval", "awaiting_code_approval"):
+            return plan          # the same transition again (refresh, repeated approval): no second plan, no new analysis
+        request = self._continuation_request(project, manifest.design_version, approved)
+        if plan is None:
+            plan = self._new_plan(project, "design", request, CONTINUATION)
+            plan.steps[-1].action = f"Approved design v{approved} in Architecture"
+            plan.steps[-1].detail = f"The code was built from design v{manifest.design_version}."
+        else:
+            if plan.code_changes:
+                self._step(plan, "system", "Discarded the proposed diff",
+                           f"It was made for design v{plan.design_to} and code v{plan.code_base_version}; the approved "
+                           f"design is now v{approved} (code v{meta.versions.get('code', 0)}). A diff is never moved to "
+                           "another version: the plan is analysed again.", "warning")
+            else:
+                self._step(plan, "system", f"Design v{approved} approved", "The plan is analysed again for it.", "info")
+            plan.request, plan.code_changes, plan.resolution = request, [], ""
+        self._save_plan(project, plan)
+        await self._analyze_change(project, plan.id)
+        return self.get_change(project, plan.id)
+
+    def _continuation_request(self, project: Project, built_from: int, approved: int) -> str:
+        notes = [h.get("summary", "") for h in project.history()
+                 if h.get("artefact") == "design" and built_from < int(h.get("version", 0)) <= approved and h.get("summary")]
+        return (f"Update the code to the approved design v{approved} (approved in Architecture; the code was built from "
+                f"design v{built_from}). Change only what the design revision requires."
+                + ("\nDesign revisions since then:\n" + "\n".join(f"- {n}" for n in notes[-4:]) if notes else ""))
+
+    def _analyze_continuation(self, project: Project, plan: ChangePlan) -> None:
+        """Deterministic: what the approved design changed compared with the design the code was built from."""
+        manifest = self._manifest(project)
+        if manifest is None:
+            raise ChangeBlocked("no_code", "There is no generated code yet.")
+        meta = project.meta()
+        plan.design_from = manifest.design_version
+        plan.design_to = meta.approved_versions.get("design", 0)
+        if meta.versions.get("design", 0) != plan.design_to:
+            raise ChangeBlocked("no_design", f"Design v{meta.versions.get('design', 0)} is not approved yet; approve it "
+                                "in Architecture first (the code follows the approved design only).")
+        old = project.version("design", plan.design_from, DesignModel) if plan.design_from else None
+        new = project.read("design", DesignModel)
+        plan.proposed_design = None                    # the approved design is authoritative; nothing is proposed again
+        plan.design_diff = design_diff(old, new)
+        changed_classes = sorted({r.removeprefix("class:") for r in _design_refs(plan.design_diff) if r.startswith("class:")})
+        self._step(plan, "tool:design-diff", f"Compared design v{plan.design_to} with design v{plan.design_from}",
+                   _diff_line(plan.design_diff) or "no element differs", "info")
+        seeds = plan.design_diff.get("changed", []) + plan.design_diff.get("removed", [])
+        self._plan_impact(project, plan, seeds, _design_refs(plan.design_diff))
+        # Removed classes live in the module of the OLD design; structural drift adds what the AST comparison sees.
+        if old is not None:
+            old_map = module_map(old)
+            known = {f.path for f in manifest.files}
+            gone = [old_map[c] for c in (r.removeprefix("class:") for r in plan.design_diff.get("removed", [])
+                                         if r.startswith("class:")) if c in old_map and old_map[c] in known]
+            plan.affected_files = sorted({*plan.affected_files, *gone})
+        drift = self._scan_drift(project, quiet=True)
+        structural = [i for i in (drift.items if drift else []) if i.severity != "info" and i.kind != "file_edited"]
+        plan.findings = [i.model_dump() for i in structural]
+        drift_classes = {i.element.split(".")[0].removeprefix("class:") for i in structural}
+        plan.affected_classes = sorted({*plan.affected_classes, *changed_classes, *(c for c in drift_classes if c)})
+        plan.affected_files = sorted({*plan.affected_files, *(i.path for i in structural if i.path)})
+        sources = [f for f in plan.affected_files if f.endswith(".py") and not f.startswith("tests/")]
+        plan.understanding = (f"Design v{plan.design_to} is approved, but the code was built from design v{plan.design_from}. "
+                              f"{len(changed_classes)} class(es) changed in the design"
+                              + (f" ({', '.join(changed_classes[:6])})" if changed_classes else "")
+                              + f"; {len(structural)} structural difference(s) between the code and the approved design"
+                              + (f"; {len(sources)} source file(s) may need an update." if sources else
+                                 "; no source module maps to the changed elements.")
+                              + " Behaviour described in the design (method descriptions, decisions) is compared by "
+                              "version, not by the syntax tree: the Developer reads the revision.")
+        self._step(plan, "tool:drift", "Compared the code with the approved design (AST)",
+                   f"{len(structural)} structural difference(s)", "warning" if structural else "ok")
+        plan.resolution_options = ["propose_code", "keep_code"] if sources else ["keep_code", "propose_code"]
+        plan.risks.append("Requesting the code proposal makes one Developer call (plus up to two tool steps). Nothing is "
+                          "written before you approve the diff.")
+        if not sources:
+            plan.risks.append("No source module maps to the changed design elements. If the code already does what the "
+                              "design says, keep it as it is; the structure check runs before that is accepted.")
+
+    def _close_continuations(self, project: Project, reason: str) -> None:
+        """Open continuations the code has caught up with (regenerated, updated by another change) are superseded."""
+        manifest = self._manifest(project)
+        if manifest is None:
+            return
+        for plan in self.list_changes(project):
+            if plan.source != CONTINUATION or not _is_open(plan) or plan.status in ("analyzing", "draft"):
+                continue
+            if plan.design_to and manifest.design_version >= plan.design_to and plan.can_move_to("rejected"):
+                self._move(project, plan, "rejected", "system", "Superseded", reason + ". Nothing of this plan was applied.",
+                           "info")
+            elif plan.status in ("blocked", "conflict", "failed") and plan.design_to and manifest.design_version >= plan.design_to:
+                plan.status = "rejected"  # type: ignore[assignment]
+                self._step(plan, "system", "Superseded", reason, "info")
+                self._save_plan(project, plan)
+
+    async def _keep_code(self, project: Project, plan: ChangePlan) -> None:
+        """The developer confirms the existing code already implements the approved design (no file changes). Accepted
+        only when the structure matches; the code manifest records the design it now corresponds to."""
+        drift = self._scan_drift(project, quiet=True)
+        structural = [i for i in (drift.items if drift else []) if i.severity != "info" and i.kind != "file_edited"]
+        if structural:
+            plan.error = (f"{len(structural)} structural difference(s) remain between the code and design v{plan.design_to} "
+                          "(" + "; ".join(i.detail for i in structural[:3]) + "). The code cannot be kept as it is; request "
+                          "a code proposal instead.")
+            self._move(project, plan, "failed", "tool:drift", "Code does not match the approved design", plan.error, "failed")
+            return
+        manifest = self._manifest(project)
+        version = self._save_manifest(project, manifest, "maintainer",
+                                      f"{plan.id}: confirmed for design v{plan.design_to} (no file changed)")
+        meta = project.meta()
+        meta.basis["code"] = meta.versions.get("design", 0)
+        was_approved = bool(meta.approved_versions.get("code"))
+        if was_approved:
+            meta.approved_versions["code"] = version
+        project.save_meta(meta)
+        plan.applied.append(f"code v{version} (confirmed for design v{plan.design_to}; no file changed)")
+        if was_approved:
+            self._phase(project, "code", "approved", f"Confirmed for design v{plan.design_to} by {plan.id}")
+        report = project.read("testrun", TestReport)
+        if report is not None and report.ok and self._currency(project, report).valid and \
+                project.meta().phases["tests"].status == "stale":
+            self._phase(project, "tests", "approved", "No file changed; the last run still applies")
+        self._scan_drift(project, quiet=True)
+        self._finish(project, plan, "completed", "Kept the code",
+                     f"The developer confirmed that the code implements design v{plan.design_to}; no file was changed and "
+                     "the structure matches. Behaviour is evidenced only by the existing tests.")
+
     # ------------------------------------------------------------------ analysis
 
     async def _analyze_change(self, project: Project, change_id: str) -> None:
@@ -320,6 +575,8 @@ class ChangeMixin:
                 await self._analyze_edit(project, plan)
             elif plan.kind == "requirement":
                 await self._analyze_requirement(project, plan)
+            elif plan.kind == "design" and plan.source == CONTINUATION:
+                self._analyze_continuation(project, plan)
             elif plan.kind == "design":
                 await self._analyze_design(project, plan)
             elif plan.kind == "code":
@@ -343,8 +600,9 @@ class ChangeMixin:
         target = "awaiting_code_approval" if plan.code_changes else "awaiting_approval"
         self._move(project, plan, target, "system", "Plan ready for your review",
                    "Nothing has been applied yet." if target == "awaiting_approval" else "Code diff ready; nothing written yet.")
-        self._say(project, "system", f"**{plan.id}** is ready for review in the Change Studio. Nothing has been applied yet.",
-                  kind="notice", payload={"change_id": plan.id})
+        if plan.source != CONTINUATION:   # the approval that created a continuation says it in its own words
+            self._say(project, "system", f"**{plan.id}** is ready for review in the Change Studio. Nothing has been applied yet.",
+                      kind="notice", payload={"change_id": plan.id})
 
     async def _analyze_requirement(self, project: Project, plan: ChangePlan) -> None:
         from .orchestrator import _unique_ids
@@ -706,6 +964,9 @@ class ChangeMixin:
             self._say(project, "system", f"{plan.id}: {plan.error} Analyse it again to get a current plan.", kind="notice")
             return
         plan.resolution = resolution or ""
+        if plan.source == CONTINUATION:
+            await self._apply_continuation(project, plan, resolution or "propose_code")
+            return
         self._move(project, plan, "applying", "developer", "Approved the plan",
                    f"resolution: {resolution}" if resolution else "")
         self._take_snapshot(project, plan, plan.affected_files)
@@ -736,6 +997,38 @@ class ChangeMixin:
         except Exception as e:
             self._fail_plan(project, plan, e)
             raise
+
+    async def _apply_continuation(self, project: Project, plan: ChangePlan, resolution: str) -> None:
+        """Gate 1 of a continuation writes nothing: the design is already approved. It either asks the Developer for a
+        focused diff (gate 2 decides about the files) or keeps the code after a structure check."""
+        meta = project.meta()
+        if meta.approved_versions.get("design", 0) != plan.design_to:
+            plan.error = (f"The approved design is now v{meta.approved_versions.get('design', 0)}, not v{plan.design_to}. "
+                          "Nothing was applied; analyse the plan again.")
+            self._move(project, plan, "conflict", "system", "Version conflict detected", plan.error, "failed")
+            return
+        keep = resolution == "keep_code"
+        self._move(project, plan, "applying", "developer", "Kept the code as it is" if keep else "Requested the code proposal",
+                   "" if keep else "One Developer call for the affected modules; nothing is written before the diff gate.")
+        self._take_snapshot(project, plan, plan.affected_files)
+        try:
+            if keep:
+                await self._keep_code(project, plan)
+                return
+            await self._propose_code(project, plan)
+        except Exception as e:
+            self._fail_plan(project, plan, e)
+            raise
+        self._account(project, plan)
+        if plan.code_changes:
+            self._move(project, plan, "awaiting_code_approval", "system", "Code diff ready for your review",
+                       f"Design v{plan.design_to} is already approved. The code is unchanged until you approve the diff.")
+            self._say(project, "system", f"**{plan.id}**: the code update for design v{plan.design_to} is ready for review "
+                      "in the Change Studio.", kind="notice", payload={"change_id": plan.id})
+        else:
+            plan.error = ("The Developer proposed no file change. Nothing was written. Try again, or keep the code if it "
+                          "already does what the design says.")
+            self._move(project, plan, "failed", "engineer", "No code change proposed", plan.error, "warning")
 
     def _fail_plan(self, project: Project, plan: ChangePlan, error: Exception) -> None:
         plan.error = str(error)[:500] or error.__class__.__name__
@@ -829,6 +1122,7 @@ class ChangeMixin:
         changes.sort(key=lambda c: (CHANGE_ORDER.get(c.category, 9), c.path))
         plan.code_changes = changes
         plan.code_base_version = project.meta().versions.get("code", 0)
+        plan.code_design_version = project.meta().versions.get("design", 0)
         if changes:
             design = project.read("design", DesignModel)
             merged = {**self._sources(project), **{c.path: c.content for c in changes}}
@@ -847,6 +1141,11 @@ class ChangeMixin:
         if meta.versions.get("code", 0) != plan.code_base_version:
             plan.error = (f"The code changed since the diff was made (v{plan.code_base_version} → v{meta.versions.get('code', 0)}). "
                           "Nothing was written.")
+            self._move(project, plan, "conflict", "system", "Version conflict detected", plan.error, "failed")
+            return
+        if plan.code_design_version and meta.versions.get("design", 0) != plan.code_design_version:
+            plan.error = (f"The design changed since the diff was made (v{plan.code_design_version} → "
+                          f"v{meta.versions.get('design', 0)}). Nothing was written; analyse the change again.")
             self._move(project, plan, "conflict", "system", "Version conflict detected", plan.error, "failed")
             return
         writer = CodeWriter(project)
@@ -893,6 +1192,9 @@ class ChangeMixin:
                 await self._write_change_tests(project, plan)
             if plan.kind != "edit" or code_was_approved:
                 self._phase(project, "code", "approved", f"Updated by {plan.id}")
+            if plan.kind != "edit":
+                self._close_continuations(project, f"the code now implements design v{project.meta().versions.get('design', 0)} "
+                                                   f"({plan.id})")
             await self._verify_change(project, plan)
         except Exception as e:
             self._fail_plan(project, plan, e)
@@ -968,6 +1270,15 @@ class ChangeMixin:
         structural = len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]) if drift else 0
         meta = project.meta()
         v = Verification(ran_at=time.time(), code_version=meta.versions.get("code", 0), structural_differences=structural)
+        changed_source = [c for c in plan.code_changes if c.path.endswith(".py") and not c.path.startswith("tests/")]
+        if changed_source and plan.kind in ("design", "requirement", "code", "bug"):
+            check = await self._smoke(project)
+            v.smoke, v.smoke_detail = check.status, check.detail
+            self._step(plan, "tool:smoke", {"passed": "The application starts", "failed": "The application does not start",
+                                            "environment": "Start check blocked by the environment",
+                                            "inconclusive": "Start check inconclusive"}.get(check.status, "Start check not run"),
+                       check.detail, {"passed": "ok", "failed": "failed"}.get(check.status, "info"))
+        v.new_symbols, v.untested_symbols = self._new_behaviour(project, plan)
         if plan.kind == "edit":
             writer = CodeWriter(project)
             for change in plan.code_changes:
@@ -1021,7 +1332,12 @@ class ChangeMixin:
                    "ok" if v.tests_ran and not new_failures and not v.preexisting_failures else "warning")
         self._step(plan, "tool:drift", f"Structure: {structural} difference(s) between design and code", "",
                    "ok" if not structural else "warning")
-        failed = (report is not None and v.tests_ran and bool(new_failures)) or structural > 0 or bool(v.files_mismatch)
+        failed = (report is not None and v.tests_ran and bool(new_failures)) or structural > 0 or bool(v.files_mismatch) \
+            or v.smoke == "failed"
+        if v.untested_symbols:
+            self._step(plan, "tool:tests", "New behaviour without a test",
+                       f"No test refers to {', '.join(v.untested_symbols)}. The regression suite passing does not show that "
+                       "it works; add a requirement (P1) or a test for it.", "warning")
         if report is not None and report.ok:
             meta = project.meta()
             meta.approved_versions["tests"] = meta.versions.get("testrun", 0)
@@ -1043,6 +1359,7 @@ class ChangeMixin:
                          (f"{', '.join(v.files_mismatch)}: not the approved text. " if v.files_mismatch else "")
                          + (f"{len(new_failures)} test(s) fail that passed before. " if new_failures else "")
                          + (f"{structural} structural difference(s) remain. " if structural else "")
+                         + (f"The application does not start: {v.smoke_detail} " if v.smoke == "failed" else "")
                          + "Repair it (the Tester diagnoses the failures), or restore the previous state.", "warning")
         elif plan.kind == "edit":
             self._finish(project, plan, "completed", "File edit applied",
@@ -1059,9 +1376,40 @@ class ChangeMixin:
         else:
             unverified = [r for r, s in v.affected_requirements.items() if s != "verified"]
             self._finish(project, plan, "completed", "Completed",
-                         (f"The tests ran after the change: {v.passed} passed, and the code matches the design (structure)."
-                          + (f" {', '.join(unverified)} has no passing test of its own yet." if unverified else ""))
+                         (f"The tests ran after the change: {v.passed} passed (regression suite), and the code matches the "
+                          "design (structure)."
+                          + (f" {', '.join(unverified)} has no passing test of its own yet." if unverified else "")
+                          + (f" New behaviour without a test: {', '.join(v.untested_symbols)}." if v.untested_symbols else ""))
                          if v.tests_ran else v.note)
+
+    def _new_behaviour(self, project: Project, plan: ChangePlan) -> tuple[list[str], list[str]]:
+        """Public classes, methods and functions the change added (syntax trees before/after, from the snapshot), and
+        those no test file refers to by name. A name match is a weak signal of a test, never proof of coverage; its
+        absence is a reliable sign that nothing tests the new behaviour directly."""
+        from .tools.pyast import parse_module
+        before_files = plan.snapshot.files if plan.snapshot else {}
+        writer = CodeWriter(project)
+        added: list[str] = []
+        for change in plan.code_changes:
+            if not change.path.endswith(".py") or change.path.startswith("tests/"):
+                continue
+            old = parse_module(change.path, before_files.get(change.path) or "")
+            new = parse_module(change.path, writer.read(change.path) or "")
+            for name, cls in new.classes.items():
+                if name.startswith("_"):
+                    continue
+                if name not in old.classes:
+                    added.append(name)
+                    continue
+                added += [f"{name}.{m}" for m in cls.methods if not m.startswith("_") and m not in old.classes[name].methods]
+            added += [f for f in new.functions if not f.startswith("_") and f not in old.functions and f != "main"]
+        if not added:
+            return [], []
+        manifest = self._manifest(project)
+        tests = " ".join(t for p, t in self._sources(project).items()
+                         if p.startswith("tests/") or any(f.path == p and f.kind == "test" for f in (manifest.files if manifest else [])))
+        untested = [s for s in added if not re.search(r"\b" + re.escape(s.split(".")[-1]) + r"\b", tests)]
+        return added, untested
 
     async def _revalidate_deployment(self, project: Project, plan: ChangePlan) -> str:
         """An existing deployment never vouches for new code: rebuild and start it again (no AI), or mark it stale."""
@@ -1201,6 +1549,23 @@ class ChangeMixin:
 def _gates(plan: ChangePlan) -> list[dict]:
     """The approval gates of this plan and what each one makes authoritative (shown before and after approving)."""
     actions = [s.action for s in plan.steps]
+    if plan.source == CONTINUATION:
+        requested = "Requested the code proposal" in actions or "Kept the code as it is" in actions
+        gates = [{"id": "plan", "title": "Request the code proposal",
+                  "writes": f"nothing: design v{plan.design_to} is already approved; one Developer call proposes a diff for "
+                            "the affected modules (or you keep the code after a structure check)",
+                  "state": "approved" if requested else "rejected" if plan.status == "rejected" else
+                  "pending" if plan.status == "awaiting_approval" else "not_reached"}]
+        if plan.code_changes or "Approved the code diff" in actions:
+            gates.append({"id": "code", "title": "Approve the code diff",
+                          "writes": f"{len(plan.code_changes)} file(s) through the guarded writer, then the tests run",
+                          "state": "approved" if "Approved the code diff" in actions else "rejected"
+                          if plan.status == "rejected" else "pending" if plan.status == "awaiting_code_approval"
+                          else "not_reached"})
+        authoritative = [] if plan.status == "restored" else [f"design v{plan.design_to} (approved in Architecture)",
+                                                                *plan.applied]
+        return [*gates, {"id": "authoritative", "title": "Authoritative now", "writes": ", ".join(authoritative),
+                         "state": "info"}]
     two_step = plan.kind in ("requirement", "design")
     gates = []
     if plan.kind not in ("edit", "bug") or not plan.code_changes or "Approved the plan" in actions:

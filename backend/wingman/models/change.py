@@ -112,6 +112,13 @@ class Verification(BaseModel):
     # previous run is still valid by content, tools/evidence.py), "not_run" (no tests exist or none could run).
     evidence: str = ""
     evidence_note: str = ""
+    # New public behaviour the change added (Class.method or function, from the syntax trees before and after) and the
+    # part of it no test refers to. Passing regression tests do not evidence behaviour nothing tests.
+    new_symbols: list[str] = []
+    untested_symbols: list[str] = []
+    # Start check of the changed application (tools/smoke.py): passed | failed | environment | not_checked | ""
+    smoke: str = ""
+    smoke_detail: str = ""
 
 
 class Snapshot(BaseModel):
@@ -162,7 +169,14 @@ class ChangePlan(BaseModel):
     error: str = ""
     llm_calls: int = 0
     llm_cached: int = 0
-    source: str = "studio"                      # studio | chat | maintenance
+    source: str = "studio"                      # studio | chat | maintenance | design_approval
+    # source "design_approval": the continuation of a design version approved outside the Change Studio. The design is
+    # already authoritative; the plan only carries the code from `design_from` (what the code was built from) to
+    # `design_to` (the approved design). Its first gate requests a code proposal; nothing is written before the diff gate.
+    design_from: int = 0
+    design_to: int = 0
+    # The design version the code diff was proposed against: a diff is never applied to a different design.
+    code_design_version: int = 0
 
     # Why the plan cannot continue, when a precondition is missing (status "blocked"): missing_file | ambiguous_file |
     # choose_file | no_code | no_tests | no_design | no_requirements | unsupported_file. The UI offers recovery actions

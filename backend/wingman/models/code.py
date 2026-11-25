@@ -78,6 +78,19 @@ class CodeFile(BaseModel):
     generation: int = 1
 
 
+class SmokeCheck(BaseModel):
+    """Does the generated application start at all? One short, sandboxed start (tools/smoke.py)."""
+
+    status: Literal["passed", "failed", "environment", "inconclusive", "not_checked"] = "not_checked"
+    kind: str = ""               # cli | asgi | unsupported
+    command: str = ""            # what was run, for the record (argv joined; never run through a shell)
+    category: str = ""           # application | dependency | timeout | sandbox | unsupported
+    detail: str = ""
+    runner: str = ""             # docker | local-unsandboxed | unavailable
+    code_version: int = 0
+    checked_at: float = 0.0
+
+
 class CodeManifest(BaseModel):
     """Artefact "code": every generated file with its provenance, plus deviations from the design."""
 
@@ -89,6 +102,9 @@ class CodeManifest(BaseModel):
     design_version: int = 0
     requirements_version: int = 0
     conflicts: list[str] = []                # files not written because they were edited by hand
+    # Files a full regeneration kept because they hold an accepted repair (origin "tester"); replaced only on request.
+    preserved: list[str] = []
+    smoke: SmokeCheck | None = None
 
 
 class TestCaseResult(BaseModel):
@@ -169,6 +185,7 @@ class DriftReport(BaseModel):
     edited_files: list[str] = []
     scanned_at: float = 0.0
     design_version: int = 0
+    code_version: int = 0        # code version the scan compared (0: recorded before this was tracked = unknown)
     note: str = ("Structural comparison only (classes, methods, parameters, bases). Behaviour inside method "
                  "bodies is not compared; passing tests are the evidence for behaviour.")
 

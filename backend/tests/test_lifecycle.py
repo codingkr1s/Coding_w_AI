@@ -248,7 +248,9 @@ async def test_change_request_shows_impact_before_propagating(orch):
     await run(orch, project, lambda: orch.approve(project.id, "requirements"))
     await run(orch, project, lambda: orch.approve(project.id, "design"))
     assert project.meta().phases["code"].status == "stale"
-    assert "Maintenance" in project.meta().phases["code"].note
+    # the next step is one tracked, focused code update (docs/WORKFLOW_RELIABILITY_FIXES.md), not "regenerate"
+    pending = [p for p in orch.list_changes(project) if p.source == "design_approval"]
+    assert len(pending) == 1 and pending[0].id in project.meta().phases["code"].note
 
 
 async def test_impact_of_an_existing_requirement_reaches_design_code_and_tests(orch):

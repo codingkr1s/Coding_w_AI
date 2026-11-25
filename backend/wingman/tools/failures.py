@@ -70,6 +70,22 @@ def normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()[:160]
 
 
+_EMBEDDED_EXC = re.compile(r"(?:\\n|\n)(?P<type>[A-Z][\w.]*(?:Error|Exception))(?::[ ]?(?P<msg>(?:(?!\\n)[^\n'\"])*))?")
+
+
+def _embedded_crash(case: TestCaseResult) -> tuple[str, str] | None:
+    """A Python traceback of a process the test ran (CompletedProcess stdout/stderr shown in the assertion), as
+    (exception type, message). Only when the evidence shows both a process result and an exception line."""
+    text = f"{case.message}\n{case.traceback}"
+    if "CompletedProcess(" not in text and "Traceback (most recent call last)" not in text:
+        return None
+    found = [m for m in _EMBEDDED_EXC.finditer(text) if m.group("type").split(".")[-1] != "AssertionError"]
+    if not found:
+        return None
+    last = found[-1]
+    return last.group("type").split(".")[-1], (last.group("msg") or "").strip()
+
+
 def _app_frame(ev: Evidence) -> tuple[str, str] | None:
     """The innermost frame in application code (not tests, not site-packages)."""
     for file, func in reversed(ev.frames):
@@ -155,6 +171,27 @@ def classify(case: TestCaseResult, local: set[str], preflight: PreflightReport |
                           f"Test fixture fails: {ev.exc_type}", f"The fixture in {fixture} raises {ev.exc_type}: {ev.message[:200]}",
                           "high", facts + [f"raised in {fixture}"], "Fix the fixture; the tests behind it never ran.", "review_tests")
 
+    crash = _embedded_crash(case) if ev.exc_type in ("AssertionError", "") else None
+    if crash is not None:
+        # The test started the application as a process and asserted on its result; the process itself crashed with a
+        # Python traceback. Every test that hits the same crash has the same cause (the same exception text from the
+        # application), so they form one group instead of one "expectation not met" per test.
+        exc_type, message = crash
+        missing = _MODULE.search(message)
+        if exc_type in ("ModuleNotFoundError", "ImportError") and missing and missing.group(1).split(".")[0] not in local:
+            root = missing.group(1).split(".")[0]
+            return Classified(f"missing-module:{root}", "environment", f"Missing dependency: {root}",
+                              f"The application process could not import {root}; it is not installed in the test "
+                              "environment.", "high", facts + [f"No module named '{missing.group(1)}'"],
+                              "Declare the package in requirements.txt, prepare the environment and run again.")
+        return Classified(f"app-crash:{exc_type}:{normalise(message)}", "application",
+                          f"The application crashes when started: {exc_type}",
+                          f"The tests start the application as a process; it exits with a Python traceback before it can "
+                          f"do what the test checks: {exc_type}: {message[:220]}. One defect, not one per test.",
+                          "high", facts + ["traceback of the application process in the assertion",
+                                           f"{exc_type}: {message[:160]}"],
+                          "Fix the application code that raises this (often wiring in the entry point); the tests are "
+                          "probably right.", "diagnose_code")
     if ev.exc_type == "AssertionError" or ev.exc_type == "":
         return Classified(f"assertion:{case.id}", "assertion", f"Expectation not met: {case.name}",
                           f"The application ran, but the result differs from what the test expects. {ev.message[:220]}",
@@ -303,6 +340,9 @@ def headline(a: TestAnalysis) -> str:
     if first and len(first.test_ids) > 1 and first.category in BLOCKED:
         share = "all of them" if len(first.test_ids) == s["affected"] else f"{len(first.test_ids)} of them"
         text += f"; one {('environment' if first.category == 'environment' else 'test-setup')} problem explains {share}: {first.title.lower()}"
+    elif first and len(first.test_ids) > 1 and first.key.startswith("app-crash:"):
+        share = "all of them" if len(first.test_ids) == s["affected"] else f"{len(first.test_ids)} of them"
+        text += f"; one application crash explains {share} (diagnose it before changing any test)"
     text += ". " + group_phrase(s) + "."
     return text
 

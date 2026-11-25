@@ -181,8 +181,10 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
 
     # P4-P7 (the steps themselves are implemented in lifecycle.py)
 
-    def generate_code(self, project_id: str, overwrite: bool = False, override: str | None = None) -> None:
-        self._launch(project_id, "generating code", lambda p: self._generate_code(p, overwrite, override), phase="code")
+    def generate_code(self, project_id: str, overwrite: bool = False, override: str | None = None,
+                      replace_repaired: bool = False) -> None:
+        self._launch(project_id, "generating code", lambda p: self._generate_code(p, overwrite, override, replace_repaired),
+                     phase="code")
 
     def generate_tests(self, project_id: str, overwrite: bool = False, override: str | None = None) -> None:
         self._launch(project_id, "writing tests", lambda p: self._generate_tests(p, overwrite, override), phase="tests")
@@ -814,6 +816,9 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
             self._say(project, "system", "Some diagrams could not be rendered:\n"
                       + "\n".join(f"- {p}" for p in problems), kind="error")
         self._publish(project, {"type": "artefact", "artefact": "design", "version": version, "agent": agent})
+        # Every new design version is compared with the code at once (deterministic, no AI), so Maintenance never
+        # shows a drift result computed for an older design as if it were current.
+        self._scan_drift(project, quiet=True)
         return version
 
     # --- P7 (first step): carry requirement changes into the design -----------
@@ -978,11 +983,7 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
                 self._say(project, "system", f"Design v{version} approved. The Developer can generate the code now "
                           "(Code tab).", kind="approval")
             else:  # code already exists: it only needs work if it was built from an older design
-                if manifest.design_version != version:
-                    self._phase(project, "code", "stale", "The design changed; update the code (Maintenance tab)")
-                self._say(project, "system", f"Design v{version} approved. The code was built from design "
-                          f"v{manifest.design_version}" + (": update it in the Maintenance tab." if manifest.design_version != version
-                                                           else ", so it is still current."), kind="approval")
+                await self._continue_after_design_approval(project, manifest, version)
         elif phase == "code":
             self._approve_code(project, override)
         elif phase == "tests":
