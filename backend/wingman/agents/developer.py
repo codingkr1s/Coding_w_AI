@@ -44,7 +44,9 @@ class Developer(Agent):
                               max_tokens=24000)
 
     async def write_entrypoint(self, design: DesignModel, requirements: RequirementsDoc,
-                               plans: list[LayerPlan]) -> ModuleOutput:
+                               plans: list[LayerPlan], implemented: str = "", notes: str = "") -> ModuleOutput:
+        """`implemented`: the constructors and public functions that were really generated (tools/wiring.py). The design
+        skeleton does not say how a class is constructed; wiring from it alone produced incompatible constructor calls."""
         self.activity("Writing the entry point, requirements.txt and README")
         mapping = module_map(design)
         parts = [
@@ -52,6 +54,10 @@ class Developer(Agent):
             block("Package", package_name(design)),
             block("Module map (class -> import path)", "\n".join(f"{n}: {import_path(p)}" for n, p in mapping.items())),
             block("Contracts of the implemented classes", skeleton(design, list(mapping))),
+            *([block("What was actually generated (authoritative for constructors and calls: wire exactly these "
+                     "signatures; where they differ from the contract above, the generated code wins)", implemented)]
+              if implemented else []),
+            *([block("Notes of the developer who wrote these modules", notes)] if notes else []),
             block("Requirements summary", requirements.summary + "\n" + "\n".join(
                 f"{r.id} {r.title}: {r.statement}" for r in requirements.requirements)),
             block("Components", "\n".join(f"{c.name} ({c.kind}, {c.technology}): {', '.join(c.classes)}"
