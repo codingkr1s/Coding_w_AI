@@ -3,10 +3,16 @@ import { useState } from "react";
 
 import { api } from "../lib/api";
 import { aiBlockedReason, pluralize, repairsFor } from "../lib/designReview";
+import { reviewFreshness } from "../lib/testing";
 import { resolveRef } from "../lib/refs";
 import type { DesignQuality, FindingGroup, Repair, ReviewReport, Trace } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { Badge, Button, Card, cn, RefChip } from "./ui";
+
+const RECONCILED: Record<string, string> = {
+  still_open: "still open", new: "new", uncertain: "uncertain (not reported again)", resolved: "resolved (AI judgement)",
+  superseded: "superseded (element removed)",
+};
 
 const SEVERITY = {
   error: { icon: TriangleAlert, tone: "danger", label: "Blocking" },
@@ -27,6 +33,10 @@ export interface ReviewPanelProps {
   onSelect: (ref: string) => void;
   onRepair: (repairIds: string[]) => void;
   onAskArchitect: (groupKeys: string[]) => void;
+  /** the current design version (the AI review may be for an older one) */
+  designVersion?: number;
+  /** re-run the AI review on the current design (one AI call; read-only for the design) */
+  onRereview?: () => void;
 }
 
 /**
@@ -59,6 +69,9 @@ export function DesignReviewPanel(props: ReviewPanelProps) {
   const aiBlocked = aiBlockedReason(budget);
   const safe = quality.repairs.filter((r) => r.safe);
   const working = busy && /repairing the design|fixing design issues/.test(busyLabel);
+  const reviewing = busy && /re-running the AI design review/.test(busyLabel);
+  const fresh = reviewFreshness(review.ai_design_version, props.designVersion ?? 0);
+  const reconciled = Object.entries(review.reconciled ?? {}).filter(([, n]) => n > 0);
   const total = quality.groups.reduce((n, g) => n + g.finding_ids.length, 0);
 
   return (
@@ -80,8 +93,26 @@ export function DesignReviewPanel(props: ReviewPanelProps) {
             </p>
           )}
           <p className="mt-2 text-xs text-slate-500">
-            Rule checks and repairs run without AI. The AI review looks for problems that need judgement.
+            Rule checks run without AI and are always for the current design. The AI review is a semantic judgement: it
+            costs an AI call, its results can vary, and a review without findings is not a guarantee.
           </p>
+          <div className={cn("mt-3 flex flex-wrap items-center gap-2 rounded-lg p-2.5 text-xs ring-1 ring-inset",
+            fresh.state === "stale" ? "bg-tone-warning ring-amber-400/25" : "ring-[var(--line)]")} data-review-freshness={fresh.state}>
+            <span className={cn("min-w-0 flex-1", fresh.state === "stale" ? "tone-warning" : "text-slate-400")}>{fresh.text}</span>
+            {props.onRereview && (
+              <Button size="sm" variant={fresh.state === "current" ? "secondary" : "primary"} disabled={busy || !!aiBlocked}
+                onClick={props.onRereview} title={aiBlocked ?? "Reviews the current design version again. The design itself is not changed."}>
+                {reviewing ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />} Re-run AI review
+              </Button>
+            )}
+            <Badge tone="violet">1 AI call · uses the budget</Badge>
+          </div>
+          {aiBlocked && <p className="mt-1 text-xs tone-warning">{aiBlocked}</p>}
+          {reconciled.length > 0 && (
+            <p className="mt-2 text-xs text-slate-400">
+              Last re-review (design v{review.ai_design_version}): {reconciled.map(([k, n]) => `${n} ${RECONCILED[k] ?? k}`).join(" · ")}.
+            </p>
+          )}
         </div>
         {safe.length > 1 && (
           <Button size="sm" onClick={() => props.onRepair(safe.map((r) => r.id))} disabled={busy}>
@@ -121,6 +152,24 @@ export function DesignReviewPanel(props: ReviewPanelProps) {
           </section>
         );
       })}
+      {reviewing && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-tone-info p-3 text-sm tone-info">
+          <Loader2 className="size-4 animate-spin" aria-hidden /> The Design Reviewer is re-checking design v{props.designVersion} (one AI call). Existing findings stay until it finishes.
+        </p>
+      )}
+      {(review.closed ?? []).length > 0 && (
+        <details className="rounded-xl bg-[var(--surface)] px-4 py-3 ring-1 ring-inset ring-[var(--line)]">
+          <summary className="cursor-pointer text-sm font-medium text-slate-200">Closed by AI re-reviews · {review.closed!.length}</summary>
+          <ul className="mt-2 space-y-2 text-xs">
+            {review.closed!.map((f) => (
+              <li key={`${f.id}-${f.reconciliation}`} className="flex flex-wrap gap-2">
+                <Badge tone={f.reconciliation === "superseded" ? "slate" : "emerald"}>{f.reconciliation === "superseded" ? "superseded" : "resolved (AI judgement)"}</Badge>
+                <span className="min-w-0 flex-1 text-slate-300">{f.message}<span className="block text-slate-500">{f.status_note}</span></span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {total === 0 && (
         <p className="flex items-center gap-2 text-sm tone-success">
           <CircleCheck className="size-4" aria-hidden /> The design passed every check.
@@ -156,7 +205,7 @@ function GroupCard({
               {count > 1 && <Badge tone={group.severity === "error" ? "rose" : "slate"}>{count} findings</Badge>}
               <Badge tone={group.source === "rule" ? "slate" : "violet"}>{group.source === "rule" ? "rule check" : "AI review"}</Badge>
               {group.source === "llm" && <Badge tone={group.status === "accepted" ? "emerald" : group.status === "revised" ? "amber" : "slate"}>
-                {group.status === "accepted" ? "accepted" : group.status === "revised" ? "revised · not re-checked" : "open"}</Badge>}
+                {group.status === "accepted" ? "accepted" : group.status === "revised" ? "revised · not re-checked" : group.status === "uncertain" ? "uncertain · not reported again" : "open"}</Badge>}
             </span>
           </div>
           {group.explanation && <p className={cn("mt-1 text-sm leading-relaxed text-slate-400", !open && "line-clamp-2")}>{group.explanation}</p>}

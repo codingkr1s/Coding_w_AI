@@ -195,6 +195,10 @@ export interface Finding {
   elements: string[];
   suggestion: string;
   source: "rule" | "llm";
+  status?: "open" | "revised" | "accepted" | "uncertain";
+  status_note?: string;
+  reconciliation?: "" | "still_open" | "new" | "uncertain" | "resolved" | "superseded";
+  first_design_version?: number;
   /** root-cause key of rule findings (empty in reports written before it existed) */
   rule?: string;
   subject?: string;
@@ -216,8 +220,8 @@ export interface FindingGroup {
   repair_ids: string[];
   /** the Architect already returned the design unchanged for this cause at the current version */
   fix_unchanged?: boolean;
-  /** AI findings: open | revised (not re-checked) | accepted by the developer */
-  status?: "open" | "revised" | "accepted";
+  /** AI findings: open | revised (not re-checked) | accepted by the developer | uncertain (not reported again) */
+  status?: "open" | "revised" | "accepted" | "uncertain";
   status_note?: string;
 }
 
@@ -249,6 +253,11 @@ export interface ReviewReport {
   findings: Finding[];
   summary: string;
   coverage: Record<string, string[]>;
+  /** design version the AI review last examined (0: none); rule findings are always for the current design */
+  ai_design_version?: number;
+  ai_reviewed_at?: number;
+  closed?: Finding[];
+  reconciled?: Record<string, number>;
 }
 
 export interface DiagramView {
@@ -423,6 +432,17 @@ export interface Proposal {
   files: Record<string, string>;
   diffs: Record<string, string>;
   applied: boolean;
+  /** repair safety (test fixes); optional for proposals stored before it existed */
+  status?: "proposed" | "validating" | "validated" | "applied" | "rejected" | "superseded";
+  scope?: "" | "code" | "tests" | "mixed";
+  dropped?: string[];
+  confidence?: string;
+  causes?: DiagnosedCause[];
+  validation?: RepairValidation | null;
+  override_reason?: string;
+  restored?: boolean;
+  created_at?: number;
+  applied_at?: number;
 }
 
 export interface JobFailure {
@@ -454,7 +474,52 @@ export interface TestsResponse {
 export type FailureCategory = "environment" | "infrastructure" | "application" | "assertion" | "test_quality" | "unknown";
 export type FailureAction = "" | "prepare_environment" | "declare_dependency" | "diagnose_code" | "review_tests" | "open_code";
 
+export interface DiagnosedCause {
+  classification: string;
+  tests: string[];
+  expected: string;
+  actual: string;
+  requirement_says: string;
+  reasoning: string;
+  confidence: "high" | "medium" | "low";
+}
+
+export type RepairOutcome = "improvement" | "no_improvement" | "regression" | "collection_failed" | "blocked" | "not_comparable";
+
+export interface RepairValidation {
+  outcome: RepairOutcome;
+  summary: string;
+  runner: string;
+  ran_at: number;
+  duration: number;
+  base_code_version: number;
+  baseline_run_version: number;
+  baseline_counts: Record<string, number>;
+  candidate_counts: Record<string, number>;
+  baseline_collected: number;
+  candidate_collected: number;
+  collection_errors: string[];
+  issues: { kind: string; path: string; symbol: string; detail: string; blocking: boolean }[];
+  delta: { fixed: string[]; regressed: string[]; still_failing: string[]; newly_skipped: string[]; missing: string[]; added: string[] };
+  targeted_fixed: number;
+  targeted_total: number;
+}
+
+/** One entry of GET /repairs: a repair proposal with its latest state (no file contents). */
+export type RepairRecord = Omit<Proposal, "files" | "diffs"> & { files: string[]; version: number };
+
+export interface FailureLocation {
+  role: "observed" | "expected_source" | "raising";
+  path: string;
+  symbol: string;
+  exists: boolean;
+}
+
 export interface FailureGroup {
+  /** where to look, by role; only paths marked exists are project files */
+  locations?: FailureLocation[];
+  /** deterministic observations that question the test itself (never a verdict) */
+  hints?: string[];
   key: string;
   category: FailureCategory;
   title: string;
@@ -481,7 +546,9 @@ export interface FailureGroup {
 export type RequirementTestState = "verified" | "failing" | "blocked_environment" | "blocked_infrastructure" | "not_run" | "unverified" | "stale";
 
 export interface TestAnalysis {
-  summary: { total: number; passed: number; failed: number; errors: number; skipped: number; failed_assertions: number; could_not_run: number; affected: number; groups: number; shared_causes?: number; probable_shared?: number; individual?: number };
+  summary: { total: number; passed: number; failed: number; errors: number; skipped: number; failed_assertions: number; could_not_run: number; affected: number; groups: number; shared_causes?: number; probable_shared?: number; individual?: number;
+    /** modules pytest could not import (not failed tests); tests that ran; the last earlier run that collected tests */
+    collection_errors?: number; executed?: number; previous_collected?: number; previous_version?: number };
   groups: FailureGroup[];
   requirements: Record<string, RequirementTestState>;
   headline: string;

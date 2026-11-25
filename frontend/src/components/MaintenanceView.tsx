@@ -318,7 +318,7 @@ function ChangeRow({ c }: { c: ChangeEntry }) {
                   − {x}
                 </div>
               ))}
-              {!r.added.length && !r.removed.length && <div className="text-slate-600">unchanged</div>}
+              {!r.added.length && !r.removed.length && <div className="text-slate-500">unchanged</div>}
             </div>
           ))}
         </div>

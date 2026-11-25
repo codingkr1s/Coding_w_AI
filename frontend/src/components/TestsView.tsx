@@ -1,14 +1,14 @@
-import { AlertTriangle, ChevronDown, CircleCheckBig, FlaskConical, History, Info, Loader2, PackageCheck, PenLine, Play, ShieldAlert, Stethoscope, Wand2 } from "lucide-react";
+import { AlertTriangle, ChevronDown, CircleCheckBig, FlaskConical, History, Info, Loader2, PackageCheck, PenLine, Play, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../lib/api";
-import { CATEGORY, CERTAINTY, groupSummary, lead, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, type Recovery } from "../lib/testing";
+import { CATEGORY, CERTAINTY, groupSummary, lead, locationActions, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, type Recovery } from "../lib/testing";
 import { testingApi } from "../lib/testingApi";
 import type { FailureCategory, FailureGroup, PreflightReport, SandboxStatus, TestCase } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
-import { DiffView } from "./CodeBlock";
 import { GateDialog, type GateInfo } from "./GateDialog";
 import { CoverageGrid } from "./testing/CoverageGrid";
+import { RepairCard, RepairHistory } from "./testing/RepairCard";
 import { ResultsBrowser, TestRow } from "./testing/ResultsBrowser";
 import { TestDraftDrawer, type Draft } from "./testing/TestDraftDrawer";
 import { TestFiles } from "./testing/TestFiles";
@@ -46,7 +46,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
   const analysis = data?.analysis ?? null;
   const preflight = data?.preflight ?? null;
   const currency = analysis?.currency ?? null;
-  const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "test_fix" ? data.proposal : null;
+  const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "test_fix"
+    && data.proposal.status !== "rejected" && data.proposal.status !== "superseded" ? data.proposal : null;
   const hasTests = (inventory?.files.length ?? 0) > 0;
   const blocking = preflight?.issues.filter((i) => i.severity === "blocking") ?? [];
   const notRun = blocking.length > 0 && (!report || preflight!.checked_at > (report.started_at ?? 0) + report.duration + 1);
@@ -125,7 +126,7 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
       <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-[var(--surface)] px-4 py-2.5 text-sm shadow-[var(--shadow)] ring-1 ring-inset ring-[var(--line)]" data-test-stage={stage}>
         <Badge tone={STAGE[stage].tone}>{working && <Loader2 className="size-3 animate-spin" aria-hidden />} {STAGE[stage].label}</Badge>
         {inventory && hasTests && <span className="text-slate-400">{inventory.files.length} test files · {inventory.total} tests</span>}
-        {report && <span className="text-slate-400">· last run on code v{report.code_version}{report.cases.length ? ` · ${report.cases.length} results` : ""} · {report.runner}</span>}
+        {report && <span className="text-slate-400">· last run on code v{report.code_version}{analysis ? ` · ${analysis.summary.total} tests ran` : ""}{analysis?.summary.collection_errors ? ` · ${analysis.summary.collection_errors} module(s) not collected` : ""} · {report.runner}</span>}
         <span className="text-slate-500">· code v{data?.code_version ?? "?"}</span>
         <NextStep stage={stage} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0} />
       </div>
@@ -194,13 +195,17 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             </section>
           )}
 
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className={cn("mb-5 grid grid-cols-2 gap-3", analysis?.summary.collection_errors ? "sm:grid-cols-6" : "sm:grid-cols-5")}>
+            {analysis?.summary.collection_errors ? (
+              <Stat label="Modules not collected" value={analysis.summary.collection_errors} tone="rose"
+                hint={analysis.summary.previous_collected ? `last run that collected: ${analysis.summary.previous_collected} tests (v${analysis.summary.previous_version})` : "their tests did not run"} />
+            ) : null}
             <Stat label="Passed" value={analysis?.summary.passed ?? data?.counts?.passed ?? 0} tone="emerald" />
             <Stat label="Failed assertions" value={analysis?.summary.failed_assertions ?? 0} tone="rose" hint="ran, wrong result" />
             <Stat label="Could not run" value={analysis?.summary.could_not_run ?? 0} tone="amber" hint="environment or setup" />
             <Stat label="Skipped" value={analysis?.summary.skipped ?? 0} />
             <Stat label="Failure groups" value={analysis?.summary.groups ?? 0}
-              hint={analysis?.summary.groups ? `${analysis.summary.shared_causes ?? 0} shared · ${analysis.summary.individual ?? 0} individual` : `${report.cases.length} tests · ${report.duration}s`} />
+              hint={analysis?.summary.groups ? `${analysis.summary.shared_causes ?? 0} shared · ${analysis.summary.individual ?? 0} individual` : `${analysis?.summary.total ?? report.cases.length} tests ran · ${report.duration}s`} />
           </div>
 
           {report.error && !notRun && (
@@ -217,27 +222,9 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             </details>
           )}
           {proposal && !historical && Object.keys(proposal.diffs).length > 0 && (
-            <Card className="mb-5 p-4">
-              <div className="mb-2 flex items-center gap-2">
-                <Stethoscope className="size-4 text-[var(--accent)]" aria-hidden />
-                <span className="text-sm font-semibold text-slate-100">Tester's diagnosis: {proposal.classification.replace("_", " ")}</span>
-              </div>
-              <p className="mb-3 whitespace-pre-wrap text-sm text-slate-300">{proposal.explanation}</p>
-              <p className="mb-2 text-sm text-slate-400">Proposed fix: {proposal.summary}</p>
-              {Object.entries(proposal.diffs).map(([path, diff]) => (
-                <div key={path} className="mb-3">
-                  <div className="mb-1 font-mono text-xs text-slate-500">{path}</div>
-                  <DiffView diff={diff} />
-                </div>
-              ))}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" disabled={state.busy} onClick={() => void run(() => api.applyProposal(projectId))}>
-                  <Wand2 className="size-4" aria-hidden /> Apply fix and re-run tests
-                </Button>
-                <span className="self-center text-xs text-slate-500">Nothing is changed until you apply it. Repair attempts used: {data?.repair_attempts ?? 0} / 3</span>
-              </div>
-            </Card>
+            <RepairCard projectId={projectId} proposal={proposal} busy={state.busy} attempts={data?.repair_attempts ?? 0} onError={setError} />
           )}
+          {!historical && <RepairHistory projectId={projectId} tick={state.tick} busy={state.busy} onError={setError} />}
 
           {groups.length > 0 && (
             <details open={!historical} className="mb-6">
@@ -264,6 +251,7 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
               <div className="space-y-2">
                 {visibleGroups.map((g) => (
                   <GroupCard key={g.key} group={g} cases={report.cases} preflight={preflight} busy={state.busy || historical}
+                    onOpenFile={(file) => void perform({ id: "open_code", label: "", ai: false, changesFiles: false, approval: false, file })}
                     onRecover={start} onSelect={onSelect} selected={selected} diagnoseCount={toDiagnose} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0} />
                 ))}
               </div>
@@ -473,8 +461,9 @@ function PreflightCard({ preflight, busy, notRun, onRecover, onRunAnyway, onChec
   );
 }
 
-function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selected, diagnoseCount, hasProposal }: {
+function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selected, diagnoseCount, hasProposal, onOpenFile }: {
   group: FailureGroup; cases: TestCase[]; preflight: PreflightReport | null; busy: boolean; onRecover: (r: Recovery) => void;
+  onOpenFile: (path: string) => void;
   onSelect: (id: string) => void; selected: string | null; diagnoseCount: number; hasProposal: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -508,6 +497,18 @@ function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selecte
         </button>
       </div>
       {!recovery && note && <p className="mt-1.5 text-xs text-slate-500">{note}</p>}
+      {locationActions(group).length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Where to look">
+          {locationActions(group).map((a) => (
+            <Button key={`${a.label}-${a.path}`} size="sm" variant="ghost" onClick={() => onOpenFile(a.path)} title={a.detail}>
+              {a.label}: <span className="font-mono">{a.path}</span>{a.detail ? <span className="text-slate-500"> ({a.detail})</span> : null}
+            </Button>
+          ))}
+        </div>
+      )}
+      {(group.hints ?? []).map((h, i) => (
+        <p key={i} className="mt-1.5 text-xs tone-warning"><span className="font-medium">Possible test assumption (observation, not a verdict):</span> {h}</p>
+      ))}
       {open && (
         <div id={`fg-${id}`} className="mt-3 space-y-3 border-t border-[var(--line)] pt-3 text-xs">
           {recovery && note && <p className="text-slate-400"><span className="font-medium text-slate-300">Recommended: </span>{note}</p>}

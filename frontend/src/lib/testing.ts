@@ -1,6 +1,6 @@
 // What the Tests view shows for a run: the root causes first, each with only the recovery that exists for it.
 // Everything here is derived from the backend's deterministic analysis and preflight; no counts are invented.
-import type { FailureCategory, FailureGroup, PreflightReport, RequirementTestState, TestAnalysis } from "./types";
+import type { FailureCategory, FailureGroup, FailureLocation, PreflightReport, Proposal, RepairOutcome, RequirementTestState, TestAnalysis } from "./types";
 
 export const CATEGORY: Record<FailureCategory, { label: string; blurb: string; ran: boolean }> = {
   environment: { label: "Environment", blurb: "The tests could not run here; the application code is not the problem yet.", ran: false },
@@ -45,10 +45,13 @@ export function recoveryFor(group: FailureGroup, preflight: PreflightReport | nu
     case "diagnose_code":
       return { recovery: { id: "diagnose", label: "Investigate with the Tester", ai: true, changesFiles: false, approval: false }, note: "One AI diagnosis for the failures that really ran; a fix comes back as a diff you approve." };
     case "open_code":
-    case "review_tests":
+    case "review_tests": {
+      const source = group.locations?.find((l) => l.role === "expected_source" && l.exists);
+      if (source) return { recovery: { id: "open_code", label: `Open ${source.path}`, ai: false, changesFiles: false, approval: false, file: source.path }, note: group.remediation };
       return group.files[0]
         ? { recovery: { id: "open_code", label: "Open affected code", ai: false, changesFiles: false, approval: false, file: group.files.find((f) => group.action === "review_tests" ? f.startsWith("tests/") : !f.startsWith("tests/")) ?? group.files[0] }, note: group.remediation }
         : { recovery: null, note: group.remediation };
+    }
     default:
       return { recovery: module ? { id: "preflight", label: "Check the test environment", ai: false, changesFiles: false, approval: false } : null, note: group.remediation };
   }
@@ -67,6 +70,21 @@ export function lead(analysis: TestAnalysis | null, preflight: PreflightReport |
   }
   if (!analysis) return null;
   const s = analysis.summary;
+  // pytest could not import a test module: that is ONE module whose tests never ran, not one failed test and not the
+  // size of the suite. Say how many tests did run, and what the last run that collected tests had (history).
+  if (s.collection_errors) {
+    const modules = s.collection_errors;
+    const first = analysis.groups.find((g) => g.key.startsWith("collection:"));
+    const previous = s.previous_collected ? ` The previous run (v${s.previous_version}) collected ${s.previous_collected} tests; that is history, not the current suite.` : "";
+    return {
+      title: "Test collection failed",
+      detail: (s.total
+        ? `pytest could not import ${modules} test module${modules === 1 ? "" : "s"}; their tests did not run. ${s.total} tests of the other modules ran: ${s.passed} passed, ${s.affected} did not pass.`
+        : `pytest could not import ${modules} test module${modules === 1 ? "" : "s"}, so no test ran. Requirements cannot be verified until the suite can be collected.`)
+        + (first ? ` Cause: ${first.title}.` : "") + previous,
+      tone: "bad",
+    };
+  }
   if (!s.affected && analysis.groups[0]) return { title: analysis.groups[0].title, detail: analysis.groups[0].explanation, tone: "warn" };
   if (!s.affected) return { title: `All ${s.passed} tests passed`, detail: analysis.stale ? "This run is from an older code version; run the tests again." : "", tone: "ok" };
   const first = analysis.groups[0];
@@ -253,4 +271,63 @@ export function outcomeCounts(cases: CaseLike[]): Record<"all" | "passed" | "fai
   const out = { all: cases.length, passed: 0, failed: 0, error: 0, skipped: 0 };
   for (const c of cases) if (c.outcome in out) out[c.outcome as "passed"] += 1;
   return out;
+}
+
+// --------------------------------------------------------------------------------------------- where to look, repairs
+
+const ROLE_LABEL: Record<FailureLocation["role"], string> = {
+  observed: "Open the test where it failed",
+  expected_source: "Open the source module",
+  raising: "Open the raising code",
+};
+
+/** Buttons for a failure group's locations: only for files that exist; the role says what the file is. */
+export function locationActions(group: FailureGroup): { label: string; path: string; detail: string }[] {
+  return (group.locations ?? []).filter((l) => l.exists).map((l) => ({
+    label: l.role === "observed" && group.key.startsWith("collection:") ? "Open the importing test" : ROLE_LABEL[l.role],
+    path: l.path,
+    detail: l.role === "expected_source" && l.symbol ? `should provide ${l.symbol}` : l.symbol ? `in ${l.symbol}` : "",
+  }));
+}
+
+export const REPAIR_OUTCOME: Record<RepairOutcome, { label: string; tone: "emerald" | "amber" | "rose" | "slate"; explain: string }> = {
+  improvement: { label: "Validated improvement", tone: "emerald", explain: "On an isolated copy, failing tests pass and no test got worse." },
+  no_improvement: { label: "No demonstrated improvement", tone: "amber", explain: "Nothing got worse, but no failing test passes with it." },
+  regression: { label: "Regression detected", tone: "rose", explain: "Tests that passed before would fail, be skipped or disappear." },
+  collection_failed: { label: "Tests cannot be collected", tone: "rose", explain: "With this change pytest cannot import a test module (or the code does not compile)." },
+  blocked: { label: "Validation blocked", tone: "amber", explain: "The candidate could not be run, so it is unverified." },
+  not_comparable: { label: "Evidence not comparable", tone: "amber", explain: "There is no test run for the current code to compare with." },
+};
+
+export type RepairStep = "diagnosed" | "candidate" | "validating" | "validated" | "applied" | "closed";
+
+/** Where a repair proposal stands, in the order the developer meets it. */
+export function repairStep(p: Proposal): RepairStep {
+  if (p.status === "applied" || p.applied) return "applied";
+  if (p.status === "rejected" || p.status === "superseded") return "closed";
+  if (p.status === "validating") return "validating";
+  if (p.validation) return "validated";
+  return Object.keys(p.diffs ?? {}).length ? "candidate" : "diagnosed";
+}
+
+/** May the normal "Apply" be offered? Only for a validated improvement (anything else needs a recorded override). */
+export function canApplyRepair(p: Proposal): boolean {
+  return repairStep(p) === "validated" && p.validation?.outcome === "improvement";
+}
+
+// ---------------------------------------------------------------------------------------------- design review freshness
+
+export interface ReviewFreshness {
+  state: "none" | "current" | "stale";
+  text: string;
+}
+
+/** Is the AI review about the design as it is now? Rule findings are always current; AI findings are not re-checked
+ *  until the developer re-runs the AI review. */
+export function reviewFreshness(aiVersion: number | undefined, designVersion: number): ReviewFreshness {
+  if (!aiVersion) return { state: "none", text: "No AI review has run for this design yet. Rule checks are current." };
+  if (aiVersion !== designVersion) {
+    return { state: "stale", text: `The design has changed since the last AI review. AI review based on design v${aiVersion}; current design v${designVersion}. Some findings may no longer apply.` };
+  }
+  return { state: "current", text: `AI review based on the current design v${designVersion}.` };
 }

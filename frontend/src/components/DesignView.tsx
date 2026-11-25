@@ -183,6 +183,8 @@ export function DesignView({ state, actions, selected, onSelect, goto, initialTa
           onSelect={onSelect}
           onRepair={(ids) => void actions.repairDesign(ids)}
           onAskArchitect={(keys) => void actions.fixDesign(keys)}
+          designVersion={meta.versions.design ?? 0}
+          onRereview={() => void actions.rereviewDesign()}
         />
       )}
       {tab === "review" && (

@@ -2,6 +2,7 @@ import type { Alignment, PendingCodeUpdate, RegenerationPreview, TestRegeneratio
 import type {
   BlueprintResponse,
   ChatContextIn,
+  RepairRecord,
   DesignProposal,
   BudgetLimits,
   BudgetResponse,
@@ -113,7 +114,14 @@ export const api = {
   declareDependency: (id: string, distribution: string, codeVersion: number) =>
     request(`/api/projects/${id}/tests/dependency`, post({ distribution, code_version: codeVersion })),
   diagnose: (id: string) => request(`/api/projects/${id}/tests/diagnose`, post()),
-  applyProposal: (id: string) => request(`/api/projects/${id}/proposal/apply`, post()),
+  /** A repair applies only after a validated improvement; `overrideReason` is the separate, recorded exception. */
+  applyProposal: (id: string, overrideReason?: string) =>
+    request(`/api/projects/${id}/proposal/apply`, post(overrideReason ? { override_reason: overrideReason } : {})),
+  validateProposal: (id: string) => request(`/api/projects/${id}/proposal/validate`, post()),
+  rejectProposal: (id: string) => request(`/api/projects/${id}/proposal/reject`, post()),
+  repairs: (id: string) => request<RepairRecord[]>(`/api/projects/${id}/repairs`),
+  restoreRepair: (id: string, proposalId: string) => request(`/api/projects/${id}/repairs/${proposalId}/restore`, post()),
+  rereviewDesign: (id: string) => request(`/api/projects/${id}/design/rereview`, post()),
   deploy: (id: string) => request<DeployResponse>(`/api/projects/${id}/deploy`),
   generateDeploy: (id: string, overrideReason?: string) =>
     request(`/api/projects/${id}/deploy/generate`, post({ override_reason: overrideReason })),

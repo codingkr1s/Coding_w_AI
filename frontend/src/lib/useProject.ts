@@ -209,6 +209,7 @@ export function useProject(projectId: string) {
         return false;
       }
     },
+    rereviewDesign: () => run(() => api.rereviewDesign(projectId)),
     resolveDesignProposal: (proposalId: string, decision: "accept" | "reject") =>
       run(() => api.resolveDesignProposal(projectId, proposalId, decision)),
     assist: (action: AssistAction, requirementId: string, text?: string) => run(() => api.assist(projectId, action, requirementId, text)),
