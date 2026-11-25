@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
 from .config import REPO_ROOT, Settings, load_settings
@@ -37,16 +37,32 @@ class CreateProject(BaseModel):
     description: str = Field(min_length=10, max_length=8000)
 
 
+ChatView = Literal["overview", "requirements", "design", "review", "code", "tests", "deploy", "preview", "maintenance",
+                   "changes", "blueprint", "verify", "evidence", "activity"]
+
+
 class ChatContext(BaseModel):
-    """What the developer is looking at when they write. The Analyst receives the real requirement, not a label;
-    on Run & Preview (`view: "preview"`) the question is answered with the real runtime state."""
+    """What the developer is looking at when they write: a hint, never proof. The orchestrator checks every id
+    against the project (assistant.resolve_focus) and reads the artefacts itself; a file must be one of the app's."""
     requirement_id: str | None = Field(default=None, pattern=r"^REQ-\d+$")
-    view: Literal["preview"] | None = None
+    view: ChatView | None = None
+    element: str | None = Field(default=None, max_length=200, pattern=r"^[\w:./ -]+$")
+    file: str | None = Field(default=None, max_length=300, pattern=r"^[\w./-]+$")
+    symbol: str | None = Field(default=None, max_length=120, pattern=r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$")
+    change_id: str | None = Field(default=None, pattern=r"^CH-\d+$")
+    failure_group: str | None = Field(default=None, max_length=300)
 
 
 class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
     context: ChatContext | None = None
+
+    @field_validator("text")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("The message is empty.")
+        return value
 
 
 class AssistIn(BaseModel):
@@ -227,6 +243,19 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         project_or_404(project_id)
         orchestrator.developer_message(project_id, body.text.strip(),
                                        body.context.model_dump() if body.context else None)
+        return {"accepted": True}
+
+    @app.get("/api/projects/{project_id}/design/proposals")
+    async def get_design_proposals(project_id: str) -> list[dict]:
+        return orchestrator.design_proposals(project_or_404(project_id))
+
+    @app.post("/api/projects/{project_id}/design/proposals/{proposal_id}/{decision}", status_code=202)
+    async def resolve_design_proposal(project_id: str, proposal_id: str, decision: Literal["accept", "reject"]) -> dict:
+        project_or_404(project_id)
+        try:
+            orchestrator.resolve_design_proposal(project_id, proposal_id, decision == "accept")
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"There is no design proposal {proposal_id}.")
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/answers", status_code=202)

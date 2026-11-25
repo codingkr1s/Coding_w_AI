@@ -287,10 +287,11 @@ async def test_interrupted_job_is_reported_after_restart(orch):
 
 # --- regressions found during the validation pass ------------------------------------------------------
 
-async def test_chat_approval_targets_the_phase_that_is_waiting(orch):
+async def test_chat_approval_never_approves_and_names_the_waiting_phase(orch):
     project = await project_with_code(orch)           # design approved, code waiting for review
     await run(orch, project, lambda: orch.developer_message(project.id, "looks good, approve"))
-    assert project.meta().phases["code"].status == "approved"   # used to re-approve the design instead
+    assert project.meta().phases["code"].status == "review"     # only the phase's own control approves
+    assert "Approve code" in project.chat()[-1]["text"]
 
 
 async def test_hand_edit_of_approved_code_returns_it_to_review_until_reconciled(orch):

@@ -95,7 +95,7 @@ async def test_a_question_on_run_and_preview_is_answered_with_the_runtime_state(
     assert r.status_code == 202
     await client.app.state.orchestrator.join(pid)
 
-    assert client.calls[-1] == "devops.explain"
+    assert client.calls[-1] == "devops.assistant"
     sent = client.last["messages"][0]["content"]
     assert "Run & Preview state (recorded by Wingman)" in sent and "$ note add  -> exit 2" in sent and "required: --text" in sent
     chat = project.chat()

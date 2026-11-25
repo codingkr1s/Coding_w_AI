@@ -151,7 +151,7 @@ async def test_chat_with_requirement_context_reaches_the_analyst_with_that_requi
     await client.post(f"/api/projects/{pid}/chat", json={"text": "Why does this exist?", "context": {"requirement_id": "REQ-3"}})
     await wait(client, pid)
     sent = client.last["messages"][0]["content"]
-    assert client.last["agent"] == "analyst" and "### Requirement in focus" in sent and '"REQ-3"' in sent
+    assert client.last["agent"] == "analyst" and "Evidence: Requirement in focus" in sent and '"REQ-3"' in sent
     developer = [m for m in project_of(client, pid).chat() if m["role"] == "developer"][-1]
     assert developer["payload"]["context"]["requirement_id"] == "REQ-3"
 

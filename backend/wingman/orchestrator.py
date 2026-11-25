@@ -28,6 +28,7 @@ from .models.requirements import Answer, AnsweredRound, Clarifications, Requirem
 from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestions
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
+from .assistant import TOPIC_AGENT, VIEW_TOPIC, AssistantMixin, is_approval_request, is_secret_request, is_shell_request
 from .changes import ChangeMixin, intent_note
 from .outcomes import operation_result
 from .failures import classify_failure, interrupted as interrupted_failure
@@ -76,7 +77,7 @@ class BusyError(Exception):
     """The agents are still working on this project."""
 
 
-class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin):
+class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin):
     def __init__(self, settings: Settings, store: ProjectStore, bus: EventBus,
                  router: LLMRouter, renderer: PlantUMLRenderer):
         self.settings = settings
@@ -858,17 +859,30 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
     # --- routing of free-form developer messages -------------------------------
 
     async def _message(self, project: Project, text: str, context: dict[str, Any] | None = None) -> None:
-        doc = project.read("requirements", RequirementsDoc)
-        rid = (context or {}).get("requirement_id")
-        if not (rid and doc and rid in {r.id for r in doc.requirements}):
-            rid = None
-        on_preview = (context or {}).get("view") == "preview" and not rid
-        payload = {"context": {"requirement_id": rid}} if rid else {"context": {"view": "preview"}} if on_preview else None
-        self._say(project, "developer", text, payload=payload)
+        """One chat message: validated focus, deterministic guards, one routing call, then either a grounded
+        explanation (read-only evidence) or a reviewable proposal. Nothing is approved or applied from here."""
+        focus = self.resolve_focus(project, context)
+        self._say(project, "developer", text, payload={"context": focus.as_payload()} if focus.as_payload() else None)
         meta = project.meta()
         phase = "requirements" if meta.phases["requirements"].status != "approved" else "design"
-        waiting = next((p for p in ("requirements", "design", "code", "tests", "deploy") if meta.phases[p].status == "review"), None)
-        approve_phase = waiting or phase
+
+        # Guards that need no AI call. An approval request never approves: it names the exact control.
+        if is_approval_request(text):
+            reply, payload = self.approval_guidance(project, text)
+            self._say(project, "coordinator", reply, payload=payload)
+            return
+        if is_secret_request(text):
+            self._say(project, "coordinator", "Wingman does not give credentials to its agents, so the Assistant cannot see "
+                      "or reveal API keys, tokens, passwords or environment variables. Provider keys are configured "
+                      "on the server (see the README); Activity & Budget shows which models are used.",
+                      payload={"mode": "scope"})
+            return
+        if is_shell_request(text):
+            self._say(project, "coordinator", "The Assistant does not run commands. What Wingman can run, it runs in "
+                      "isolated sandboxes through dedicated controls: **Run & Preview** runs the generated application's "
+                      "own commands, **P5 Run tests** runs the test suite, **P6 Run deployment checks** builds and starts "
+                      "the container. I can explain any of their results.", payload={"mode": "scope"})
+            return
 
         if not project.exists("requirements"):
             # Still clarifying: keep the note so the draft takes it into account.
@@ -878,63 +892,101 @@ class Orchestrator(ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin
                 "Noted. I'll take that into account when I draft the requirements.")
             return
 
-        summary = self._context_summary(project, meta)
-        if rid:
-            focus = next(r for r in doc.requirements if r.id == rid)
-            summary += f"\nThe developer is looking at {rid} ({focus.title}) and is talking about it."
-        runtime = self.runtime_context(project) if on_preview and self.runtime_context else ""
-        if runtime:
-            summary += "\nThe developer is on Run & Preview (using the running application), asking about it."
-        decision = await Coordinator(self._context(project)).route(phase, text, summary)
-        if runtime and decision.intent == "question":
-            # Questions about the running application go to DevOps with the real runtime state (commands, exit codes,
-            # output, startup errors). Changes and approvals keep their normal path.
-            design = project.read("design", DesignModel)
-            DevOps(self._context(project)).say(await DevOps(self._context(project)).explain_runtime(runtime, design, text),
-                                               payload={"context": {"view": "preview"}})
-            return
-        if rid and decision.intent != "approve":
+        decision = await Coordinator(self._context(project)).route(phase, text, self.routing_context(project, focus))
+        rid = focus.requirement_id
+        if rid and decision.intent == "change":
             decision = decision.model_copy(update={"target": "analyst"})  # the requirement belongs to the Analyst
         self._publish(project, {"type": "activity", "agent": "coordinator",
-                                "text": f"Routed to the {decision.target} as a {decision.intent}"})
+                                "text": f"Routed as a {decision.intent} ({decision.topic})"})
+
         if decision.intent == "approve":
-            await self._approve(project, approve_phase)
-        elif decision.target == "architect" and not project.exists("design"):
-            self._say(project, "coordinator", "There is no design yet. Approve the requirements first; "
-                      "the Architect then creates the design.", kind="notice")
-        elif decision.intent == "change" and not rid and self._downstream_exists(project):
+            reply, payload = self.approval_guidance(project, text)
+            self._say(project, "coordinator", reply, payload=payload)
+        elif decision.intent == "unclear":
+            self._say(project, "coordinator", decision.clarification or "I am not sure what you mean. Could you say which "
+                      "artefact it is about (a requirement, a class, a file, a test, a change request) and whether you "
+                      "want an explanation or a change?", payload={"mode": "clarification"})
+        elif decision.intent == "out_of_scope":
+            self._say(project, "coordinator", "That is outside what Wingman's Assistant does. It explains and changes this "
+                      "project: requirements, design, code, tests, deployment, maintenance and change requests.",
+                      payload={"mode": "scope"})
+        elif decision.intent == "other":
+            self._say(project, "coordinator", "You can ask about anything in this project (it answers from the project's "
+                      "real artefacts) or describe a change (it comes back as a proposal you review).",
+                      payload={"mode": "scope"})
+        elif decision.intent == "change":
+            await self._chat_change(project, text, decision, focus)
+        else:
+            await self._chat_question(project, text, decision, focus, phase)
+
+    async def _chat_change(self, project: Project, text: str, decision: Any, focus: Any) -> None:
+        parts = [r.strip() for r in decision.requests if r.strip()]
+        if len(parts) > 1:
+            # Several independent changes are never merged into one operation.
+            self._say(project, "coordinator", "Your message asks for several independent changes:\n"
+                      + "\n".join(f"{n}. {p}" for n, p in enumerate(parts, 1))
+                      + "\n\nEach becomes its own reviewable proposal. Send them one at a time, starting with the one "
+                      "you want first. Nothing was changed.", payload={"mode": "clarification", "requests": parts})
+            return
+        rid = focus.requirement_id
+        if self._downstream_exists(project):
             # Once a design is approved, a change can reach code and tests: it becomes a ChangePlan with an impact
-            # preview and explicit approvals instead of an immediate edit.
-            # The Coordinator only knows the Analyst and the Architect. A direct source edit, a bug or a test request
-            # is recognised from the developer's own words (deterministic), so it is not turned into a design change.
+            # preview and explicit approvals instead of an immediate edit (also for a requirement in focus).
+            # A direct source edit, a bug or a test request is recognised from the developer's own words
+            # (deterministic), so it is not turned into a design change.
             intent = classify_change(text)
             if intent.kind in ("edit", "bug", "tests", "code") and intent.confidence != "low":
                 kind, request = intent.kind, text
             else:
                 kind, request = ("requirement" if decision.target == "analyst" else "design"), decision.restated
+            if rid and rid not in request:
+                request = f"{rid}: {request}"
             plan = self._new_plan(project, kind, request, "chat")
             plan.intent_reason = intent_note(intent, kind)
+            if kind == "edit" and focus.file and not intent.files:
+                plan.file_hint = focus.file
             self._save_plan(project, plan)
             self._say(project, "coordinator", f"This change can affect approved work, so I opened **{plan.id}** in the "
                       "Change Studio. The agents analyse its impact now; nothing is applied until you approve.",
-                      kind="notice", payload={"change_id": plan.id})
+                      kind="notice", payload={"change_id": plan.id, "mode": "proposal"})
             await self._analyze_change(project, plan.id)
         elif decision.target == "analyst":
-            if decision.intent == "change" and rid:
+            if rid:
                 await self._assist_suggest(project, rid, decision.restated)
-            elif decision.intent == "change":
-                await self._propose_revision(project, decision.restated)
-            elif rid:
-                analyst = RequirementsAnalyst(self._context(project))
-                clar = project.read("clarifications", Clarifications) or Clarifications()
-                analyst.say(await analyst.explain_requirement(doc, clar, rid, "ask", text),
-                            payload={"context": {"requirement_id": rid}})
             else:
-                await self._answer_requirements(project, text)
-        elif decision.intent == "change":
-            await self._revise_design(project, decision.restated)
+                await self._propose_revision(project, decision.restated)
+        elif not project.exists("design"):
+            self._say(project, "coordinator", "There is no design yet. Approve the requirements first; "
+                      "the Architect then creates the design.", kind="notice")
         else:
-            await self._explain_design(project, text)
+            await self._propose_design_change(project, decision.restated)
+
+    async def _chat_question(self, project: Project, text: str, decision: Any, focus: Any, phase: str) -> None:
+        topic = decision.topic
+        if focus.requirement_id and topic in ("none", "requirements"):
+            topic = "requirements"
+        elif focus.view == "preview" and topic in ("none", "runtime", "deploy", "project"):
+            topic = "runtime"
+        elif topic == "none":
+            topic = VIEW_TOPIC.get(focus.view or "", "requirements" if phase == "requirements" else "design")
+        if topic == "runtime" and focus.view != "preview":
+            topic = "deploy"   # the live session state is shared only when the question is asked on Run & Preview
+        evidence = self.gather_evidence(project, topic, focus, text)
+        agent = self._assistant_agent(TOPIC_AGENT.get(topic, "architect"), project)
+        question = text if decision.restated.strip().lower() == text.strip().lower() else \
+            f"{text}\n(Interpreted with the conversation as: {decision.restated})"
+        answer = await agent.answer_with_evidence(question, "\n".join(e.render() for e in evidence),
+                                                  self.chat_history(project), focus.describe())
+        agent.say(answer, payload={"mode": "explanation", "topic": topic, "context": focus.as_payload(),
+                                   "sources": [e.title for e in evidence if e.available],
+                                   "missing": [e.title for e in evidence if not e.available]})
+
+    def _assistant_agent(self, name: str, project: Project):
+        from .agents.developer import Developer
+        from .agents.tester import Tester
+        cls = {"analyst": RequirementsAnalyst, "architect": Architect, "engineer": Developer, "tester": Tester,
+               "devops": DevOps, "coordinator": Coordinator}.get(name, Architect)
+        return cls(self._context(project))
 
     def _downstream_exists(self, project: Project) -> bool:
         return project.meta().phases["design"].status == "approved" or project.exists("code")

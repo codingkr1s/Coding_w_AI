@@ -39,6 +39,7 @@ ARTEFACTS: dict[str, str] = {
     "diagnosis": "tests/diagnosis.json",
     "proposal": "maintenance/proposal.json",
     "suggestions": "docs/suggestions.json",
+    "design_proposals": "design/proposals.json",
     "airreview": "docs/ai_review.json",
     "mutation": "tests/mutation.json",
     "preflight": "tests/preflight.json",

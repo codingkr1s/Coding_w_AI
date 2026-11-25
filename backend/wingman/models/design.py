@@ -136,3 +136,23 @@ class DesignModel(BaseModel):
 class DesignRevision(BaseModel):
     design: DesignModel
     change_summary: str = Field(description="What changed in the design and why, referencing ids and names.")
+
+
+class DesignProposal(BaseModel):
+    """A design change asked for in the chat before the design is approved. It changes nothing until the developer
+    accepts it; accepting writes it through the normal versioned path (diagrams, review)."""
+
+    id: str
+    ts: float
+    instruction: str
+    summary: str
+    base_version: int                                  # the design version the proposal was made from
+    design: DesignModel
+    diff: dict[str, list[str]] = {}
+    unrequested: dict[str, list[str]] = {}             # removed/changed elements the request did not name
+    findings: list[str] = []                           # rule findings (errors) of the proposed design
+    status: Literal["pending", "accepted", "rejected", "outdated"] = "pending"
+
+
+class DesignProposals(BaseModel):
+    items: list[DesignProposal] = []

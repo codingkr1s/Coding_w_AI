@@ -30,6 +30,8 @@ class MockProvider:
         await asyncio.sleep(self.delay)
         if request.task == "coordinator.route":
             text = json.dumps(_route(request.messages[-1]["content"]))
+        elif request.task.endswith(".assistant"):
+            text = _assistant_answer(request)
         elif request.task.startswith("analyst.assist.") or request.task in ("analyst.suggest", "analyst.review"):
             text = _requirements_assist(request)
         else:
@@ -107,17 +109,51 @@ def _bundle(request: LLMRequest) -> str | None:
 
 
 def _route(prompt: str) -> dict:
-    """Keyword routing so mock mode can still exercise every conversation path."""
+    """Keyword routing so mock mode can still exercise every conversation path (a real model reads the context)."""
     phase = re.search(r"Current phase: (\w+)", prompt)
     message = prompt.rsplit("Developer message:", 1)[-1].strip().lower()
     target = "analyst" if phase and phase.group(1) == "requirements" else "architect"
-    if re.search(r"\b(approve|looks good|lgtm)\b", message):
+    requests: list[str] = []
+    question = message.endswith("?") or message.startswith(("why", "what", "how", "explain", "which", "is ", "does ", "did "))
+    if re.search(r"\b(approve|lgtm)\b", message) and not question:
         intent = "approve"
-    elif message.endswith("?") or message.startswith(("why", "what", "how", "explain")):
+    elif len(message) < 3 or (re.fullmatch(r"[a-z]{4,}(\s+\d+)?", message) and len(re.findall(r"[aeiou]", message)) <= 1):
+        intent = "unclear"
+    elif re.search(r"\b(weather|football|recipe)\b", message):
+        intent = "out_of_scope"
+    elif re.fullmatch(r"(hi|hello|thanks|thank you)[.!]?", message):
+        intent = "other"
+    elif question:
         intent = "question"
     else:
         intent = "change"
-    return {"target": target, "intent": intent, "restated": message}
+        parts = [p.strip(" .") for p in re.split(r";|\band also\b", message) if p.strip(" .")]
+        requests = parts if len(parts) > 1 else []
+    topics = [("runtime", r"\b(command|exit code|preview)\b"), ("changes", r"\bch-\d+\b|change request"),
+              ("budget", r"\b(cost|costs|budget|spent|ai calls?)\b"), ("deploy", r"\b(docker|deploy\w*|container)\b"),
+              ("maintenance", r"\b(drift|out of sync|reconcil\w*)\b"),
+              ("verification", r"\b(coverage|not verified|acceptance criteria|verification)\b"),
+              ("tests", r"\b(tests?|failing|failures?|traceback)\b"),
+              ("code", r"\b(method|function|source|implementation|code)\b|\.py\b"),
+              ("traceability", r"\b(trace\w*|linked|links?)\b"), ("project", r"\b(blocking|next step|status)\b"),
+              ("requirements", r"\breq-\d+\b|\brequirements?\b"), ("design", r"\b(class|uml|design|decision|diagram)\b")]
+    topic = next((t for t, rx in topics if re.search(rx, message)), "none") if intent == "question" else "none"
+    return {"target": target, "intent": intent, "restated": message, "topic": topic, "requests": requests,
+            "clarification": "(mock) Which artefact do you mean, and do you want an explanation or a change?"
+            if intent == "unclear" else ""}
+
+
+def _assistant_answer(request: LLMRequest) -> str:
+    """A deterministic stand-in for a grounded answer: it names the evidence it was given (and what was missing), so
+    the UI and the tests can see what the specialist would have read. It is not an analysis."""
+    text = request.messages[-1]["content"]
+    blocks = re.findall(r"### Evidence: (.+?)\n<<<data\n(.*?)\ndata>>>", text, re.S)
+    agent = request.task.split(".")[0]
+    first = lambda body: (body.strip().splitlines() or [""])[0][:160]   # noqa: E731
+    used = [f"- **{t}**: {first(b)}" for t, b in blocks if "(NOT AVAILABLE)" not in t]
+    missing = [f"{t.replace(' (NOT AVAILABLE)', '')}: {first(b)}" for t, b in blocks if "(NOT AVAILABLE)" in t]
+    return (f"(mock {agent}) Answer based on the evidence Wingman retrieved:\n" + "\n".join(used)
+            + ("\n\nNot available: " + "; ".join(missing) if missing else ""))
 
 
 def _requirements_assist(request: LLMRequest) -> str:

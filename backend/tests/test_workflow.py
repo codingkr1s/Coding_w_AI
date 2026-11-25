@@ -83,7 +83,13 @@ async def test_requirement_edit_marks_design_stale_and_propagates(orch):
 
 async def test_design_change_without_requirement_is_flagged_not_auto_fixed(orch):
     project = await project_with_design(orch)
+    version = project.meta().versions["design"]
     await run(orch, project, lambda: orch.developer_message(project.id, "Add a priority to tasks"))
+    # A chat change before the design approval is a proposal: nothing is written until it is accepted.
+    assert project.meta().versions["design"] == version
+    assert project.chat()[-1]["kind"] == "design_proposal"
+    await run(orch, project, lambda: orch.resolve_design_proposal(project.id, "D1", True))
+    assert project.meta().versions["design"] == version + 1
     # The mock architect adds Priority for REQ-11, which the requirements do not contain yet.
     review = project.read("review", ReviewReport)
     assert any("REQ-11" in f.message and f.severity == "error" for f in review.findings)
@@ -97,8 +103,11 @@ async def test_questions_and_chat_approval(orch):
 
     await run(orch, project, lambda: orch.developer_message(project.id, "Looks good, approve"))
     meta = project.meta()
-    assert meta.phases["design"].status == "approved"
-    assert meta.phases["refinement"].status == "approved"
+    # A chat message never approves: it names the control that does.
+    assert meta.phases["design"].status == "review"
+    assert "Approve design" in project.chat()[-1]["text"] and project.chat()[-1]["payload"]["action"]["view"] == "design"
+    await run(orch, project, lambda: orch.approve(project.id, "design"))
+    assert project.meta().phases["refinement"].status == "approved"
 
 
 async def test_note_during_clarification_is_kept(orch):

@@ -55,6 +55,18 @@ class Agent:
         return result.value
 
 
+    async def answer_with_evidence(self, question: str, evidence: str, history: str, focus: str) -> str:
+        """The Assistant panel: answer one question from evidence Wingman retrieved (read-only), with the conversation."""
+        self.activity("Reading the project evidence")
+        content = "\n".join([
+            block("Conversation so far (oldest first, shortened)", history or "(no earlier messages)"),
+            block("What the developer is looking at", focus),
+            evidence,
+            block("Developer's question", f'"""\n{question}\n"""'),
+        ])
+        system = prompt("assistant_answer").replace("{role}", self.title)
+        return await self.ask(f"{self.name}.assistant", system, content, max_tokens=3000)
+
     async def investigate(self, goal: str, toolbox: "Toolbox", max_steps: int | None = None) -> str:
         """Bounded evidence gathering: the model chooses among this agent's permitted read-only tools, one per step,
         and stops with "done". Returns the observations for the agent's actual task ("" when it looked at nothing)."""

@@ -57,6 +57,8 @@ async def test_version_comparison_lists_elements_and_relationships(orch):
     await orch.join(project.id)
     orch.developer_message(project.id, "Add a priority to tasks")   # mock Architect revision: adds Priority
     await orch.join(project.id)
+    orch.resolve_design_proposal(project.id, "D1", True)           # a chat design change is applied only when accepted
+    await orch.join(project.id)
     v = project.meta().versions["design"]
     result = orch.compare_versions(project, "design", 1, v)
     assert "class:Priority" in result["diff"]["added"]
