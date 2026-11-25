@@ -82,6 +82,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   const groups = analysis?.groups ?? [];
+  const failing = (report?.cases ?? []).filter((c) => c.outcome === "failed" || c.outcome === "error").length;
+  const regenPreview = useRemote(() => (gate === "regenerate" ? api.testsRegeneratePreview(projectId) : Promise.resolve(null)), state.tick, gate === "regenerate").data;
   const filtered = groups.filter((g) => category === "all" || g.category === category);
   const visibleGroups = allGroups ? filtered : filtered.slice(0, GROUPS_SHOWN);
 
@@ -94,8 +96,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
         status={phase.status}
         actions={
           <>
-            <Button disabled={!codeApproved || state.busy} onClick={() => (hasTests ? setGate("regenerate") : void run(() => api.generateTests(projectId)))}>
-              <FlaskConical className="size-4" aria-hidden /> {hasTests ? "Regenerate tests" : "Generate tests"}
+            <Button variant={hasTests && failing > 0 ? "ghost" : "secondary"} disabled={!codeApproved || state.busy} onClick={() => (hasTests ? setGate("regenerate") : void run(() => api.generateTests(projectId)))}>
+              <FlaskConical className="size-4" aria-hidden /> {hasTests ? "Regenerate tests…" : "Generate tests"}
             </Button>
             <Button disabled={!hasTests || state.busy} onClick={() => setDraft({ path: "tests/test_added.py", content: "import pytest\n\n\n", baseSha: "", isNew: true })}>
               <PenLine className="size-4" aria-hidden /> Add a test
@@ -337,10 +339,16 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
           info={{
             title: "Regenerate the whole test suite?",
             action: "Regenerate tests",
-            happens: "The Tester writes the complete suite again from the requirements and design (AI calls). Generated test files are replaced; files you added or edited by hand are not overwritten (they are reported as conflicts).",
-            changes: (inventory?.files ?? []).filter((f) => f.origin !== "developer-edit").map((f) => f.path),
-            notVerified: ["The new tests are not evidence until they run", "To add tests for a few criteria only, use Criterion coverage instead"],
-            undo: "Every earlier version of the test files stays in the code history.",
+            happens: "The Tester writes a complete new suite from the requirements and design (AI calls). The new suite replaces the previous generated suite: generated files it no longer contains are retired to maintenance/retired-tests (restorable), so two suites never run side by side. Files you edited by hand and tests added by tracked changes (test_ch_*) are kept. Afterwards you see what was added, replaced, retired and kept, and how coverage per requirement changed.",
+            changes: regenPreview
+              ? [...regenPreview.generated.map((f) => `replace or retire: ${f}`), ...regenPreview.kept.map((f) => `keep: ${f}`)]
+              : (inventory?.files ?? []).map((f) => f.path),
+            notVerified: [
+              ...(failing > 0 ? [`The last run has ${failing} failing test${failing === 1 ? "" : "s"}. A failing test is evidence of a possible defect: investigate with the Tester first. Rewriting the tests can hide a code defect instead of fixing it.`] : []),
+              "The new tests are not evidence until they run",
+              "Code changes do not need new tests: re-run the existing ones. To add tests for a few criteria only, use Criterion coverage instead",
+            ],
+            undo: "Retired files are kept under maintenance/retired-tests; earlier versions stay in the code history (hashes and provenance).",
           }}
           onCancel={() => setGate(null)}
           onConfirm={() => { setGate(null); void run(() => api.generateTests(projectId)); }}

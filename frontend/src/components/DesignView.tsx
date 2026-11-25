@@ -9,6 +9,7 @@ import type { CompareResponse, DesignModel, HistoryEntry } from "../lib/types";
 import { DesignReviewPanel } from "./DesignReviewPanel";
 import { DiagramViewer } from "./DiagramViewer";
 import { GateDialog } from "./GateDialog";
+import { CodeUpdateBanner } from "./CodeUpdateBanner";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, cn, EmptyState, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -90,6 +91,8 @@ export function DesignView({ state, actions, selected, onSelect, goto, initialTa
           ) : null
         }
       />
+
+      {status === "approved" && <CodeUpdateBanner alignment={state.alignment} projectId={meta.id} busy={state.busy} goto={goto} />}
 
       {gateState.primary === "resolve" && (
         <Banner tone="rose" icon={<ShieldAlert className="mt-0.5 size-4 shrink-0" />}>
@@ -198,7 +201,7 @@ export function DesignView({ state, actions, selected, onSelect, goto, initialTa
             title: `Approve design v${design.version}?`,
             action: `Approve design v${design.version}`,
             happens: meta.versions.code
-              ? "This version becomes the contract for the code. If the code was built from an older design, it is marked out of date and the Change Studio can update it."
+              ? "This version becomes the contract for the code. If the code was built from an older design, Wingman opens one tracked code update in Changes (no AI call, no file written). There you request a focused diff for only the affected files and approve it; full regeneration is not needed."
               : "This version becomes the contract for the code: the Developer implements exactly these classes and signatures in P4.",
             changes: [`${model.classes.length} classes, ${model.use_cases.length} use cases, ${model.sequences.length} sequences, ${model.decisions.length} decisions`],
             verified: [

@@ -380,6 +380,10 @@ export interface CodeResponse {
     entrypoint: string;
     conflicts: string[];
     design_version: number;
+    /** files a regeneration kept because they hold an accepted repair */
+    preserved?: string[];
+    /** did the application start in the sandbox (tools/smoke.py) */
+    smoke?: import("./types-v2").SmokeCheck | null;
   } | null;
   files: CodeFileInfo[];
   version: number;
@@ -578,7 +582,8 @@ export interface ChangeEntry {
 }
 
 export interface MaintenanceResponse {
-  drift: { items: DriftItem[]; edited_files: string[]; scanned_at: number; note: string } | null;
+  drift: { items: DriftItem[]; edited_files: string[]; scanned_at: number; note: string; design_version?: number; code_version?: number } | null;
+  alignment?: import("./types-v2").Alignment;
   proposal: Proposal | null;
   changes: ChangeEntry[];
 }

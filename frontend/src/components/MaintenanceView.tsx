@@ -1,10 +1,12 @@
 import { AlertTriangle, ArrowLeftRight, Check, Clock, Radar, Send, Wand2, Wrench } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+import { driftState } from "../lib/alignment";
 import { api } from "../lib/api";
 import type { ChangeEntry, ImpactResult } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
+import { CodeUpdateBanner, openChange } from "./CodeUpdateBanner";
 import { Banner, ViewHeader } from "./ViewHeader";
 import { Badge, Button, Card, cn, EmptyState, RefChip, SectionTitle, timeAgo } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -56,6 +58,8 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
 
   const drift = data?.drift ?? null;
   const items = drift?.items.filter((i) => i.kind !== "file_edited") ?? [];
+  // The stored scan is only shown as current when it compared the current design and code versions.
+  const driftNow = driftState(data?.alignment ?? state.alignment);
   const actionable = items.filter((i) => i.severity !== "info");
   const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "sync_code" ? data.proposal : null;
 
@@ -109,6 +113,8 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
         }
       />
 
+      <CodeUpdateBanner alignment={state.alignment} projectId={projectId} busy={state.busy} goto={goto} />
+
       <Card className="mb-5 p-4">
         <SectionTitle>Change something</SectionTitle>
         <p className="mb-3 text-sm text-slate-400">
@@ -120,7 +126,7 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
           <Button onClick={() => openStudio("bug")}>Report a bug</Button>
           <Button onClick={() => openStudio("design")}>Change the design</Button>
         </div>
-        <NextSteps state={state} />
+        <NextSteps state={state} goto={goto} />
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -129,9 +135,17 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
             Design ↔ code differences {drift && <span className="font-normal text-slate-500">· scanned {timeAgo(drift.scanned_at)}</span>}
           </SectionTitle>
           {!drift && <p className="text-sm text-slate-500">No scan yet.</p>}
-          {drift && actionable.length === 0 && items.length === 0 && (
+          {drift && !driftNow.current && (
+            <Banner tone="amber" icon={<Radar className="mt-0.5 size-4 shrink-0" />}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>{driftNow.text}</span>
+                <Button size="sm" disabled={state.busy} onClick={() => api.scanDrift(projectId)}>Scan now (no AI)</Button>
+              </div>
+            </Banner>
+          )}
+          {drift && driftNow.current && actionable.length === 0 && items.length === 0 && (
             <Banner tone="sky" icon={<Check className="size-4" />}>
-              Classes, methods and signatures in the code match the design.
+              {driftNow.text}
             </Banner>
           )}
           {drift && drift.edited_files.length > 0 && (
@@ -313,14 +327,21 @@ function ChangeRow({ c }: { c: ChangeEntry }) {
   );
 }
 
-function NextSteps({ state }: { state: ViewProps["state"] }) {
+function NextSteps({ state, goto }: { state: ViewProps["state"]; goto: (view: string) => void }) {
   const p = state.meta!.phases;
-  const steps: string[] = [];
+  const pending = state.alignment?.pending_change;
+  const steps: ReactNode[] = [];
   if (p.requirements.status === "review") steps.push("Approve the requirements (Requirements tab) so the Architect updates the design.");
-  if (p.design.status === "review") steps.push("Review and approve the design (Design tab).");
-  if (p.code.status === "stale") steps.push("Bring the code up to date: “Update code from design” below, or regenerate in the Code tab.");
-  if (p.tests.status === "stale") steps.push("Regenerate or re-run the tests (Tests tab).");
-  if (p.deploy.status === "stale") steps.push("Regenerate the deployment files (Deployment tab).");
+  if (p.design.status === "review") steps.push("Review and approve the design (Architecture tab).");
+  if (pending) {
+    steps.push(<>Review the tracked code update <button className="underline underline-offset-2" onClick={() => openChange(pending.id, goto)}>{pending.id}</button> (a focused diff; no full regeneration).</>);
+  } else if (p.code.status === "stale") {
+    steps.push(state.alignment?.code_state === "update_required"
+      ? "Create the code update for the approved design (banner above), then review its diff."
+      : "The code is out of date; re-run the tests to see whether it still behaves as specified.");
+  }
+  if (p.tests.status === "stale") steps.push("Re-run the existing tests (Tests tab). Rewrite tests only when a requirement changed or the Tester diagnoses a test defect.");
+  if (p.deploy.status === "stale") steps.push("Validate the deployment again (Deployment tab).");
   if (!steps.length) return null;
   return (
     <div className="mt-3 rounded-lg bg-amber-500/[0.07] p-3 text-xs text-amber-100 ring-1 ring-amber-400/20">
@@ -328,8 +349,8 @@ function NextSteps({ state }: { state: ViewProps["state"] }) {
         <AlertTriangle className="size-3.5" /> Next steps to restore consistency
       </div>
       <ol className="list-decimal pl-5">
-        {steps.map((s) => (
-          <li key={s}>{s}</li>
+        {steps.map((s, i) => (
+          <li key={i}>{s}</li>
         ))}
       </ol>
     </div>

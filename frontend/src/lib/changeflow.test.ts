@@ -114,3 +114,24 @@ test("an edit waiting for approval says the file is unchanged", () => {
   assert.match(headline(p).text, /file is unchanged until you apply it/);
   assert.equal(actionsFor(p)[0].label, "Apply the edit");
 });
+
+test("the code update after an Architecture approval requests a proposal; it never re-approves the design", () => {
+  const p = plan("awaiting_approval", { kind: "design", source: "design_approval", design_from: 6, design_to: 7, resolution_options: ["propose_code", "keep_code"] });
+  const actions = actionsFor(p);
+  assert.deepEqual(actions.map((a) => a.id), ["approve", "approve", "reject"]);
+  assert.match(actions[0].label, /focused code proposal \(1 AI call\)/);
+  assert.ok((actions[0] as { primary?: boolean }).primary);
+  assert.match(headline(p).text, /Design v7 is approved, but the code was built from design v6/);
+  const diff = plan("awaiting_code_approval", { kind: "design", source: "design_approval", design_to: 7, code_files: 1 });
+  assert.deepEqual(actionsFor(diff).map((a) => a.id), ["approve-code", "reject"]);
+  assert.match(headline(diff).text, /already approved/);
+});
+
+test("passing regression tests with untested new behaviour is not 'verified by tests'", () => {
+  const verification = { ran_at: 0, code_version: 15, tests_ran: true, runner: "docker", passed: 120, failed: 0, errors: 0, failing_tests: [],
+    affected_requirements: {}, structural_differences: 0, note: "", evidence: "executed" as const, untested_symbols: ["BookingService.get_active_booking_count"] };
+  const done = plan("completed", { kind: "design", applied: ["design v8", "code v15 (1 file(s))"], verification });
+  assert.notEqual(statusBadge(done).text, "Verified by tests");
+  assert.match(statusBadge(done).text, /Regression passed/);
+  assert.match(completionText(done), /no test covers the new BookingService\.get_active_booking_count/);
+});

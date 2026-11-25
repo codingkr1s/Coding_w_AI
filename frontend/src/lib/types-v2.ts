@@ -68,7 +68,7 @@ export interface ChangeGate {
 
 export interface ChangeOutcome {
   state: "verified_by_tests" | "reused_evidence" | "verified_structurally" | "unverified_behaviour" | "partially_verified"
-    | "stale" | "failed" | "applied" | "restored" | "none";
+    | "regression_passed" | "stale" | "failed" | "applied" | "restored" | "none";
   label: string;
   detail: string;
 }
@@ -94,6 +94,12 @@ export interface ChangeVerification {
   /** executed = the tests ran after the change; reused = not re-run, the previous run is still valid by content */
   evidence?: "executed" | "reused" | "not_run" | "";
   evidence_note?: string;
+  /** public classes/methods/functions the change added, and those no test refers to */
+  new_symbols?: string[];
+  untested_symbols?: string[];
+  /** start check of the changed application */
+  smoke?: "passed" | "failed" | "environment" | "inconclusive" | "not_checked" | "";
+  smoke_detail?: string;
 }
 
 export interface ElementDiff {
@@ -137,7 +143,11 @@ export interface ChangePlan {
   error: string;
   llm_calls: number;
   llm_cached: number;
+  /** studio | chat | maintenance | design_approval (the code update after a design approved in Architecture) */
   source: string;
+  /** design_approval: the design the code was built from, and the approved design it is carried to */
+  design_from?: number;
+  design_to?: number;
   restorable?: boolean;
   /** the missing precondition when the plan cannot continue (also derived for older failed plans) */
   blocker?: Blocker | "";
@@ -465,4 +475,66 @@ export interface ToolEvent {
   status?: "ok" | "rejected" | "error";
   args?: Record<string, unknown>;
   chars?: number;
+}
+
+/** A tracked change that carries the code to the approved design (GET /api/projects/{id} -> alignment). */
+export interface PendingCodeUpdate {
+  id: string;
+  status: ChangeStatus;
+  source: string;
+  design_from: number;
+  design_to: number;
+  code_files: number;
+  files: string[];
+}
+
+export interface SmokeCheck {
+  status: "passed" | "failed" | "environment" | "inconclusive" | "not_checked";
+  kind: string;
+  command: string;
+  category: string;
+  detail: string;
+  runner: string;
+  code_version: number;
+  checked_at: number;
+}
+
+/** One answer for every page: is the code built from the approved design, and is the drift result current? */
+export interface Alignment {
+  code_state: "none" | "current" | "update_pending" | "awaiting_code_approval" | "update_required";
+  design_version: number;
+  approved_design_version: number;
+  design_in_review?: boolean;
+  code_version: number;
+  code_design_version: number;
+  pending_change: PendingCodeUpdate | null;
+  drift: { current: boolean; structural: number | null; edited_files: number | null; scanned_design_version: number; scanned_code_version: number } | null;
+  smoke: SmokeCheck | null;
+}
+
+/** GET /code/regenerate-preview */
+export interface RegenerationPreview {
+  available: boolean;
+  reason?: string;
+  design_version: number;
+  approved_design_version: number;
+  code_design_version: number;
+  code_version: number;
+  layers: string[];
+  model_calls: { min: number; max: number };
+  files: { path: string; origin: string; generation: number; kind: string; fate: "regenerated" | "repaired" | "hand_edited" }[];
+  repaired: string[];
+  hand_edited: string[];
+  tests: string[];
+  deploy: boolean;
+  pending_change: PendingCodeUpdate | null;
+}
+
+/** GET /tests/regenerate-preview */
+export interface TestRegenerationPreview {
+  files: { path: string; fate: "generated" | "hand_edited" | "change_test" }[];
+  generated: string[];
+  kept: string[];
+  last_run_failing: number;
+  last_run_total: number;
 }

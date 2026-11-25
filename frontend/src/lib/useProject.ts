@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "./api";
+import type { Alignment } from "./types-v2";
 import type {
   AssistAction,
   ChatMessage,
@@ -32,6 +33,8 @@ export interface ProjectState {
   busy: boolean;
   busyLabel: string;
   pendingQuestions: boolean;
+  /** is the code built from the approved design, is a tracked update pending, is the drift result current */
+  alignment: Alignment | null;
   chat: ChatMessage[];
   requirements: RequirementsResponse | null;
   design: DesignResponse | null;
@@ -58,6 +61,7 @@ export function useProject(projectId: string) {
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("");
   const [pendingQuestions, setPendingQuestions] = useState(false);
+  const [alignment, setAlignment] = useState<Alignment | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [requirements, setRequirements] = useState<RequirementsResponse | null>(null);
   const [design, setDesign] = useState<DesignResponse | null>(null);
@@ -85,6 +89,7 @@ export function useProject(projectId: string) {
     if (!data.busy) setBusyLabel("");
     else if (data.meta.job?.label) setBusyLabel(data.meta.job.label);
     setPendingQuestions(data.pending_questions);
+    setAlignment(data.alignment ?? null);
   }, [projectId]);
 
   const loadRequirements = useCallback(async () => setRequirements(await api.requirements(projectId)), [projectId]);
@@ -116,7 +121,11 @@ export function useProject(projectId: string) {
     ]).catch(report);
 
     const source = new EventSource(`/api/projects/${projectId}/events`);
-    source.onopen = () => setConnected(true);
+    // (Re)connected, also after a server restart: reload the persisted state, since events were missed meanwhile.
+    source.onopen = () => {
+      setConnected(true);
+      Promise.all([loadProject(), loadHistory()]).catch(report);
+    };
     source.onerror = () => setConnected(false);
     source.onmessage = (message) => {
       const event = JSON.parse(message.data) as WingmanEvent;
@@ -224,6 +233,7 @@ export function useProject(projectId: string) {
     busy,
     busyLabel,
     pendingQuestions,
+    alignment,
     chat,
     requirements,
     design,

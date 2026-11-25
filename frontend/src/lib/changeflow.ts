@@ -62,7 +62,12 @@ const RESOLUTION_LABEL: Record<string, string> = {
   design_to_code: "Update the code to match the design",
   defer: "Defer (keep the differences listed)",
   close: "Close the report without a code change",
+  propose_code: "Request a focused code proposal (1 AI call)",
+  keep_code: "Keep the code as it is",
 };
+
+/** The code update that follows a design approved in Architecture (the design is already authoritative). */
+export const isContinuation = (plan: Pick<ChangePlan, "source">) => plan.source === "design_approval";
 
 export const MAX_REPAIR_ROUNDS = 2;
 
@@ -130,6 +135,12 @@ export function actionsFor(plan: ChangePlan): ChangeAction[] {
   }
   switch (plan.status) {
     case "awaiting_approval":
+      if (isContinuation(plan)) {
+        return [
+          ...plan.resolution_options.map((r, i) => ({ id: "approve" as const, label: RESOLUTION_LABEL[r] ?? r, resolution: r, primary: i === 0 })),
+          { id: "reject", label: "Reject (the code stays out of date)" },
+        ];
+      }
       if (plan.kind === "code" || (plan.kind === "bug" && plan.resolution_options.length)) {
         return [
           ...plan.resolution_options.map((r, i) => ({ id: "approve" as const, label: RESOLUTION_LABEL[r] ?? r, resolution: r, primary: i === 0 && r !== "defer" })),
@@ -144,6 +155,12 @@ export function actionsFor(plan: ChangePlan): ChangeAction[] {
     case "awaiting_code_approval": {
       const n = plan.code_changes?.length ?? plan.code_files ?? 0;
       const apply = plan.kind === "edit" ? `Apply the edit${n > 1 ? ` (${n} files)` : ""}` : n ? `Apply ${n} file change${n === 1 ? "" : "s"} and verify` : "Apply and verify";
+      if (isContinuation(plan)) {
+        return [
+          { id: "approve-code", label: apply, primary: true },
+          { id: "reject", label: "Reject the code update" },
+        ];
+      }
       if (plan.applied.length && plan.kind !== "edit") {
         return [
           { id: "approve-code", label: apply, primary: true },
@@ -191,8 +208,9 @@ export function completionText(plan: ChangePlan): string {
   const testsPassed = !!v?.tests_ran && !(v.failed + v.errors);
   const before = v?.preexisting_failures?.length ?? 0;
   // Executed after the change, reused (not re-run, still valid by content) and not run are never mixed up.
+  const untested = v?.untested_symbols ?? [];
   const testsLine = v?.tests_ran
-    ? testsPassed ? `The tests ran after the change: ${v.passed} passed.`
+    ? testsPassed ? `The tests ran after the change: ${v.passed} passed.${untested.length ? ` That is the regression suite: no test covers the new ${list(untested)} yet.` : ""}`
       : before === v.failed + v.errors ? `The tests ran after the change: ${v.passed} passed; ${before} were already failing before it, no new failure.`
         : `${v.failed + v.errors - before} test(s) fail that passed before.`
     : v?.evidence === "reused"
@@ -223,12 +241,20 @@ export function headline(plan: ChangePlan): { text: string; needsYou: boolean } 
     case "blocked":
       return { text: "Wingman cannot continue with this request yet. Nothing was changed.", needsYou: true };
     case "awaiting_approval":
+      if (isContinuation(plan)) {
+        return {
+          text: `Design v${plan.design_to} is approved, but the code was built from design v${plan.design_from}. Request a focused code proposal for the affected files (one AI call), or keep the code if it already fits. Nothing has been written.`,
+          needsYou: true,
+        };
+      }
       return plan.kind === "code"
         ? { text: "Choose how to resolve the differences. Nothing has been changed yet.", needsYou: true }
         : { text: "The plan is ready for your review. Nothing has been applied yet.", needsYou: true };
     case "awaiting_code_approval":
       return {
-        text: plan.kind === "edit"
+        text: isContinuation(plan)
+          ? `Design v${plan.design_to} is already approved. Review the code diff that carries the code to it; no file is written until you approve.`
+          : plan.kind === "edit"
           ? "Review the edit below. The file is unchanged until you apply it."
           : plan.applied.length
             ? `Step 1 of 2 is approved: ${list(plan.applied)} ${plan.applied.length === 1 ? "is" : "are"} written and authoritative (restorable). Step 2: review the code diff; no file is written until you approve. Rejecting it restores step 1.`
@@ -248,10 +274,18 @@ export function headline(plan: ChangePlan): { text: string; needsYou: boolean } 
     case "conflict":
       return { text: "The project changed since this plan was made, so nothing was applied. Analyse it again.", needsYou: true };
     case "rejected":
+      if (isContinuation(plan)) {
+        return { text: plan.steps.some((s) => s.action === "Superseded") ? "Superseded: the code was updated another way. Nothing of this plan was applied." : `Rejected. Nothing was written; design v${plan.design_to} stays approved and the code stays marked out of date.`, needsYou: false };
+      }
       return { text: "Rejected. " + (plan.applied.length ? `The code was not changed; ${list(plan.applied)} ${plan.applied.length === 1 ? "was" : "were"} kept on purpose, so the code is marked stale. Restore to undo ${plan.applied.length === 1 ? "it" : "them"}.` : "Nothing was applied."), needsYou: plan.applied.length > 0 };
     case "restored":
       return { text: "The state before this change was restored.", needsYou: false };
   }
+}
+
+/** The label of a plan's kind; the code update after an Architecture approval has its own. */
+export function kindLabel(plan: Pick<ChangePlan, "kind" | "source">): string {
+  return isContinuation(plan) ? "Code update for an approved design" : KIND_LABEL[plan.kind];
 }
 
 export const KIND_LABEL: Record<ChangeKind, string> = {
@@ -290,6 +324,7 @@ export function statusBadge(plan: Pick<ChangePlan, "status" | "kind" | "verifica
     if (!plan.applied.length) return { text: "Closed", tone: "slate" };
     if (plan.outcome?.state === "stale") return { text: "Verification stale", tone: "amber" };
     if (plan.outcome?.state === "partially_verified") return { text: "Partially verified", tone: "sky" };
+    if (plan.outcome?.state === "regression_passed" || (v?.untested_symbols?.length && v.tests_ran && !(v.failed + v.errors))) return { text: "Regression passed · new code untested", tone: "sky" };
     if (v?.evidence === "reused") return { text: "Applied · evidence reused", tone: "sky" };
     if (v?.tests_ran && !(v.failed + v.errors)) return { text: "Verified by tests", tone: "emerald" };
     if (v?.tests_ran && (v.preexisting_failures?.length ?? 0) === v.failed + v.errors) return { text: "Applied · no new failures", tone: "sky" };

@@ -1,3 +1,4 @@
+import type { Alignment, PendingCodeUpdate, RegenerationPreview, TestRegenerationPreview } from "./types-v2";
 import type {
   BlueprintResponse,
   BudgetLimits,
@@ -34,11 +35,20 @@ export class ApiError extends Error {
   }
 }
 
+/** The request never got an answer (server stopped or restarted, connection lost). Whether a POST reached the server is
+ *  unknown, so the message says to reload the state before repeating an action (approvals are idempotent anyway). */
+export const UNREACHABLE = "Wingman did not answer (the server stopped, restarted or the connection dropped). Nothing is lost: reload to see the current state before repeating the action.";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-  });
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch {
+    throw new ApiError(0, UNREACHABLE);
+  }
   if (!response.ok) {
     let detail = response.statusText;
     try {
@@ -60,7 +70,7 @@ export const api = {
   createProject: (name: string, description: string) =>
     request<ProjectMeta>("/api/projects", post({ name, description })),
   project: (id: string) =>
-    request<{ meta: ProjectMeta; busy: boolean; pending_questions: boolean }>(`/api/projects/${id}`),
+    request<{ meta: ProjectMeta; busy: boolean; pending_questions: boolean; alignment?: Alignment }>(`/api/projects/${id}`),
   chat: (id: string) => request<ChatMessage[]>(`/api/projects/${id}/chat`),
   /** `view: "preview"`: the message was written on Run & Preview; the backend adds the runtime state to the question. */
   sendMessage: (id: string, text: string, requirementId?: string | null, view?: string) =>
@@ -82,8 +92,13 @@ export const api = {
     request<{ path: string; content: string }>(`/api/projects/${id}/code/file?path=${encodeURIComponent(path)}`),
   saveCodeFile: (id: string, path: string, content: string) =>
     request(`/api/projects/${id}/code/file?path=${encodeURIComponent(path)}`, { method: "PUT", body: JSON.stringify({ content }) }),
-  generateCode: (id: string, overwrite = false, overrideReason?: string) =>
-    request(`/api/projects/${id}/code/generate`, post({ overwrite, override_reason: overrideReason })),
+  generateCode: (id: string, overwrite = false, overrideReason?: string, replaceRepaired = false) =>
+    request(`/api/projects/${id}/code/generate`, post({ overwrite, override_reason: overrideReason, replace_repaired: replaceRepaired })),
+  /** what a full regeneration would touch (deterministic, before any AI call) */
+  regeneratePreview: (id: string) => request<RegenerationPreview>(`/api/projects/${id}/code/regenerate-preview`),
+  testsRegeneratePreview: (id: string) => request<TestRegenerationPreview>(`/api/projects/${id}/tests/regenerate-preview`),
+  /** create or reuse the tracked code update for the approved design (no AI call) */
+  continueDesign: (id: string) => request<{ pending_change: PendingCodeUpdate | null }>(`/api/projects/${id}/changes/continue-design`, post()),
   tests: (id: string) => request<TestsResponse>(`/api/projects/${id}/tests`),
   generateTests: (id: string, overwrite = false) => request(`/api/projects/${id}/tests/generate`, post({ overwrite })),
   runTests: (id: string, force = false) => request(`/api/projects/${id}/tests/run`, post({ force })),

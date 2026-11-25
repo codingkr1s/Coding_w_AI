@@ -9,6 +9,9 @@ import type { CodeResponse, Deviation } from "../lib/types";
 import { CodeBlock } from "./CodeBlock";
 import { Drawer } from "./Drawer";
 import { GateDialog } from "./GateDialog";
+import { codeUpdateText } from "../lib/alignment";
+import { CodeUpdateBanner } from "./CodeUpdateBanner";
+import { RegenerateDialog } from "./RegenerateDialog";
 import { ViewHeader, Banner } from "./ViewHeader";
 import { Button, Card, cn, EmptyState, RefChip } from "./ui";
 import type { ViewProps } from "./Workspace";
@@ -74,10 +77,11 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
   const jobOp = state.meta!.job?.op;
   const steps = jobOp ? state.trail.filter((a) => a.op === jobOp) : [];
   const [starting, setStarting] = useState(false);
-  const generate = async (overwrite?: boolean) => {
+  const [regen, setRegen] = useState(false);
+  const generate = async (overwrite?: boolean, replaceRepaired = false) => {
     setStarting(true);
     try {
-      await (overwrite === undefined ? api.generateCode(projectId) : api.generateCode(projectId, overwrite));
+      await (overwrite === undefined ? api.generateCode(projectId) : api.generateCode(projectId, overwrite, undefined, replaceRepaired));
     } catch (e) {
       setFileError((e as Error).message);
     } finally {
@@ -162,8 +166,8 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
           <>
             {blocking.length > 0 ? (
               <>
-                <Button variant="ghost" disabled={state.busy} onClick={() => void generate(false)}>
-                  <Hammer className="size-4" aria-hidden /> Regenerate
+                <Button variant="ghost" disabled={state.busy} onClick={() => setRegen(true)}>
+                  <Hammer className="size-4" aria-hidden /> Regenerate…
                 </Button>
                 {reviewing && (
                   <Button variant="ghost" disabled={state.busy || phase.status === "stale"} onClick={() => setGate(true)}>
@@ -176,8 +180,8 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
               </>
             ) : (
               <>
-                <Button variant={reviewing ? "secondary" : "ghost"} disabled={state.busy} onClick={() => void generate(false)}>
-                  <Hammer className="size-4" aria-hidden /> Regenerate
+                <Button variant={reviewing && state.alignment?.code_state !== "update_pending" ? "secondary" : "ghost"} disabled={state.busy} onClick={() => setRegen(true)}>
+                  <Hammer className="size-4" aria-hidden /> Regenerate…
                 </Button>
                 {reviewing && (
                   <Button variant="primary" disabled={state.busy || phase.status === "stale"} onClick={() => setGate(true)}>
@@ -202,10 +206,21 @@ export function CodeView({ state, actions, selected, onSelect, goto }: ViewProps
           project's idea or architecture, so differences from the design are expected here and say nothing about a real model.
         </Banner>
       )}
-      {phase.status === "stale" && (
+      <CodeUpdateBanner alignment={state.alignment} projectId={projectId} busy={state.busy} goto={goto} />
+      {phase.status === "stale" && !codeUpdateText(state.alignment) && (
         <Banner tone="amber" icon={<AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}>
-          The design changed after this code was generated. Update it through <button className="underline" onClick={() => goto("changes")}>Changes</button> or regenerate it.
+          {phase.note || "The code is out of date."} Re-run the tests and validate the deployment; the files themselves are unchanged.
         </Banner>
+      )}
+      {manifest.smoke && manifest.smoke.status !== "passed" && manifest.smoke.code_version === codeVersion && (
+        <Banner tone={manifest.smoke.status === "failed" ? "rose" : "sky"} icon={<AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}>
+          <b>{manifest.smoke.status === "failed" ? "The application does not start." : "Start check not conclusive."}</b> {manifest.smoke.detail}
+          {manifest.smoke.status === "failed" && " Approval is blocked until it starts; the Tester or a code change can fix it."}
+        </Banner>
+      )}
+      {regen && (
+        <RegenerateDialog projectId={projectId} goto={goto} onCancel={() => setRegen(false)}
+          onConfirm={(replaceRepaired) => { setRegen(false); void generate(false, replaceRepaired); }} />
       )}
       {manifest.conflicts.length > 0 && (
         <Banner tone="amber" icon={<AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}>

@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { agentMeta } from "../lib/agents";
 import { api } from "../lib/api";
-import { actionsFor, blockerDetail, CHANGE_STEPS, compactSteps, headline, isActive, KIND_LABEL, positionOf, statusBadge, type ChangeAction } from "../lib/changeflow";
+import { actionsFor, blockerDetail, CHANGE_STEPS, compactSteps, headline, isActive, isContinuation, kindLabel, positionOf, statusBadge, type ChangeAction } from "../lib/changeflow";
 import type { ChangeCategory, ChangeKind, ChangePlan, ChangeSuggestion, CodeChange, ImpactItem, Requirement } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { DiffView } from "./CodeBlock";
@@ -137,7 +137,7 @@ export function ChangeStudioView({ state, onSelect, selected, goto }: ViewProps)
             >
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-slate-500">{p.id}</span>
-                <span className="text-[11px] text-slate-500">{KIND_LABEL[p.kind] ?? p.kind}</span>
+                <span className="text-[11px] text-slate-500">{kindLabel(p)}</span>
                 {isActive(p.status) && <Loader2 className="ml-auto size-3.5 animate-spin text-slate-500" aria-label="working" />}
               </div>
               <div className="mt-0.5 line-clamp-2 text-sm text-slate-200">{p.request}</div>
@@ -356,9 +356,10 @@ function PlanDetail({ projectId, changeId, tick, busy, requirements, onSelect, s
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-slate-500">{plan.id}</span>
-          <Badge tone="slate">{KIND_LABEL[plan.kind] ?? plan.kind}</Badge>
+          <Badge tone="slate">{kindLabel(plan)}</Badge>
           <PlanStatus plan={plan} />
           {plan.source === "chat" && <Badge tone="indigo">from the chat</Badge>}
+          {isContinuation(plan) && <Badge tone="indigo">design v{plan.design_from} → v{plan.design_to} · approved in Architecture</Badge>}
           <span className="ml-auto text-xs text-slate-500" title="AI calls spent on this change (cached answers cost nothing)">
             {plan.llm_calls} AI call{plan.llm_calls === 1 ? "" : "s"}{plan.llm_cached ? ` · ${plan.llm_cached} from cache` : ""}
           </span>
@@ -679,6 +680,27 @@ function gateFor(plan: ChangePlan, action: ChangeAction): GateInfo {
   const restoreNote = "Restore returns requirements, design and the touched files to the snapshot taken before applying; every version stays in the history.";
   switch (action.id) {
     case "approve":
+      if (isContinuation(plan)) {
+        const files = plan.affected_files.filter((f) => f.endsWith(".py") && !f.startsWith("tests/"));
+        return action.resolution === "keep_code"
+          ? {
+              title: "Keep the code as it is?",
+              action: action.label,
+              happens: `Wingman checks that the code matches design v${plan.design_to} structurally (no AI). If it does, the code is recorded as implementing design v${plan.design_to}; no file is changed. If it does not, nothing is recorded and you can request a code proposal instead.`,
+              verified: ["Structure: compared with the approved design before anything is recorded"],
+              notVerified: ["Behaviour described in the design (method descriptions, decisions): only the existing tests show it"],
+              undo: restoreNote,
+            }
+          : {
+              title: "Request a focused code proposal?",
+              action: action.label,
+              happens: `One Developer AI call (plus up to two tool steps) proposes a diff for only the affected modules. Design v${plan.design_to} is already approved, so nothing is approved again here, and no file is written: you review the diff in the next step.`,
+              changes: files.length ? files.map((f) => `may change: ${f}`) : ["No source module maps to the changed design elements"],
+              verified: ["Affected files from the design diff, the trace graph and the AST comparison (no AI)"],
+              notVerified: ["The proposed code: review the diff before approving it"],
+              undo: "Nothing is written by this step. Reject the diff afterwards to leave the code unchanged.",
+            };
+      }
       if (plan.kind === "code" || action.resolution) {
         const what: Record<string, string> = {
           code_to_design: "The design takes over the structure of the code (deterministic, no AI). The diagrams are regenerated and the design needs your approval again.",
