@@ -506,7 +506,10 @@ class LifecycleMixin:
                       + ("the design is not approved (it changed or was never approved). Approve the design first."
                          if meta.phases["design"].status != "approved" else
                          f"it was built from design v{manifest.design_version}, the approved design is v{approved_design}. "
-                         "Update the code first (Code tab or Change Studio).")
+                         "Update the code first (Code tab or Change Studio)."
+                         if manifest.design_version != approved_design else
+                         "it is marked out of date (" + (meta.phases["code"].note or "stale") + "). Re-run the drift scan "
+                         "or update the code first.")
                       + " Or approve with an explicit override reason (recorded).", kind="notice")
             return
         if behind:
@@ -1453,7 +1456,8 @@ class LifecycleMixin:
             # (Architecture), and the code waits with it. Tests and deployment cannot proceed before both are approved.
             self._phase(project, "design", "review", "Updated from the code; review and approve")
             self._phase(project, "refinement", "review", "Updated from the code; review and approve")
-            if project.meta().phases["code"].status in ("review", "approved"):
+            if project.meta().phases["code"].status in ("review", "approved", "stale"):
+                # the code IS what the new design describes: it is no longer stale, it waits for approval
                 self._phase(project, "code", "review", "Implements the design taken from the code; approve it after the design")
             await self._review(project, auto_fix=False, semantic=False)   # rule checks only: no AI call, as announced
             self._record_change(project, "code_to_design", "; ".join(changes), before, self._snapshot(project), ["design"])

@@ -323,3 +323,16 @@ async def test_r18_the_maintenance_change_endpoint_opens_a_tracked_change(client
     await orch.join(pid)
     assert r.status_code == 202 and r.json()["change_id"].startswith("CH-")
     assert project.meta().versions["requirements"] == version        # nothing was written directly
+
+
+async def test_r19_code_that_was_stale_waits_for_approval_after_code_to_design(orch):
+    # found by the lifecycle browser check: stale code stayed stale after it became the source of the design, and
+    # "approve code" was refused with "built from design v3, the approved design is v3"
+    project = await project_with_code(orch)
+    orch._phase(project, "code", "stale", "The design changed")
+    add_method(project)
+    await run(orch, project, lambda: orch.reconcile(project.id, "code_to_design"))
+    assert project.meta().phases["code"].status == "review"
+    await run(orch, project, lambda: orch.approve(project.id, "design", "reviewed"))
+    await run(orch, project, lambda: orch.approve(project.id, "code"))
+    assert project.meta().phases["code"].status == "approved"
