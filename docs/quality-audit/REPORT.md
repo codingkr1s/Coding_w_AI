@@ -294,7 +294,7 @@ automatische Code-Freigabe nach code→design. Sie prüfen jetzt `review` und an
 
 **Ergebnisse:**
 - 19 neue Tests in `test_quality_audit_2.py`, alle vorher rot (gegen `b8d1d13` bzw. ohne Fix), nachher grün.
-- Backend in 9 Paketen: 591 passed, 9 skipped, 0 failed. Ein Docker-Test schlug einmal unter RAM-Druck fehl
+- Backend in 9 Paketen: 562 passed, 8 skipped, 0 failed (vorher 543; +19 neue Tests). Ein Docker-Test schlug einmal unter RAM-Druck fehl
   („image did not build“) und lief einzeln grün.
 - Frontend: 137/137 Unit-Tests, `tsc` und Build sauber.
 - Browser (Mock-Server 8031, frischer Workspace): Lifecycle 51/51, reliability-check, assistant-check, browser-smoke
