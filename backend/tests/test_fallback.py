@@ -84,7 +84,9 @@ async def test_consent_or_auto_uses_the_fallback_with_attribution(settings):
 async def test_fallback_answer_is_validated_with_the_same_schema(settings):
     gem = Scripted("g", ['{"x": 1}', '{"x": 1}', '{"x": 1}'])
     router = make_router(settings, ["a:m"], a=Scripted("a", [outage()] * 3), g=gem)
-    with pytest.raises(ProviderError, match="no valid Point"):
+    # The fallback's answer is validated with the same schema. Its failure is reported like the primary's (an
+    # LLMUnavailableError the job can classify), not as a raw ProviderError (quality audit QA-27).
+    with pytest.raises(LLMUnavailableError, match="no valid Point"):
         await complete(router, scope("auto"))
 
 

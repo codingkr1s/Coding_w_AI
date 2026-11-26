@@ -47,7 +47,7 @@ class CodeWriter:
         if not relative or relative.startswith(("/", "\\")) or ":" in relative or "\x00" in relative:
             raise UnsafePathError(f"absolute or malformed path: {relative!r}")
         parts = Path(relative.replace("\\", "/")).parts
-        if ".." in parts or any(p in FORBIDDEN_PARTS or p.startswith(".git") for p in parts):
+        if ".." in parts or any(p in FORBIDDEN_PARTS or p.startswith((".git", ".env")) for p in parts):
             raise UnsafePathError(f"path not allowed: {relative!r}")
         target = (self.root / Path(*parts)).resolve()
         if not target.is_relative_to(self.root):
@@ -75,7 +75,8 @@ class CodeWriter:
         if not self.root.exists():
             return []
         return sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*")
-                      if p.is_file() and not any(part in FORBIDDEN_PARTS or part.startswith(".pytest") for part in p.parts))
+                      if p.is_file() and not any(part in FORBIDDEN_PARTS or part.startswith((".pytest", ".env"))
+                                                 for part in p.relative_to(self.root).parts))
 
     # --- writing ---------------------------------------------------------------------------------
 

@@ -43,14 +43,15 @@ ALLOWED: dict[str, set[str]] = {
     "analyzing": {"awaiting_approval", "awaiting_code_approval", "failed", "verification_failed", "blocked"},
     "awaiting_approval": {"applying", "rejected", "conflict", "analyzing"},
     "applying": {"awaiting_code_approval", "verifying", "completed", "failed"},
-    "awaiting_code_approval": {"applying", "rejected", "conflict", "analyzing"},
+    # verification_failed: a REPAIR diff (the change is already applied and verified as failing) was rejected
+    "awaiting_code_approval": {"applying", "rejected", "conflict", "analyzing", "verification_failed"},
     "verifying": {"completed", "verification_failed", "failed"},
     "verification_failed": {"analyzing", "restored", "completed"},
     "completed": {"restored"},
     "failed": {"analyzing", "restored", "rejected"},
     "blocked": {"analyzing", "rejected"},
     "rejected": {"analyzing", "restored"},       # restored: a code diff rejected after the plan gate wrote artefacts
-    "conflict": {"analyzing"},
+    "conflict": {"analyzing", "restored"},       # restored: the plan gate had written artefacts before the conflict
     "restored": set(),
 }
 
@@ -157,6 +158,11 @@ class ChangePlan(BaseModel):
     resolution: str = ""
 
     code_changes: list[CodeChange] = []
+    # What the code gate actually wrote, per file (a repair diff replaces code_changes; the restore and the
+    # "changed since applied" check need what is on disk because of this plan).
+    written_changes: list[CodeChange] = []
+    # Tests that failed before the plan's first write (the baseline every later verification compares with).
+    baseline_failures: list[str] | None = None
     code_base_version: int = 0
     code_note: str = ""
 

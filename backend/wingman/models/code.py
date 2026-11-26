@@ -141,9 +141,8 @@ class TestCaseResult(BaseModel):
 def is_collection_error(case: "TestCaseResult") -> bool:
     """pytest reports a module it could not import as ONE error entry (no test name inside the module): it stands for
     an unknown number of tests that never ran, not for one failed test."""
-    return case.outcome == "error" and ("collection failure" in case.message.lower() or "error collecting" in case.message.lower()
-                                        or (not case.file and "::" not in case.id.split(".py", 1)[-1] and "." in case.name
-                                            and not case.name.startswith("test")))
+    message = case.message.strip().lower()
+    return case.outcome == "error" and (message.startswith("collection failure") or message.startswith("error collecting"))
 
 
 class TestReport(BaseModel):
@@ -164,6 +163,7 @@ class TestReport(BaseModel):
     # hash, so a later version can be compared by content (deployment-only or comment-only changes keep it valid).
     fingerprint: dict[str, str] = {}
     raw: dict[str, str] = {}
+    image: str = ""                       # the test environment (image) the run used; "" when not recorded
 
     @property
     def counts(self) -> dict[str, int]:

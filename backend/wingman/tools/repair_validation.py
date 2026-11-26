@@ -69,20 +69,23 @@ def public_symbols(text: str) -> set[str] | None:
     return out
 
 
-def _tests(text: str) -> dict[str, tuple[int, int]] | None:
-    """test function name -> (assert statements, requirement markers)."""
+def _tests(text: str) -> dict[str, tuple[int, int, int]] | None:
+    """test function name -> (assert statements, requirement markers, skip/xfail marks or calls)."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
         return None
-    out: dict[str, tuple[int, int]] = {}
+    out: dict[str, tuple[int, int, int]] = {}
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
             asserts = sum(isinstance(n, ast.Assert) or (isinstance(n, ast.Call) and getattr(n.func, "attr", "") in
                                                        ("raises", "assert_called_once_with", "assert_called_with"))
                           for n in ast.walk(node))
             markers = sum("requirement" in ast.unparse(d) or "criterion" in ast.unparse(d) for d in node.decorator_list)
-            out[node.name] = (asserts, markers)
+            skips = sum(any(k in ast.unparse(d) for k in ("skip", "xfail")) for d in node.decorator_list) + sum(
+                isinstance(n, ast.Call) and getattr(n.func, "attr", "") in ("skip", "xfail", "importorskip")
+                for n in ast.walk(node))
+            out[node.name] = (asserts, markers, skips)
     return out
 
 
@@ -123,8 +126,11 @@ def static_issues(before: dict[str, str], after: dict[str, str], sources: dict[s
                 issues.append(ValidationIssue(kind="removed_test", path=path, symbol=name,
                                               detail=f"The change removes the test {name} from {path}."))
             for name in sorted(set(old_tests) & set(new_tests)):
-                (a0, m0), (a1, m1) = old_tests[name], new_tests[name]
-                if m1 < m0:
+                (a0, m0, s0), (a1, m1, s1) = old_tests[name], new_tests[name]
+                if s1 > s0:
+                    issues.append(ValidationIssue(kind="weakened_test", path=path, symbol=name,
+                                                  detail=f"{name} is now skipped or expected to fail: it would stop checking."))
+                elif m1 < m0:
                     issues.append(ValidationIssue(kind="weakened_test", path=path, symbol=name,
                                                   detail=f"{name} loses its requirement marker: coverage would drop."))
                 elif a1 < a0:
@@ -153,7 +159,7 @@ def compare(baseline: list[TestCaseResult], candidate: list[TestCaseResult]) -> 
         fixed=sorted(t for t, o in old.items() if o in bad and new.get(t) == "passed"),
         regressed=sorted(t for t, o in old.items() if o == "passed" and new.get(t) in bad),
         still_failing=sorted(t for t, o in old.items() if o in bad and new.get(t) in bad),
-        newly_skipped=sorted(t for t, o in old.items() if o == "passed" and new.get(t) == "skipped"),
+        newly_skipped=sorted(t for t, o in old.items() if o in ("passed", "failed", "error") and new.get(t) == "skipped"),
         missing=sorted(t for t in old if t not in new),
         added=sorted(t for t in new if t not in old),
     )
@@ -188,12 +194,15 @@ def judge(baseline: TestReport | None, cases: list[TestCaseResult], run_error: s
         if delta.regressed:
             parts.append(f"{len(delta.regressed)} previously passing test(s) fail")
         if delta.newly_skipped:
-            parts.append(f"{len(delta.newly_skipped)} previously passing test(s) are skipped")
+            parts.append(f"{len(delta.newly_skipped)} test(s) that ran before are now skipped")
         if delta.missing:
             parts.append(f"{len(delta.missing)} test(s) of the baseline are missing")
         return "regression", "Regression: " + "; ".join(parts) + ".", delta
     if blocking:
         return "regression", "Blocked by the static checks: " + "; ".join(i.detail for i in blocking[:3]), delta
+    if delta.fixed and targeted and not set(delta.fixed) & targeted:
+        return "no_improvement", (f"{len(delta.fixed)} other test(s) pass with the candidate, but none of the "
+                                  f"{len(targeted)} it was meant to fix; no regression."), delta
     if delta.fixed:
         aimed = len([t for t in delta.fixed if t in targeted]) if targeted else len(delta.fixed)
         return "improvement", (f"{len(delta.fixed)} failing test(s) pass with the candidate"

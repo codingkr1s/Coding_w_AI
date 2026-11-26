@@ -51,6 +51,7 @@ class LLMResult:
     model: str                      # "provider:model" that produced it
     usage: Usage = field(default_factory=Usage)
     attempts: int = 1
+    truncated: bool = False         # free text cut off at the token limit (never cached)
 
 
 class LLMRouter:
@@ -134,7 +135,7 @@ class LLMRouter:
                     messages=messages, schema=schema, json_schema=json_schema,
                     max_tokens=max_tokens, effort=config.effort, on_event=on_event, scope=scope,
                 )
-                if cache_key is not None and scope is not None and scope.cache is not None:
+                if cache_key is not None and scope is not None and scope.cache is not None and not result.truncated:
                     stored = result.value.model_dump(mode="json") if isinstance(result.value, BaseModel) else result.value
                     scope.cache.put(cache_key, {"value": stored, "model": result.model, "agent": agent, "task": task})
                 return result
@@ -212,10 +213,15 @@ class LLMRouter:
         def tagged(event: dict[str, Any]) -> None:
             _emit(on_event, {**event, "fallback_from": base["fallback_from"], "fallback_reason": reason})
 
-        result = await self._complete_with(
-            provider, cfg.model.partition(":")[2], cfg.model, agent=agent, task=task, system=system, messages=messages,
-            schema=schema, json_schema=json_schema, max_tokens=max_tokens, effort=effort, on_event=tagged, scope=scope,
-            ceiling=cfg.max_output_tokens)
+        try:
+            result = await self._complete_with(
+                provider, cfg.model.partition(":")[2], cfg.model, agent=agent, task=task, system=system, messages=messages,
+                schema=schema, json_schema=json_schema, max_tokens=max_tokens, effort=effort, on_event=tagged, scope=scope,
+                ceiling=cfg.max_output_tokens)
+        except QuotaExhaustedError as e:
+            raise ProviderQuotaError(f"{message} The fallback {cfg.model} is out of quota too: {e}") from e
+        except ProviderError as e:
+            raise LLMUnavailableError(f"{message} The fallback {cfg.model} failed as well: {e}") from e
         if key is not None and scope is not None and scope.cache is not None:
             stored = result.value.model_dump(mode="json") if isinstance(result.value, BaseModel) else result.value
             scope.cache.put(key, {"value": stored, "model": result.model, "agent": agent, "task": task,
@@ -253,7 +259,9 @@ class LLMRouter:
             })
 
             if schema is None:
-                return LLMResult(response.text, response.model, total, attempt)
+                result = LLMResult(response.text, response.model, total, attempt)
+                result.truncated = response.stop_reason == "max_tokens"
+                return result
             try:
                 value = schema.model_validate(extract_json(response.text))
                 return LLMResult(value, response.model, total, attempt)

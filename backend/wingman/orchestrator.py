@@ -28,7 +28,7 @@ from .models.requirements import Answer, AnsweredRound, Clarifications, Requirem
 from .models.requirements_ai import AiReview, ReviewIssue, Suggestion, Suggestions
 from .models.review import ReviewReport
 from .store import EventBus, Project, ProjectStore
-from .assistant import TOPIC_AGENT, VIEW_TOPIC, AssistantMixin, is_approval_request, is_secret_request, is_shell_request
+from .assistant import TOPIC_AGENT, VIEW_TOPIC, AssistantMixin, is_approval_request, is_secret_request, is_shell_request, redact
 from .changes import ChangeMixin, intent_note
 from .outcomes import operation_result
 from .failures import classify_failure, interrupted as interrupted_failure
@@ -151,6 +151,8 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
             raise KeyError(issue_id)
         if issue.status != "open":
             raise SuggestionError("This finding was already resolved.")
+        if accept and review.requirements_version != project.meta().versions.get("requirements", 0):
+            raise SuggestionError("The requirements changed after this review. Run the review again for a current fix.")
         version = None
         if accept:
             if not issue.fix:
@@ -246,6 +248,13 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         if self.is_busy(project_id):
             raise BusyError("The agents are still working; try again in a moment.")
         project = self.store.get(project_id)
+        ids = [r.id for r in doc.requirements]
+        bad = [i for i in ids if not re.fullmatch(r"REQ-\d+", i)]
+        dupes = sorted({i for i in ids if ids.count(i) > 1})
+        if bad or dupes or not ids:
+            raise SuggestionError("Not saved: " + ("there must be at least one requirement" if not ids else
+                                  ("ids must look like REQ-<number>: " + ", ".join(bad[:5]) if bad else
+                                   "duplicate ids: " + ", ".join(dupes))) + ".")
         old = project.read("requirements", RequirementsDoc)
         if old == doc:
             return project.meta().versions.get("requirements", 0)
@@ -277,6 +286,22 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         return op.op_id
 
     async def _run(self, project_id: str, label: str, job: Job, phase: str = "") -> None:
+        try:
+            await self._run_job(project_id, label, job, phase)
+        except Exception:   # the job's own errors are handled inside; this is the bookkeeping around it
+            log.exception("job bookkeeping failed while %s", label)
+        finally:
+            # Never leave a project "busy" (every endpoint would answer 409 until a restart).
+            if project_id in self._running:
+                log.error("job bookkeeping failed while %s; releasing the project", label)
+                self._running.discard(project_id)
+                self._ops.pop(project_id, None)
+                try:
+                    self._publish(self.store.get(project_id), {"type": "busy", "busy": False})
+                except Exception:
+                    log.exception("could not publish the busy=false event")
+
+    async def _run_job(self, project_id: str, label: str, job: Job, phase: str = "") -> None:
         project = self.store.get(project_id)
         meta = project.meta()
         op = self._ops.get(project_id)
@@ -516,6 +541,14 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
     # --- P2/P3: design and refinement ----------------------------------------
 
     async def _generate_design(self, project: Project) -> None:
+        try:
+            await self._generate_design_run(project)
+        except Exception:
+            self._phase(project, "design", "failed", "Design generation or its review failed; approve the requirements "
+                        "again to retry")
+            raise
+
+    async def _generate_design_run(self, project: Project) -> None:
         self._phase(project, "design", "active", "The Architect is designing")
         requirements = project.read("requirements", RequirementsDoc)
         architect = Architect(self._context(project))
@@ -576,6 +609,15 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         report = await reviewer.review(design, requirements, semantic=semantic)
         if semantic:
             report.ai_design_version, report.ai_reviewed_at = project.meta().versions.get("design", 0), time.time()
+            earlier_ai = [f for f in (previous.findings if previous else []) if f.source == "llm"]
+            if earlier_ai:
+                # A new AI review after a revision: keep ids, accepted decisions and history (never re-number findings
+                # the developer already decided on); what is not reported again is "uncertain", not "fixed".
+                from .tools.review_reconcile import reconcile
+                current, closed, counts = reconcile(earlier_ai, [f for f in report.findings if f.source == "llm"],
+                                                    {}, design, report.ai_design_version)
+                report.findings = [f for f in report.findings if f.source != "llm"] + current
+                report.closed, report.reconciled = closed + (previous.closed if previous else [])[:40], counts
         elif previous is not None:
             # No new AI review: the earlier AI findings stay visible, labelled with the version they were made for.
             report.ai_design_version, report.ai_reviewed_at = previous.ai_design_version, previous.ai_reviewed_at
@@ -883,6 +925,14 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
     # --- P7 (first step): carry requirement changes into the design -----------
 
     async def _propagate(self, project: Project) -> None:
+        try:
+            await self._propagate_run(project)
+        except Exception:
+            if project.meta().phases["design"].status == "active":
+                self._phase(project, "design", "failed", "Carrying the requirement changes into the design failed")
+            raise
+
+    async def _propagate_run(self, project: Project) -> None:
         meta = project.meta()
         requirements = project.read("requirements", RequirementsDoc)
         design = project.read("design", DesignModel)
@@ -921,6 +971,7 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         explanation (read-only evidence) or a reviewable proposal. Nothing is approved or applied from here."""
         focus = self.resolve_focus(project, context)
         self._say(project, "developer", text, payload={"context": focus.as_payload()} if focus.as_payload() else None)
+        text = redact(text)
         meta = project.meta()
         phase = "requirements" if meta.phases["requirements"].status != "approved" else "design"
 
@@ -1067,6 +1118,16 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         elif phase in ("design", "refinement"):
             if not project.exists("design"):
                 self._say(project, "system", "There is no design to approve yet.", kind="notice")
+                return
+            if meta.phases["design"].status in ("active", "failed", "locked") and not override:
+                self._say(project, "system", f"The design cannot be approved while it is {meta.phases['design'].status}: "
+                          "it was not (completely) generated and reviewed. Approve the requirements again to retry, or "
+                          "approve with an explicit override reason.", kind="notice")
+                return
+            if meta.phases["requirements"].status != "approved" and not override:
+                self._say(project, "system", "The requirements changed and are not approved. Approve them first, so the "
+                          "design (and later the code) implements approved requirements, or approve with an explicit "
+                          "override reason.", kind="notice")
                 return
             if meta.phases["design"].status == "stale":
                 self._say(project, "system", "The design is out of date with the requirements. Approve the "

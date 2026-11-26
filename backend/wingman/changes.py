@@ -176,6 +176,9 @@ class ChangeMixin:
 
     def retarget_change(self, project_id: str, change_id: str, kind: str, file: str = "") -> None:
         """Analyse a stopped plan again as another kind, or with a file the developer picked. History is kept."""
+        from .orchestrator import BusyError
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
         project = self.store.get(project_id)
         plan = self.get_change(project, change_id)
         if kind not in ("requirement", "design", "code", "bug", "tests", "edit"):
@@ -247,6 +250,15 @@ class ChangeMixin:
             self._move(project, plan, "rejected", "developer", "Dismissed the request", "Nothing was applied.", "info")
             self._record_change(project, "change_rejected", f"{plan.id} dismissed: {plan.request[:150]}")
             return plan
+        if plan.status == "awaiting_code_approval" and plan.verification is not None and plan.repair_rounds:
+            # A repair diff: the change itself is applied and its verification failed. Rejecting the repair keeps that
+            # state as it is (nothing is restored); the plan's record of the written code is the one before the repair.
+            plan.code_changes = list(plan.written_changes) or plan.code_changes
+            self._move(project, plan, "verification_failed", "developer", "Rejected the repair diff",
+                       "The repair was not written. The change stays applied with its failed verification; repair it "
+                       "again, or restore the change.", "info")
+            self._record_change(project, "change_rejected", f"{plan.id} repair diff rejected")
+            return plan
         partial = plan.status == "awaiting_code_approval" and bool(plan.applied)
         if plan.source == CONTINUATION:
             self._move(project, plan, "rejected", "developer", "Rejected the code update",
@@ -310,18 +322,34 @@ class ChangeMixin:
             raise ChangeError(f"{plan.id} has not written anything, so there is nothing to restore.")
         if not plan.can_move_to("restored") and plan.status not in ("rejected",):
             raise ChangeError(f"{plan.id} cannot be restored while it is {plan.status.replace('_', ' ')}.")
-        newer = self._changed_since_applied(project, plan)
+        newer = self._changed_since_applied(project, plan) + self._artefacts_changed_since(project, plan)
         if newer:
             raise ChangeError(f"{', '.join(newer)} changed after {plan.id} was applied. Restoring would overwrite that newer "
                               "work, so nothing was restored. Restore or undo the later change first, or edit the file by hand.")
         self._launch(project_id, f"restoring the state before {plan.id}", lambda p: self._restore_change(p, change_id))
+
+    @staticmethod
+    def _written_versions(plan: ChangePlan) -> dict[str, int]:
+        """artefact -> the version this plan wrote ("requirements v4", "design v7" in plan.applied)."""
+        out: dict[str, int] = {}
+        for entry in plan.applied:
+            m = re.match(r"(requirements|design) v(\d+)", entry)
+            if m:
+                out[m.group(1)] = max(out.get(m.group(1), 0), int(m.group(2)))
+        return out
+
+    def _artefacts_changed_since(self, project: Project, plan: ChangePlan) -> list[str]:
+        """Requirements/design this plan wrote that have newer versions now (a restore would undo that later work)."""
+        meta = project.meta()
+        return [f"{name} (v{v} → v{meta.versions.get(name, 0)})" for name, v in self._written_versions(plan).items()
+                if meta.versions.get(name, 0) > v]
 
     def _changed_since_applied(self, project: Project, plan: ChangePlan) -> list[str]:
         """Files this plan wrote whose content is now neither what it wrote nor what was there before (newer work)."""
         writer = CodeWriter(project)
         before = plan.snapshot.files if plan.snapshot else {}
         changed = []
-        for change in plan.code_changes:
+        for change in plan.written_changes or plan.code_changes:
             try:
                 now = writer.read(change.path)
             except Exception:
@@ -1314,6 +1342,9 @@ class ChangeMixin:
                 meta.approved_versions["code"] = version
             project.save_meta(meta)
             plan.applied.append(f"code v{version} ({len(files)} file(s))")
+            by_path = {c.path: c for c in plan.written_changes}
+            by_path.update({c.path: c for c in plan.code_changes})
+            plan.written_changes = list(by_path.values())
             self._step(plan, "tool:writer", f"Wrote {len(files)} file(s) through the guarded writer",
                        "; ".join(notes) if notes else ", ".join(files))
             self._save_plan(project, plan)
@@ -1376,6 +1407,7 @@ class ChangeMixin:
             self._account(project, plan)
             self._move(project, plan, "awaiting_code_approval", "system", "Code diff ready for your review")
         else:
+            self._move(project, plan, "verifying", "system", "Checked the proposal")
             self._finish(project, plan, "verification_failed", "No code change proposed",
                          "The Developer returned no file change, so the differences remain. Try again, or update the design from the code.",
                          "warning")
@@ -1387,7 +1419,11 @@ class ChangeMixin:
         manifest = self._manifest(project)
         has_tests = manifest is not None and any(f.kind == "test" for f in manifest.files)
         before = project.read("testrun", TestReport) if has_tests else None
-        baseline = {c.id for c in before.cases if c.outcome in ("failed", "error")} if before else set()
+        if plan.baseline_failures is None:
+            # The first verification: the latest run is from before the plan wrote code. A repair's verification keeps
+            # this baseline, so failures the change caused never turn into "already failing".
+            plan.baseline_failures = sorted({c.id for c in before.cases if c.outcome in ("failed", "error")} if before else set())
+        baseline = set(plan.baseline_failures)
         comment_only = plan.kind == "edit" and bool(plan.code_changes) and all(c.category == "comments" for c in plan.code_changes)
         reuse = self._currency(project, before) if (comment_only and before is not None and before.cases) else None
         if reuse is not None and reuse.valid:
@@ -1461,8 +1497,9 @@ class ChangeMixin:
                    "ok" if v.tests_ran and not new_failures and not v.preexisting_failures else "warning")
         self._step(plan, "tool:drift", f"Structure: {structural} difference(s) between design and code", "",
                    "ok" if not structural else "warning")
+        not_run = has_tests and report is not None and not v.tests_ran
         failed = (report is not None and v.tests_ran and bool(new_failures)) or structural > 0 or bool(v.files_mismatch) \
-            or v.smoke == "failed"
+            or v.smoke == "failed" or not_run
         if v.untested_symbols:
             self._step(plan, "tool:tests", "New behaviour without a test",
                        f"No test refers to {', '.join(v.untested_symbols)}. The regression suite passing does not show that "
@@ -1489,6 +1526,7 @@ class ChangeMixin:
                          + (f"{len(new_failures)} test(s) fail that passed before. " if new_failures else "")
                          + (f"{structural} structural difference(s) remain. " if structural else "")
                          + (f"The application does not start: {v.smoke_detail} " if v.smoke == "failed" else "")
+                         + (f"The tests could not run, so the change is unverified: {v.note or 'no results'}. " if not_run else "")
                          + "Repair it (the Tester diagnoses the failures), or restore the previous state.", "warning")
         elif plan.kind == "edit":
             self._finish(project, plan, "completed", "File edit applied",
@@ -1601,17 +1639,22 @@ class ChangeMixin:
         snap = plan.snapshot
         meta = project.meta()
         restored: list[str] = []
-        if snap.versions.get("requirements") and meta.versions.get("requirements") != snap.versions["requirements"]:
+        wrote = self._written_versions(plan)
+        if "requirements" in wrote and snap.versions.get("requirements") and meta.versions.get("requirements") != snap.versions["requirements"]:
             old = project.version("requirements", snap.versions["requirements"], RequirementsDoc)
             if old is not None:
                 v = self._save_requirements(project, old, agent="developer", summary=f"Restored the state before {plan.id}")
                 restored.append(f"requirements v{v}")
+                meta = project.meta()
                 if snap.approved_versions.get("requirements") == snap.versions["requirements"]:
-                    meta = project.meta()
                     meta.approved_versions["requirements"] = v
                     project.save_meta(meta)
                     self._phase(project, "requirements", "approved", f"Restored before {plan.id}")
-        if snap.versions.get("design") and project.meta().versions.get("design") != snap.versions["design"]:
+                else:   # it was not approved before the plan: the approval the plan wrote is undone with it
+                    meta.approved_versions["requirements"] = snap.approved_versions.get("requirements", 0)
+                    project.save_meta(meta)
+                    self._phase(project, "requirements", "review", f"Restored before {plan.id}; not approved")
+        if "design" in wrote and snap.versions.get("design") and project.meta().versions.get("design") != snap.versions["design"]:
             old_design = project.version("design", snap.versions["design"], DesignModel)
             if old_design is not None:
                 v = await self._save_design(project, old_design, agent="developer", summary=f"Restored the state before {plan.id}")

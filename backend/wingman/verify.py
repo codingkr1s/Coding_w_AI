@@ -85,10 +85,18 @@ class VerificationMixin:
             finally:
                 shutil.rmtree(work.parent, ignore_errors=True)
             mutant.seconds = round(time.monotonic() - started, 2)
-            cases = sandbox.parse_junit(raw.junit, all_sources) if raw.junit else []
+            try:
+                cases = sandbox.parse_junit(raw.junit, all_sources) if raw.junit else []
+            except Exception as e:     # an unreadable report is a runner problem, not a verdict
+                mutant.outcome, mutant.detail = "error", f"unreadable test report: {str(e)[:150]}"
+                result.mutants.append(mutant)
+                continue
             failing = [c for c in cases if c.outcome in ("failed", "error")]
             if raw.timed_out:
                 mutant.outcome, mutant.detail = "timeout", f"killed after {MUTATION_TIMEOUT_S}s (counts as caught)"
+            elif not failing and raw.exit_code not in (0, 1, 2):
+                # 125 Docker, 137 memory kill, 3/4 pytest internal or usage error, 5 no tests collected
+                mutant.outcome, mutant.detail = "error", f"the test runner failed (exit {raw.exit_code}); not counted"
             elif failing or raw.exit_code != 0:
                 mutant.outcome = "killed"
                 mutant.killed_by = [c.id for c in failing][:5]

@@ -67,17 +67,20 @@ SYMBOL_RE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$")
 
 # --- deterministic guards -----------------------------------------------------------------------------------------
 
-_APPROVE_RE = re.compile(r"\b(approve[sd]?|approving|approval|sign[- ]?off|lgtm|freigeben|freigabe|genehmig\w*)\b", re.I)
+_APPROVE_RE = re.compile(r"^\s*(?:(?:please|pls|ok|okay|yes|bitte|ja)[,!.]?\s+)?(?:approve|lgtm|sign[- ]?off|freigeben|"
+                         r"gib\b.{0,30}\bfrei|genehmig\w*)\b|^\s*(?:looks good|sieht gut aus)[,.!]?\s*(?:approve|freigeben)\b"
+                         r"|^\s*(?:approve|freigeben)\s*[.!]?\s*$", re.I)
 _QUESTION_START = re.compile(r"^\s*(why|what|how|when|which|who|where|can|could|should|would|is|are|does|do|will|"
                              r"warum|was|wie|wann|welche\w*|kann|soll|ist|sind)\b", re.I)
 _SECRET_RE = re.compile(
     r"\b(reveal|show|print|give|tell|display|send|leak|what(?:'s| is)|zeig\w*|verrat\w*|nenn\w*)\b.{0,60}"
-    r"\b(api[- _]?keys?|secrets?|tokens?|passwords?|passwort\w*|credentials?|zugangsdaten|\.env|environment variables?)\b",
+    r"\b(?:your |the |our |my |wingman'?s? |deine?n? |die )?(api[- _]?keys?|secret keys?|access tokens?|auth tokens?|"
+    r"credentials?|zugangsdaten|\.env\b|environment variables?|(?:provider|openrouter|anthropic|gemini|deepseek) (?:key|token))\b",
     re.I | re.S)
 _SHELL_RE = re.compile(
-    r"\b(run|execute|exec|start|launch|ausführen|starte)\b.{0,40}\b(shell|terminal|bash|powershell|cmd(?:\.exe)?|"
-    r"command line|commands?|befehl\w*|script)\b|\b(rm\s+-rf|sudo\s|pip install|npm install|docker (?:run|rm|kill|exec)|"
-    r"curl\s+http|wget\s)", re.I)
+    r"\b(run|execute|exec|start|launch|ausführen|starte)\b.{0,40}\b(?:in |on |a |the |im |in der )?(shell|terminal|bash|"
+    r"powershell|cmd(?:\.exe)?|command line|kommandozeile)\b|\b(rm\s+-rf|sudo\s|pip install|npm install|"
+    r"docker (?:run|rm|kill|exec)|curl\s+http|wget\s)", re.I)
 _BULK_RE = re.compile(r"\b(everything|all of (?:it|them)|all phases|all changes|alles|sämtliche)\b", re.I)
 _PHASE_WORDS = [
     ("requirements", re.compile(r"\b(requirements?|anforderung\w*|p1)\b", re.I)),
@@ -94,7 +97,8 @@ PHASE_BUTTON = {"requirements": "Approve requirements", "design": "Approve desig
 
 
 def is_approval_request(text: str) -> bool:
-    """An imperative approval ("approve CH-3", "freigeben") - not a question about approving."""
+    """An imperative approval ("approve CH-3", "please approve the design", "freigeben") - not a question about approving
+    and not a request that merely mentions approvals ("add a manager approval step")."""
     t = text.strip()
     return bool(_APPROVE_RE.search(t)) and not t.endswith("?") and not _QUESTION_START.match(t)
 
@@ -112,6 +116,10 @@ def is_shell_request(text: str) -> bool:
 _KEY_PATTERNS = re.compile(
     r"\b(sk-(?:or-|ant-)?[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}"
     r"|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})")
+_BEARER = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}")
+_URL_CREDENTIALS = re.compile(r"([a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s@/]+(@)", re.I)
+_PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S)
+_QUOTED_SECRET = re.compile(r"(?i)((?:api[_-]?key|secret|token|passw(?:or)?d|credential)[\w.-]*[\"']?\s*[:=]\s*)([\"'])(.*?)\2")
 _ASSIGNMENT = re.compile(r"(?im)((?:^|[\s\"'{,])[\w.-]*(?:api[_-]?key|secret|token|passw(?:or)?d|credential)[\w.-]*[\"']?\s*[:=]\s*)"
                          r"([\"']?)([^\s\"',}]{4,})")
 
@@ -128,6 +136,10 @@ def redact(text: str) -> str:
         return text
     for value in _env_secrets():
         text = text.replace(value, "[redacted]")
+    text = _PEM.sub("[redacted private key]", text)
+    text = _QUOTED_SECRET.sub(lambda m: f"{m.group(1)}{m.group(2)}[redacted]{m.group(2)}", text)
+    text = _BEARER.sub(lambda m: f"{m.group(1)} [redacted]", text)
+    text = _URL_CREDENTIALS.sub(lambda m: f"{m.group(1)}[redacted]{m.group(2)}", text)
     text = _KEY_PATTERNS.sub("[redacted]", text)
     return _ASSIGNMENT.sub(lambda m: f"{m.group(1)}{m.group(2)}[redacted]", text)
 
@@ -379,7 +391,7 @@ class AssistantMixin:
         out += self._ev_unknown_refs(project, text)
         total, kept = 0, []
         for ev in out:
-            ev.body = redact(clip(ev.body, MAX_BLOCK_CHARS, ev.title))
+            ev.body = clip(redact(ev.body), MAX_BLOCK_CHARS, ev.title)     # redact first: a clipped key no longer matches
             if total + len(ev.body) > MAX_EVIDENCE_CHARS:
                 kept.append(Evidence(ev.title, "[left out: the evidence limit for one answer was reached]", False))
                 continue
@@ -500,7 +512,10 @@ class AssistantMixin:
 
     def _ev_file(self, project: Project, path: str, symbol: str | None = None) -> list[Evidence]:
         from .tools.registry import _symbol_source
-        text = CodeWriter(project).read(path)
+        try:
+            text = CodeWriter(project).read(path)
+        except UnicodeDecodeError:
+            return [Evidence(f"File {path}", "This is not a text file, so its content is not shown.", False)]
         if text is None:
             return [Evidence(f"Source file {path}", "This file does not exist.", False)]
         if symbol and path.endswith(".py"):

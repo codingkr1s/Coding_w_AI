@@ -480,6 +480,21 @@ class LifecycleMixin:
         if manifest is None:
             self._say(project, "system", "There is no code to approve yet.", kind="notice")
             return
+        meta = project.meta()
+        approved_design = meta.approved_versions.get("design", 0)
+        behind = (meta.phases["design"].status != "approved" or meta.phases["code"].status == "stale"
+                  or (manifest.design_version and approved_design and manifest.design_version != approved_design))
+        if behind and not override:
+            # Approving code that does not implement the approved design would let tests and deployment build on it.
+            self._say(project, "system", "The code cannot be approved yet: "
+                      + ("the design is not approved (it changed or was never approved). Approve the design first."
+                         if meta.phases["design"].status != "approved" else
+                         f"it was built from design v{manifest.design_version}, the approved design is v{approved_design}. "
+                         "Update the code first (Code tab or Change Studio).")
+                      + " Or approve with an explicit override reason (recorded).", kind="notice")
+            return
+        if behind:
+            self._record_change(project, "override", f"Approved code that does not implement the approved design: {override}")
         blocking = [d for d in manifest.deviations if d.severity == "error"]
         if blocking and not override:
             self._say(project, "system", f"{len(blocking)} blocking deviation(s) from the design are unresolved "
@@ -797,6 +812,7 @@ class LifecycleMixin:
                       kind="notice", payload={"artefact": "preflight"})
             return report
         image = preflight.image if status.runner == "docker" else None
+        report.image = image or preflight.image or ""
         self._publish(project, {"type": "activity", "agent": "tester", "text": f"Running tests ({status.runner}"
                                 + (", project environment" if preflight.environment == "project" else "") + ")"})
         sources = self._sources(project)
@@ -818,6 +834,11 @@ class LifecycleMixin:
         if not report.cases and not report.error:
             report.error = sandbox.explain_exit(raw.exit_code, raw.timed_out) or                 "No tests were collected (collection error or no tests). See the output."
         counts = report.counts
+        if report.cases and not report.error and raw.exit_code not in (0, 1) and not counts["failed"] and not counts["error"]:
+            # e.g. pytest.exit() or an internal error after some tests passed: the remaining tests never ran
+            report.error = f"pytest stopped with exit code {raw.exit_code} before the run was complete. See the output."
+        if report.cases and not counts["passed"] and counts["skipped"] == len(report.cases) and not report.error:
+            report.error = "Every test was skipped, so nothing was verified."
         report.ok = bool(report.cases) and not counts["failed"] and not counts["error"] and not report.error
         self._save_report(project, report, requirements)
         if report.ok:
@@ -936,13 +957,27 @@ class LifecycleMixin:
         report = project.read("testrun", TestReport)
         if report is None or not report.cases or not self._currency(project, report).valid:
             return None, 0
+        preflight = project.read("preflight", PreflightReport)
+        if report.image and preflight is not None and preflight.image and report.image != preflight.image:
+            return None, 0          # the environment changed since: a fixed test may be the environment, not the repair
         return report, project.meta().versions.get("testrun", 0)
 
     async def _validate_proposal(self, project: Project, proposal: Proposal, targeted: set[str] | None = None) -> None:
         """Run the proposed repair on an isolated copy and compare with the baseline. The project is not written."""
         proposal.status = "validating"
         project.write("proposal", proposal, agent="tester", summary="validating")
+        self._publish(project, {"type": "artefact", "artefact": "proposal"})
         self._publish(project, {"type": "activity", "agent": "tester", "text": "Validating the proposed repair on an isolated copy"})
+        try:
+            await self._validate_proposal_run(project, proposal, targeted)
+        except Exception:
+            # Never leave a stored "validating" behind: the UI would wait for it forever.
+            proposal.status = "proposed"
+            project.write("proposal", proposal, agent="tester", summary="validation failed to run")
+            self._publish(project, {"type": "artefact", "artefact": "proposal"})
+            raise
+
+    async def _validate_proposal_run(self, project: Project, proposal: Proposal, targeted: set[str] | None) -> None:
         writer = CodeWriter(project)
         sources = self._sources(project)
         before = {p: sources[p] for p in proposal.files if p in sources}
@@ -978,6 +1013,9 @@ class LifecycleMixin:
         self._launch(project_id, "validating the repair", lambda p: self._validate_proposal(p, proposal), phase="tests")
 
     def reject_proposal(self, project_id: str) -> None:
+        from .orchestrator import BusyError
+        if self.is_busy(project_id):
+            raise BusyError("The agents are still working; try again in a moment.")
         project = self.store.get(project_id)
         proposal = project.read("proposal", Proposal)
         if proposal is None or proposal.applied or proposal.status in ("rejected", "superseded"):
@@ -1029,7 +1067,10 @@ class LifecycleMixin:
         manifest, _ = self._store_files(project, found.before, infos, overwrite=True, origin="developer", manifest=manifest)
         version = self._save_manifest(project, manifest, "developer", f"Restored the files before repair {found.id}")
         found.restored = True
+        current = project.read("proposal", Proposal)
         project.write("proposal", found, agent="developer", summary="restored")
+        if current is not None and current.id != found.id:
+            project.write("proposal", current, agent="developer", summary="current proposal kept after a restore")
         self._record_change(project, "restore", f"Restored the files before repair {found.id}: {found.summary}"[:200],
                             snapshot, self._snapshot(project), list(found.before))
         self._mark_stale(project, ["tests", "deploy"], f"Repair {found.id} restored (code v{version}); re-run the tests")
@@ -1052,6 +1093,12 @@ class LifecycleMixin:
             return "" if override else "The repair has not been validated yet. Validate it first (no AI call)."
         if v.base_code_version != project.meta().versions.get("code", 0):
             return "The validation belongs to an older code version. Validate the repair again."
+        if v.base_fingerprint:
+            now, _ = self._fingerprint(project, sources)
+            if now != v.base_fingerprint:
+                changed = sorted(p for p in set(now) | set(v.base_fingerprint) if now.get(p) != v.base_fingerprint.get(p))
+                return ("Files changed after the validation (" + ", ".join(changed[:5]) + "), so its result no longer "
+                        "applies. Validate the repair again.")
         if not v.safe and not override:
             return (f"The validation did not show a safe improvement ({v.outcome.replace('_', ' ')}): {v.summary} "
                     "Reject it, or apply it with an explicit override reason (recorded; the tests stay unverified).")
@@ -1064,6 +1111,14 @@ class LifecycleMixin:
         if proposal is None or proposal.applied or not proposal.files:
             self._say(project, "system", "There is no pending change to apply.", kind="notice")
             return
+        if proposal.kind == "sync_code" and proposal.base_hashes:
+            current = self._sources(project)
+            moved = [p for p, h in proposal.base_hashes.items() if repair_tools.sha(current.get(p, "")) != h]
+            if moved:
+                self._say(project, "system", "Not applied: " + ", ".join(moved) + " changed after this update was proposed; "
+                          "applying it would overwrite that work. Create the update again.", kind="notice",
+                          payload={"artefact": "proposal"})
+                return
         if proposal.kind == "test_fix":
             blocker = self._repair_blocker(project, proposal, override)
             if blocker:
@@ -1126,6 +1181,13 @@ class LifecycleMixin:
             self._say(project, "system", "Tests can be approved once a run is green. Run them, or approve with an explicit "
                       "override reason.", kind="notice")
             return
+        currency = self._currency(project, report)
+        if not currency.valid and not override:
+            self._say(project, "system", f"The green run is not evidence for the current code: {currency.reason} "
+                      "Run the tests again, or approve with an explicit override reason.", kind="notice")
+            return
+        if not currency.valid:
+            self._record_change(project, "override", f"Approved tests from a run for other code: {override}")
         if not report.ok:
             self._record_change(project, "override", f"Approved tests that are not green: {override}")
         meta = project.meta()
@@ -1397,7 +1459,8 @@ class LifecycleMixin:
             proposal = Proposal(id=uuid.uuid4().hex[:8], kind="sync_code", summary=f"Update {len(new_files)} file(s) from the design",
                                 explanation="\n".join(f"- {i.detail}" for i in items), files=new_files,
                                 diffs={p: writer.preview(p, c) for p, c in new_files.items()}, deviations=out.deviations,
-                                created_at=time.time())
+                                created_at=time.time(), code_version=project.meta().versions.get("code", 0),
+                                base_hashes={p: repair_tools.sha(sources.get(p, "")) for p in new_files})
             project.write("proposal", proposal, agent="maintainer", summary=proposal.summary)
             self._publish(project, {"type": "artefact", "artefact": "proposal"})
             if not new_files:

@@ -533,6 +533,9 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
                 "preflight": preflight.model_dump() if preflight else None,
                 "code_version": project.meta().versions.get("code", 0),
                 "proposal": proposal.model_dump() if proposal else None,
+                # why "Apply" would be refused right now (the same check the apply endpoint makes); "" = it may apply
+                "apply_blocker": (orchestrator._repair_blocker(project, proposal, None)
+                                  if proposal is not None and proposal.kind == "test_fix" and not proposal.applied else ""),
                 "repair_attempts": project.meta().repair_attempts}
 
     @app.post("/api/projects/{project_id}/proposal/apply", status_code=202)
@@ -687,7 +690,7 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         plan = plan_or_404(project_or_404(project_id), change_id)
         data = plan.model_dump()
         snapshot = data.pop("snapshot", None)
-        data["restorable"] = bool(snapshot) and bool(plan.applied) and plan.status in ("completed", "verification_failed", "failed", "rejected")
+        data["restorable"] = bool(snapshot) and bool(plan.applied) and plan.status in ("completed", "verification_failed", "failed", "rejected", "conflict")
         data["blocker"] = blocker_of(plan)
         data |= orchestrator.change_extras(project_or_404(project_id), plan)
         return data

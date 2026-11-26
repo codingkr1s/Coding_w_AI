@@ -51,7 +51,7 @@ class Evidence:
 def evidence(case: TestCaseResult) -> Evidence:
     msg = case.message or ""
     phase = ("setup" if "on setup" in msg or "during setup" in msg else "teardown" if "teardown" in msg
-             else "collection" if "collect" in msg.lower() or case.outcome == "error" and not case.name
+             else "collection" if is_collection_error(case) or case.outcome == "error" and not case.name
              else "call" if case.outcome == "failed" else "setup" if case.outcome == "error" else "unknown")
     tb = case.traceback or ""
     frames = [(m.group("file").replace("\\", "/"), m.group("func")) for m in _FRAME.finditer(tb)]
@@ -285,7 +285,9 @@ def _locations(c: "Classified", case: TestCaseResult, ev: "Evidence", files: set
     out: list[dict] = []
 
     def add(role: str, path: str, symbol: str = "") -> None:
-        path = path.replace("\\", "/").lstrip("./")
+        path = path.replace("\\", "/")
+        while path.startswith("./"):
+            path = path[2:]
         if path and not any(o["role"] == role and o["path"] == path for o in out):
             out.append({"role": role, "path": path, "symbol": symbol, "exists": path in files})
 

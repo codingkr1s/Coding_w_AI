@@ -227,8 +227,8 @@ def _preflight(ctx: ToolContext, _: NoArgs) -> str:
     report = ctx.project.read("preflight", PreflightReport)
     if report is None:
         return "No preflight has run."
-    return f"ok={report.ok} environment={report.environment} python={report.python}\n" + "\n".join(
-        f"[{i.severity}] {i.kind}: {i.detail}" for i in report.issues) or "No issues."
+    issues = "\n".join(f"[{i.severity}] {i.kind}: {i.detail}" for i in report.issues) or "No issues."
+    return f"ok={report.ok} environment={report.environment} python={report.python}\n" + issues
 
 
 TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
@@ -326,7 +326,8 @@ class Toolbox:
             else:
                 self.calls[tool] = self.calls.get(tool, 0) + 1
                 try:
-                    raw = _with_timeout(spec.handler, self.ctx, parsed)
+                    from ..assistant import redact
+                    raw = redact(_with_timeout(spec.handler, self.ctx, parsed))
                     # Handlers clip their own long output with a hint on how to read more; this is the safety net.
                     result = raw if len(raw) <= MAX_RESULT_CHARS + 400 else _clip(raw)
                 except FutureTimeout:
