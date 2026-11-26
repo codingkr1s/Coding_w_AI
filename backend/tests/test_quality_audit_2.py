@@ -336,3 +336,19 @@ async def test_r19_code_that_was_stale_waits_for_approval_after_code_to_design(o
     await run(orch, project, lambda: orch.approve(project.id, "design", "reviewed"))
     await run(orch, project, lambda: orch.approve(project.id, "code"))
     assert project.meta().phases["code"].status == "approved"
+
+
+async def test_r20_an_in_place_amended_manifest_keeps_its_version_and_approval(orch):
+    # integration finding: older builds amended the code manifest in place (start check), so live and the v-snapshot
+    # differed; startup recovery recorded that as a NEW version and the code approval pointed at an older one
+    project = await project_with_code(orch)
+    await run(orch, project, lambda: orch.approve(project.id, "code"))
+    version = project.meta().versions["code"]
+    manifest = project.read("code", CodeManifest)
+    manifest.known_extras = [*manifest.known_extras, "class:StartCheckNote"]   # metadata only; files unchanged
+    (project.dir / "code/manifest.json").write_text(manifest.model_dump_json(indent=2))
+    assert "aligned" in project.repair_versions()[0]
+    meta = project.meta()
+    assert meta.versions["code"] == version and meta.approved_versions["code"] == version
+    assert project.version("code", version, CodeManifest) == project.read("code", CodeManifest)
+    assert project.repair_versions() == []

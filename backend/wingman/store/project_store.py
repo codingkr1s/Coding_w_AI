@@ -168,6 +168,12 @@ class Project:
                     repaired.append(f"{name}: discarded unfinished v{version + 1}")
                 continue
             current = self.internal / "history" / name / f"{version:04d}.json"
+            if version and live is not None and current.exists() and live != _read(current)                     and _same_files(live, _read(current)):
+                # Same files, different metadata (start-check result, notes): an in-place amendment of this version,
+                # as older builds wrote it. Align the snapshot; a new version would orphan the approval of this one.
+                _atomic_write(current, live)
+                repaired.append(f"{name}: aligned the v{version} snapshot with its in-place amendment")
+                continue
             if version and live is not None and current.exists() and live != _read(current):
                 # Live content without a matching version (written by an older build, or an interrupted in-place
                 # change): keep it as a new version, so it is never lost and the history explains it.
@@ -255,6 +261,18 @@ def _read(path: Path) -> str:
 
 def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48]
+
+
+def _same_files(a: str, b: str) -> bool:
+    """Two code manifests that list the same files with the same content hashes (other fields may differ)."""
+    import json
+    try:
+        fa, fb = json.loads(a).get("files"), json.loads(b).get("files")
+    except (ValueError, AttributeError):
+        return False
+    if not isinstance(fa, list) or not isinstance(fb, list):
+        return False
+    return {(f.get("path"), f.get("sha256")) for f in fa} == {(f.get("path"), f.get("sha256")) for f in fb}
 
 
 def _atomic_write(path: Path, text: str) -> None:
