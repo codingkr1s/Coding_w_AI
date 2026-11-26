@@ -1,0 +1,1091 @@
+{
+ "generated_from": "backend/wingman (FastAPI routes), frontend/src + frontend/scripts, backend/tests",
+ "phases": [
+  "requirements",
+  "design",
+  "refinement",
+  "code",
+  "tests",
+  "deploy",
+  "maintenance"
+ ],
+ "phase_statuses": [
+  "locked",
+  "active",
+  "review",
+  "approved",
+  "stale",
+  "failed",
+  "blocked"
+ ],
+ "change_transitions": {
+  "draft": [
+   "analyzing",
+   "rejected"
+  ],
+  "analyzing": [
+   "awaiting_approval",
+   "awaiting_code_approval",
+   "blocked",
+   "failed",
+   "verification_failed"
+  ],
+  "awaiting_approval": [
+   "analyzing",
+   "applying",
+   "conflict",
+   "rejected"
+  ],
+  "applying": [
+   "awaiting_code_approval",
+   "completed",
+   "failed",
+   "verifying"
+  ],
+  "awaiting_code_approval": [
+   "analyzing",
+   "applying",
+   "conflict",
+   "rejected",
+   "verification_failed"
+  ],
+  "verifying": [
+   "completed",
+   "failed",
+   "verification_failed"
+  ],
+  "verification_failed": [
+   "analyzing",
+   "completed",
+   "restored"
+  ],
+  "completed": [
+   "restored"
+  ],
+  "failed": [
+   "analyzing",
+   "rejected",
+   "restored"
+  ],
+  "blocked": [
+   "analyzing",
+   "rejected"
+  ],
+  "rejected": [
+   "analyzing",
+   "restored"
+  ],
+  "conflict": [
+   "analyzing",
+   "restored"
+  ],
+  "restored": []
+ },
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/tests/inventory",
+   "handler": "tests_inventory",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_test_authoring.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/tests/file",
+   "handler": "tests_file",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_test_authoring.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/draft/preview",
+   "handler": "tests_draft_preview",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_test_authoring.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/draft/apply",
+   "handler": "tests_draft_apply",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_test_authoring.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/targeted",
+   "handler": "tests_targeted",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_test_authoring.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/runtime",
+   "handler": "runtime_status",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_runtime.py",
+    "test_runtime_workspace.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/runtime/launch",
+   "handler": "runtime_launch",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_runtime.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/runtime/{session_id}/command",
+   "handler": "runtime_command",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/runtime/{session_id}/stop",
+   "handler": "runtime_stop",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_runtime.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/runtime/{session_id}/restart",
+   "handler": "runtime_restart",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/runtime/{session_id}/logs",
+   "handler": "runtime_logs",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/runtime/{session_id}/touch",
+   "handler": "runtime_touch",
+   "area": "runtime",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/runtime/reset",
+   "handler": "runtime_reset",
+   "area": "runtime",
+   "called_by_ui_or_scripts": false,
+   "backend_tests_by_path": [
+    "test_runtime.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "handler": "health",
+   "area": "system",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects",
+   "handler": "list_projects",
+   "area": "projects",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_assistant.py",
+    "test_design_quality.py",
+    "test_e2e_http.py",
+    "test_fallback.py",
+    "test_insights.py",
+    "test_requirements_ux.py",
+    "test_runtime.py",
+    "test_runtime_workspace.py",
+    "test_test_authoring.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects",
+   "handler": "create_project",
+   "area": "projects",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_assistant.py",
+    "test_design_quality.py",
+    "test_e2e_http.py",
+    "test_fallback.py",
+    "test_insights.py",
+    "test_requirements_ux.py",
+    "test_runtime.py",
+    "test_runtime_workspace.py",
+    "test_test_authoring.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}",
+   "handler": "get_project",
+   "area": "projects",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_agent_tools.py",
+    "test_anthropic_provider.py",
+    "test_api.py",
+    "test_assistant.py",
+    "test_audit_fixes.py",
+    "test_change_intent.py",
+    "test_change_scope.py",
+    "test_changes.py",
+    "test_codetools.py",
+    "test_config_defaults.py",
+    "test_deploy_diagnosis.py",
+    "test_deploy_repair_flow.py",
+    "test_design_quality.py",
+    "test_design_rereview.py",
+    "test_design_rules.py",
+    "test_docker_integration.py",
+    "test_e2e_http.py",
+    "test_evidence_currency.py",
+    "test_failures.py",
+    "test_fallback.py",
+    "test_gemini_live.py",
+    "test_gemini_provider.py",
+    "test_insights.py",
+    "test_integration_scenarios.py",
+    "test_lifecycle.py",
+    "test_observability.py",
+    "test_openrouter_provider.py",
+    "test_quality_audit.py",
+    "test_reliability.py",
+    "test_repair_safety.py",
+    "test_requirements_ux.py",
+    "test_router.py",
+    "test_runtime.py",
+    "test_runtime_workspace.py",
+    "test_schema.py",
+    "test_test_authoring.py",
+    "test_test_quality.py",
+    "test_uml.py",
+    "test_verification.py",
+    "test_workflow.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/chat",
+   "handler": "get_chat",
+   "area": "assistant",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_assistant.py",
+    "test_openrouter_provider.py",
+    "test_requirements_ux.py",
+    "test_runtime_workspace.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/chat",
+   "handler": "post_chat",
+   "area": "assistant",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_assistant.py",
+    "test_openrouter_provider.py",
+    "test_requirements_ux.py",
+    "test_runtime_workspace.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/design/proposals",
+   "handler": "get_design_proposals",
+   "area": "assistant",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/design/proposals/{proposal_id}/{decision}",
+   "handler": "resolve_design_proposal",
+   "area": "assistant",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/answers",
+   "handler": "post_answers",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_e2e_http.py",
+    "test_requirements_ux.py",
+    "test_runtime_workspace.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/approve",
+   "handler": "approve",
+   "area": "other",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_design_quality.py",
+    "test_e2e_http.py",
+    "test_requirements_ux.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/propagate",
+   "handler": "propagate",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/requirements",
+   "handler": "get_requirements",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_requirements_ux.py",
+    "test_test_quality.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/requirements/assist",
+   "handler": "requirements_assist",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_requirements_ux.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/requirements/review",
+   "handler": "requirements_review",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_requirements_ux.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/requirements/suggestions/{suggestion_id}/{decision}",
+   "handler": "resolve_suggestion",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_requirements_ux.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/requirements/review/issues/{issue_id}/{decision}",
+   "handler": "resolve_issue",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_requirements_ux.py"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/projects/{project_id}/requirements",
+   "handler": "put_requirements",
+   "area": "requirements",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_requirements_ux.py",
+    "test_test_quality.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/design",
+   "handler": "get_design",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_design_quality.py",
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/design/repairs",
+   "handler": "repair_design",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_design_quality.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/design/rereview",
+   "handler": "rereview_design",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/design/fix",
+   "handler": "fix_design",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_design_quality.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/design/findings/{finding_id}",
+   "handler": "set_finding_status",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_design_quality.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/diagrams/{name}.svg",
+   "handler": "get_diagram",
+   "area": "architecture",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/trace",
+   "handler": "get_trace",
+   "area": "blueprint",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py",
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/sandbox",
+   "handler": "sandbox",
+   "area": "system",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/code/generate",
+   "handler": "generate_code",
+   "area": "code",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/code/regenerate-preview",
+   "handler": "code_regenerate_preview",
+   "area": "code",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/code",
+   "handler": "get_code",
+   "area": "code",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_audit_fixes.py",
+    "test_e2e_http.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/code/file",
+   "handler": "get_code_file",
+   "area": "code",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/projects/{project_id}/code/file",
+   "handler": "put_code_file",
+   "area": "code",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/generate",
+   "handler": "generate_tests",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/tests/regenerate-preview",
+   "handler": "tests_regenerate_preview",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/run",
+   "handler": "run_tests",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/preflight",
+   "handler": "run_preflight",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/environment",
+   "handler": "prepare_environment",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/dependency",
+   "handler": "declare_dependency",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/tests/diagnose",
+   "handler": "diagnose",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/tests",
+   "handler": "get_tests",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_codetools.py",
+    "test_e2e_http.py",
+    "test_runtime.py",
+    "test_test_authoring.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/proposal/apply",
+   "handler": "apply_proposal",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/proposal/validate",
+   "handler": "validate_proposal",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/proposal/reject",
+   "handler": "reject_proposal",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/repairs",
+   "handler": "repair_history",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_design_quality.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/repairs/{proposal_id}/restore",
+   "handler": "restore_repair",
+   "area": "tests",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/deploy/generate",
+   "handler": "generate_deploy",
+   "area": "deployment",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/deploy/validate",
+   "handler": "validate_deploy",
+   "area": "deployment",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/deploy",
+   "handler": "get_deploy",
+   "area": "deployment",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/deploy/repair/{repair_id}",
+   "handler": "apply_deploy_repair",
+   "area": "deployment",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/maintenance",
+   "handler": "get_maintenance",
+   "area": "maintenance",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/maintenance/scan",
+   "handler": "scan_drift",
+   "area": "maintenance",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/maintenance/reconcile",
+   "handler": "reconcile",
+   "area": "maintenance",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_e2e_http.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/maintenance/change",
+   "handler": "change",
+   "area": "maintenance",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/maintenance/impact",
+   "handler": "impact",
+   "area": "maintenance",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/changes",
+   "handler": "list_changes",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_insights.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/changes/suggest",
+   "handler": "suggest_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/continue-design",
+   "handler": "continue_design",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes",
+   "handler": "create_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_insights.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/retarget",
+   "handler": "retarget_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/changes/{change_id}",
+   "handler": "get_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_insights.py",
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/analyze",
+   "handler": "reanalyze_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/approve",
+   "handler": "approve_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_workflow_reliability.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/approve-code",
+   "handler": "approve_change_code",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/reject",
+   "handler": "reject_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/restore",
+   "handler": "restore_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/changes/{change_id}/repair",
+   "handler": "repair_change",
+   "area": "changes",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/blueprint",
+   "handler": "get_blueprint",
+   "area": "blueprint",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/compare",
+   "handler": "compare",
+   "area": "blueprint",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_insights.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/showcases",
+   "handler": "get_showcases",
+   "area": "other",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/evidence",
+   "handler": "get_evidence",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_verification.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/verification",
+   "handler": "get_verification",
+   "area": "verification",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/verification/mutation",
+   "handler": "run_mutation",
+   "area": "verification",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/verification/mutation/{mutant_id}",
+   "handler": "classify_mutant",
+   "area": "verification",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/budget",
+   "handler": "get_budget",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_fallback.py",
+    "test_insights.py"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/projects/{project_id}/budget",
+   "handler": "put_budget",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_fallback.py",
+    "test_insights.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/fallback",
+   "handler": "get_fallback",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_fallback.py"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/api/projects/{project_id}/fallback",
+   "handler": "put_fallback",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_fallback.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/fallback/consent",
+   "handler": "consent_fallback",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_fallback.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/llm-cache",
+   "handler": "get_cache",
+   "area": "other",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_fallback.py"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/api/projects/{project_id}/llm-cache/clear",
+   "handler": "clear_cache",
+   "area": "other",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/history",
+   "handler": "get_history",
+   "area": "blueprint",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": [
+    "test_api.py"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/activity",
+   "handler": "get_activity",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  },
+  {
+   "method": "GET",
+   "path": "/api/projects/{project_id}/events",
+   "handler": "events",
+   "area": "evidence",
+   "called_by_ui_or_scripts": true,
+   "backend_tests_by_path": []
+  }
+ ],
+ "summary": {
+  "routes": 94,
+  "not_called_by_ui_or_scripts": [
+   "POST /api/projects/{project_id}/runtime/reset"
+  ],
+  "no_backend_test_by_path": [
+   "POST /api/projects/{project_id}/runtime/{session_id}/command",
+   "POST /api/projects/{project_id}/runtime/{session_id}/restart",
+   "GET /api/projects/{project_id}/runtime/{session_id}/logs",
+   "POST /api/projects/{project_id}/runtime/{session_id}/touch",
+   "GET /api/projects/{project_id}/design/proposals",
+   "POST /api/projects/{project_id}/design/proposals/{proposal_id}/{decision}",
+   "POST /api/projects/{project_id}/propagate",
+   "POST /api/projects/{project_id}/design/rereview",
+   "GET /api/sandbox",
+   "POST /api/projects/{project_id}/tests/preflight",
+   "POST /api/projects/{project_id}/tests/environment",
+   "POST /api/projects/{project_id}/tests/dependency",
+   "POST /api/projects/{project_id}/tests/diagnose",
+   "POST /api/projects/{project_id}/proposal/apply",
+   "POST /api/projects/{project_id}/proposal/validate",
+   "POST /api/projects/{project_id}/proposal/reject",
+   "POST /api/projects/{project_id}/repairs/{proposal_id}/restore",
+   "POST /api/projects/{project_id}/deploy/validate",
+   "POST /api/projects/{project_id}/deploy/repair/{repair_id}",
+   "POST /api/projects/{project_id}/maintenance/scan",
+   "POST /api/projects/{project_id}/maintenance/change",
+   "POST /api/projects/{project_id}/maintenance/impact",
+   "GET /api/projects/{project_id}/changes/suggest",
+   "POST /api/projects/{project_id}/changes/{change_id}/retarget",
+   "POST /api/projects/{project_id}/changes/{change_id}/analyze",
+   "POST /api/projects/{project_id}/changes/{change_id}/approve-code",
+   "POST /api/projects/{project_id}/changes/{change_id}/reject",
+   "POST /api/projects/{project_id}/changes/{change_id}/restore",
+   "POST /api/projects/{project_id}/changes/{change_id}/repair",
+   "GET /api/projects/{project_id}/blueprint",
+   "GET /api/showcases",
+   "GET /api/projects/{project_id}/verification",
+   "POST /api/projects/{project_id}/verification/mutation",
+   "POST /api/projects/{project_id}/verification/mutation/{mutant_id}",
+   "POST /api/projects/{project_id}/llm-cache/clear",
+   "GET /api/projects/{project_id}/activity",
+   "GET /api/projects/{project_id}/events"
+  ]
+ }
+}
