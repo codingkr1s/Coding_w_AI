@@ -139,24 +139,24 @@ Absicherung: Code-Analyse plus die angegebenen Tests und Browser-Checks.
   `ProviderError` genau den Defekt QA-27 fest. Der Typ ist jetzt `LLMUnavailableError`; die inhaltliche Prüfung
   (`match="no valid Point"`) bleibt unverändert.
 
-### Offen (bestätigt oder plausibel, bewusst nicht behoben)
+### Offen nach Runde 1, Stand nach Runde 2 (siehe Abschnitt H)
 
-| Quelle | S | Befund | Grund |
+| Quelle | S | Befund | Status Runde 2 |
 |---|---|---|---|
-| Arch F9 | M/N | `Project.write` und zweistufige Updates sind nicht als Ganzes atomar; ein Absturz dazwischen kann Version und Inhalt auseinanderlaufen lassen | Braucht ein Transaktionsdesign im Store (Architekturänderung) |
-| Arch F10 | N | `approved_versions["code"]` driftet durch Test- und Deploy-Versionen | Semantik der Code-Version zuerst klären |
-| CS F5 (Design) | M | Restore setzt die Design-Freigabe nur zurück, wenn sie vorher bestand | Teilweise behoben (Anforderungen); für das Design ist die Review-Logik betroffen |
-| CS F6 | M | Restore eines Plans ohne Verifikation schreibt das alte Manifest komplett zurück | Braucht eine Merge-Strategie für das Manifest |
-| CS F8 | M | Eine Repair-Freigabe schreibt `tests_to_write` erneut (zusätzlicher KI-Aufruf) | Niedriges Risiko, eigene Änderung |
-| CS F11/F12 | M | code→design lässt das neue Design unfreigegeben und übernimmt bekannte Extras | Produktentscheidung: Soll code→design automatisch freigeben? |
-| TS F11 | N/M | Regenerierung zieht von Changes erzeugte Tests mit abweichendem Namen ein | Herkunft von Testdateien braucht ein eigenes Feld |
-| LLM F2 | M | `investigate` verschluckt eine Fallback-Zustimmungsanfrage | Gering; braucht eigene Fehlertypen |
-| LLM F8 | N/M | Änderungs-Analyse übernimmt Dateien außerhalb des angefragten Sets | Wird an Gate 2 angezeigt |
-| LLM F10 | N | Budget kann durch einen einzelnen großen Aufruf überschritten werden | Vorab-Schätzung nötig |
-| LLM F11 | N | `strict_schema` entfernt Längen- und Beschreibungs-Constraints | Provider-Kompatibilität bewusst so gewählt |
-| LLM F12 | N | Gemeinsamer Werkzeug-ThreadPool (2 Worker) kann durch hängende Werkzeuge blockieren | Selten |
-| FE F13, A11y-Tabs | N | Uneinheitliche Verbindungsfehler-Texte; Tabs ohne `aria-controls` | Kosmetisch / niedrig |
-| UI | N | `api.changeRequest` und `POST /maintenance/change` sind toter Code (schreibt Anforderungen direkt) | Entfernen ist eine Produktentscheidung |
+| Arch F9 | H | `Project.write` nicht absturzsicher; Version und Inhalt können auseinanderlaufen | **Behoben** (r01–r05) |
+| Arch F10 | N | `approved_versions["code"]` driftet durch Test- und Deploy-Versionen | **Behoben** (r06) |
+| CS F5 (Design) | M | Restore setzt eine vom Plan geschriebene Design-Freigabe nicht zurück | **Behoben** (r07) |
+| CS F6 | M | Restore ohne Verifikation schreibt das alte Manifest komplett zurück | **Behoben** (r08) |
+| CS F8 | M | Repair-Freigabe schreibt `tests_to_write` erneut | **Behoben** (r09) |
+| CS F11/F12 | H | code→design gab Code automatisch frei, lief mit KI-Review, falsche Alignment-Richtung, übernahm bekannte Extras | **Behoben gemäß Entscheidung** (r11–r13, r19) |
+| TS F11 | M | Regenerierung zieht Change-Tests mit abweichendem Namen ein | **Behoben** (r10) |
+| LLM F2 | M | `investigate` verschluckt eine Fallback-Zustimmungsanfrage | **Behoben** (r15) |
+| LLM F8 | M | Änderungs-Analyse übernimmt Dateien außerhalb des Scopes | **Behoben** (r14) |
+| LLM F11 | N | `strict_schema` verliert Feldbeschreibungen neben `$ref` | **Behoben** (r16); Längen-Constraints bleiben bewusst entfernt |
+| LLM F12 | N | Gemeinsamer Werkzeug-Pool blockiert bei hängenden Werkzeugen | **Behoben** (r17) |
+| UI | M | `POST /maintenance/change` schrieb Anforderungen direkt | **Behoben**: öffnet einen Change-Studio-Plan (r18) |
+| LLM F10 | N | Budget kann durch einen einzelnen großen Aufruf überschritten werden | **Offen** (Trade-off: braucht Token-Vorabschätzung; Überschreitung max. 1 Aufruf) |
+| FE F13, A11y-Tabs | N | Uneinheitliche Verbindungsfehler-Texte; Tabs ohne `aria-controls` | **Offen** (kosmetisch; axe meldet keinen Verstoß) |
 
 ## D. Technische Erkenntnisse
 
@@ -268,3 +268,35 @@ Integration, sobald niemand den Live-Server nutzt:
 4. Auf Wunsch `git push origin main`, als normaler Fast-Forward ohne Force.
 5. Aufräumen: zuerst die Junction `frontend\node_modules` im Audit-Worktree entfernen (`cmd /c rmdir …`), dann
    `git worktree remove ..\Coding_w_AI-audit`.
+
+## H. Runde 2 (26.11.2026)
+
+Commits: `ffe0df0` (Speicher, Restore, code→design, LLM-Schicht, Endpunkt), `f05ecaf` (im Browser gefundener Folgefehler).
+
+**Entscheidung code→design:** Es wird nichts automatisch freigegeben. Design und Refinement gehen auf `review`, Code
+(auch zuvor `stale`) auf `review` mit dem Hinweis, nach dem Design freigegeben zu werden. Nur Regelprüfungen, kein
+KI-Aufruf. Neuer Alignment-Zustand `design_from_code` (Backend, `types-v2.ts`, `alignment.ts`, Maintenance-Texte). Tests
+und Deployment warten auf beide Freigaben.
+
+**Speicher:** Reihenfolge Snapshot → Artefakt → Versionsnummer. `repair_versions()` beim Start vervollständigt oder
+verwirft einen unterbrochenen Schreibvorgang und übernimmt unversionierte Live-Inhalte als neue Version.
+`amend()` ersetzt `put("code")`, damit Historie und Live-Datei identisch bleiben. Nach einem unterbrochenen Job werden
+Stale-Markierungen aus den Versionen neu abgeleitet.
+
+**Neu gefunden:**
+- Restore nach Plan mit Design-Änderung übernahm die Herkunft (`design_version`) des zurückgenommenen Plans
+  (aufgedeckt durch `test_b3_restore_leaves_no_false_code_update`, behoben).
+- Stale-Code blieb nach code→design `stale`; die Code-Freigabe wurde mit widersprüchlicher Meldung verweigert
+  (aufgedeckt durch den Lifecycle-Browsercheck, behoben, r19).
+
+**Angepasste bestehende Tests (bewusst, wegen der Entscheidung):** zwei Asserts in `test_lifecycle.py` erwarteten die
+automatische Code-Freigabe nach code→design. Sie prüfen jetzt `review` und anschließend die explizite Freigabe.
+
+**Ergebnisse:**
+- 19 neue Tests in `test_quality_audit_2.py`, alle vorher rot (gegen `b8d1d13` bzw. ohne Fix), nachher grün.
+- Backend in 9 Paketen: 591 passed, 9 skipped, 0 failed. Ein Docker-Test schlug einmal unter RAM-Druck fehl
+  („image did not build“) und lief einzeln grün.
+- Frontend: 137/137 Unit-Tests, `tsc` und Build sauber.
+- Browser (Mock-Server 8031, frischer Workspace): Lifecycle 51/51, reliability-check, assistant-check, browser-smoke
+  43/43, ux-a11y 26/26 axe und 3/3 Tastatur.
+- Alle Ergebnisse mit Mock-LLM; sie belegen nicht die Zuverlässigkeit echter Modelle.
