@@ -17,7 +17,7 @@ export function QuestionsCard({
 }: {
   questions: ClarifyingQuestion[];
   interactive: boolean;
-  onSubmit: (answers: { question_id: string; answer: string }[]) => void;
+  onSubmit: (answers: { question_id: string; answer: string }[]) => void | Promise<boolean>;
   wide?: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>({});
@@ -73,9 +73,10 @@ export function QuestionsCard({
     setAnswers((a) => ({ ...a, [q.id]: "" }));
     next();
   }
-  function submit(useDefaults = false) {
+  async function submit(useDefaults = false) {
     setSent(true);
-    onSubmit(questions.map((item) => ({ question_id: item.id, answer: useDefaults ? "" : (answers[item.id] ?? "").trim() })));
+    const ok = await onSubmit(questions.map((item) => ({ question_id: item.id, answer: useDefaults ? "" : (answers[item.id] ?? "").trim() })));
+    if (ok === false) setSent(false);     // not sent: the answers stay editable and can be sent again
   }
 
   const answered = questions.filter((item) => (answers[item.id] ?? "").trim()).length;

@@ -41,11 +41,11 @@ export function DeployView({ state, actions, goto }: ViewProps) {
         status={phase.status}
         actions={
           <>
-            <Button disabled={!testsApproved || state.busy} onClick={() => api.generateDeploy(projectId)}>
+            <Button disabled={!testsApproved || state.busy} onClick={() => void actions.call(() => api.generateDeploy(projectId))}>
               <Rocket className="size-4" /> {report ? "Regenerate files" : "Generate deployment files"}
             </Button>
             {report && (
-              <Button variant="primary" disabled={state.busy} loading={running} onClick={() => api.validateDeploy(projectId)}>
+              <Button variant="primary" disabled={state.busy} loading={running} onClick={() => void actions.call(() => api.validateDeploy(projectId))}>
                 <Hammer className="size-4" /> {report.validated ? "Build and verify again" : "Build and start container"}
               </Button>
             )}
@@ -170,7 +170,7 @@ export function DeployView({ state, actions, goto }: ViewProps) {
           onConfirm={() => {
             const r = repairGate;
             setRepairGate(null);
-            void api.applyDeployRepair(projectId, r.id);
+            void actions.call(() => api.applyDeployRepair(projectId, r.id));
           }}
         />
       )}

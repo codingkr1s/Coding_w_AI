@@ -79,12 +79,17 @@ export function useProject(projectId: string) {
 
   const report = useCallback((e: unknown) => {
     if (!alive.current) return;
-    if (e instanceof ApiError && e.status === 404) setNotFound(true);
     setError(e instanceof Error ? e.message : String(e));
   }, []);
 
   const loadProject = useCallback(async () => {
-    const data = await api.project(projectId);
+    let data;
+    try {
+      data = await api.project(projectId);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404 && alive.current) setNotFound(true);
+      throw e;
+    }
     setMeta(data.meta);
     setBusy(data.busy);
     if (!data.busy) setBusyLabel("");
@@ -125,7 +130,9 @@ export function useProject(projectId: string) {
     // (Re)connected, also after a server restart: reload the persisted state, since events were missed meanwhile.
     source.onopen = () => {
       setConnected(true);
-      Promise.all([loadProject(), loadHistory()]).catch(report);
+      setTick((t) => t + 1);          // views that load on `tick` (Tests, Code, Changes, Deploy, ...) reload too
+      Promise.all([loadProject(), loadHistory(), loadRequirements(), loadDesign(), loadTrace(),
+        api.chat(projectId).then(setChat)]).catch(report);
     };
     source.onerror = () => setConnected(false);
     source.onmessage = (message) => {
@@ -185,13 +192,16 @@ export function useProject(projectId: string) {
     };
   }, [projectId, loadProject, loadRequirements, loadDesign, loadTrace, loadHistory, report]);
 
+  /** Runs an action; resolves to false (and shows the error) when it failed, so callers can keep the user's input. */
   const run = useCallback(
-    async (action: () => Promise<unknown>) => {
+    async (action: () => Promise<unknown>): Promise<boolean> => {
       try {
         setError(null);
         await action();
+        return true;
       } catch (e) {
         report(e);
+        return false;
       }
     },
     [report],
@@ -238,6 +248,8 @@ export function useProject(projectId: string) {
         await Promise.all([loadRequirements(), loadProject(), loadTrace(), loadHistory()]);
       }),
     dismissError: () => setError(null),
+    /** Any API call whose failure the user must see (job buttons in Deploy, Maintenance, Run & Preview). */
+    call: (fn: () => Promise<unknown>) => run(fn),
   };
 
   const state: ProjectState = {

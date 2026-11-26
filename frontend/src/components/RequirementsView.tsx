@@ -129,9 +129,9 @@ export function RequirementsView({ state, actions, selected, onSelect, goto, ask
     </Button>
   );
 
-  const save = (updated: Requirement, originalId?: string) => {
+  const save = async (updated: Requirement, originalId?: string) => {
     const requirements = originalId ? reqs.map((r) => (r.id === originalId ? updated : r)) : [...reqs, updated];
-    void actions.saveRequirements({ ...doc, requirements });
+    if (!(await actions.saveRequirements({ ...doc, requirements }))) return;   // not saved: the editor keeps the text
     setEditing(null);
     setPick(updated.id);
   };

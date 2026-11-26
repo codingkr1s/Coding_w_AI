@@ -24,7 +24,7 @@ const KIND = {
   syntax_error: "Syntax error",
 } as Record<string, string>;
 
-export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) {
+export function MaintenanceView({ state, actions, selected, onSelect, goto }: ViewProps) {
   const projectId = state.meta!.id;
   const phase = state.meta!.phases.maintenance;
   const { data } = useRemote(() => api.maintenance(projectId), state.tick);
@@ -61,7 +61,8 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
   // The stored scan is only shown as current when it compared the current design and code versions.
   const driftNow = driftState(data?.alignment ?? state.alignment);
   const actionable = items.filter((i) => i.severity !== "info");
-  const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "sync_code" ? data.proposal : null;
+  const proposal = data?.proposal && !data.proposal.applied && data.proposal.kind === "sync_code"
+    && data.proposal.status !== "rejected" && data.proposal.status !== "superseded" ? data.proposal : null;
 
   useEffect(() => {
     setChosen(new Set(actionable.map((i) => i.element)));
@@ -107,7 +108,7 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
         subtitle="Change requests with impact preview, drift between design and code, and reconciliation in either direction."
         status={phase.status}
         actions={
-          <Button disabled={state.busy} onClick={() => api.scanDrift(projectId)}>
+          <Button disabled={state.busy} onClick={() => void actions.call(() => api.scanDrift(projectId))}>
             <Radar className="size-4" /> Scan for drift
           </Button>
         }
@@ -139,7 +140,7 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
             <Banner tone="amber" icon={<Radar className="mt-0.5 size-4 shrink-0" />}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span>{driftNow.text}</span>
-                <Button size="sm" disabled={state.busy} onClick={() => api.scanDrift(projectId)}>Scan now (no AI)</Button>
+                <Button size="sm" disabled={state.busy} onClick={() => void actions.call(() => api.scanDrift(projectId))}>Scan now (no AI)</Button>
               </div>
             </Banner>
           )}
@@ -201,13 +202,13 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
               <summary className="cursor-pointer text-xs text-slate-500">Advanced: reconcile only the selected items directly</summary>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="text-sm text-slate-300">Reconcile {accept.length} selected:</span>
-              <Button disabled={state.busy || !accept.length} onClick={() => api.reconcile(projectId, "code_to_design", accept)}>
+              <Button disabled={state.busy || !accept.length} onClick={() => void actions.call(() => api.reconcile(projectId, "code_to_design", accept))}>
                 <ArrowLeftRight className="size-4" /> Update design from code
               </Button>
-              <Button disabled={state.busy || !accept.length} onClick={() => api.reconcile(projectId, "design_to_code", accept)}>
+              <Button disabled={state.busy || !accept.length} onClick={() => void actions.call(() => api.reconcile(projectId, "design_to_code", accept))}>
                 <Wand2 className="size-4" /> Update code from design
               </Button>
-              <Button variant="ghost" disabled={state.busy} onClick={() => api.reconcile(projectId, "defer")}>
+              <Button variant="ghost" disabled={state.busy} onClick={() => void actions.call(() => api.reconcile(projectId, "defer"))}>
                 <Clock className="size-4" /> Decide later
               </Button>
             </div>
@@ -262,7 +263,7 @@ export function MaintenanceView({ state, selected, onSelect, goto }: ViewProps) 
               <DiffView diff={diff} />
             </div>
           ))}
-          <Button variant="primary" disabled={state.busy} onClick={() => api.applyProposal(projectId)}>
+          <Button variant="primary" disabled={state.busy} onClick={() => void actions.call(() => api.applyProposal(projectId))}>
             <Wand2 className="size-4" /> Apply to the code
           </Button>
           <span className="ml-3 text-xs text-slate-500">Hand edits in these files will be overwritten. Review the diff first.</span>

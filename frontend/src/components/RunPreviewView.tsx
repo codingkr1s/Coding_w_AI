@@ -16,7 +16,7 @@ import type { ViewProps } from "./Workspace";
  * status. The backend owns the session (RuntimeManager); this page only shows it and sends the user's actions.
  * No AI call is made here.
  */
-export function RunPreviewView({ state, goto }: ViewProps) {
+export function RunPreviewView({ state, actions, goto }: ViewProps) {
   const meta = state.meta!;
   const projectId = meta.id;
   const { status, error: loadError, load } = useRuntimeContext();
@@ -46,9 +46,8 @@ export function RunPreviewView({ state, goto }: ViewProps) {
     }
   };
 
-  const runChecks = () => {
-    void api.validateDeploy(projectId).catch(() => undefined);
-    goto("deploy");
+  const runChecks = async () => {
+    if (await actions.call(() => api.validateDeploy(projectId))) goto("deploy");   // only when the checks really started
   };
 
   return (

@@ -8,15 +8,19 @@ export function useRemote<T>(load: () => Promise<T>, tick: number, key?: unknown
   const [loading, setLoading] = useState(true);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const latest = useRef(0);
 
   const reload = useCallback(async () => {
+    const request = ++latest.current;
     try {
-      setData(await loadRef.current());
+      const value = await loadRef.current();
+      if (request !== latest.current) return;          // a newer load started meanwhile: it decides
+      setData(value);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (request === latest.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, []);
 

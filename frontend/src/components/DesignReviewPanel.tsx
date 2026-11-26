@@ -277,10 +277,12 @@ function FindingStatus({ projectId, group, busy }: { projectId: string; group: F
   const [reason, setReason] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const id = group.finding_ids[0];
   const set = async (status: "accepted" | "open") => {
     setError(null);
-    try { await api.setFindingStatus(projectId, id, status, reason); setEditing(false); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try {
+      for (const id of group.finding_ids) await api.setFindingStatus(projectId, id, status, reason);   // the whole group
+      setEditing(false);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
   if (group.status === "accepted") return <button className="mt-1.5 text-xs font-medium text-[var(--accent)] hover:underline" disabled={busy} onClick={() => void set("open")}>Reopen</button>;
   return editing ? (

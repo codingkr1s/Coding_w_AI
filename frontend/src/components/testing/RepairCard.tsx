@@ -23,17 +23,26 @@ const CLASS_LABEL: Record<string, string> = {
 };
 
 /** The Tester's repair: diagnosis, the candidate diff, what isolated validation showed, and the decision. */
-export function RepairCard({ projectId, proposal, busy, attempts, onError }: {
+export function RepairCard({ projectId, proposal, busy, attempts, onError, blocker = "" }: {
   projectId: string; proposal: Proposal; busy: boolean; attempts: number; onError: (message: string | null) => void;
+  /** why the server would refuse "Apply" now (stale files, older code, unsafe outcome); "" = it may apply */
+  blocker?: string;
 }) {
   const [override, setOverride] = useState<string | null>(null);
-  const step = repairStep(proposal);
+  const [pending, setPending] = useState(false);
+  // A stored "validating" only means something while a job runs (a crashed validation must not wait forever).
+  const stored = repairStep(proposal);
+  const step = stored === "validating" && !busy ? (proposal.validation ? "validated" : "candidate") : stored;
   const v = proposal.validation ?? null;
   const files = Object.keys(proposal.diffs);
+  const stale = !!blocker && !!v && /changed|older code version/.test(blocker);
   const act = async (fn: () => Promise<unknown>) => {
+    if (pending) return;                              // a second click while the first request is on its way
+    setPending(true);
     onError(null);
-    try { await fn(); } catch (e) { onError(e instanceof Error ? e.message : String(e)); }
+    try { await fn(); } catch (e) { onError(e instanceof Error ? e.message : String(e)); } finally { setPending(false); }
   };
+  busy = busy || pending;
   const testsChange = proposal.scope === "tests";
   return (
     <Card className="mb-5 p-4" aria-label="Proposed repair">
@@ -94,7 +103,10 @@ export function RepairCard({ projectId, proposal, busy, attempts, onError }: {
 
       {files.length > 0 && step !== "applied" && step !== "closed" && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {canApplyRepair(proposal) && (
+          {stale && (
+            <p className="w-full text-xs tone-warning" role="status">{blocker}</p>
+          )}
+          {canApplyRepair(proposal) && !stale && (
             <Button variant="primary" disabled={busy} onClick={() => void act(() => api.applyProposal(projectId))}>
               <ShieldCheck className="size-4" aria-hidden /> Apply validated repair
             </Button>

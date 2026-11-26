@@ -25,3 +25,8 @@ test("a requirement focus ends when the developer leaves P1 unless it was kept",
   assert.equal(keepsRequirementFocus("tests", false), false);
   assert.equal(keepsRequirementFocus("tests", true), true);
 });
+
+test("a selected element the server would reject is not sent; the message still goes through (QA FE-11)", () => {
+  assert.deepEqual(chatContextOf("design", null, "component:Web UI (React)", {}), { view: "design" });
+  assert.deepEqual(chatContextOf("design", null, "class:Task", {}), { view: "design", element: "class:Task" });
+});

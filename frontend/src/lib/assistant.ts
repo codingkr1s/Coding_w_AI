@@ -14,7 +14,7 @@ export interface OpenItems {
 export function chatContextOf(view: string, focusId: string | null, selected: string | null, open: OpenItems): ChatContextIn {
   const ctx: ChatContextIn = { view };
   if (focusId) ctx.requirement_id = focusId;
-  if (selected && !focusId) ctx.element = selected;
+  if (selected && !focusId && /^[\w:./ -]{1,200}$/.test(selected)) ctx.element = selected;
   if (open.file) ctx.file = open.file;
   if (open.change_id) ctx.change_id = open.change_id;
   return ctx;

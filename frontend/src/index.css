@@ -235,7 +235,7 @@ body {
 .tone-danger { color: var(--danger); }
 .tone-info { color: var(--info); }
 .tone-accent { color: var(--accent); }
-.tone-neutral { color: var(--ink-3); }
+.tone-neutral { color: var(--ink-2); }   /* ink-3 fell to 4.4:1 on a selected (accent) row */
 .bg-tone-success { background: var(--success-soft); }
 .bg-tone-warning { background: var(--warning-soft); }
 .bg-tone-danger { background: var(--danger-soft); }

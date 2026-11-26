@@ -86,7 +86,10 @@ const idle = async (id) => {
 // ---------------------------------------------------------------- 1. dashboard, theme
 await open("");
 let t = await text();
-check("dashboard loads", /Projects/.test(t));
+// An empty workspace shows the onboarding page instead of the project list; both are a loaded dashboard.
+await page.waitForFunction(() => /Projects|From a rough idea/.test(document.body.innerText), { timeout: 15000 }).catch(() => null);
+t = await text();
+check("dashboard loads", /Projects|From a rough idea/.test(t));
 check("light theme is the default", (await page.evaluate(() => document.documentElement.dataset.theme)) === "light");
 await page.click('button[aria-label^="Switch to dark"]');
 await sleep(250);

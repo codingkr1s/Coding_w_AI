@@ -222,7 +222,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             </details>
           )}
           {proposal && !historical && Object.keys(proposal.diffs).length > 0 && (
-            <RepairCard projectId={projectId} proposal={proposal} busy={state.busy} attempts={data?.repair_attempts ?? 0} onError={setError} />
+            <RepairCard projectId={projectId} proposal={proposal} busy={state.busy} attempts={data?.repair_attempts ?? 0} onError={setError}
+              blocker={data?.apply_blocker ?? ""} />
           )}
           {!historical && <RepairHistory projectId={projectId} tick={state.tick} busy={state.busy} onError={setError} />}
 

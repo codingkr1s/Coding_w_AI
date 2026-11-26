@@ -469,6 +469,8 @@ export interface TestsResponse {
   code_version: number;
   proposal: Proposal | null;
   repair_attempts: number;
+  /** why applying the repair would be refused now; "" = it may apply */
+  apply_blocker?: string;
 }
 
 export type FailureCategory = "environment" | "infrastructure" | "application" | "assertion" | "test_quality" | "unknown";
