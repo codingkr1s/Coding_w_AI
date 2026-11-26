@@ -57,7 +57,7 @@ export function EvidenceView({ state, goto }: ViewProps) {
           definition={testCurrency?.reason ?? "The latest recorded test run."} />
         <Tile label="Mutation score" onOpen={() => goto("verify")}
           value={e.mutation?.score != null ? `${Math.round(e.mutation.score * 100)} %` : NM}
-          hint={e.mutation ? `${e.mutation.killed} of ${e.mutation.sampled} injected defects caught · ${versionNote(e.mutation.currency, e.mutation.current ? "current code" : "older code")}` : "run it in Verification"}
+          hint={e.mutation ? `${e.mutation.killed} of ${e.mutation.evaluated ?? e.mutation.killed + e.mutation.survived} evaluated mutants killed${e.mutation.unresolved ? ` · ${e.mutation.unresolved} unresolved` : ""} · sample of ${e.mutation.sampled} · ${versionNote(e.mutation.currency, e.mutation.current ? "current code" : "older code")}` : "run it in Verification"}
           tone={e.mutation && !e.mutation.current ? "stale" : undefined}
           definition="Test strength on a bounded sample of injected defects. Not coverage, and not proof of correctness." />
         <Tile label="Deployment" onOpen={() => goto("deploy")}

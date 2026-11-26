@@ -71,8 +71,9 @@ def _other(project: Project, artefact: str) -> dict[str, Any] | None:
             return None
         if report.error or not report.mutants:
             return {"ok": False, "text": "Not measured" + (f": {report.error[:140]}" if report.error else ""), "screen": "verification"}
-        return {"ok": report.survived == 0, "text": f"{report.killed} of {len(report.mutants)} injected defects caught, "
-                                                    f"{report.survived} survived", "screen": "verification"}
+        s = report.summary()
+        return {"ok": s["evaluated"] > 0 and not s["survived"] and not s["unresolved"] and s["complete"],
+                "text": report.headline(), "screen": "verification"}
     report = project.read("preflight", PreflightReport)
     if report is None:
         return None

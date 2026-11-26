@@ -206,7 +206,7 @@ check("verification: requirement table", await waitText(/requirement-level evide
 await clickWhenReady("^Test strength");
 await page.select("select", "5").catch(() => {});
 check("verification: mutation testing starts", await clickWhenReady("^Run mutation testing"));
-check("verification: mutation result", await waitText(/judged defects caught/, "mutation", 240000));
+check("verification: mutation result", await waitText(/attempted mutants were detected by a failing test|No mutant could be executed/, "mutation", 240000));
 await shot("08-verification");
 
 // 5. Evidence Lab and Activity inspector

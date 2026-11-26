@@ -201,7 +201,13 @@ export interface Mutant {
   operator: string;
   original: string;
   mutated: string;
-  outcome: "killed" | "survived" | "timeout" | "error" | "invalid";
+  /** killed: a test that ran failed · survived: all tests passed · timeout / error / inconclusive: no clear result
+   *  (never counted as detected) · invalid: could not be built, not executed */
+  outcome: "killed" | "survived" | "timeout" | "error" | "inconclusive" | "invalid";
+  /** what the outcome rests on (test_failure, test_error, collection, runner, timeout, no_results, ...) */
+  evidence?: string;
+  exit_code?: number | null;
+  tests_run?: number;
   killed_by: string[];
   requirement_ids: string[];
   seconds: number;
@@ -226,8 +232,21 @@ export interface MutationResult {
   killed: number;
   survived: number;
   equivalent?: number;
+  /** killed / (killed + survived); null when nothing was evaluated */
   score: number | null;
   current: boolean;
+  timeouts?: number;
+  errors?: number;
+  inconclusive?: number;
+  invalid?: number;
+  unresolved?: number;
+  evaluated?: number;
+  attempted?: number;
+  sampled?: number;
+  complete?: boolean;
+  interrupted?: string;
+  formula?: string;
+  headline?: string;
 }
 
 export type RequirementEvidence = "verified" | "failing" | "blocked" | "stale" | "not_run" | "unverified" | "n/a";
@@ -430,6 +449,8 @@ export interface EvidenceResponse {
   tests: TestsSummary | null;
   fitness: { passed: number; failed: number; total: number; warnings?: number; not_run?: number; checks?: FitnessCheck[]; code_version?: number };
   mutation: { score: number | null; killed: number; survived: number; sampled: number; current: boolean; code_version?: number;
+    evaluated?: number; attempted?: number; unresolved?: number; timeouts?: number; errors?: number; inconclusive?: number;
+    complete?: boolean;
     currency?: import("./types-evidence").EvidenceCurrency | null } | null;
   deploy: (NonNullable<VerificationResponse["deploy"]> & { outcome?: import("./types-evidence").OperationResult }) | null;
   structure: VerificationResponse["structure"];

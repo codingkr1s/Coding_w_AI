@@ -66,6 +66,10 @@ async def _exec(*args: str, timeout: float, env: dict[str, str] | None = None, c
         proc.kill()
         await proc.wait()
         return -9, "", True
+    except asyncio.CancelledError:   # the job was cancelled: never leave the process running
+        if proc.returncode is None:
+            proc.kill()
+        raise
 
 
 async def docker_status(image: str) -> RunnerStatus:
@@ -161,8 +165,12 @@ async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path, tim
             name = f"wingman-test-{uuid.uuid4().hex[:10]}"
             # The container user (65534) must be able to write the junit file into the mounted copy.
             _open_permissions(work)
-            code, out, timed_out = await _exec(*docker_command(image or settings.sandbox_image, str(work), name), *extra_args,
-                                               timeout=timeout)
+            try:
+                code, out, timed_out = await _exec(*docker_command(image or settings.sandbox_image, str(work), name),
+                                                   *extra_args, timeout=timeout)
+            except asyncio.CancelledError:   # killing the docker CLI does not stop the container: stop it explicitly
+                await asyncio.shield(_exec("docker", "kill", name, timeout=10))
+                raise
             if timed_out:
                 await _exec("docker", "kill", name, timeout=10)
         elif status.runner == "local-unsandboxed":

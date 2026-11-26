@@ -1545,9 +1545,10 @@ class ChangeMixin:
             await self._run_mutation(project, 8)
             mutation = project.read("mutation", MutationReport)
             if mutation is not None:
-                self._step(plan, "tool:mutation", f"Mutation testing: {mutation.killed} of {mutation.killed + mutation.survived} "
-                           "judged mutants caught", f"{mutation.survived} survived, {mutation.equivalent} reviewed as equivalent",
-                           "ok" if not mutation.survived else "warning")
+                s = mutation.summary()
+                self._step(plan, "tool:mutation", f"Mutation testing: {s['killed']} of {s['evaluated']} evaluated mutants "
+                           "detected by a failing test", mutation.headline(),
+                           "ok" if s["evaluated"] and not s["survived"] and not s["unresolved"] else "warning")
         self._record_change(project, f"change_{plan.kind}", f"{plan.id}: {plan.request[:180]}",
                             artefacts=plan.applied)
         self._account(project, plan)

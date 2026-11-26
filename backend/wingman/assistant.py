@@ -635,7 +635,10 @@ class AssistantMixin:
                             + (f"; {t['currency'].get('reason')}" if not t["current"] else ""), bool(t)))
         m = v["mutation"]
         out.append(Evidence("Mutation testing", "Not run." if not m else
-                            f"score {m['score']}, killed {m['killed']}, survived {m['survived']}, current={m['current']}", bool(m)))
+                            f"{m.get('headline', '')} score={m['score']} (killed/(killed+survived)), killed {m['killed']}, "
+                            f"survived {m['survived']}, timeouts {m.get('timeouts', 0)}, errors {m.get('errors', 0)}, "
+                            f"inconclusive {m.get('inconclusive', 0)}, complete={m.get('complete', True)}, "
+                            f"current={m['current']}", bool(m)))
         criteria = v["quality"].get("criteria", [])
         if criteria:
             out.append(Evidence("Acceptance criteria evidence", "\n".join(

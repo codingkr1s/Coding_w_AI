@@ -300,3 +300,35 @@ automatische Code-Freigabe nach code→design. Sie prüfen jetzt `review` und an
 - Browser (Mock-Server 8031, frischer Workspace): Lifecycle 51/51, reliability-check, assistant-check, browser-smoke
   43/43, ux-a11y 26/26 axe und 3/3 Tastatur.
 - Alle Ergebnisse mit Mock-LLM; sie belegen nicht die Zuverlässigkeit echter Modelle.
+
+## I. Mutation testing: honest outcomes (Branch `fix/mutation-outcomes`, auf Basis von `audit/quality-2026-11-25`)
+
+**Ursache:** `MutationReport.killed` zählte `timeout` als gefangen („killed after 60s (counts as caught)“). `verify.py`
+wertete jeden Exit ≠ 0 ohne fehlschlagenden Test als `killed` („could not even import“), also auch Collection- und
+Importfehler. Exit 0 ohne Testergebnisse galt als `survived`. Ein abgebrochener Lauf hinterließ keinen Bericht, und ein
+abgebrochener Prozess oder Container lief weiter.
+
+**Kategorien:**
+- `killed`: ein ausgeführter Test schlug fehl (Evidenz `test_failure` oder `test_error`).
+- `survived`: alle ausgeführten Tests grün.
+- `timeout`: Zeitlimit überschritten.
+- `error`: Runner, Docker, Collection oder Bericht defekt.
+- `inconclusive`: keine Ergebnisse oder widersprüchlicher Exit.
+- `invalid`: Mutant nicht baubar, nicht ausgeführt.
+
+**Score:** `killed / (killed + survived)`. Als equivalent bewertete Survivors, Timeouts, Fehler, inconclusive und
+invalid Mutanten sind ausgeschlossen. Ist der Nenner 0, gibt es keinen Score („unavailable“).
+`evaluated = killed + survived`, `attempted = alle außer invalid`.
+
+**Zuverlässigkeit:**
+- Der Bericht wird vor dem ersten Mutanten gespeichert und nach jedem Mutanten aktualisiert (`complete`, `interrupted`,
+  `sampled`).
+- Ein Abbruch beendet den Prozess (`_exec`) und den Container (`docker kill`).
+- Ältere gespeicherte Berichte werden beim Lesen ehrlich umgedeutet.
+
+**Tests:**
+- `backend/tests/test_mutation_outcomes.py`: 21 Tests, alle vorher rot (u. a. „10 Timeouts = 10/10 gefangen“
+  reproduziert).
+- `frontend/src/lib/mutation.test.ts`: 7 Tests.
+- `frontend/scripts/mutation-check.mjs`: 27 Browser-Prüfungen inklusive axe hell/dunkel.
+- `wingman2-smoke.mjs` erwartet den neuen Headline-Text.

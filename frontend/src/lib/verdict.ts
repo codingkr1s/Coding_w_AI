@@ -1,5 +1,6 @@
 // "What is verified?" as separate properties, never one blended score. Derived only from the persisted verification
 // response; a property without evidence says so instead of looking good.
+import { mutationCounts } from "./mutation.ts";
 import type { VerificationResponse } from "./types";
 
 export type PropertyState = "good" | "warn" | "bad" | "unknown";
@@ -21,7 +22,7 @@ export function properties(v: VerificationResponse): VerificationProperty[] {
   const critPassed = criteria.filter((c) => c.status === "passed").length;
   const critByMarker = criteria.filter((c) => c.status === "passed" && c.mapping === "marker").length;
   const m = v.mutation;
-  const judged = m ? m.killed + m.survived : 0;
+  const mc = m ? mutationCounts(m) : null;
   return [
     {
       key: "tests",
@@ -49,11 +50,13 @@ export function properties(v: VerificationResponse): VerificationProperty[] {
     {
       key: "mutation",
       label: "Injected defects detected",
-      state: !m ? "unknown" : !m.current ? "warn" : m.survived ? "warn" : "good",
-      value: m ? `${m.killed} / ${judged}` : "not measured",
-      explain: !m
+      state: !m || !mc || !mc.evaluated ? "unknown" : !m.current || mc.survived || mc.unresolved || !mc.complete ? "warn" : "good",
+      value: !m || !mc ? "not measured" : `${mc.killed} / ${mc.evaluated}` + (mc.unresolved ? ` · ${mc.unresolved} unresolved` : ""),
+      explain: !m || !mc
         ? "Mutation testing has not run."
-        : `${m.survived} survived${m.equivalent ? `, ${m.equivalent} reviewed as equivalent` : ""}${m.current ? "" : "; measured on older code"}. A sample, not proof.`,
+        : `${mc.survived} survived${mc.equivalent ? `, ${mc.equivalent} reviewed as equivalent` : ""}`
+          + (mc.unresolved ? `, ${mc.unresolved} without a clear result (timeout, error or inconclusive; not counted as detected)` : "")
+          + `${m.current ? "" : "; measured on older code"}${mc.complete ? "" : "; partial run"}. A sample of ${mc.sampled}, not proof.`,
     },
     {
       key: "structure",
@@ -81,6 +84,7 @@ export function headline(v: VerificationResponse): string {
   if (p.criteria.state !== "good") caveats.push("not every acceptance criterion has a passing test");
   if (v.quality.entry && !v.quality.entry.exercised) caveats.push("no test runs the application the way a user does");
   if (p.mutation.state === "warn" && v.mutation?.survived) caveats.push("mutation testing found injected defects the tests miss");
+  if (v.mutation && mutationCounts(v.mutation).unresolved) caveats.push("some injected defects have no clear result (timeouts or errors)");
   if (p.mutation.state === "unknown") caveats.push("test strength is not measured");
   if (p.tests.state === "warn") caveats.push("the test run is older than the code");
   if (!caveats.length) return "All executed tests pass, every acceptance criterion has a passing test, and the injected defects were caught. This is strong evidence, not proof.";

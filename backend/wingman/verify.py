@@ -3,6 +3,7 @@ Orchestrator). No LLM is used here; every figure comes from a recorded execution
 
 from __future__ import annotations
 
+import asyncio
 import shutil
 import time
 from typing import Any
@@ -15,7 +16,7 @@ from .store import Project
 from .tools import evidence as evidence_tools
 from .tools import sandbox
 from .tools.codewriter import CodeWriter
-from .tools.mutation import apply_site, find_sites, mutant_workspace, select_sites, to_mutant
+from .tools.mutation import apply_site, classify_run, find_sites, mutant_workspace, select_sites, to_mutant
 from .tools.testquality import affected_requirements, analyze as analyze_tests, enclosing
 from .tools.verification import fitness_checks, requirement_rows
 
@@ -57,70 +58,82 @@ class VerificationMixin:
         all_sources = self._sources(project)
         design = project.read("design", DesignModel)
         test_text = "\n".join(t for p, t in all_sources.items() if p.startswith("tests/"))
-        for n, site in enumerate(select_sites(sites, limit), 1):
-            mutated = apply_site(sources[site.file], site)
-            mutant = to_mutant(n, site)
-            mutant.function = enclosing(sources[site.file], site.line)
-            mutant.affects = affected_requirements(design, mutant.function) if design else []
-            if mutated is None:
-                mutant.outcome, mutant.detail = "invalid", "the mutation site disappeared"
-                result.mutants.append(mutant)
-                continue
-            try:
-                compile(mutated, site.file, "exec")
-            except SyntaxError as e:  # an invalid mutant says nothing about the tests: excluded from the score
-                mutant.outcome, mutant.detail = "invalid", f"the mutated file does not compile ({e.msg})"
-                result.mutants.append(mutant)
-                continue
-            work = mutant_workspace(writer.root, site, mutated)
-            started = time.monotonic()
-            try:
-                image = (await self._environment_image(project))[0] if status.runner == "docker" else None
-                raw = await sandbox.run_tests(status, self.settings, work, timeout=MUTATION_TIMEOUT_S, extra_args=("-x",),
-                                              image=image)
-            except Exception as e:  # a runner failure is an error, never a kill or a survivor
-                mutant.outcome, mutant.detail = "error", str(e)[:200]
-                result.mutants.append(mutant)
-                continue
-            finally:
-                shutil.rmtree(work.parent, ignore_errors=True)
-            mutant.seconds = round(time.monotonic() - started, 2)
-            try:
-                cases = sandbox.parse_junit(raw.junit, all_sources) if raw.junit else []
-            except Exception as e:     # an unreadable report is a runner problem, not a verdict
-                mutant.outcome, mutant.detail = "error", f"unreadable test report: {str(e)[:150]}"
-                result.mutants.append(mutant)
-                continue
-            failing = [c for c in cases if c.outcome in ("failed", "error")]
-            if raw.timed_out:
-                mutant.outcome, mutant.detail = "timeout", f"killed after {MUTATION_TIMEOUT_S}s (counts as caught)"
-            elif not failing and raw.exit_code not in (0, 1, 2):
-                # 125 Docker, 137 memory kill, 3/4 pytest internal or usage error, 5 no tests collected
-                mutant.outcome, mutant.detail = "error", f"the test runner failed (exit {raw.exit_code}); not counted"
-            elif failing or raw.exit_code != 0:
-                mutant.outcome = "killed"
-                mutant.killed_by = [c.id for c in failing][:5]
-                mutant.requirement_ids = sorted({r for c in failing for r in c.requirement_ids})
-                if not failing:
-                    mutant.detail = "the tests could not even import the mutated code"
-            else:
-                mutant.outcome = "survived"
-                mutant.detail = "every test still passes with this defect"
-                mutant.hint = _survivor_hint(site.file, test_text)
-            result.mutants.append(mutant)
-            self._publish(project, {"type": "activity", "agent": "tester",
-                                    "text": f"Mutant {mutant.id} ({mutant.operator}, {mutant.file}:{mutant.line}): {mutant.outcome}"})
-            self._publish(project, {"type": "tool", "agent": "tester", "tool": "mutation", "path": f"{site.file}:{site.line}",
-                                    "outcome": mutant.outcome})
-        score = result.score
+        selected = select_sites(sites, limit)
+        result.sampled, result.complete = len(selected), False
+        # Persisted before the first mutant and after every one: a run that is cancelled or dies leaves a partial,
+        # clearly incomplete report instead of nothing (or an older report that looks current).
         project.write("mutation", result, agent="tester",
-                      summary=f"{result.killed}/{len(result.mutants)} caught" + (f" (score {score:.0%})" if score is not None else ""))
+                      summary=f"started: {len(selected)} of {len(sites)} mutation sites sampled")
+        try:
+            for n, site in enumerate(selected, 1):
+                mutant = await self._run_one_mutant(project, status, writer, sources, all_sources, design, test_text, n, site)
+                result.mutants.append(mutant)
+                project.amend("mutation", result)
+                self._publish(project, {"type": "activity", "agent": "tester",
+                                        "text": f"Mutant {mutant.id} ({mutant.operator}, {mutant.file}:{mutant.line}): {mutant.outcome}"})
+                self._publish(project, {"type": "tool", "agent": "tester", "tool": "mutation",
+                                        "path": f"{site.file}:{site.line}", "outcome": mutant.outcome})
+        except BaseException as e:   # cancelled or failed mid-run: keep what was measured, say it is partial
+            result.interrupted = ("cancelled" if isinstance(e, asyncio.CancelledError)
+                                  else f"stopped by an error: {type(e).__name__}: {str(e)[:160]}")
+            project.write("mutation", result, agent="tester",
+                          summary=f"interrupted after {len(result.mutants)} of {len(selected)} mutants")
+            self._publish(project, {"type": "artefact", "artefact": "mutation"})
+            raise
+        result.complete = True
+        project.write("mutation", result, agent="tester", summary=result.headline()[:200])
         self._publish(project, {"type": "artefact", "artefact": "mutation"})
         self._say(project, "tester",
-                  f"Mutation testing ({status.runner}): **{result.killed} of {len(result.mutants)}** deliberately injected "
-                  f"defects were caught by the tests" + (f", {result.survived} survived" if result.survived else "")
-                  + f". {len(sites)} mutation sites exist; {len(result.mutants)} were sampled. A survivor is either a gap in "
-                  "the tests or an equivalent change; see the Verification view.", kind="testrun", payload={"artefact": "mutation"})
+                  f"Mutation testing ({status.runner}): {result.headline()} {len(sites)} mutation sites exist; "
+                  f"{len(selected)} were sampled, so this measures a sample, not overall correctness. A survivor is a gap "
+                  "in the tests or an equivalent change; see the Verification view.", kind="testrun",
+                  payload={"artefact": "mutation"})
+
+    async def _run_one_mutant(self, project: Project, status, writer: CodeWriter, sources: dict[str, str],
+                              all_sources: dict[str, str], design, test_text: str, n: int, site):
+        """Build, execute and classify one mutant. Every outcome rests on recorded execution evidence."""
+        mutated = apply_site(sources[site.file], site)
+        mutant = to_mutant(n, site)
+        mutant.function = enclosing(sources[site.file], site.line)
+        mutant.affects = affected_requirements(design, mutant.function) if design else []
+        if mutated is None:
+            mutant.outcome, mutant.evidence, mutant.detail = "invalid", "not_built", "The mutation site no longer exists; not executed."
+            return mutant
+        try:
+            compile(mutated, site.file, "exec")
+        except SyntaxError as e:  # an invalid mutant says nothing about the tests: excluded from every count but "invalid"
+            mutant.outcome, mutant.evidence = "invalid", "not_built"
+            mutant.detail = f"The mutated file does not compile ({e.msg}); not executed."
+            return mutant
+        work = mutant_workspace(writer.root, site, mutated)
+        started = time.monotonic()
+        try:
+            image = (await self._environment_image(project))[0] if status.runner == "docker" else None
+            raw = await sandbox.run_tests(status, self.settings, work, timeout=MUTATION_TIMEOUT_S, extra_args=("-x",),
+                                          image=image)
+        except Exception as e:  # a runner failure is an error, never a kill or a survivor
+            mutant.outcome, mutant.evidence = "error", "runner"
+            mutant.detail = f"The test run could not be started: {str(e)[:180]}"
+            return mutant
+        finally:
+            shutil.rmtree(work.parent, ignore_errors=True)   # also after a timeout or a cancellation
+        mutant.seconds = round(time.monotonic() - started, 2)
+        mutant.exit_code = None if raw.timed_out else raw.exit_code
+        try:
+            cases = sandbox.parse_junit(raw.junit, all_sources) if raw.junit else []
+        except Exception as e:     # an unreadable report is a runner problem, not a verdict
+            mutant.outcome, mutant.evidence = "error", "report"
+            mutant.detail = f"The test report could not be read ({str(e)[:150]}); no valid result."
+            return mutant
+        mutant.tests_run = sum(c.outcome in ("passed", "failed", "error") for c in cases)
+        outcome, evidence, detail, detecting = classify_run(raw.exit_code, raw.timed_out, cases, MUTATION_TIMEOUT_S)
+        mutant.outcome, mutant.evidence, mutant.detail = outcome, evidence, detail  # type: ignore[assignment]
+        if outcome == "killed":
+            mutant.killed_by = [c.id for c in detecting][:5]
+            mutant.requirement_ids = sorted({r for c in detecting for r in c.requirement_ids})
+        elif outcome == "survived":
+            mutant.hint = _survivor_hint(site.file, test_text)
+        return mutant
 
     def classify_mutant(self, project_id: str, mutant_id: str, verdict: str, reason: str) -> MutationReport:
         """The developer's review of a surviving mutant. "equivalent" excludes it from the score (shown separately)."""
@@ -198,9 +211,9 @@ class VerificationMixin:
                        "current": currency.valid, "currency": evidence_tools.to_dict(currency), "started_at": report.started_at,
                        "duration": report.duration, "error": report.error} if report else None),
             "fitness": [c.model_dump() for c in fitness],
-            "mutation": (mutation.model_dump() | {"killed": mutation.killed, "survived": mutation.survived,
-                                                  "score": mutation.score, "current": mutation_currency.valid,
-                                                  "currency": evidence_tools.to_dict(mutation_currency)}
+            "mutation": (mutation.model_dump() | mutation.summary() | {"headline": mutation.headline(),
+                                                                        "current": mutation_currency.valid,
+                                                                        "currency": evidence_tools.to_dict(mutation_currency)}
                          if mutation else None),
             "structure": ({"differences": len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]),
                            "edited_files": drift.edited_files, "scanned_at": drift.scanned_at} if drift else None),

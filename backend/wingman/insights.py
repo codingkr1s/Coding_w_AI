@@ -233,8 +233,7 @@ class InsightsMixin:
                         "not_run": sum(c["status"] == "not_run" for c in verification["fitness"]),
                         "total": len(verification["fitness"]), "checks": verification["fitness"],
                         "code_version": meta.versions.get("code", 0)},
-            "mutation": ({"score": mutation.score, "killed": mutation.killed, "survived": mutation.survived,
-                          "sampled": len(mutation.mutants), "code_version": mutation.code_version,
+            "mutation": ({**mutation.summary(), "code_version": mutation.code_version,
                           "current": self._currency(project, mutation, "mutation run").valid,
                           "currency": verification["mutation"].get("currency") if verification["mutation"] else None}
                          if mutation else None),

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import type { CriterionCoverage, FitnessCheck, MutationResult, RequirementRow, VerificationResponse } from "../lib/types";
 import { headline, properties, type PropertyState } from "../lib/verdict";
+import { formatScore, mutantStatus, mutationCounts, mutationHeadline, sampleCaveat } from "../lib/mutation";
 import { useRemote } from "../lib/useRemote";
 import { StatusPill } from "./StatusPill";
 import { Banner, ViewHeader } from "./ViewHeader";
@@ -227,17 +228,51 @@ function FitnessRow({ check }: { check: FitnessCheck }) {
 function Mutation({ result, projectId, busy, goto }: { result: MutationResult | null; projectId: string; busy: boolean; goto: (view: string) => void }) {
   if (!result) return <p className="text-sm text-slate-500">Not measured yet. Mutation testing injects small defects (a validation removed, a comparison flipped, …) into a copy of the code and checks that the tests notice. No AI is used.</p>;
   if (result.error) return <p className="text-sm text-rose-300">Could not run: {result.error}</p>;
+  const c = mutationCounts(result);
+  const stats: [string, number | string, string][] = [
+    ["Killed by tests", c.killed, "A test that ran failed with the defect in place"],
+    ["Survived", c.survived, "All tests passed with the defect in place" + (c.equivalent ? ` (${c.equivalent} more reviewed as equivalent)` : "")],
+    ["Timeouts", c.timeouts, "Exceeded the time limit; detection not confirmed"],
+    ["Execution errors", c.errors, "Docker, runner or test collection failed"],
+    ["Inconclusive", c.inconclusive, "Too little evidence to classify"],
+    ["Sampled / sites", `${c.sampled} / ${c.candidates}`, "Mutants sampled out of all mutation sites found"],
+  ];
   return (
     <div>
-      <p className="text-sm text-slate-300">
-        <b>{result.killed}</b> of {result.killed + result.survived} judged defects caught, <b>{result.survived}</b> survived{result.equivalent ? `, ${result.equivalent} reviewed as equivalent` : ""}{(() => { const n = result.mutants.filter((m) => m.outcome === "error" || m.outcome === "invalid").length; return n ? `, ${n} not judged (error or invalid mutant, excluded from the score)` : ""; })()} ({result.candidates} sites found; {result.runner}; {timeAgo(result.ran_at)}).
+      <div className="flex flex-wrap items-stretch gap-3">
+        <div className="min-w-[9rem] rounded-lg bg-[var(--surface-2)] px-3 py-2 ring-1 ring-[var(--line)]" data-testid="mutation-score">
+          <div className="text-[11px] uppercase tracking-wide text-slate-500">Mutation score</div>
+          <div className="text-2xl font-semibold text-slate-100">{formatScore(c)}</div>
+          <div className="text-[11px] text-slate-500" title={result.formula ?? "killed / (killed + survived)"}>
+            {c.killed} killed / {c.evaluated} evaluated
+          </div>
+        </div>
+        <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3" data-testid="mutation-counts">
+          {stats.map(([label, value, title]) => (
+            <div key={label} title={title} className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] py-0.5">
+              <dt className="text-slate-400">{label}</dt>
+              <dd className={cn("font-mono", typeof value === "number" && value > 0 && label !== "Killed by tests" ? "text-amber-200" : "text-slate-200")}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="mt-3 text-sm text-slate-300" data-testid="mutation-headline">
+        {mutationHeadline(c)} <span className="text-slate-500">({result.runner}; {timeAgo(result.ran_at)}; {c.attempted} attempted{c.invalid ? `, ${c.invalid} not executable` : ""}).</span>
         {!result.current && <span className="ml-1 text-amber-300">From an older code version.</span>}
       </p>
+      {!c.complete && (
+        <p className="mt-1 text-xs tone-warning" role="status">
+          This run did not finish{c.interrupted ? ` (${c.interrupted})` : ""}; the figures cover only the mutants that have a result.
+        </p>
+      )}
+      <p className="mt-1 text-xs text-slate-500">
+        Score = killed / (killed + survived). Timeouts, execution errors and inconclusive runs are excluded from the score and never count as detected. {sampleCaveat(c)}
+      </p>
       <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto text-xs">
-        {result.mutants.map((m) => (
+        {result.mutants.map((m) => { const st = mutantStatus(m, result.timeout_s || 60); return (
           <li key={m.id} className="rounded-md bg-[var(--surface-2)] p-2">
             <div className="flex items-center gap-2">
-              <Badge tone={m.outcome === "survived" ? "rose" : m.outcome === "error" ? "slate" : "emerald"}>{m.outcome === "timeout" ? "caught (timeout)" : m.outcome === "killed" ? "caught" : m.outcome}</Badge>
+              <Badge tone={st.tone}>{st.label}</Badge>
               <span className="font-mono text-slate-400">{m.file}:{m.line}</span>
               <span className="text-slate-500">{m.operator}</span>
             </div>
@@ -248,12 +283,12 @@ function Mutation({ result, projectId, busy, goto }: { result: MutationResult | 
               </button>
               {m.affects.length > 0 && <span>serves {m.affects.join(", ")}</span>}
             </div>
-            {m.outcome === "killed" && m.requirement_ids.length > 0 && <div className="mt-0.5 text-slate-500">caught by tests for {m.requirement_ids.join(", ")}</div>}
-            {m.outcome === "survived" && <div className="mt-0.5 text-amber-200">{m.hint || m.detail}</div>}
-            {m.outcome !== "survived" && m.detail && <div className="mt-0.5 text-slate-500">{m.detail}</div>}
+            {m.outcome === "killed" && m.requirement_ids.length > 0 && <div className="mt-0.5 text-slate-500">detected by tests for {m.requirement_ids.join(", ")}</div>}
+            <div className={cn("mt-0.5", m.outcome === "survived" ? "text-amber-200" : "text-slate-400")}>{st.explanation}</div>
+            {m.outcome === "survived" && m.hint && <div className="mt-0.5 text-amber-200">{m.hint}</div>}
             {m.outcome === "survived" && <SurvivorReview mutant={m} projectId={projectId} busy={busy} />}
           </li>
-        ))}
+        ); })}
       </ul>
       <p className="mt-2 flex items-start gap-1.5 text-[11px] text-slate-500"><ShieldCheck className="mt-0.5 size-3 shrink-0" /> {result.note}</p>
     </div>

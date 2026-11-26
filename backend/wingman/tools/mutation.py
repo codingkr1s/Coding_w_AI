@@ -200,6 +200,48 @@ def mutant_workspace(app_dir: Path, site: Site, mutated_source: str) -> Path:
     return work
 
 
+def _is_collection_error(case) -> bool:
+    """pytest reports a module it could not import/collect as an `error` case with this message (JUnit)."""
+    return case.outcome == "error" and (case.message or "").lower().startswith(("collection failure", "error collecting"))
+
+
+def classify_run(exit_code: int, timed_out: bool, cases: list, timeout_s: float) -> tuple[str, str, str, list]:
+    """(outcome, evidence, detail, detecting cases) for one executed mutant, from the run's exit code and JUnit cases.
+
+    Only a test that actually ran and failed is a detection. A non-zero exit alone is not: pytest also exits non-zero
+    when it cannot collect the tests, when it is interrupted, or when the container or runner fails."""
+    if timed_out:
+        return ("timeout", "timeout",
+                f"Execution exceeded {timeout_s:g} seconds. Test detection could not be confirmed.", [])
+    if exit_code not in (0, 1, 2):
+        # 125 Docker could not start, 137 killed (memory), 3 pytest internal error, 4 usage error, 5 no tests collected
+        reason = {125: "Docker could not start the container", 137: "the test process was killed (memory limit)",
+                  3: "pytest hit an internal error", 4: "pytest was called incorrectly",
+                  5: "no tests were collected"}.get(exit_code, "the test runner failed")
+        return "error", "runner", f"{reason[0].upper()}{reason[1:]} (exit {exit_code}); no valid result.", []
+    collection = [c for c in cases if _is_collection_error(c)]
+    detecting = [c for c in cases if c.outcome == "failed" or (c.outcome == "error" and not _is_collection_error(c))]
+    if detecting:
+        failed = [c for c in detecting if c.outcome == "failed"]
+        first = (failed or detecting)[0]
+        how = ("an assertion failed" if "assert" in (first.message or "").lower() else "a test failed") if failed \
+            else "a test errored while running against the mutant"
+        return ("killed", "test_failure" if failed else "test_error",
+                f"Detected: {how} ({first.id}).", detecting)
+    if collection or exit_code == 2:
+        return ("error", "collection",
+                "The tests could not be collected with this mutant (import or collection error); no test ran, "
+                "so detection is not confirmed.", [])
+    ran = [c for c in cases if c.outcome in ("passed", "failed", "error")]
+    if exit_code == 0 and ran:
+        return "survived", "tests_passed", f"All {len(ran)} tests that ran still pass with this defect.", []
+    if exit_code == 0:
+        return ("inconclusive", "no_results",
+                "The run finished, but no test result was recorded (no tests ran or all were skipped).", [])
+    return ("inconclusive", "contradictory",
+            "pytest reported failures (exit 1), but its report names no failing test; the result cannot be confirmed.", [])
+
+
 def to_mutant(n: int, site: Site) -> Mutant:
     return Mutant(id=f"M{n}", file=site.file, line=site.line, operator=site.operator,
                   original=site.original, mutated=site.mutated)
