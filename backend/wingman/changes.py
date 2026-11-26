@@ -376,7 +376,7 @@ class ChangeMixin:
         manifest.design_version = approved
         if approved_r:
             manifest.requirements_version = approved_r
-        project.put("code", manifest)
+        project.amend("code", manifest)
         return True
 
     def repair_change(self, project_id: str, change_id: str) -> None:
@@ -420,11 +420,15 @@ class ChangeMixin:
                     "deployment": None}
         pending = self.pending_code_update(project)
         behind = bool(approved) and manifest.design_version != approved
+        # The design was taken from the code and waits for approval: the code is not behind, the design is ahead.
+        from_code = behind and manifest.design_version == design_v and design_v > approved
         drift = project.read("drift", DriftReport)
         current = drift is not None and drift.design_version == design_v and drift.code_version == code_v
         structural = len([i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]) if current else None
         if not behind:
             state = "current"
+        elif from_code:
+            state = "design_from_code"
         elif pending is not None and pending["status"] == "awaiting_code_approval":
             state = "awaiting_code_approval"
         elif pending is not None:
@@ -483,7 +487,7 @@ class ChangeMixin:
         if old is not None and new is not None and not any(design_diff(old, new).values()) and not requirements_moved:
             # Same content under a new number: the code still implements it. Record that, without a new code version.
             manifest.design_version = version
-            project.put("code", manifest)
+            project.amend("code", manifest)
             meta = project.meta()
             if meta.phases["code"].status == "stale" and meta.approved_versions.get("code") == meta.versions.get("code"):
                 self._phase(project, "code", "approved", f"Design v{version} has the same content; the code is current")
@@ -1245,7 +1249,20 @@ class ChangeMixin:
                        + ("\nRequirement changes: " + _diff_line(plan.requirements_diff) if any(plan.requirements_diff.values()) else ""))
         out = await Developer(self._context(project)).revise(design, requirements, files, instruction, classes or list(mapping),
                                                              self._toolbox(project, "engineer", 2))
-        self._set_code_changes(project, plan, {f.path: f.content for f in out.files}, package_name(design))
+        pkg = package_name(design)
+        existing = set(writer.list_files())
+        allowed, ignored = {}, []
+        for f in out.files:
+            path = sanitize_path(f.path, pkg) or f.path
+            # the requested modules, or a NEW module of the package (a new class may need one); never other files
+            if path in paths or (path.startswith(f"{pkg}/") and path not in existing and not path.startswith("tests/")):
+                allowed[path] = f.content
+            else:
+                ignored.append(f.path)
+        if ignored:
+            plan.risks.append("The Developer also returned files outside the requested modules; they are not part of "
+                              "the diff: " + ", ".join(ignored[:6]))
+        self._set_code_changes(project, plan, allowed, pkg)
         if out.deviations:
             plan.risks.append("The Developer reports deviations: " + "; ".join(d.message for d in out.deviations[:4]))
         self._step(plan, "engineer", "Proposed a targeted code change",
@@ -1325,6 +1342,8 @@ class ChangeMixin:
                      for p in files}
             origin = "tester" if plan.kind == "bug" else "maintainer"
             manifest, notes = self._store_files(project, files, infos, overwrite=True, origin=origin, manifest=manifest)
+            # test files a change writes belong to that change: a later suite regeneration keeps them
+            manifest.change_tests = sorted(set(manifest.change_tests) | {p for p in files if p.startswith("tests/")})
             design = project.read("design", DesignModel)
             src = {p: t for p, t in self._sources(project).items() if p.endswith(".py") and not p.startswith("tests/")}
             if design is not None:
@@ -1348,7 +1367,7 @@ class ChangeMixin:
             self._step(plan, "tool:writer", f"Wrote {len(files)} file(s) through the guarded writer",
                        "; ".join(notes) if notes else ", ".join(files))
             self._save_plan(project, plan)
-            if plan.tests_to_write and any(f.kind == "test" for f in manifest.files):
+            if plan.tests_to_write and not plan.tests_written and any(f.kind == "test" for f in manifest.files):
                 await self._write_change_tests(project, plan)
             if plan.kind != "edit" or code_was_approved:
                 self._phase(project, "code", "approved", f"Updated by {plan.id}")
@@ -1381,6 +1400,10 @@ class ChangeMixin:
         manifest, notes = self._store_files(project, files, infos, overwrite=False, origin="tester", manifest=manifest)
         version = self._save_manifest(project, manifest, "tester", f"{plan.id}: tests for {', '.join(plan.tests_to_write)}")
         plan.applied.append(f"tests ({', '.join(files)})")
+        plan.tests_written = True
+        manifest = self._manifest(project)
+        manifest.change_tests = sorted(set(manifest.change_tests) | set(files))
+        project.amend("code", manifest)
         self._step(plan, "tester", f"Wrote tests for {', '.join(plan.tests_to_write)}", ", ".join(files) + (f"; {'; '.join(notes)}" if notes else ""))
         meta = project.meta()
         meta.approved_versions["code"] = version
@@ -1392,9 +1415,17 @@ class ChangeMixin:
             self._finish(project, plan, "completed", "Deferred", "The differences stay listed in Maintenance; nothing changed.")
             return
         if resolution == "code_to_design":
+            before = project.meta().versions.get("design", 0)
             await self._reconcile(project, "code_to_design", None)
-            plan.applied.append(f"design v{project.meta().versions.get('design', 0)} (from code)")
-            self._step(plan, "tool:drift", "Updated the design from the code (deterministic, no AI)")
+            after = project.meta().versions.get("design", 0)
+            if after != before:
+                plan.applied.append(f"design v{after} (from code)")
+                self._step(plan, "tool:drift", "Updated the design from the code (deterministic, no AI)",
+                           f"Design v{after} waits for your review and approval in Architecture; nothing was approved.",
+                           "info")
+            else:
+                self._step(plan, "tool:drift", "Nothing to take over from the code",
+                           "The code has no structural difference the design does not already describe.", "info")
             self._save_plan(project, plan)
             await self._verify_change(project, plan)
             return
@@ -1662,12 +1693,16 @@ class ChangeMixin:
                 old_review = project.version("review", snap.versions.get("review", 0), ReviewReport) if snap.versions.get("review") else None
                 if old_review is not None:
                     project.write("review", old_review, agent="developer", summary=f"Restored before {plan.id}")
+                meta = project.meta()
                 if snap.approved_versions.get("design") == snap.versions["design"]:
-                    meta = project.meta()
                     meta.approved_versions["design"] = v
                     project.save_meta(meta)
                     self._phase(project, "design", "approved", f"Restored before {plan.id}")
                     self._phase(project, "refinement", "approved", "Design approved")
+                else:   # it was not approved before the plan: the approval the plan wrote is undone with it
+                    meta.approved_versions["design"] = snap.approved_versions.get("design", 0)
+                    project.save_meta(meta)
+                    self._phase(project, "design", "review", f"Restored before {plan.id}; not approved")
         writer = CodeWriter(project)
         differing = {}
         for path, content in snap.files.items():
@@ -1703,21 +1738,26 @@ class ChangeMixin:
                     project.write_file(writer.project_relative(path), content)
                     restored.append(path)
             old_manifest = project.version("code", snap.versions.get("code", 0), CodeManifest) if snap.versions.get("code") else None
-            produced = plan.verification.code_version if plan.verification else 0
-            if old_manifest is not None and produced and meta.versions.get("code", 0) > produced:
-                # Later code versions exist (other changes): keep their records and restore only the entries of the
-                # files this plan touched, so no newer work loses its provenance.
-                current = self._manifest(project)
+            current = self._manifest(project)
+            if old_manifest is not None and current is not None:
+                # Restore only the entries of the files this plan touched: records of any other (later) change keep
+                # their provenance, whether or not this plan was verified.
                 entries = {f.path: f for f in old_manifest.files}
                 kept = [f for f in current.files if f.path not in differing]
                 restored_entries = [entries[p] for p in differing if p in entries and differing[p] is not None]
                 current.files = sorted([*kept, *restored_entries], key=lambda f: f.path)
+                if wrote:
+                    # The plan wrote requirements/design and its files are restored: the code again implements what it
+                    # implemented before the plan (provenance from the restored manifest, not from the undone plan).
+                    current.design_version, current.requirements_version = old_manifest.design_version, old_manifest.requirements_version
+                    current.module_map, current.known_extras = old_manifest.module_map, old_manifest.known_extras
                 old_manifest = current
             if old_manifest is not None:
                 v = project.write("code", old_manifest, agent="developer", summary=f"Restored the state before {plan.id}")
                 restored.append(f"code manifest v{v}")
                 meta = project.meta()
-                meta.approved_versions["code"] = v
+                was_approved = snap.approved_versions.get("code", 0) == snap.versions.get("code", 0) and snap.versions.get("code")
+                meta.approved_versions["code"] = v if was_approved else snap.approved_versions.get("code", 0)
                 project.save_meta(meta)
             self._mark_stale(project, ["tests", "deploy"], f"Restored the state before {plan.id}; re-run the tests")
             self._phase(project, "code", "review", f"Restored the state before {plan.id}")

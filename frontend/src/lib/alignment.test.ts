@@ -66,3 +66,13 @@ test("B4: a revised design waiting for approval is the next step on the Code pag
   assert.equal(evidence.view, "tests");
   assert.equal(codeNextStep(alignment(), { tests: "approved", deploy: "approved" }), null);
 });
+
+test("a design taken from the code is not an update the code needs, and nothing is approved (Code -> Design)", () => {
+  const a = { code_state: "design_from_code", design_version: 4, approved_design_version: 3, code_design_version: 4,
+    design_in_review: true, code_version: 6, pending_change: null, drift: null } as unknown as Alignment;
+  assert.equal(codeUpdateText(a), null);
+  const step = codeNextStep(a, {})!;
+  assert.match(step.title, /taken from the code and is not approved yet/);
+  assert.equal(step.view, "design");
+  assert.match(step.detail, /Nothing was approved automatically/);
+});

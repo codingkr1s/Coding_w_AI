@@ -163,6 +163,7 @@ class ChangePlan(BaseModel):
     written_changes: list[CodeChange] = []
     # Tests that failed before the plan's first write (the baseline every later verification compares with).
     baseline_failures: list[str] | None = None
+    tests_written: bool = False                 # the targeted tests for tests_to_write exist (not rewritten by a repair)
     code_base_version: int = 0
     code_note: str = ""
 

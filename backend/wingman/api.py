@@ -639,8 +639,9 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
     @app.post("/api/projects/{project_id}/maintenance/change", status_code=202)
     async def change(project_id: str, body: ChangeIn) -> dict:
         project_or_404(project_id)
-        orchestrator.change_request(project_id, body.text.strip())
-        return {"accepted": True}
+        # Requirement changes are never applied directly: this (UI-unused) endpoint opens a Change Studio plan.
+        plan = orchestrator.create_change(project_id, "requirement", body.text.strip(), source="maintenance")
+        return {"accepted": True, "change_id": plan.id}
 
     @app.post("/api/projects/{project_id}/maintenance/impact")
     async def impact(project_id: str, body: ImpactIn) -> dict:

@@ -120,20 +120,67 @@ class Project:
         return model.model_validate_json(_read(path))
 
     def write(self, name: str, value: BaseModel, *, agent: str, summary: str) -> int:
-        """Persist an artefact as a new version and record who changed it and why."""
+        """Persist an artefact as a new version and record who changed it and why.
+
+        Crash-consistent order: the history snapshot of the NEW version first, then the live artefact, then the version
+        number. A process that dies in between leaves a state `repair_versions` resolves deterministically: a snapshot
+        newer than the recorded version whose content is live is completed; one whose content never became live is
+        discarded. Content is never lost and never sits under a version number it does not belong to."""
         text = value.model_dump_json(indent=2)
+        version = self.meta().versions.get(name, 0) + 1
+        _atomic_write(self.internal / "history" / name / f"{version:04d}.json", text)
         self.write_file(ARTEFACTS[name], text)
 
         meta = self.meta()
-        version = meta.versions.get(name, 0) + 1
         meta.versions[name] = version
         self.save_meta(meta)
-
-        _atomic_write(self.internal / "history" / name / f"{version:04d}.json", text)
         self._append_jsonl("history.jsonl", {
             "ts": time.time(), "artefact": name, "version": version, "agent": agent, "summary": summary,
         })
         return version
+
+    def amend(self, name: str, value: BaseModel) -> None:
+        """Correct the CURRENT version of an artefact in place (e.g. the code manifest after the start check): the live
+        file and its history snapshot stay identical, so `version(name, current)` always returns what is live."""
+        text = value.model_dump_json(indent=2)
+        version = self.meta().versions.get(name, 0)
+        if version:
+            _atomic_write(self.internal / "history" / name / f"{version:04d}.json", text)
+        self.write_file(ARTEFACTS[name], text)
+
+    def repair_versions(self) -> list[str]:
+        """Resolve a write that a crash interrupted (see `write`). Returns what was repaired, for the record."""
+        meta = self.meta()
+        repaired: list[str] = []
+        for name, relative in ARTEFACTS.items():
+            version = meta.versions.get(name, 0)
+            live_path = self.dir / relative
+            if not version and not (self.internal / "history" / name / "0001.json").exists():
+                continue
+            live = _read(live_path) if live_path.exists() else None
+            orphan = self.internal / "history" / name / f"{version + 1:04d}.json"
+            if orphan.exists():
+                if live is not None and live == _read(orphan):
+                    meta.versions[name] = version + 1          # the new content is live: complete the write
+                    repaired.append(f"{name}: completed interrupted write of v{version + 1}")
+                else:
+                    orphan.unlink()                             # it never became live: the recorded version stands
+                    repaired.append(f"{name}: discarded unfinished v{version + 1}")
+                continue
+            current = self.internal / "history" / name / f"{version:04d}.json"
+            if version and live is not None and current.exists() and live != _read(current):
+                # Live content without a matching version (written by an older build, or an interrupted in-place
+                # change): keep it as a new version, so it is never lost and the history explains it.
+                _atomic_write(self.internal / "history" / name / f"{version + 1:04d}.json", live)
+                meta.versions[name] = version + 1
+                repaired.append(f"{name}: recorded unversioned live content as v{version + 1}")
+        if repaired:
+            self.save_meta(meta)
+            for entry in repaired:
+                self._append_jsonl("history.jsonl", {"ts": time.time(), "artefact": entry.split(":")[0],
+                                                     "version": meta.versions.get(entry.split(":")[0], 0),
+                                                     "agent": "system", "summary": "Recovery: " + entry})
+        return repaired
 
     def put(self, name: str, value: BaseModel) -> None:
         """Persist working state that is not a versioned artefact (pending suggestions, review results)."""

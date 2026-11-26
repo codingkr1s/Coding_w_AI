@@ -115,6 +115,7 @@ class CodeManifest(BaseModel):
     deviations: list[Deviation] = []
     module_map: dict[str, str] = {}          # class name -> file path
     known_extras: list[str] = []             # supporting symbols accepted at generation time (DTOs, errors)
+    change_tests: list[str] = []             # test files written by Change Studio changes (kept on suite regeneration)
     entrypoint: str = ""
     design_version: int = 0
     requirements_version: int = 0

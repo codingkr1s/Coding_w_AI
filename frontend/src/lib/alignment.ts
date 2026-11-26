@@ -11,7 +11,7 @@ export interface CodeUpdateText {
 
 /** The banner for a code update after a design approval, or null when the code is built from the approved design. */
 export function codeUpdateText(a: Alignment | null): CodeUpdateText | null {
-  if (!a || a.code_state === "none" || a.code_state === "current") return null;
+  if (!a || a.code_state === "none" || a.code_state === "current" || a.code_state === "design_from_code") return null;
   const from = a.code_design_version;
   const to = a.approved_design_version;
   const p = a.pending_change;
@@ -52,7 +52,7 @@ export function driftState(a: Alignment | null): { current: boolean; text: strin
     return { current: false, text: `Scan required: the last scan compared design v${d.scanned_design_version} with code v${d.scanned_code_version || "?"}; the project is now at design v${a.design_version}, code v${a.code_version}.` };
   }
   const structural = d.structural ?? 0;
-  const behind = a.code_state !== "current";
+  const behind = a.code_state !== "current" && a.code_state !== "design_from_code";
   return {
     current: true,
     text: structural
@@ -74,6 +74,14 @@ export interface NextStepText {
  *  first (approve it in Architecture), and after a code update the evidence (tests, deployment) is next. */
 export function codeNextStep(a: Alignment | null, phases: { tests?: string; deploy?: string; code?: string }): NextStepText | null {
   if (!a || a.code_state === "none") return null;
+  if (a.code_state === "design_from_code") {
+    return {
+      title: `Design v${a.design_version} was taken from the code and is not approved yet`,
+      detail: "The code already implements it, so no code update is needed. Review and approve the design in Architecture, then approve the code. Nothing was approved automatically; tests and deployment wait for both approvals.",
+      action: "Review and approve the design",
+      view: "design",
+    };
+  }
   if (a.design_in_review) {
     return {
       title: `Design v${a.design_version} was revised and is not approved yet`,

@@ -501,7 +501,9 @@ export interface SmokeCheck {
 
 /** One answer for every page: is the code built from the approved design, and is the drift result current? */
 export interface Alignment {
-  code_state: "none" | "current" | "update_pending" | "awaiting_code_approval" | "update_required";
+  /** design_from_code: the design was taken from the code (Maintenance / Change Studio) and waits for approval; the
+   *  code already implements it, nothing was approved automatically */
+  code_state: "none" | "current" | "update_pending" | "awaiting_code_approval" | "update_required" | "design_from_code";
   design_version: number;
   approved_design_version: number;
   design_in_review?: boolean;

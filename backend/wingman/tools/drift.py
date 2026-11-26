@@ -141,7 +141,8 @@ _SERVICE_HINTS = (("Repository", "repository"), ("Repo", "repository"), ("Servic
                   ("Adapter", "external"))
 
 
-def apply_code_to_design(design: DesignModel, modules: Mapping[str, ModuleSym], accept: set[str] | None = None) -> tuple[DesignModel, list[str]]:
+def apply_code_to_design(design: DesignModel, modules: Mapping[str, ModuleSym], accept: set[str] | None = None,
+                         known_extras: set[str] | None = None) -> tuple[DesignModel, list[str]]:
     """Update the design model from the code for the accepted drift items (or all structural ones).
 
     Returns the new model and a human-readable list of what changed. Elements the code
@@ -156,7 +157,7 @@ def apply_code_to_design(design: DesignModel, modules: Mapping[str, ModuleSym], 
     def wanted(element: str) -> bool:
         return accept is None or element in accept
 
-    for item in compare_design_code(design, modules):
+    for item in compare_design_code(design, modules, known_extras):   # accepted supporting symbols stay out
         if not wanted(item.element) or item.severity == "info":
             continue
         if item.kind == "extra_class":

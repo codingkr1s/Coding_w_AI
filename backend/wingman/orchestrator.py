@@ -226,12 +226,24 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
         fn(project)
 
     def recover_interrupted(self) -> None:
-        """After a restart: a job that was running when the process died is reported, not silently forgotten."""
+        """After a restart: a write a crash interrupted is completed or discarded (store.repair_versions), and a job
+        that was running when the process died is reported and its unfinished follow-up marking is re-derived."""
         for listed in self.store.list():
             project = self.store.get(listed.id)
+            try:
+                repaired = project.repair_versions()
+            except Exception:
+                log.exception("version repair failed for %s", listed.id)
+                repaired = []
             meta = project.meta()
             if not meta.job:
+                if repaired:
+                    self._say(project, "system", "Recovered after a restart: " + "; ".join(repaired) + ".", kind="notice")
                 continue
+            try:
+                repaired += self._rederive_after_interruption(project)
+            except Exception:
+                log.exception("re-deriving the state failed for %s", listed.id)
             phase = meta.job.get("phase", "")
             label = meta.job.get("label", "working")
             if phase and meta.phases[phase].status == "active":
@@ -241,7 +253,43 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
             meta.last_failure = interrupted_failure(label, phase)
             project.save_meta(meta)
             self._say(project, "system", "The previous agent job was interrupted by a restart. Nothing was lost; "
-                      "retry the step.", kind="error")
+                      "retry the step." + (" Recovered: " + "; ".join(repaired) + "." if repaired else ""), kind="error")
+
+    def _rederive_after_interruption(self, project: Project) -> list[str]:
+        """The follow-up markings an interrupted operation may not have reached, derived again from the stored
+        versions (the same rules the normal paths apply): newer requirements make the design stale, a newer design makes
+        code built from an older one stale, evidence for other content is stale."""
+        from .models.code import CodeManifest, DeployReport, TestReport
+        from .tools.docs import design_diff
+        meta = project.meta()
+        done: list[str] = []
+        basis = meta.basis.get("design", 0)
+        if project.exists("design") and basis and meta.phases["design"].status in ("review", "approved") \
+                and meta.versions.get("requirements", 0) > basis:
+            old = project.version("requirements", basis, RequirementsDoc)
+            new = project.read("requirements", RequirementsDoc)
+            if old is not None and new is not None and any(requirements_diff(old, new).values()):
+                self._phase(project, "design", "stale", "Requirements changed since the design was made")
+                self._phase(project, "refinement", "stale", "Requirements changed since the design was made")
+                done.append("design marked stale (newer requirements)")
+        manifest = project.read("code", CodeManifest)
+        if manifest is not None and manifest.design_version and meta.phases["code"].status in ("review", "approved") \
+                and meta.versions.get("design", 0) > manifest.design_version:
+            old_d = project.version("design", manifest.design_version, DesignModel)
+            new_d = project.read("design", DesignModel)
+            if old_d is not None and new_d is not None and any(design_diff(old_d, new_d).values()):
+                self._phase(project, "code", "stale", "The design changed")
+                done.append("code marked stale (newer design)")
+        report = project.read("testrun", TestReport)
+        if report is not None and meta.phases["tests"].status in ("review", "approved") and not self._currency(project, report).valid:
+            self._phase(project, "tests", "stale", "The code changed since the last test run")
+            done.append("tests marked stale")
+        deploy = project.read("deploy", DeployReport)
+        if deploy is not None and deploy.validated and meta.phases["deploy"].status in ("review", "approved") \
+                and not self.deploy_status(project)["current"]:
+            self._phase(project, "deploy", "stale", "Files changed since the deployment was validated")
+            done.append("deployment marked stale")
+        return done
 
     def edit_requirements(self, project_id: str, doc: RequirementsDoc, origin: str = "Developer edit") -> int:
         """A direct edit by the developer (or an AI proposal the developer accepted): saved synchronously, no LLM."""

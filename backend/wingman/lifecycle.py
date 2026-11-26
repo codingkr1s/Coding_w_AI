@@ -43,6 +43,11 @@ from .store.project_store import APP_DIR
 from .models.testing import PreflightReport, TestAnalysis
 
 MAX_REPAIR_ATTEMPTS = 3
+
+
+def _source_hashes(manifest) -> dict[str, str]:
+    """Content hashes of the application source files (not tests, deployment files or docs) of a manifest."""
+    return {f.path: f.sha256 for f in manifest.files if f.kind == "source"}
 ALLOWED_ROOT_FILES = {"requirements.txt", "README.md"}
 
 CONFTEST = '''"""Registers the `requirement` marker and puts the application root on sys.path (written by Wingman)."""
@@ -249,7 +254,18 @@ class LifecycleMixin:
         if implements_design or not manifest.design_version:
             manifest.design_version = meta.versions.get("design", 0)
             manifest.requirements_version = meta.versions.get("requirements", 0)
+        previous = self._manifest(project)
+        previous_version = meta.versions.get("code", 0)
+        approval_follows = (previous is not None and meta.phases["code"].status == "approved"
+                            and meta.approved_versions.get("code", 0) == previous_version and not implements_design
+                            and _source_hashes(previous) == _source_hashes(manifest))
         version = project.write("code", manifest, agent=agent, summary=summary)
+        if approval_follows:
+            # Only tests, deployment files or requirements.txt changed: the approved application code is the same, so
+            # the approval refers to the new version (otherwise every test or deploy file would "unapprove" the code).
+            meta = project.meta()
+            meta.approved_versions["code"] = version
+            project.save_meta(meta)
         self._publish(project, {"type": "artefact", "artefact": "code", "version": version, "agent": agent})
         # Every code version gets a drift result of its own (deterministic, cheap): Maintenance never shows a scan of
         # an older version as current.
@@ -424,7 +440,7 @@ class LifecycleMixin:
         if smoke.status == "failed":
             manifest = self._manifest(project)
             manifest.deviations.append(Deviation(element="smoke", severity="error", message=smoke.detail))
-            project.put("code", manifest)
+            project.amend("code", manifest)
         meta = project.meta()
         meta.basis["code"] = meta.versions.get("design", 0)
         project.save_meta(meta)
@@ -459,7 +475,7 @@ class LifecycleMixin:
                                        preflight_tools.local_roots(files), project.meta().versions.get("code", 0), image)
         manifest = self._manifest(project)
         manifest.smoke = result
-        project.put("code", manifest)
+        project.amend("code", manifest)
         self._publish(project, {"type": "tool", "tool": "smoke", "status": result.status, "detail": result.detail[:300]})
         return result
 
@@ -627,7 +643,7 @@ class LifecycleMixin:
                 continue
             if disk[f.path] != f.sha256 or f.origin == "developer-edit":
                 fates[f.path] = "hand_edited"
-            elif re.search(r"(^|/)test_ch_\d+\.py$", f.path):
+            elif re.search(r"(^|/)test_ch_\d+\.py$", f.path) or f.path in manifest.change_tests:
                 fates[f.path] = "change_test"
             else:
                 fates[f.path] = "generated"
@@ -1380,7 +1396,7 @@ class LifecycleMixin:
             current.append(Deviation(element="smoke", severity="error", message=manifest.smoke.detail))
         if [d.model_dump() for d in manifest.deviations] != [d.model_dump() for d in kept + current]:
             manifest.deviations = kept + current
-            project.put("code", manifest)
+            project.amend("code", manifest)
         project.write("drift", report, agent="maintainer", summary=f"{len(report.items)} items")
         self._publish(project, {"type": "artefact", "artefact": "drift"})
         actionable = [i for i in report.items if i.severity != "info" and i.kind != "file_edited"]
@@ -1419,7 +1435,8 @@ class LifecycleMixin:
         src_py = {p: t for p, t in sources.items() if any(f.path == p and f.kind == "source" for f in manifest.files)}
         if direction == "code_to_design":
             before = self._snapshot(project)
-            new_design, changes = apply_code_to_design(design, parse_sources(src_py), set(accept) if accept else None)
+            new_design, changes = apply_code_to_design(design, parse_sources(src_py), set(accept) if accept else None,
+                                                       set(manifest.known_extras))
             if not changes:
                 self._say(project, "maintainer", "Nothing to take over from the code into the design.", kind="notice")
                 return
@@ -1432,13 +1449,19 @@ class LifecycleMixin:
             extras = [i.element for i in compare_design_code(new_design, parse_sources(src_py)) if i.kind.startswith("extra_")]
             manifest.known_extras = sorted(set(extras))
             self._save_manifest(project, manifest, "maintainer", "Re-baselined after code-to-design update", implements_design=True)
+            # Nothing is approved here: the design taken from the code waits for the developer's review and approval
+            # (Architecture), and the code waits with it. Tests and deployment cannot proceed before both are approved.
             self._phase(project, "design", "review", "Updated from the code; review and approve")
-            if project.meta().phases["code"].status == "review":
-                self._phase(project, "code", "approved", "Hand edits accepted into the design")
-            await self._review(project, auto_fix=False)
+            self._phase(project, "refinement", "review", "Updated from the code; review and approve")
+            if project.meta().phases["code"].status in ("review", "approved"):
+                self._phase(project, "code", "review", "Implements the design taken from the code; approve it after the design")
+            await self._review(project, auto_fix=False, semantic=False)   # rule checks only: no AI call, as announced
             self._record_change(project, "code_to_design", "; ".join(changes), before, self._snapshot(project), ["design"])
-            self._say(project, "maintainer", "I updated the design from the code:\n" + "\n".join(f"- {c}" for c in changes)
-                      + "\n\nNew elements have no requirement links yet; the Design Reviewer lists them. Re-approve the design when ready.",
+            self._say(project, "maintainer", "I updated the design from the code (design v"
+                      + str(project.meta().versions.get("design", 0)) + "):\n" + "\n".join(f"- {c}" for c in changes)
+                      + "\n\nNothing was approved. Review the design in Architecture and approve it; then approve the "
+                      "code. New elements have no requirement links yet; the rule checks list them (the AI review was not "
+                      "run; re-run it in Review & refine if you want one).",
                       kind="changes", payload={"artefact": "design"})
             self._scan_drift(project, quiet=True)
         elif direction == "design_to_code":

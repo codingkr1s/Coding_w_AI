@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -254,11 +254,26 @@ PERMISSIONS: dict[str, tuple[str, ...]] = {
 }
 
 
-_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="wingman-tool")
-
-
 def _with_timeout(handler: Callable[[ToolContext, Any], str], ctx: ToolContext, args: Any) -> str:
-    return _POOL.submit(handler, ctx, args).result(timeout=TOOL_TIMEOUT_S)
+    """Run one read-only tool in its own daemon thread. A tool that hangs is abandoned after TOOL_TIMEOUT_S and can never
+    block the tools of later calls (a shared, small pool did: every later call queued behind it and timed out)."""
+    import threading
+    box: dict[str, Any] = {}
+
+    def target() -> None:
+        try:
+            box["value"] = handler(ctx, args)
+        except BaseException as e:   # reported to the caller, never lost in the thread
+            box["error"] = e
+
+    thread = threading.Thread(target=target, name="wingman-tool", daemon=True)
+    thread.start()
+    thread.join(TOOL_TIMEOUT_S)
+    if thread.is_alive():
+        raise FutureTimeout()
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
 
 
 class ToolChoice(BaseModel):

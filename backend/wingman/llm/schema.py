@@ -33,7 +33,11 @@ def _clean(node: Any, defs: dict) -> Any:
     if not isinstance(node, dict):
         return node
     if "$ref" in node:
-        return _clean(defs[node["$ref"].rsplit("/", 1)[-1]], defs)
+        resolved = _clean(defs[node["$ref"].rsplit("/", 1)[-1]], defs)
+        if isinstance(resolved, dict) and node.get("description"):
+            # the field's own description ("Keep its id.") is part of the instruction: keep it next to the inlined type
+            resolved = {**resolved, "description": node["description"]}
+        return resolved
 
     out: dict[str, Any] = {}
     for key, value in node.items():

@@ -84,8 +84,9 @@ class Agent:
             except LLMUnavailableError as e:
                 # A selection the model never got into the required shape ends the investigation, not the agent's
                 # task: it continues with what it has seen. Budget and quota stops are not swallowed.
-                if isinstance(e, (BudgetExceededError, ProviderQuotaError)) or "no valid" not in str(e):
-                    raise
+                from ..llm.fallback import FallbackConsentRequired
+                if isinstance(e, (BudgetExceededError, ProviderQuotaError, FallbackConsentRequired)) or "no valid" not in str(e):
+                    raise   # a stop the developer must see (budget, quota, a fallback offer) is never swallowed
                 self.ctx.emit({"type": "tool", "agent": self.name, "tool": "(selection)", "status": "rejected",
                                "selected_by": "model", "args": {}, "chars": 0, "path": "",
                                "error": "the model's tool choice did not match the schema; investigation stopped"})

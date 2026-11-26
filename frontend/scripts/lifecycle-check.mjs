@@ -197,11 +197,29 @@ const ch3 = (await call(`/projects/${P}/changes`, "POST", { kind: "code", text: 
 let p3 = await waitPlan(ch3.id);
 check(p3.status === "awaiting_approval" && (p3.resolution_options ?? []).includes("code_to_design"), `D3 code change offers code -> design (${p3.status}: ${p3.resolution_options})`);
 const dv = (await state(P)).meta.versions.design;
+const approvedDesign = (await state(P)).meta.approved_versions.design;
 await call(`/projects/${P}/changes/${ch3.id}/approve`, "POST", { resolution: "code_to_design" });
 p3 = await waitPlan(ch3.id);
 const design = await api(`/projects/${P}/design`);
 check((await state(P)).meta.versions.design === dv + 1 && JSON.stringify(design.model).includes("count_tasks"),
   `D3 the design took over the hand-written method (${p3.status})`);
+// Code -> Design never approves: the design waits for review, the code waits for the design, and the UI says so
+let st = await state(P);
+check(st.meta.approved_versions.design === approvedDesign && st.meta.phases.design.status === "review"
+  && st.meta.phases.code.status !== "approved" && st.alignment.code_state === "design_from_code",
+  `D3 nothing was approved automatically (design ${st.meta.phases.design.status}, code ${st.meta.phases.code.status}, ${st.alignment.code_state})`);
+await open(`${P}/code`);
+await waitText(/taken from the code and is not approved yet/);
+check(await click(/Review and approve the design/), "D3 the Code page leads to the design approval");
+await sleep(600);
+check(await page.evaluate(() => /\/design$/.test(location.hash)), "D3 it opens Architecture");
+await call(`/projects/${P}/approve`, "POST", { phase: "code" }); await idle(P, false);
+check((await state(P)).meta.phases.code.status !== "approved", "D3 the code cannot be approved before the design");
+await call(`/projects/${P}/approve`, "POST", { phase: "design", override_reason: "QA: reviewed" }); await idle(P, false);
+await call(`/projects/${P}/approve`, "POST", { phase: "code" }); await idle(P, false);
+st = await state(P);
+check(st.meta.phases.design.status === "approved" && st.meta.phases.code.status === "approved" && st.alignment.code_state === "current",
+  `D3 after both explicit approvals the code is current (${st.alignment.code_state})`);
 // D4 restoring CH-1 after CH-3 changed the design again must NOT undo CH-3's design (newer work): refused, unchanged
 check(p1.restorable === true, `D4 ${ch1.id} is restorable in principle (${p1.status})`);
 const designBefore = (await state(P)).meta.versions.design;

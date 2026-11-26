@@ -212,7 +212,8 @@ async def test_manual_code_change_is_detected_and_design_is_updated_from_code(or
     assert "archive_task" in [m.name for m in service.methods]
     assert services.read_text() != code                                  # the code was not touched
     assert project.meta().phases["design"].status == "review"            # design must be re-approved
-    assert project.meta().phases["code"].status == "approved"            # code stays: it is the source of this change
+    # Decision (quality audit round 2): code -> design approves nothing; the code waits for the design's approval
+    assert project.meta().phases["code"].status == "review"
     drift = project.read("drift", DriftReport)
     assert not [i for i in drift.items if i.severity != "info" and i.kind != "file_edited"]
     change = [c for c in project._read_jsonl("changes.jsonl") if c["kind"] == "code_to_design"][-1]
@@ -305,6 +306,10 @@ async def test_hand_edit_of_approved_code_returns_it_to_review_until_reconciled(
     assert project.meta().phases["code"].status == "review"
     assert project.meta().phases["tests"].status == "stale"
     await run(orch, project, lambda: orch.reconcile(project.id, "code_to_design"))
+    # Decision (quality audit round 2): nothing is approved automatically; the design, then the code, are approved
+    assert project.meta().phases["code"].status == "review" and project.meta().phases["design"].status == "review"
+    await run(orch, project, lambda: orch.approve(project.id, "design", "reviewed the design taken from the code"))
+    await run(orch, project, lambda: orch.approve(project.id, "code"))
     assert project.meta().phases["code"].status == "approved"
 
 

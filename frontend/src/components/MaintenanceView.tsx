@@ -205,6 +205,7 @@ export function MaintenanceView({ state, actions, selected, onSelect, goto }: Vi
               <Button disabled={state.busy || !accept.length} onClick={() => void actions.call(() => api.reconcile(projectId, "code_to_design", accept))}>
                 <ArrowLeftRight className="size-4" /> Update design from code
               </Button>
+              <span className="w-full text-xs text-slate-500 sm:w-auto">No AI call. The updated design is not approved automatically: approve it in Architecture, then the code.</span>
               <Button disabled={state.busy || !accept.length} onClick={() => void actions.call(() => api.reconcile(projectId, "design_to_code", accept))}>
                 <Wand2 className="size-4" /> Update code from design
               </Button>
@@ -333,7 +334,9 @@ function NextSteps({ state, goto }: { state: ViewProps["state"]; goto: (view: st
   const pending = state.alignment?.pending_change;
   const steps: ReactNode[] = [];
   if (p.requirements.status === "review") steps.push("Approve the requirements (Requirements tab) so the Architect updates the design.");
-  if (p.design.status === "review") steps.push("Review and approve the design (Architecture tab).");
+  if (p.design.status === "review") steps.push(state.alignment?.code_state === "design_from_code"
+    ? "Review and approve the design taken from the code (Architecture tab); then approve the code. Nothing was approved automatically."
+    : "Review and approve the design (Architecture tab).");
   if (pending) {
     steps.push(<>Review the tracked code update <button className="underline underline-offset-2" onClick={() => openChange(pending.id, goto)}>{pending.id}</button> (a focused diff; no full regeneration).</>);
   } else if (p.code.status === "stale") {
