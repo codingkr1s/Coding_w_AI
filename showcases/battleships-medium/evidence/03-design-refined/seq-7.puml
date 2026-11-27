@@ -1,0 +1,68 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+control "GameController" as P_GameController [[#wm:class:GameController]]
+participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "GameRepository" as P_GameRepository [[#wm:class:GameRepository]]
+P_Player -> P_GameController : confirm_handover(game_id, token)
+activate P_GameController
+P_GameController -> P_GameService : confirm_handover(game_id, token)
+activate P_GameService
+P_GameService -> P_GameRepository : find_by_id(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : Game
+deactivate P_GameRepository
+P_GameService -> P_GameRepository : find_players(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Player, Player]
+deactivate P_GameRepository
+alt the token does not belong to the pending handover player
+P_GameService --> P_GameController : GameError('Invalid player token for this game')
+P_GameController --> P_Player : 403 {'message': 'Invalid player token for this game'}
+else the token belongs to the pending player
+note over P_GameService : clears pending_handover_player_id so the incoming player's own board may be requested
+P_GameService -> P_GameRepository : save_game(game)
+activate P_GameRepository
+P_GameRepository --> P_GameService : None
+deactivate P_GameRepository
+P_GameService --> P_GameController : Game
+deactivate P_GameService
+P_GameController --> P_Player : 200 {'handover_pending': false, 'current_player': 'Bob'}
+deactivate P_GameController
+end
+@enduml

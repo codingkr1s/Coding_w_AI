@@ -1,0 +1,1143 @@
+[
+ {
+  "step": "create game Alice vs Bob",
+  "status": 201,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Alice",
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "token": "nqm7cOXChYiwVsKv4Xf4OcwHUcTKMObdx7rI8havUls",
+     "turn_order": 1,
+     "fleet_confirmed": false
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "token": "KFPnwtx4ezmGZcab4ZhJZ7ydZ36gJYkD9q8Ff2ms_Kc",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ]
+  }
+ },
+ {
+  "step": "create game with blank name is rejected",
+  "status": 400,
+  "ok": true,
+  "body": {
+   "message": "Both player names are required"
+  }
+ },
+ {
+  "step": "place length-5 ship at row 0 col 5 horizontally (out of bounds) is rejected",
+  "status": 400,
+  "ok": true,
+  "body": {
+   "message": "Ship does not fit on the board"
+  }
+ },
+ {
+  "step": "place length-5 ship at (0,0) HORIZONTAL",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": false
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "ship": {
+    "id": 1,
+    "length": 5,
+    "row": 0,
+    "col": 0,
+    "orientation": "HORIZONTAL",
+    "sunk": false,
+    "cells": [
+     {
+      "row": 0,
+      "col": 0,
+      "label": "A1"
+     },
+     {
+      "row": 0,
+      "col": 1,
+      "label": "A2"
+     },
+     {
+      "row": 0,
+      "col": 2,
+      "label": "A3"
+     },
+     {
+      "row": 0,
+      "col": 3,
+      "label": "A4"
+     },
+     {
+      "row": 0,
+      "col": 4,
+      "label": "A5"
+     }
+    ]
+   },
+   "ships": [
+    {
+     "id": 1,
+     "length": 5,
+     "row": 0,
+     "col": 0,
+     "orientation": "HORIZONTAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "label": "A1"
+      },
+      {
+       "row": 0,
+       "col": 1,
+       "label": "A2"
+      },
+      {
+       "row": 0,
+       "col": 2,
+       "label": "A3"
+      },
+      {
+       "row": 0,
+       "col": 3,
+       "label": "A4"
+      },
+      {
+       "row": 0,
+       "col": 4,
+       "label": "A5"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "step": "overlapping placement is rejected",
+  "status": 400,
+  "ok": true,
+  "body": {
+   "message": "Ships cannot overlap"
+  }
+ },
+ {
+  "step": "place length-4 ship at (2,0) HORIZONTAL",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": false
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "ship": {
+    "id": 2,
+    "length": 4,
+    "row": 2,
+    "col": 0,
+    "orientation": "HORIZONTAL",
+    "sunk": false,
+    "cells": [
+     {
+      "row": 2,
+      "col": 0,
+      "label": "C1"
+     },
+     {
+      "row": 2,
+      "col": 1,
+      "label": "C2"
+     },
+     {
+      "row": 2,
+      "col": 2,
+      "label": "C3"
+     },
+     {
+      "row": 2,
+      "col": 3,
+      "label": "C4"
+     }
+    ]
+   },
+   "ships": [
+    {
+     "id": 1,
+     "length": 5,
+     "row": 0,
+     "col": 0,
+     "orientation": "HORIZONTAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "label": "A1"
+      },
+      {
+       "row": 0,
+       "col": 1,
+       "label": "A2"
+      },
+      {
+       "row": 0,
+       "col": 2,
+       "label": "A3"
+      },
+      {
+       "row": 0,
+       "col": 3,
+       "label": "A4"
+      },
+      {
+       "row": 0,
+       "col": 4,
+       "label": "A5"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "length": 4,
+     "row": 2,
+     "col": 0,
+     "orientation": "HORIZONTAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 2,
+       "col": 0,
+       "label": "C1"
+      },
+      {
+       "row": 2,
+       "col": 1,
+       "label": "C2"
+      },
+      {
+       "row": 2,
+       "col": 2,
+       "label": "C3"
+      },
+      {
+       "row": 2,
+       "col": 3,
+       "label": "C4"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "step": "place length-3 ship at (4,0) HORIZONTAL",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": false
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "ship": {
+    "id": 3,
+    "length": 3,
+    "row": 4,
+    "col": 0,
+    "orientation": "HORIZONTAL",
+    "sunk": false,
+    "cells": [
+     {
+      "row": 4,
+      "col": 0,
+      "label": "E1"
+     },
+     {
+      "row": 4,
+      "col": 1,
+      "label": "E2"
+     },
+     {
+      "row": 4,
+      "col": 2,
+      "label": "E3"
+     }
+    ]
+   },
+   "ships": [
+    {
+     "id": 1,
+     "length": 5,
+     "row": 0,
+     "col": 0,
+     "orientation": "HORIZONTAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "label": "A1"
+      },
+      {
+       "row": 0,
+       "col": 1,
+       "label": "A2"
+      },
+      {
+       "row": 0,
+       "col": 2,
+       "label": "A3"
+      },
+      {
+       "row": 0,
+       "col": 3,
+       "label": "A4"
+      },
+      {
+       "row": 0,
+       "col": 4,
+       "label": "A5"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "length": 4,
+     "row": 2,
+     "col": 0,
+     "orientation": "HORIZONTAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 2,
+       "col": 0,
+       "label": "C1"
+      },
+      {
+       "row": 2,
+       "col": 1,
+       "label": "C2"
+      },
+      {
+       "row": 2,
+       "col": 2,
+       "label": "C3"
+      },
+      {
+       "row": 2,
+       "col": 3,
+       "label": "C4"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "length": 3,
+     "row": 4,
+     "col": 0,
+     "orientation": "HORIZONTAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 4,
+       "col": 0,
+       "label": "E1"
+      },
+      {
+       "row": 4,
+       "col": 1,
+       "label": "E2"
+      },
+      {
+       "row": 4,
+       "col": 2,
+       "label": "E3"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "step": "place length-3 ship at (6,0) HORIZONTAL",
+  "status": 200,
+  "ok": true,
+  "body": "{'game_id': 'Fv4JQYFKsVqs5WqcZTQQHA', 'status': 'placing', 'current_player': 'Alice', 'winner': None, 'handover_pending': False, 'handover_player': None, 'players': [{'id': 1, 'name': 'Alice', 'turn_order': 1, 'fleet_confirmed': False}, {'id': 2, 'name': 'Bob', 'turn_order': 2, 'fleet_confirmed': False}], 'attacks': [], 'sunk_ships': [], 'ship': {'id': 4, 'length': 3, 'row': 6, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 6, 'col': 0, 'label': 'G1'}, {'row': 6, 'col': 1, 'label': 'G2'}, {'row': 6, 'col': 2, 'label': 'G3'}]}, 'ships': [{'id': 1, 'length': 5, 'row': 0, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 0, 'col': 0, 'label': 'A1'}, {'row': 0, 'col': 1, 'label': 'A2'}, {'row': 0, 'col': 2, 'label': 'A3'}, {'row': 0, 'col': 3, 'label': 'A4'}, {'row': 0, 'col': 4, 'label': 'A5'}]}, {'id': 2, 'length': 4, 'row': 2, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 2, 'col': 0, 'label': 'C1'}, {'row': 2, 'col': 1, 'label': 'C2'}, {'row': 2, 'col': 2, 'label': 'C3'}, {'row': 2, 'col': 3, 'label': 'C4'}]}, {'id': 3, 'length': 3, 'row': 4, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 4, 'col': 0, 'label': 'E1'}, {'row': 4, 'col': 1, 'label': 'E2'}, {'row': 4, 'col': 2, 'label': 'E3'}]}, {'id': 4, 'length': 3, 'row': 6, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 6, 'col': 0, 'label': 'G1'}, {'row': 6, 'col': 1, 'label': 'G2'}, {'row': 6, 'col': 2,"
+ },
+ {
+  "step": "place length-2 ship at (7,6) HORIZONTAL",
+  "status": 200,
+  "ok": true,
+  "body": "{'game_id': 'Fv4JQYFKsVqs5WqcZTQQHA', 'status': 'placing', 'current_player': 'Alice', 'winner': None, 'handover_pending': False, 'handover_player': None, 'players': [{'id': 1, 'name': 'Alice', 'turn_order': 1, 'fleet_confirmed': False}, {'id': 2, 'name': 'Bob', 'turn_order': 2, 'fleet_confirmed': False}], 'attacks': [], 'sunk_ships': [], 'ship': {'id': 5, 'length': 2, 'row': 7, 'col': 6, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 7, 'col': 6, 'label': 'H7'}, {'row': 7, 'col': 7, 'label': 'H8'}]}, 'ships': [{'id': 1, 'length': 5, 'row': 0, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 0, 'col': 0, 'label': 'A1'}, {'row': 0, 'col': 1, 'label': 'A2'}, {'row': 0, 'col': 2, 'label': 'A3'}, {'row': 0, 'col': 3, 'label': 'A4'}, {'row': 0, 'col': 4, 'label': 'A5'}]}, {'id': 2, 'length': 4, 'row': 2, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 2, 'col': 0, 'label': 'C1'}, {'row': 2, 'col': 1, 'label': 'C2'}, {'row': 2, 'col': 2, 'label': 'C3'}, {'row': 2, 'col': 3, 'label': 'C4'}]}, {'id': 3, 'length': 3, 'row': 4, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 4, 'col': 0, 'label': 'E1'}, {'row': 4, 'col': 1, 'label': 'E2'}, {'row': 4, 'col': 2, 'label': 'E3'}]}, {'id': 4, 'length': 3, 'row': 6, 'col': 0, 'orientation': 'HORIZONTAL', 'sunk': False, 'cells': [{'row': 6, 'col': 0, 'label': 'G1'}, {'row': 6, 'col': 1, 'label': 'G2'}, {'row': 6, 'col': 2, 'label': 'G3'}]}, {'id': 5, 'length'"
+ },
+ {
+  "step": "Alice confirms her fleet",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Bob",
+   "winner": null,
+   "handover_pending": true,
+   "handover_player": "Bob",
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "handover": {
+    "player": "Bob"
+   }
+  }
+ },
+ {
+  "step": "Alice cannot view her board while the handover to Bob is pending",
+  "status": 403,
+  "ok": true,
+  "body": {
+   "message": "Confirm the handover before viewing your board"
+  }
+ },
+ {
+  "step": "Bob confirms the placement handover",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Bob",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "handover": null
+  }
+ },
+ {
+  "step": "Bob auto-places his fleet",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "placing",
+   "current_player": "Bob",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "ships": [
+    {
+     "id": 6,
+     "length": 2,
+     "row": 1,
+     "col": 1,
+     "orientation": "VERTICAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 1,
+       "col": 1,
+       "label": "B2"
+      },
+      {
+       "row": 2,
+       "col": 1,
+       "label": "C2"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "length": 3,
+     "row": 4,
+     "col": 2,
+     "orientation": "VERTICAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 4,
+       "col": 2,
+       "label": "E3"
+      },
+      {
+       "row": 5,
+       "col": 2,
+       "label": "F3"
+      },
+      {
+       "row": 6,
+       "col": 2,
+       "label": "G3"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "length": 3,
+     "row": 1,
+     "col": 3,
+     "orientation": "VERTICAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 1,
+       "col": 3,
+       "label": "B4"
+      },
+      {
+       "row": 2,
+       "col": 3,
+       "label": "C4"
+      },
+      {
+       "row": 3,
+       "col": 3,
+       "label": "D4"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "length": 4,
+     "row": 2,
+     "col": 5,
+     "orientation": "VERTICAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 2,
+       "col": 5,
+       "label": "C6"
+      },
+      {
+       "row": 3,
+       "col": 5,
+       "label": "D6"
+      },
+      {
+       "row": 4,
+       "col": 5,
+       "label": "E6"
+      },
+      {
+       "row": 5,
+       "col": 5,
+       "label": "F6"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "length": 5,
+     "row": 0,
+     "col": 0,
+     "orientation": "VERTICAL",
+     "sunk": false,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "label": "A1"
+      },
+      {
+       "row": 1,
+       "col": 0,
+       "label": "B1"
+      },
+      {
+       "row": 2,
+       "col": 0,
+       "label": "C1"
+      },
+      {
+       "row": 3,
+       "col": 0,
+       "label": "D1"
+      },
+      {
+       "row": 4,
+       "col": 0,
+       "label": "E1"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "step": "Bob confirms his fleet",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": true,
+   "handover_player": "Alice",
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "handover": {
+    "player": "Alice"
+   }
+  }
+ },
+ {
+  "step": "Alice confirms the handover (battle starts, Alice first)",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": [],
+   "handover": null
+  }
+ },
+ {
+  "step": "public state: status battle, current player Alice",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [],
+   "sunk_ships": []
+  }
+ },
+ {
+  "step": "public state contains no unhit ship positions",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "leak_found": false,
+   "keys": [
+    "game_id",
+    "status",
+    "current_player",
+    "winner",
+    "handover_pending",
+    "handover_player",
+    "players",
+    "attacks",
+    "sunk_ships"
+   ]
+  }
+ },
+ {
+  "step": "Alice attacks Bob (0, 0): HIT",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Bob",
+   "winner": null,
+   "handover_pending": true,
+   "handover_player": "Bob",
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [
+    {
+     "id": 1,
+     "attacker": "Alice",
+     "target": "Bob",
+     "row": 0,
+     "col": 0,
+     "label": "A1",
+     "result": "HIT",
+     "created_at": "2026-11-27T13:15:55.361551+00:00"
+    }
+   ],
+   "sunk_ships": [],
+   "handover": {
+    "player": "Bob"
+   },
+   "result": "HIT",
+   "attack": {
+    "id": 1,
+    "attacker_id": 1,
+    "target_player_id": 2,
+    "row": 0,
+    "col": 0,
+    "label": "A1",
+    "result": "HIT",
+    "created_at": "2026-11-27T13:15:55.361551+00:00"
+   }
+  }
+ },
+ {
+  "step": "Alice attacks again although it is Bob's turn: rejected",
+  "status": 403,
+  "ok": true,
+  "body": {
+   "message": "It is not your turn"
+  }
+ },
+ {
+  "step": "Bob confirms the handover",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Bob",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [
+    {
+     "id": 1,
+     "attacker": "Alice",
+     "target": "Bob",
+     "row": 0,
+     "col": 0,
+     "label": "A1",
+     "result": "HIT",
+     "created_at": "2026-11-27T13:15:55.361551+00:00"
+    }
+   ],
+   "sunk_ships": [],
+   "handover": null
+  }
+ },
+ {
+  "step": "Bob attacks Alice (0, 5): MISS",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": true,
+   "handover_player": "Alice",
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [
+    {
+     "id": 1,
+     "attacker": "Alice",
+     "target": "Bob",
+     "row": 0,
+     "col": 0,
+     "label": "A1",
+     "result": "HIT",
+     "created_at": "2026-11-27T13:15:55.361551+00:00"
+    },
+    {
+     "id": 2,
+     "attacker": "Bob",
+     "target": "Alice",
+     "row": 0,
+     "col": 5,
+     "label": "A6",
+     "result": "MISS",
+     "created_at": "2026-11-27T13:15:55.406032+00:00"
+    }
+   ],
+   "sunk_ships": [],
+   "handover": {
+    "player": "Alice"
+   },
+   "result": "MISS",
+   "attack": {
+    "id": 2,
+    "attacker_id": 2,
+    "target_player_id": 1,
+    "row": 0,
+    "col": 5,
+    "label": "A6",
+    "result": "MISS",
+    "created_at": "2026-11-27T13:15:55.406032+00:00"
+   }
+  }
+ },
+ {
+  "step": "Alice confirms the handover",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [
+    {
+     "id": 1,
+     "attacker": "Alice",
+     "target": "Bob",
+     "row": 0,
+     "col": 0,
+     "label": "A1",
+     "result": "HIT",
+     "created_at": "2026-11-27T13:15:55.361551+00:00"
+    },
+    {
+     "id": 2,
+     "attacker": "Bob",
+     "target": "Alice",
+     "row": 0,
+     "col": 5,
+     "label": "A6",
+     "result": "MISS",
+     "created_at": "2026-11-27T13:15:55.406032+00:00"
+    }
+   ],
+   "sunk_ships": [],
+   "handover": null
+  }
+ },
+ {
+  "step": "Alice attacks the same cell twice: rejected, turn not consumed",
+  "status": 400,
+  "ok": true,
+  "body": {
+   "message": "Cell already attacked"
+  }
+ },
+ {
+  "step": "attack outside the board: rejected",
+  "status": 400,
+  "ok": true,
+  "body": {
+   "message": "Cell is outside the board"
+  }
+ },
+ {
+  "step": "state before backend restart",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "game_id": "Fv4JQYFKsVqs5WqcZTQQHA",
+   "status": "battle",
+   "current_player": "Alice",
+   "winner": null,
+   "handover_pending": false,
+   "handover_player": null,
+   "players": [
+    {
+     "id": 1,
+     "name": "Alice",
+     "turn_order": 1,
+     "fleet_confirmed": true
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "turn_order": 2,
+     "fleet_confirmed": true
+    }
+   ],
+   "attacks": [
+    {
+     "id": 1,
+     "attacker": "Alice",
+     "target": "Bob",
+     "row": 0,
+     "col": 0,
+     "label": "A1",
+     "result": "HIT",
+     "created_at": "2026-11-27T13:15:55.361551+00:00"
+    },
+    {
+     "id": 2,
+     "attacker": "Bob",
+     "target": "Alice",
+     "row": 0,
+     "col": 5,
+     "label": "A6",
+     "result": "MISS",
+     "created_at": "2026-11-27T13:15:55.406032+00:00"
+    }
+   ],
+   "sunk_ships": []
+  }
+ },
+ {
+  "step": "after backend restart: identical public state",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "identical": true
+  }
+ },
+ {
+  "step": "after restart Alice still sees her own fleet (5 ships)",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "ships": 5
+  }
+ },
+ {
+  "step": "Alice sinks the last ship",
+  "status": 200,
+  "ok": true,
+  "body": "{'game_id': 'Fv4JQYFKsVqs5WqcZTQQHA', 'status': 'finished', 'current_player': 'Alice', 'winner': 'Alice', 'handover_pending': False, 'handover_player': None, 'players': [{'id': 1, 'name': 'Alice', 'turn_order': 1, 'fleet_confirmed': True}, {'id': 2, 'name': 'Bob', 'turn_order': 2, 'fleet_confirmed': True}], 'attacks': [{'id': 1, 'attacker': 'Alice', 'target': 'Bob', 'row': 0, 'col': 0, 'label': 'A1', 'result': 'HIT', 'created_at': '2026-11-27T13:15:55.361551+00:00'}, {'id': 2, 'attacker': 'Bob', 'target': 'Alice', 'row': 0, 'col': 5, 'label': 'A6', 'result': 'MISS', 'created_at': '2026-11-27T13:15:55.406032+00:00'}, {'id': 3, 'attacker': 'Alice', 'target': 'Bob', 'row': 1, 'col': 0, 'label': 'B1', 'result': 'HIT', 'created_at': '2026-11-27T13:16:02.919107+00:00'}, {'id': 4, 'attacker': 'Bob', 'target': 'Alice', 'row': 0, 'col': 6, 'label': 'A7', 'result': 'MISS', 'created_at': '2026-11-27T13:16:02.981540+00:00'}, {'id': 5, 'attacker': 'Alice', 'target': 'Bob', 'row': 1, 'col': 1, 'label': 'B2', 'result': 'HIT', 'created_at': '2026-11-27T13:16:03.005348+00:00'}, {'id': 6, 'attacker': 'Bob', 'target': 'Alice', 'row': 0, 'col': 7, 'label': 'A8', 'result': 'MISS', 'created_at': '2026-11-27T13:16:03.029812+00:00'}, {'id': 7, 'attacker': 'Alice', 'target': 'Bob', 'row': 1, 'col': 3, 'label': 'B4', 'result': 'HIT', 'created_at': '2026-11-27T13:16:03.052366+00:00'}, {'id': 8, 'attacker': 'Bob', 'target': 'Alice', 'row': 1, 'col': 0, 'label': 'B1', 'result': 'MISS', 'created_at': '202"
+ },
+ {
+  "step": "game finished, winner Alice, 5 sunk ships of Bob in public state",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "status": "finished",
+   "winner": "Alice",
+   "sunk": 5
+  }
+ },
+ {
+  "step": "attack after game over: rejected",
+  "status": 400,
+  "ok": true,
+  "body": {
+   "message": "Game is over"
+  }
+ },
+ {
+  "step": "start a new game",
+  "status": 201,
+  "ok": true,
+  "body": {
+   "game_id": "cY1aKFqQb60DjOyJTVzAKw",
+   "id": "cY1aKFqQb60DjOyJTVzAKw",
+   "status": "placing",
+   "current_player": "Alice",
+   "players": [
+    {
+     "id": 3,
+     "name": "Alice",
+     "token": "gaBYYjS4PxRI8K2NnEaroC-BtmXBwglUrwYaFb9Jdi0",
+     "turn_order": 1,
+     "fleet_confirmed": false
+    },
+    {
+     "id": 4,
+     "name": "Bob",
+     "token": "GUmUrZK43Hs1EA36kZAkWin-H-N4_vMOaO3BxyMQyDY",
+     "turn_order": 2,
+     "fleet_confirmed": false
+    }
+   ]
+  }
+ },
+ {
+  "step": "the finished game is kept",
+  "status": 200,
+  "ok": true,
+  "body": {
+   "status": "finished"
+  }
+ }
+]

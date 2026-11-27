@@ -1,0 +1,6 @@
+{"answers": [
+ {"question_id": "Q7", "answer": "Each player gets an unguessable player token when the game is created (kept in the browser, e.g. localStorage) and sends it with requests for their own view. The public game-state response contains only what both players may see (names, current player, status, winner, hits/misses and sunk ships); it never contains unhit ship positions. A player's own fleet is only returned for a request with that player's token. The handover screen in the shared browser hides the board between turns."},
+ {"question_id": "Q8", "answer": "Game id in the URL plus the stored player tokens; reopening the page or the link resumes the game in its exact state, also after a backend restart."},
+ {"question_id": "Q9", "answer": "Multiple games may exist in the database, but each browser plays one game at a time; starting a new game creates a new game session and does not delete the old one."},
+ {"question_id": "Q10", "answer": "Desktop-first: it must work well in a desktop browser and remain usable on tablets; no special mobile optimisation is required."}
+]}

@@ -1,0 +1,51 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+node "Player Browser\n<size:10>Chrome / Firefox / Safari, localStorage for player tokens</size>" as N_1_Player_Browser <<browser>> {
+  component "Web Frontend" as D_1_Web_Frontend [[#wm:component:Web%20Frontend]]
+}
+node "App Container\n<size:10>Docker image python:3.12-slim running Uvicorn on port 8000</size>" as N_2_App_Container <<container>> {
+  component "Game API" as D_2_Game_API [[#wm:component:Game%20API]]
+  component "Game Core" as D_2_Game_Core [[#wm:component:Game%20Core]]
+  component "Persistence" as D_2_Persistence [[#wm:component:Persistence]]
+}
+node "SQLite Data Volume\n<size:10>Docker named volume mounted at /data (games.db)</size>" as N_3_SQLite_Data_Volume {
+  database "Database" as D_3_Database [[#wm:component:Database]]
+}
+D_1_Web_Frontend --> D_2_Game_API : HTTP/JSON (fetch)
+D_2_Game_API --> D_2_Game_Core : in-process Python calls
+D_2_Game_Core --> D_2_Persistence : in-process Python calls
+D_2_Persistence --> D_3_Database : SQL via sqlite3
+@enduml

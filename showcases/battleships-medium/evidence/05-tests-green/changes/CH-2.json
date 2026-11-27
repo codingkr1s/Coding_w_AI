@@ -1,0 +1,227 @@
+{
+ "id": "CH-2",
+ "project_id": "showcase-medium-battleships",
+ "kind": "edit",
+ "status": "verification_failed",
+ "request": "In tests/integration/_api.py the helper sunk_cells(payload) only recognises sunk-ship cells given as {row, col} objects or as row/col/length/orientation entries. The public game state returns each sunk ship's cells as coordinate labels such as \"C4\" (row letter A-H, column number 1-8; see Coordinate.label in battleships_hot_seat/models.py). Make sunk_cells also convert such label strings into (row, col) tuples, so that the REQ-10 and REQ-13 tests check the sunk-ship cells the API really returns. Do not change any test or assertion.",
+ "created_at": 1795783004.940281,
+ "updated_at": 1795783045.493272,
+ "base_versions": {
+  "requirements": 9,
+  "design": 5,
+  "code": 8
+ },
+ "understanding": "A direct edit of tests/integration/_api.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [],
+ "affected_files": [
+  "tests/integration/_api.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "tests/integration/_api.py",
+   "content": "\"\"\"Shared helpers for the integration tests.\"\"\"\n\nfrom battleships_hot_seat.models import Coordinate, Orientation, Ship\n\n\ndef make_client(tmp_path, monkeypatch, filename=\"game.sqlite\", raise_server_exceptions=True):\n    db_path = tmp_path / filename\n    monkeypatch.setenv(\"BATTLESHIPS_DB_PATH\", str(db_path))\n    monkeypatch.setenv(\"BATTLESHIPS_DB\", str(db_path))\n    from fastapi.testclient import TestClient\n    from battleships_hot_seat.main import create_app\n\n    return TestClient(create_app(), raise_server_exceptions=raise_server_exceptions)\n\n\ndef post(client, path, payload):\n    response = client.post(path, json=payload)\n    if response.status_code == 422:\n        response = client.post(path, params=payload)\n    return response\n\n\ndef put(client, path, payload):\n    response = client.put(path, json=payload)\n    if response.status_code == 422:\n        response = client.put(path, params=payload)\n    return response\n\n\ndef get(client, path, **params):\n    response = client.get(path, params=params) if params else client.get(path)\n    if response.status_code == 422 and params:\n        response = client.get(path, headers={\"X-Player-Token\": str(params.get(\"token\", \"\"))})\n    return response\n\n\ndef new_game(client, player1=\"Alice\", player2=\"Bob\"):\n    response = post(client, \"/api/games\", {\"player1_name\": player1, \"player2_name\": player2})\n    assert response.status_code in (200, 201), response.text\n    data = response.json()\n    players = data[\"players\"]\n    return data[\"game_id\"], players[0][\"token\"], players[1][\"token\"]\n\n\ndef state(client, game_id):\n    return client.get(f\"/api/games/{game_id}\")\n\n\ndef board(client, game_id, token):\n    return get(client, f\"/api/games/{game_id}/board\", token=token)\n\n\ndef ships(client, game_id, token):\n    response = board(client, game_id, token)\n    assert response.status_code == 200, response.text\n    return response.json()[\"ships\"]\n\n\ndef place(client, game_id, token, length, row, col, orientation=\"HORIZONTAL\"):\n    return post(\n        client,\n        f\"/api/games/{game_id}/ships\",\n        {\"token\": token, \"length\": length, \"row\": row, \"col\": col, \"orientation\": orientation},\n    )\n\n\ndef move(client, game_id, token, ship_id, row, col, orientation=\"HORIZONTAL\"):\n    return put(\n        client,\n        f\"/api/games/{game_id}/ships/{ship_id}\",\n        {\"token\": token, \"row\": row, \"col\": col, \"orientation\": orientation},\n    )\n\n\ndef auto_place(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/ships/auto\", {\"token\": token})\n\n\ndef ready(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/ready\", {\"token\": token})\n\n\ndef handover(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/handover\", {\"token\": token})\n\n\ndef attack(client, game_id, token, row, col):\n    return post(client, f\"/api/games/{game_id}/attacks\", {\"token\": token, \"row\": row, \"col\": col})\n\n\ndef ship_cells(ship):\n    orientation = Orientation(str(ship[\"orientation\"]).upper())\n    model = Ship(length=ship[\"length\"], row=ship[\"row\"], col=ship[\"col\"], orientation=orientation)\n    return [(cell.row, cell.col) for cell in model.occupied_cells()]\n\n\ndef setup_battle(client, player1=\"Alice\", player2=\"Bob\"):\n    game_id, token1, token2 = new_game(client, player1, player2)\n    assert auto_place(client, game_id, token1).status_code == 200\n    assert ready(client, game_id, token1).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    assert auto_place(client, game_id, token2).status_code == 200\n    assert ready(client, game_id, token2).status_code == 200\n    assert handover(client, game_id, token1).status_code == 200\n    return game_id, token1, token2\n\n\ndef play_to_finish(client, game_id, token1, token2):\n    bob_ships = ships(client, game_id, token2)\n    alice_ships = ships(client, game_id, token1)\n    bob_cells = [cell for ship in bob_ships for cell in ship_cells(ship)]\n    alice_occupied = {cell for ship in alice_ships for cell in ship_cells(ship)}\n    alice_empty = [(r, c) for r in range(8) for c in range(8) if (r, c) not in alice_occupied]\n    responses = []\n    for index, cell in enumerate(bob_cells):\n        response = attack(client, game_id, token1, cell[0], cell[1])\n        assert response.status_code == 200, response.text\n        responses.append(response)\n        if index == len(bob_cells) - 1:\n            break\n        assert handover(client, game_id, token2).status_code == 200\n        assert attack(client, game_id, token2, *alice_empty[index]).status_code == 200\n        assert handover(client, game_id, token1).status_code == 200\n    return responses\n\n\ndef contains_cell(payload, row, col):\n    label = Coordinate(row, col).label()\n\n    def walk(value):\n        if isinstance(value, dict):\n            if value.get(\"row\") == row and value.get(\"col\") == col:\n                return True\n            return any(walk(item) for item in value.values())\n        if isinstance(value, list):\n            return any(walk(item) for item in value)\n        if isinstance(value, str):\n            return value == label\n        return False\n\n    return walk(payload)\n\n\ndef sunk_cells(payload):\n    found = set()\n\n    def parse_label(label):\n        if not isinstance(label, str) or len(label) < 2:\n            return None\n        letter = label[0].upper()\n        digits = label[1:]\n        if not (\"A\" <= letter <= \"H\") or not digits.isdigit():\n            return None\n        col = int(digits) - 1\n        if not 0 <= col <= 7:\n            return None\n        return (ord(letter) - ord(\"A\"), col)\n\n    def add_ship(entry):\n        if isinstance(entry.get(\"cells\"), list):\n            for cell in entry[\"cells\"]:\n                if isinstance(cell, dict) and \"row\" in cell and \"col\" in cell:\n                    found.add((cell[\"row\"], cell[\"col\"]))\n                elif isinstance(cell, str):\n                    parsed = parse_label(cell)\n                    if parsed is not None:\n                        found.add(parsed)\n        elif all(key in entry for key in (\"row\", \"col\", \"length\", \"orientation\")):\n            try:\n                found.update(ship_cells(entry))\n            except Exception:\n                pass\n        elif \"row\" in entry and \"col\" in entry:\n            found.add((entry[\"row\"], entry[\"col\"]))\n\n    def walk(value):\n        if isinstance(value, dict):\n            if value.get(\"sunk\") is True:\n                add_ship(value)\n            for key, item in value.items():\n                if key in (\"sunk_ships\", \"sunkShips\") and isinstance(item, list):\n                    for entry in item:\n                        if isinstance(entry, dict):\n                            add_ship(entry)\n                walk(item)\n        elif isinstance(value, list):\n            for item in value:\n                walk(item)\n\n    walk(payload)\n    return found\n",
+   "diff": "--- a/tests/integration/_api.py\n+++ b/tests/integration/_api.py\n@@ -145,4 +145,16 @@\n     found = set()\n \n+    def parse_label(label):\n+        if not isinstance(label, str) or len(label) < 2:\n+            return None\n+        letter = label[0].upper()\n+        digits = label[1:]\n+        if not (\"A\" <= letter <= \"H\") or not digits.isdigit():\n+            return None\n+        col = int(digits) - 1\n+        if not 0 <= col <= 7:\n+            return None\n+        return (ord(letter) - ord(\"A\"), col)\n+\n     def add_ship(entry):\n         if isinstance(entry.get(\"cells\"), list):\n@@ -150,4 +162,8 @@\n                 if isinstance(cell, dict) and \"row\" in cell and \"col\" in cell:\n                     found.add((cell[\"row\"], cell[\"col\"]))\n+                elif isinstance(cell, str):\n+                    parsed = parse_label(cell)\n+                    if parsed is not None:\n+                        found.add(parsed)\n         elif all(key in entry for key in (\"row\", \"col\", \"length\", \"orientation\")):\n             try:\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "b90ed9519204976fc7769827bbb9618c42349220c2ad22a76d5d51f7e9474e28",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "tests/integration/_api.py",
+   "content": "\"\"\"Shared helpers for the integration tests.\"\"\"\n\nfrom battleships_hot_seat.models import Coordinate, Orientation, Ship\n\n\ndef make_client(tmp_path, monkeypatch, filename=\"game.sqlite\", raise_server_exceptions=True):\n    db_path = tmp_path / filename\n    monkeypatch.setenv(\"BATTLESHIPS_DB_PATH\", str(db_path))\n    monkeypatch.setenv(\"BATTLESHIPS_DB\", str(db_path))\n    from fastapi.testclient import TestClient\n    from battleships_hot_seat.main import create_app\n\n    return TestClient(create_app(), raise_server_exceptions=raise_server_exceptions)\n\n\ndef post(client, path, payload):\n    response = client.post(path, json=payload)\n    if response.status_code == 422:\n        response = client.post(path, params=payload)\n    return response\n\n\ndef put(client, path, payload):\n    response = client.put(path, json=payload)\n    if response.status_code == 422:\n        response = client.put(path, params=payload)\n    return response\n\n\ndef get(client, path, **params):\n    response = client.get(path, params=params) if params else client.get(path)\n    if response.status_code == 422 and params:\n        response = client.get(path, headers={\"X-Player-Token\": str(params.get(\"token\", \"\"))})\n    return response\n\n\ndef new_game(client, player1=\"Alice\", player2=\"Bob\"):\n    response = post(client, \"/api/games\", {\"player1_name\": player1, \"player2_name\": player2})\n    assert response.status_code in (200, 201), response.text\n    data = response.json()\n    players = data[\"players\"]\n    return data[\"game_id\"], players[0][\"token\"], players[1][\"token\"]\n\n\ndef state(client, game_id):\n    return client.get(f\"/api/games/{game_id}\")\n\n\ndef board(client, game_id, token):\n    return get(client, f\"/api/games/{game_id}/board\", token=token)\n\n\ndef ships(client, game_id, token):\n    response = board(client, game_id, token)\n    assert response.status_code == 200, response.text\n    return response.json()[\"ships\"]\n\n\ndef place(client, game_id, token, length, row, col, orientation=\"HORIZONTAL\"):\n    return post(\n        client,\n        f\"/api/games/{game_id}/ships\",\n        {\"token\": token, \"length\": length, \"row\": row, \"col\": col, \"orientation\": orientation},\n    )\n\n\ndef move(client, game_id, token, ship_id, row, col, orientation=\"HORIZONTAL\"):\n    return put(\n        client,\n        f\"/api/games/{game_id}/ships/{ship_id}\",\n        {\"token\": token, \"row\": row, \"col\": col, \"orientation\": orientation},\n    )\n\n\ndef auto_place(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/ships/auto\", {\"token\": token})\n\n\ndef ready(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/ready\", {\"token\": token})\n\n\ndef handover(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/handover\", {\"token\": token})\n\n\ndef attack(client, game_id, token, row, col):\n    return post(client, f\"/api/games/{game_id}/attacks\", {\"token\": token, \"row\": row, \"col\": col})\n\n\ndef ship_cells(ship):\n    orientation = Orientation(str(ship[\"orientation\"]).upper())\n    model = Ship(length=ship[\"length\"], row=ship[\"row\"], col=ship[\"col\"], orientation=orientation)\n    return [(cell.row, cell.col) for cell in model.occupied_cells()]\n\n\ndef setup_battle(client, player1=\"Alice\", player2=\"Bob\"):\n    game_id, token1, token2 = new_game(client, player1, player2)\n    assert auto_place(client, game_id, token1).status_code == 200\n    assert ready(client, game_id, token1).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    assert auto_place(client, game_id, token2).status_code == 200\n    assert ready(client, game_id, token2).status_code == 200\n    assert handover(client, game_id, token1).status_code == 200\n    return game_id, token1, token2\n\n\ndef play_to_finish(client, game_id, token1, token2):\n    bob_ships = ships(client, game_id, token2)\n    alice_ships = ships(client, game_id, token1)\n    bob_cells = [cell for ship in bob_ships for cell in ship_cells(ship)]\n    alice_occupied = {cell for ship in alice_ships for cell in ship_cells(ship)}\n    alice_empty = [(r, c) for r in range(8) for c in range(8) if (r, c) not in alice_occupied]\n    responses = []\n    for index, cell in enumerate(bob_cells):\n        response = attack(client, game_id, token1, cell[0], cell[1])\n        assert response.status_code == 200, response.text\n        responses.append(response)\n        if index == len(bob_cells) - 1:\n            break\n        assert handover(client, game_id, token2).status_code == 200\n        assert attack(client, game_id, token2, *alice_empty[index]).status_code == 200\n        assert handover(client, game_id, token1).status_code == 200\n    return responses\n\n\ndef contains_cell(payload, row, col):\n    label = Coordinate(row, col).label()\n\n    def walk(value):\n        if isinstance(value, dict):\n            if value.get(\"row\") == row and value.get(\"col\") == col:\n                return True\n            return any(walk(item) for item in value.values())\n        if isinstance(value, list):\n            return any(walk(item) for item in value)\n        if isinstance(value, str):\n            return value == label\n        return False\n\n    return walk(payload)\n\n\ndef sunk_cells(payload):\n    found = set()\n\n    def parse_label(label):\n        if not isinstance(label, str) or len(label) < 2:\n            return None\n        letter = label[0].upper()\n        digits = label[1:]\n        if not (\"A\" <= letter <= \"H\") or not digits.isdigit():\n            return None\n        col = int(digits) - 1\n        if not 0 <= col <= 7:\n            return None\n        return (ord(letter) - ord(\"A\"), col)\n\n    def add_ship(entry):\n        if isinstance(entry.get(\"cells\"), list):\n            for cell in entry[\"cells\"]:\n                if isinstance(cell, dict) and \"row\" in cell and \"col\" in cell:\n                    found.add((cell[\"row\"], cell[\"col\"]))\n                elif isinstance(cell, str):\n                    parsed = parse_label(cell)\n                    if parsed is not None:\n                        found.add(parsed)\n        elif all(key in entry for key in (\"row\", \"col\", \"length\", \"orientation\")):\n            try:\n                found.update(ship_cells(entry))\n            except Exception:\n                pass\n        elif \"row\" in entry and \"col\" in entry:\n            found.add((entry[\"row\"], entry[\"col\"]))\n\n    def walk(value):\n        if isinstance(value, dict):\n            if value.get(\"sunk\") is True:\n                add_ship(value)\n            for key, item in value.items():\n                if key in (\"sunk_ships\", \"sunkShips\") and isinstance(item, list):\n                    for entry in item:\n                        if isinstance(entry, dict):\n                            add_ship(entry)\n                walk(item)\n        elif isinstance(value, list):\n            for item in value:\n                walk(item)\n\n    walk(payload)\n    return found\n",
+   "diff": "--- a/tests/integration/_api.py\n+++ b/tests/integration/_api.py\n@@ -145,4 +145,16 @@\n     found = set()\n \n+    def parse_label(label):\n+        if not isinstance(label, str) or len(label) < 2:\n+            return None\n+        letter = label[0].upper()\n+        digits = label[1:]\n+        if not (\"A\" <= letter <= \"H\") or not digits.isdigit():\n+            return None\n+        col = int(digits) - 1\n+        if not 0 <= col <= 7:\n+            return None\n+        return (ord(letter) - ord(\"A\"), col)\n+\n     def add_ship(entry):\n         if isinstance(entry.get(\"cells\"), list):\n@@ -150,4 +162,8 @@\n                 if isinstance(cell, dict) and \"row\" in cell and \"col\" in cell:\n                     found.add((cell[\"row\"], cell[\"col\"]))\n+                elif isinstance(cell, str):\n+                    parsed = parse_label(cell)\n+                    if parsed is not None:\n+                        found.add(parsed)\n         elif all(key in entry for key in (\"row\", \"col\", \"length\", \"orientation\")):\n             try:\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "b90ed9519204976fc7769827bbb9618c42349220c2ad22a76d5d51f7e9474e28",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "baseline_failures": [
+  "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+  "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+  "tests/unit/test_rules.py::test_is_fleet_destroyed",
+  "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+ ],
+ "tests_written": false,
+ "code_base_version": 8,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795783045.4771488,
+  "code_version": 9,
+  "tests_ran": false,
+  "runner": "docker",
+  "passed": 0,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 0,
+  "deployment": "not_applicable",
+  "files_checked": [
+   "tests/integration/_api.py"
+  ],
+  "files_mismatch": [],
+  "note": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+  "evidence": "not_run",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795783004.9417915,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "In tests/integration/_api.py the helper sunk_cells(payload) only recognises sunk-ship cells given as {row, col} objects or as row/col/length/orientation entries. The public game state returns each sunk ship's cells as coordinate labels such as \"C4\" (row letter A-H, column number 1-8; see Coordinate.label in battleships_hot_seat/models.py). Make sunk_cells also convert such label strings into (row, col) tuples, so that the REQ-10 and REQ-13 tests check the sunk-ship cells the API really returns. ",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783004.968168,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783004.9961112,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "tests/integration/_api.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783015.2339823,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "tests/integration/_api.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783015.557185,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 0 direct, 0 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795783015.557185,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783042.0270813,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "tests/integration/_api.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783042.4804935,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "tests/integration/_api.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783042.4873152,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783045.4780443,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: tests/integration/_api.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783045.4876509,
+   "actor": "tool:pytest",
+   "action": "No tests ran",
+   "detail": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+   "status": "warning"
+  },
+  {
+   "ts": 1795783045.4876509,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783045.493272,
+   "actor": "system",
+   "action": "Verification failed",
+   "detail": "The tests could not run, so the change is unverified: Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.. Repair it (the Tester diagnoses the failures), or restore the previous state.",
+   "status": "warning"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 9,
+   "design": 5,
+   "review": 6,
+   "code": 8,
+   "drift": 15,
+   "preflight": 14,
+   "testrun": 7,
+   "proposal": 52
+  },
+  "approved_versions": {
+   "requirements": 9,
+   "design": 5,
+   "code": 8
+  },
+  "files": {
+   "tests/integration/_api.py": "\"\"\"Shared helpers for the integration tests.\"\"\"\n\nfrom battleships_hot_seat.models import Coordinate, Orientation, Ship\n\n\ndef make_client(tmp_path, monkeypatch, filename=\"game.sqlite\", raise_server_exceptions=True):\n    db_path = tmp_path / filename\n    monkeypatch.setenv(\"BATTLESHIPS_DB_PATH\", str(db_path))\n    monkeypatch.setenv(\"BATTLESHIPS_DB\", str(db_path))\n    from fastapi.testclient import TestClient\n    from battleships_hot_seat.main import create_app\n\n    return TestClient(create_app(), raise_server_exceptions=raise_server_exceptions)\n\n\ndef post(client, path, payload):\n    response = client.post(path, json=payload)\n    if response.status_code == 422:\n        response = client.post(path, params=payload)\n    return response\n\n\ndef put(client, path, payload):\n    response = client.put(path, json=payload)\n    if response.status_code == 422:\n        response = client.put(path, params=payload)\n    return response\n\n\ndef get(client, path, **params):\n    response = client.get(path, params=params) if params else client.get(path)\n    if response.status_code == 422 and params:\n        response = client.get(path, headers={\"X-Player-Token\": str(params.get(\"token\", \"\"))})\n    return response\n\n\ndef new_game(client, player1=\"Alice\", player2=\"Bob\"):\n    response = post(client, \"/api/games\", {\"player1_name\": player1, \"player2_name\": player2})\n    assert response.status_code in (200, 201), response.text\n    data = response.json()\n    players = data[\"players\"]\n    return data[\"game_id\"], players[0][\"token\"], players[1][\"token\"]\n\n\ndef state(client, game_id):\n    return client.get(f\"/api/games/{game_id}\")\n\n\ndef board(client, game_id, token):\n    return get(client, f\"/api/games/{game_id}/board\", token=token)\n\n\ndef ships(client, game_id, token):\n    response = board(client, game_id, token)\n    assert response.status_code == 200, response.text\n    return response.json()[\"ships\"]\n\n\ndef place(client, game_id, token, length, row, col, orientation=\"HORIZONTAL\"):\n    return post(\n        client,\n        f\"/api/games/{game_id}/ships\",\n        {\"token\": token, \"length\": length, \"row\": row, \"col\": col, \"orientation\": orientation},\n    )\n\n\ndef move(client, game_id, token, ship_id, row, col, orientation=\"HORIZONTAL\"):\n    return put(\n        client,\n        f\"/api/games/{game_id}/ships/{ship_id}\",\n        {\"token\": token, \"row\": row, \"col\": col, \"orientation\": orientation},\n    )\n\n\ndef auto_place(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/ships/auto\", {\"token\": token})\n\n\ndef ready(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/ready\", {\"token\": token})\n\n\ndef handover(client, game_id, token):\n    return post(client, f\"/api/games/{game_id}/handover\", {\"token\": token})\n\n\ndef attack(client, game_id, token, row, col):\n    return post(client, f\"/api/games/{game_id}/attacks\", {\"token\": token, \"row\": row, \"col\": col})\n\n\ndef ship_cells(ship):\n    orientation = Orientation(str(ship[\"orientation\"]).upper())\n    model = Ship(length=ship[\"length\"], row=ship[\"row\"], col=ship[\"col\"], orientation=orientation)\n    return [(cell.row, cell.col) for cell in model.occupied_cells()]\n\n\ndef setup_battle(client, player1=\"Alice\", player2=\"Bob\"):\n    game_id, token1, token2 = new_game(client, player1, player2)\n    assert auto_place(client, game_id, token1).status_code == 200\n    assert ready(client, game_id, token1).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    assert auto_place(client, game_id, token2).status_code == 200\n    assert ready(client, game_id, token2).status_code == 200\n    assert handover(client, game_id, token1).status_code == 200\n    return game_id, token1, token2\n\n\ndef play_to_finish(client, game_id, token1, token2):\n    bob_ships = ships(client, game_id, token2)\n    alice_ships = ships(client, game_id, token1)\n    bob_cells = [cell for ship in bob_ships for cell in ship_cells(ship)]\n    alice_occupied = {cell for ship in alice_ships for cell in ship_cells(ship)}\n    alice_empty = [(r, c) for r in range(8) for c in range(8) if (r, c) not in alice_occupied]\n    responses = []\n    for index, cell in enumerate(bob_cells):\n        response = attack(client, game_id, token1, cell[0], cell[1])\n        assert response.status_code == 200, response.text\n        responses.append(response)\n        if index == len(bob_cells) - 1:\n            break\n        assert handover(client, game_id, token2).status_code == 200\n        assert attack(client, game_id, token2, *alice_empty[index]).status_code == 200\n        assert handover(client, game_id, token1).status_code == 200\n    return responses\n\n\ndef contains_cell(payload, row, col):\n    label = Coordinate(row, col).label()\n\n    def walk(value):\n        if isinstance(value, dict):\n            if value.get(\"row\") == row and value.get(\"col\") == col:\n                return True\n            return any(walk(item) for item in value.values())\n        if isinstance(value, list):\n            return any(walk(item) for item in value)\n        if isinstance(value, str):\n            return value == label\n        return False\n\n    return walk(payload)\n\n\ndef sunk_cells(payload):\n    found = set()\n\n    def add_ship(entry):\n        if isinstance(entry.get(\"cells\"), list):\n            for cell in entry[\"cells\"]:\n                if isinstance(cell, dict) and \"row\" in cell and \"col\" in cell:\n                    found.add((cell[\"row\"], cell[\"col\"]))\n        elif all(key in entry for key in (\"row\", \"col\", \"length\", \"orientation\")):\n            try:\n                found.update(ship_cells(entry))\n            except Exception:\n                pass\n        elif \"row\" in entry and \"col\" in entry:\n            found.add((entry[\"row\"], entry[\"col\"]))\n\n    def walk(value):\n        if isinstance(value, dict):\n            if value.get(\"sunk\") is True:\n                add_ship(value)\n            for key, item in value.items():\n                if key in (\"sunk_ships\", \"sunkShips\") and isinstance(item, list):\n                    for entry in item:\n                        if isinstance(entry, dict):\n                            add_ship(entry)\n                walk(item)\n        elif isinstance(value, list):\n            for item in value:\n                walk(item)\n\n    walk(payload)\n    return found\n"
+  },
+  "taken_at": 1795783042.0402703
+ },
+ "applied": [
+  "code v9 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 5,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Suggested by Wingman: the request is a local edit of source text, not a change of behaviour or structure (“label”).",
+ "file_hint": "tests/integration/_api.py",
+ "edit_mode": "ai"
+}

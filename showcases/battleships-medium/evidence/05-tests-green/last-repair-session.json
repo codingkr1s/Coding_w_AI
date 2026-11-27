@@ -1,0 +1,179 @@
+{
+  "id": "ea2a8c98",
+  "status": "blocked",
+  "step": "blocked",
+  "detail": "Failing tests: 2 -> 2. 2 group(s) need attention.",
+  "started_at": 1795783118.051965,
+  "updated_at": 1795783881.1386414,
+  "code_version": 10,
+  "only_groups": [],
+  "before": {
+    "passed": 81,
+    "failed": 2,
+    "total": 83
+  },
+  "after": {
+    "passed": 81,
+    "failed": 2,
+    "total": 83
+  },
+  "groups": [
+    {
+      "key": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "title": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit",
+      "category": "assertion",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+      ],
+      "status": "unresolved",
+      "reason": "No safe repair after 2 attempt(s). No failing test passes with the candidate (and none regressed).",
+      "question": "",
+      "attempts": [
+        {
+          "strategy": "first",
+          "classification": "insufficient_evidence",
+          "scope": "",
+          "files": [],
+          "outcome": "no_fix",
+          "summary": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "2eb258fa",
+          "candidate_hash": ""
+        },
+        {
+          "strategy": "narrower",
+          "classification": "test_defect",
+          "scope": "tests",
+          "files": [
+            "tests/integration/test_req10_sunk_ships.py"
+          ],
+          "outcome": "no_improvement",
+          "summary": "No failing test passes with the candidate (and none regressed).",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "3c9e9464",
+          "candidate_hash": "73ee3c01b60ac08c"
+        }
+      ]
+    },
+    {
+      "key": "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+      "title": "Expectation not met: test_public_state_includes_sunk_ship_cells",
+      "category": "assertion",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "status": "unresolved",
+      "reason": "The proposed change could not be applied safely: battleships_hot_seat/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): \"{'row': cell.col, 'col': cell.row}\"",
+      "question": "",
+      "attempts": [
+        {
+          "strategy": "first",
+          "classification": "insufficient_evidence",
+          "scope": "",
+          "files": [],
+          "outcome": "no_fix",
+          "summary": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "a3dcb303",
+          "candidate_hash": ""
+        },
+        {
+          "strategy": "narrower",
+          "classification": "multiple_causes",
+          "scope": "code",
+          "files": [],
+          "outcome": "invalid_candidate",
+          "summary": "The proposed change could not be applied safely: battleships_hot_seat/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): \"{'row': cell.col, 'col': cell.row}\"",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "a8de2979",
+          "candidate_hash": ""
+        }
+      ]
+    }
+  ],
+  "diagnoses": 4,
+  "applied": 0,
+  "pending_proposal": "",
+  "log": [
+    {
+      "ts": 1795783118.0650904,
+      "step": "analyzing",
+      "group": "",
+      "detail": "Checking that the test results belong to the current code"
+    },
+    {
+      "ts": 1795783118.6325195,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "detail": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit (1 test)"
+    },
+    {
+      "ts": 1795783177.6330447,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "detail": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit: insufficient evidence"
+    },
+    {
+      "ts": 1795783177.6734123,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "detail": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit (1 test): retry with the rejected candidate as feedback"
+    },
+    {
+      "ts": 1795783461.7866776,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "detail": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit: test defect"
+    },
+    {
+      "ts": 1795783461.832888,
+      "step": "validating",
+      "group": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "detail": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit: running the suite with the candidate (tests/integration/test_req10_sunk_ships.py)"
+    },
+    {
+      "ts": 1795783484.65537,
+      "step": "regression_retry",
+      "group": "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "detail": "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit: No failing test passes with the candidate (and none regressed). "
+    },
+    {
+      "ts": 1795783485.175564,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+      "detail": "Expectation not met: test_public_state_includes_sunk_ship_cells (1 test)"
+    },
+    {
+      "ts": 1795783588.271654,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+      "detail": "Expectation not met: test_public_state_includes_sunk_ship_cells: insufficient evidence"
+    },
+    {
+      "ts": 1795783588.311456,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+      "detail": "Expectation not met: test_public_state_includes_sunk_ship_cells (1 test): retry with the rejected candidate as feedback"
+    },
+    {
+      "ts": 1795783880.5831103,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+      "detail": "Expectation not met: test_public_state_includes_sunk_ship_cells: multiple causes"
+    },
+    {
+      "ts": 1795783881.1386414,
+      "step": "blocked",
+      "group": "",
+      "detail": "Failing tests: 2 -> 2. 2 group(s) need attention."
+    }
+  ],
+  "blockers": [
+    "Expectation not met: test_ship_is_reported_sunk_when_all_cells_hit: unresolved. No safe repair after 2 attempt(s). No failing test passes with the candidate (and none regressed).",
+    "Expectation not met: test_public_state_includes_sunk_ship_cells: unresolved. The proposed change could not be applied safely: battleships_hot_seat/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): \"{'row': cell.col, 'col': cell.row}\""
+  ]
+}

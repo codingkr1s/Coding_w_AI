@@ -1,0 +1,41 @@
+[
+ {
+  "label": "game 1",
+  "stats": {
+   "players": [
+    {
+     "name": "Alice",
+     "wins": 1
+    }
+   ]
+  },
+  "expected_alice": 1,
+  "ok": true
+ },
+ {
+  "label": "after backend restart",
+  "stats": {
+   "players": [
+    {
+     "name": "Alice",
+     "wins": 1
+    }
+   ]
+  },
+  "expected_alice": 1,
+  "ok": true
+ },
+ {
+  "label": "after a second game (not reset)",
+  "stats": {
+   "players": [
+    {
+     "name": "Alice",
+     "wins": 2
+    }
+   ]
+  },
+  "expected_alice": 2,
+  "ok": true
+ }
+]

@@ -1,0 +1,254 @@
+{
+ "id": "CH-1",
+ "project_id": "showcase-medium-battleships",
+ "kind": "edit",
+ "status": "verification_failed",
+ "request": "In tests/conftest.py also put the tests/integration directory on sys.path (next to the application root), so that the integration tests can import their helper module tests/integration/_api.py with `from _api import ...`. Currently 26 integration test modules fail to import because _api is not on the path. Do not change any test.",
+ "created_at": 1795779993.1695616,
+ "updated_at": 1795780020.1061568,
+ "base_versions": {
+  "requirements": 9,
+  "design": 5,
+  "code": 2
+ },
+ "understanding": "A direct edit of tests/conftest.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [],
+ "affected_files": [
+  "tests/conftest.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "tests/conftest.py",
+   "content": "\"\"\"Registers the `requirement` marker and puts the application root on sys.path (written by Wingman).\"\"\"\nimport pathlib\nimport sys\n\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / \"integration\"))\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"requirement(*ids): the requirement ids this test verifies\")\n    config.addinivalue_line(\"markers\", \"criterion(req_id, n): the n-th acceptance criterion (1-based) this test checks\")\n",
+   "diff": "--- a/tests/conftest.py\n+++ b/tests/conftest.py\n@@ -4,4 +4,5 @@\n \n sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / \"integration\"))\n \n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "tests/conftest.py",
+   "content": "\"\"\"Registers the `requirement` marker and puts the application root on sys.path (written by Wingman).\"\"\"\nimport pathlib\nimport sys\n\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / \"integration\"))\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"requirement(*ids): the requirement ids this test verifies\")\n    config.addinivalue_line(\"markers\", \"criterion(req_id, n): the n-th acceptance criterion (1-based) this test checks\")\n",
+   "diff": "--- a/tests/conftest.py\n+++ b/tests/conftest.py\n@@ -4,4 +4,5 @@\n \n sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))\n+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / \"integration\"))\n \n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "baseline_failures": [
+  "::tests.integration.test_req01_create_game",
+  "::tests.integration.test_req02_placement",
+  "::tests.integration.test_req03_auto_place",
+  "::tests.integration.test_req04_invalid_placement",
+  "::tests.integration.test_req05_confirm_fleet",
+  "::tests.integration.test_req06_handover",
+  "::tests.integration.test_req07_attack",
+  "::tests.integration.test_req08_invalid_attack",
+  "::tests.integration.test_req09_turn_pass",
+  "::tests.integration.test_req10_sunk_ships",
+  "::tests.integration.test_req11_end_game",
+  "::tests.integration.test_req12_new_game",
+  "::tests.integration.test_req13_hidden_ships",
+  "::tests.integration.test_req14_own_board",
+  "::tests.integration.test_req15_persistence",
+  "::tests.integration.test_req16_resume",
+  "::tests.integration.test_req17_isolation",
+  "::tests.integration.test_req18_history",
+  "::tests.integration.test_req19_performance",
+  "::tests.integration.test_req20_tokens",
+  "::tests.integration.test_req23_deployment",
+  "::tests.integration.test_req25_errors",
+  "::tests.integration.test_req26_placement_handover",
+  "::tests.integration.test_req27_first_attacker",
+  "::tests.integration.test_req28_token_storage",
+  "::tests.integration.test_req29_no_handover_after_win",
+  "tests/integration/test_req24_unique_attacks.py::test_duplicate_attack_row_is_rejected",
+  "tests/integration/test_req24_unique_attacks.py::test_same_cell_in_other_game_is_allowed",
+  "tests/integration/test_req24_unique_attacks.py::test_same_cell_on_other_board_is_allowed",
+  "tests/unit/test_rules.py::test_is_fleet_destroyed",
+  "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+  "tests/unit/test_rules.py::test_next_player_id_returns_other_player"
+ ],
+ "tests_written": false,
+ "code_base_version": 2,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795780020.091323,
+  "code_version": 3,
+  "tests_ran": false,
+  "runner": "docker",
+  "passed": 0,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 0,
+  "deployment": "not_applicable",
+  "files_checked": [
+   "tests/conftest.py"
+  ],
+  "files_mismatch": [],
+  "note": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+  "evidence": "not_run",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795779993.1695616,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "In tests/conftest.py also put the tests/integration directory on sys.path (next to the application root), so that the integration tests can import their helper module tests/integration/_api.py with `from _api import ...`. Currently 26 integration test modules fail to import because _api is not on the path. Do not change any test.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795779993.1817777,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795779993.2124004,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "tests/conftest.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795779997.156688,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "tests/conftest.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795779997.4118428,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 0 direct, 0 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795779997.4118428,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795780016.776382,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "tests/conftest.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795780017.3524168,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "tests/conftest.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795780017.357749,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795780020.092932,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: tests/conftest.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795780020.1031158,
+   "actor": "tool:pytest",
+   "action": "No tests ran",
+   "detail": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+   "status": "warning"
+  },
+  {
+   "ts": 1795780020.1031158,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795780020.1061568,
+   "actor": "system",
+   "action": "Verification failed",
+   "detail": "The tests could not run, so the change is unverified: Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.. Repair it (the Tester diagnoses the failures), or restore the previous state.",
+   "status": "warning"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 9,
+   "design": 5,
+   "review": 6,
+   "code": 2,
+   "drift": 3,
+   "preflight": 2,
+   "testrun": 1
+  },
+  "approved_versions": {
+   "requirements": 9,
+   "design": 5,
+   "code": 2
+  },
+  "files": {
+   "tests/conftest.py": "\"\"\"Registers the `requirement` marker and puts the application root on sys.path (written by Wingman).\"\"\"\nimport pathlib\nimport sys\n\nsys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"requirement(*ids): the requirement ids this test verifies\")\n    config.addinivalue_line(\"markers\", \"criterion(req_id, n): the n-th acceptance criterion (1-based) this test checks\")\n"
+  },
+  "taken_at": 1795780016.7799861
+ },
+ "applied": [
+  "code v3 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 5,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Chosen by you. Wingman's suggestion was “bug”: the request describes something that goes wrong (“fail”).",
+ "file_hint": "tests/conftest.py",
+ "edit_mode": "ai"
+}

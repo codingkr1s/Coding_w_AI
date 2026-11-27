@@ -1,0 +1,78 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+control "GameController" as P_GameController [[#wm:class:GameController]]
+participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "GameRules" as P_GameRules [[#wm:class:GameRules]]
+participant "GameRepository" as P_GameRepository [[#wm:class:GameRepository]]
+P_Player -> P_GameController : place_ship(game_id, token, length, row, col, orientation)
+activate P_GameController
+P_GameController -> P_GameService : place_ship(game_id, token, length, row, col, orientation)
+activate P_GameService
+P_GameService -> P_GameRepository : find_by_id(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : Game
+deactivate P_GameRepository
+P_GameService -> P_GameRepository : find_players(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Player, Player]
+deactivate P_GameRepository
+P_GameService -> P_GameRepository : find_ships(player_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Ship]
+deactivate P_GameRepository
+note over P_GameService : GameService also rejects a length that is not one of the remaining fleet lengths or when five ships are already placed
+P_GameService -> P_GameRules : validate_placement(ships, length, start, orientation)
+activate P_GameRules
+alt placement extends outside the board or overlaps a ship
+P_GameRules --> P_GameService : 'Ship does not fit on the board'
+P_GameService --> P_GameController : PlacementError('Ship does not fit on the board')
+P_GameController --> P_Player : 400 {'message': 'Ship does not fit on the board'}
+else placement is valid
+P_GameRules --> P_GameService : None
+deactivate P_GameRules
+P_GameService -> P_GameRepository : save_ship(ship)
+activate P_GameRepository
+P_GameRepository --> P_GameService : Ship
+deactivate P_GameRepository
+P_GameService --> P_GameController : Ship
+deactivate P_GameService
+P_GameController --> P_Player : 200 {'ships': [{'length': 3, 'row': 1, 'col': 1, 'orientation': 'HORIZONTAL'}]}
+deactivate P_GameController
+end
+@enduml

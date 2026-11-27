@@ -1,0 +1,84 @@
+{
+  "id": "showcase-medium-battleships",
+  "name": "Showcase Medium - Battleships",
+  "description": "Build Battleships, a polished, browser-based naval strategy game for two human players.\n\nPlayers should be able to place ships on their own boards, take turns attacking their opponent, and win by sinking the opposing fleet.\n\nThe application should have a modern interactive user interface, persistent game state, and a well-structured architecture with a frontend, Python backend, and database.\n\nThe result should be a complete, maintainable and enjoyable web application.",
+  "created_at": 1795776944.0247238,
+  "phases": {
+    "requirements": {
+      "status": "approved",
+      "updated_at": 1795777521.0289416,
+      "note": "Version 9 approved"
+    },
+    "design": {
+      "status": "approved",
+      "updated_at": 1795778421.0154564,
+      "note": "Version 5 approved"
+    },
+    "refinement": {
+      "status": "approved",
+      "updated_at": 1795778421.0272179,
+      "note": "Design approved"
+    },
+    "code": {
+      "status": "approved",
+      "updated_at": 1795783979.608878,
+      "note": "Updated by CH-5"
+    },
+    "tests": {
+      "status": "approved",
+      "updated_at": 1795784032.4498777,
+      "note": "83 tests passed"
+    },
+    "deploy": {
+      "status": "approved",
+      "updated_at": 1795784093.2426744,
+      "note": "Configuration approved; deployment verified for the current code"
+    },
+    "maintenance": {
+      "status": "active",
+      "updated_at": 1795784093.255539,
+      "note": "Watching for drift and changes"
+    }
+  },
+  "cost": {
+    "usd": 0.7525300000000003,
+    "input_tokens": 1109014,
+    "output_tokens": 1182618,
+    "calls": 125,
+    "cached": 25,
+    "uncertain": false
+  },
+  "versions": {
+    "clarifications": 4,
+    "requirements": 9,
+    "design": 5,
+    "review": 6,
+    "code": 13,
+    "drift": 24,
+    "preflight": 20,
+    "testrun": 9,
+    "proposal": 59,
+    "deploy": 2
+  },
+  "approved_versions": {
+    "requirements": 9,
+    "design": 5,
+    "code": 13,
+    "tests": 9,
+    "deploy": 2
+  },
+  "basis": {
+    "design": 9,
+    "code": 5,
+    "tests": 2
+  },
+  "job": null,
+  "last_failure": null,
+  "repair_attempts": 0,
+  "budget": {
+    "max_calls_per_project": 300,
+    "max_usd_per_project": 3.0
+  },
+  "fallback_policy": "disabled",
+  "fallback_consent": null
+}
