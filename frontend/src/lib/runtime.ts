@@ -61,6 +61,12 @@ export function eventText(e: RuntimeEvent): string {
  * (launching, running, outdated, failed). Stopped, expired or no session: no mark, the entry stays neutral.
  * It is the preview session's state, never the deployment approval.
  */
+/** Does an artefact change decide whether Run & Preview is available (or which code it would run)? Then the runtime
+ *  status is reloaded: without it the page kept saying "Generate the deployment files first" after a verified deploy. */
+export function affectsRuntime(artefact: string): boolean {
+  return artefact === "deploy" || artefact === "code";
+}
+
 export function railIndicator(status: RuntimeStatus | null | undefined): { tone: "sky" | "emerald" | "amber" | "rose"; label: string } | null {
   const { view } = runView(status);
   if (view === "launching") return { tone: "sky", label: "Launching" };

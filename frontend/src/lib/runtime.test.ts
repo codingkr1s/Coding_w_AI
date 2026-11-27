@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { deployPreviewLink, eventText, historyStep, railIndicator, runView, stripAnsi } from "./runtime.ts";
+import { affectsRuntime, deployPreviewLink, eventText, historyStep, railIndicator, runView, stripAnsi } from "./runtime.ts";
 import type { RuntimeSession, RuntimeStatus } from "./runtimeApi.ts";
 
 const session = (extra: Partial<RuntimeSession> = {}): RuntimeSession => ({
@@ -72,4 +72,11 @@ test("P6 link: prominent only when the deployment is verified; failures point to
   const unavailable = deployPreviewLink("verified", status({ available: false, reason: "Docker is not running." }));
   assert.equal(unavailable.primary, false);
   assert.equal(unavailable.text, "Docker is not running.");
+});
+
+test("a new deployment or code version reloads the Run & Preview status", () => {
+  assert.equal(affectsRuntime("deploy"), true);
+  assert.equal(affectsRuntime("code"), true);
+  assert.equal(affectsRuntime("requirements"), false);
+  assert.equal(affectsRuntime("repair_session"), false);
 });

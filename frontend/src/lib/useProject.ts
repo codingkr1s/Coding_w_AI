@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "./api";
+import { affectsRuntime } from "./runtime";
 import type { Alignment } from "./types-v2";
 import type {
   AssistAction,
@@ -131,6 +132,7 @@ export function useProject(projectId: string) {
     source.onopen = () => {
       setConnected(true);
       setTick((t) => t + 1);          // views that load on `tick` (Tests, Code, Changes, Deploy, ...) reload too
+      setRuntimeTick((t) => t + 1);   // and the Run & Preview status (events may have been missed while disconnected)
       Promise.all([loadProject(), loadHistory(), loadRequirements(), loadDesign(), loadTrace(),
         api.chat(projectId).then(setChat)]).catch(report);
     };
@@ -176,6 +178,7 @@ export function useProject(projectId: string) {
           break;
         case "artefact": {
           setTick((t) => t + 1);
+          if (affectsRuntime(event.artefact)) setRuntimeTick((t) => t + 1);   // P6 and Run & Preview see the new deployment
           const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
           if (event.artefact === "requirements" || event.artefact === "clarifications" || event.artefact === "suggestions" || event.artefact === "airreview") loads.push(loadRequirements());
           if (event.artefact === "design" || event.artefact === "review") loads.push(loadDesign());
