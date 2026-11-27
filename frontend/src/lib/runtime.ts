@@ -61,6 +61,23 @@ export function eventText(e: RuntimeEvent): string {
  * (launching, running, outdated, failed). Stopped, expired or no session: no mark, the entry stays neutral.
  * It is the preview session's state, never the deployment approval.
  */
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
+
+/** The address the preview iframe loads. The backend publishes the container on 127.0.0.1; when Wingman itself is
+ *  opened as `localhost`, an iframe on 127.0.0.1 is a different *site*, so the browser withholds the application's
+ *  SameSite=Lax cookies inside it and every request looks like a new visitor (a Tic-Tac-Toe started a new game on every
+ *  click). Same host name as the Wingman page -> same site (ports do not matter), cookies work as in a real tab. */
+export function previewUrl(url: string, pageHostname: string): string {
+  try {
+    const u = new URL(url);
+    if (!LOOPBACK.has(u.hostname) || !LOOPBACK.has(pageHostname) || u.hostname === pageHostname) return url;
+    u.hostname = pageHostname;
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 /** Does an artefact change decide whether Run & Preview is available (or which code it would run)? Then the runtime
  *  status is reloaded: without it the page kept saying "Generate the deployment files first" after a verified deploy. */
 export function affectsRuntime(artefact: string): boolean {

@@ -2,7 +2,7 @@ import { Copy, Eraser, ExternalLink, Globe, Play, RefreshCw, RotateCcw, ScrollTe
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../lib/api";
-import { eventText, historyStep, runView, stripAnsi } from "../lib/runtime";
+import { eventText, historyStep, previewUrl, runView, stripAnsi } from "../lib/runtime";
 import { runtimeApi, type CommandRun, type RuntimeLogs, type RuntimeSession, type Suggestion } from "../lib/runtimeApi";
 import { useRuntimeContext } from "../lib/useRuntime";
 import { Modal } from "./Modal";
@@ -68,7 +68,7 @@ export function RunPreviewView({ state, actions, goto }: ViewProps) {
             {running && session && (
               <>
                 {session.kind === "asgi" && session.url && (
-                  <a href={session.url} target="_blank" rel="noopener noreferrer"
+                  <a href={previewUrl(session.url, window.location.hostname)} target="_blank" rel="noopener noreferrer"
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium text-slate-200 ring-1 ring-inset ring-[var(--line-strong)] hover:bg-[var(--surface-2)]">
                     <ExternalLink className="size-4" aria-hidden /> Open in browser
                   </a>
@@ -184,7 +184,7 @@ export function RunPreviewView({ state, actions, goto }: ViewProps) {
         <CommandConsole key={session.session_id} projectId={projectId} session={session} onRan={load} />
       )}
       {running && session?.kind === "asgi" && session.url && (
-        <WebPreview key={session.session_id} projectId={projectId} sessionId={session.session_id} url={session.url} appName={meta.name} />
+        <WebPreview key={session.session_id} projectId={projectId} sessionId={session.session_id} url={previewUrl(session.url, window.location.hostname)} appName={meta.name} />
       )}
 
       {status && (

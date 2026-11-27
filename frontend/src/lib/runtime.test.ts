@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { affectsRuntime, deployPreviewLink, eventText, historyStep, railIndicator, runView, stripAnsi } from "./runtime.ts";
+import { affectsRuntime, deployPreviewLink, eventText, historyStep, previewUrl, railIndicator, runView, stripAnsi } from "./runtime.ts";
 import type { RuntimeSession, RuntimeStatus } from "./runtimeApi.ts";
 
 const session = (extra: Partial<RuntimeSession> = {}): RuntimeSession => ({
@@ -79,4 +79,11 @@ test("a new deployment or code version reloads the Run & Preview status", () => 
   assert.equal(affectsRuntime("code"), true);
   assert.equal(affectsRuntime("requirements"), false);
   assert.equal(affectsRuntime("repair_session"), false);
+});
+
+test("the preview runs on the same host name as Wingman, so the app's cookies work inside the iframe", () => {
+  assert.equal(previewUrl("http://127.0.0.1:59558/", "localhost"), "http://localhost:59558/");
+  assert.equal(previewUrl("http://127.0.0.1:59558/", "127.0.0.1"), "http://127.0.0.1:59558/");
+  assert.equal(previewUrl("http://127.0.0.1:59558/", "wingman.example.org"), "http://127.0.0.1:59558/", "remote hosts are not rewritten");
+  assert.equal(previewUrl("not a url", "localhost"), "not a url");
 });
