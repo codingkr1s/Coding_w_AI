@@ -2,13 +2,13 @@ import { AlertTriangle, ChevronDown, CircleCheckBig, FlaskConical, History, Info
 import { useState } from "react";
 
 import { api } from "../lib/api";
-import { CATEGORY, CERTAINTY, groupSummary, lead, locationActions, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, type Recovery } from "../lib/testing";
+import { CATEGORY, CERTAINTY, diagnosableGroups, groupSummary, lead, locationActions, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, wholeRunAnswered, type Recovery } from "../lib/testing";
 import { testingApi } from "../lib/testingApi";
 import type { FailureCategory, FailureGroup, PreflightReport, SandboxStatus, TestCase } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { GateDialog, type GateInfo } from "./GateDialog";
 import { CoverageGrid } from "./testing/CoverageGrid";
-import { RepairCard, RepairHistory } from "./testing/RepairCard";
+import { NoFixCard, RepairCard, RepairHistory } from "./testing/RepairCard";
 import { ResultsBrowser, TestRow } from "./testing/ResultsBrowser";
 import { TestDraftDrawer, type Draft } from "./testing/TestDraftDrawer";
 import { TestFiles } from "./testing/TestFiles";
@@ -87,6 +87,9 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
   const regenPreview = useRemote(() => (gate === "regenerate" ? api.testsRegeneratePreview(projectId) : Promise.resolve(null)), state.tick, gate === "regenerate").data;
   const filtered = groups.filter((g) => category === "all" || g.category === category);
   const visibleGroups = allGroups ? filtered : filtered.slice(0, GROUPS_SHOWN);
+  const diagnosable = diagnosableGroups(analysis);
+  // The whole run was already diagnosed for this code version without a proposed file: one group at a time is next.
+  const answered = wholeRunAnswered(data?.proposal, diagnosable.map((g) => g.key), data?.code_version);
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-6">
@@ -216,14 +219,11 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
           )}
 
           {proposal && !historical && Object.keys(proposal.diffs).length === 0 && (
-            <details className="mb-5 rounded-xl bg-[var(--surface)] px-4 py-3 text-sm ring-1 ring-inset ring-[var(--line)]">
-              <summary className="cursor-pointer text-slate-300">Earlier AI diagnosis: {proposal.classification.replace("_", " ")} (no change proposed)</summary>
-              <p className="mt-2 whitespace-pre-wrap text-slate-400">{proposal.explanation}</p>
-            </details>
+            <NoFixCard projectId={projectId} proposal={proposal} groups={groups} busy={state.busy} onError={setError} />
           )}
           {proposal && !historical && Object.keys(proposal.diffs).length > 0 && (
             <RepairCard projectId={projectId} proposal={proposal} busy={state.busy} attempts={data?.repair_attempts ?? 0} onError={setError}
-              blocker={data?.apply_blocker ?? ""} />
+              blocker={data?.apply_blocker ?? ""} groups={groups} />
           )}
           {!historical && <RepairHistory projectId={projectId} tick={state.tick} busy={state.busy} onError={setError} />}
 
@@ -253,7 +253,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
                 {visibleGroups.map((g) => (
                   <GroupCard key={g.key} group={g} cases={report.cases} preflight={preflight} busy={state.busy || historical}
                     onOpenFile={(file) => void perform({ id: "open_code", label: "", ai: false, changesFiles: false, approval: false, file })}
-                    onRecover={start} onSelect={onSelect} selected={selected} diagnoseCount={toDiagnose} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0} />
+                    onRecover={start} onSelect={onSelect} selected={selected} diagnoseCount={toDiagnose} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0}
+                    wholeAnswered={answered} onDiagnoseGroup={diagnosable.length > 1 ? (key) => void run(() => api.diagnose(projectId, [key])) : undefined} />
                 ))}
               </div>
               {filtered.length > GROUPS_SHOWN && (
@@ -462,10 +463,14 @@ function PreflightCard({ preflight, busy, notRun, onRecover, onRunAnyway, onChec
   );
 }
 
-function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selected, diagnoseCount, hasProposal, onOpenFile }: {
+function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selected, diagnoseCount, hasProposal, onOpenFile, wholeAnswered = false, onDiagnoseGroup }: {
   group: FailureGroup; cases: TestCase[]; preflight: PreflightReport | null; busy: boolean; onRecover: (r: Recovery) => void;
   onOpenFile: (path: string) => void;
   onSelect: (id: string) => void; selected: string | null; diagnoseCount: number; hasProposal: boolean;
+  /** the whole run was already diagnosed (no file proposed) for this code version: only per-group questions remain */
+  wholeAnswered?: boolean;
+  /** diagnose this group only (offered when there is more than one group the Tester can diagnose) */
+  onDiagnoseGroup?: (key: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [showTests, setShowTests] = useState(false);
@@ -486,9 +491,15 @@ function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selecte
       </div>
       <p className={cn("mt-1 text-sm text-slate-400", !open && "line-clamp-2")}>{group.explanation}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {recovery && !(diagnose && hasProposal) && (
+        {recovery && !(diagnose && (hasProposal || wholeAnswered)) && (
           <Button size="sm" variant={diagnose ? "secondary" : "primary"} disabled={busy} onClick={() => onRecover(recovery)}>
             {diagnose ? `${recovery.label} (${diagnoseCount} failing test${diagnoseCount === 1 ? "" : "s"})` : recovery.label}
+          </Button>
+        )}
+        {diagnose && onDiagnoseGroup && !hasProposal && (
+          <Button size="sm" variant={wholeAnswered ? "primary" : "ghost"} disabled={busy} onClick={() => onDiagnoseGroup(group.key)}
+            title="One AI diagnosis of this group's failures only">
+            Only this group ({group.test_ids.length} test{group.test_ids.length === 1 ? "" : "s"})
           </Button>
         )}
         {recovery && <RecoveryFacts r={recovery} />}

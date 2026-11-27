@@ -242,6 +242,10 @@ class Proposal(BaseModel):
     dropped: list[str] = []           # files the model changed outside the diagnosis' scope (not applied, said so)
     causes: list[DiagnosedCause] = []
     confidence: str = ""
+    # Why no (or only part of a) file change is proposed, deterministic (tools/repair_validation.diagnosis_scope).
+    note: str = ""
+    # Failure groups of this diagnosis the proposal does not address: each can be diagnosed on its own.
+    open_groups: list[str] = []
     validation: "RepairValidation | None" = None
     status: Literal["proposed", "validating", "validated", "applied", "rejected", "superseded"] = "proposed"
     override_reason: str = ""          # an explicit, recorded decision to apply although validation did not pass

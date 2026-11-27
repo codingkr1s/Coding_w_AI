@@ -51,6 +51,60 @@ def scope_of(paths: list[str]) -> str:
     return "" if not paths else "tests" if len(tests) == len(paths) else "code" if not tests else "mixed"
 
 
+FIXABLE = {"code_defect": "code", "test_defect": "tests"}
+_RANK = {"high": 3, "medium": 2, "low": 1}
+
+
+def diagnosis_scope(classification: str, causes: list, paths: list[str]) -> tuple[str, str]:
+    """Which kind of files a diagnosis may change ("code" | "tests" | "") and, when that is not everything the model
+    proposed, why (shown to the developer).
+
+    A proposal changes source files OR test files, never both: a code repair and a test correction are judged by
+    different evidence. With `multiple_causes` the scope comes from the causes the Tester named as code or test defects
+    AND the files it actually proposed; when it proposed both kinds, the more confident cause wins (code on a tie,
+    because the requirement is the reference and the test must not be bent to the code). The other kind is set aside
+    and can be diagnosed on its own failure group."""
+    if classification in FIXABLE:
+        return FIXABLE[classification], ""
+    label = classification.replace("_", " ")
+    if classification != "multiple_causes":
+        return "", (f"A diagnosis of '{label}' does not change files: the code and the tests are not where the problem "
+                    "is (or the evidence does not decide)." + (" The files the model returned anyway were set aside."
+                                                               if paths else ""))
+    allowed: dict[str, int] = {}
+    for c in causes:
+        kind = FIXABLE.get(getattr(c, "classification", ""))
+        if kind:
+            allowed[kind] = max(allowed.get(kind, 0), _RANK.get(getattr(c, "confidence", ""), 0))
+    if not allowed:
+        return "", ("The Tester found several causes, but none of them is a code or test defect it could fix "
+                    "(ambiguous requirement, design or environment).")
+    if not paths:
+        return "", ("The Tester found several independent causes but was not sure enough to change files for any of "
+                    "them together. Diagnose one failure group at a time.")
+    proposed = {"tests" if is_test_path(p) else "code" for p in paths}
+    candidates = [k for k in allowed if k in proposed]
+    if not candidates:
+        return "", ("The proposed files do not belong to any cause the Tester classified as a code or test defect, so "
+                    "they were set aside.")
+    if len(candidates) == 1:
+        other = proposed - {candidates[0]}
+        return candidates[0], ("" if not other else
+                               f"Only the {candidates[0]} change belongs to a diagnosed defect; the rest was set aside.")
+    best = max(candidates, key=lambda k: (allowed[k], k == "code"))
+    other = "test" if best == "code" else "code"
+    return best, (f"Code and test changes are never combined in one proposal. This one contains only the "
+                  f"{'code repair' if best == 'code' else 'test correction'}; the {other} changes were set aside. "
+                  "Diagnose the remaining failure groups separately.")
+
+
+def cause_tests(causes: list, kind: str, failing: list) -> set[str]:
+    """The failing test ids the causes of one kind ("code" | "tests") explain (causes name tests by id or name)."""
+    names = {t for c in causes if FIXABLE.get(getattr(c, "classification", "")) == kind for t in getattr(c, "tests", [])}
+    return {c.id for c in failing
+            if any(t == c.id or c.id.endswith("::" + t) or (c.name and t == c.name) for t in names)}
+
+
 def public_symbols(text: str) -> set[str] | None:
     """Top-level public classes/functions and the public methods of public classes ("Class.method")."""
     try:

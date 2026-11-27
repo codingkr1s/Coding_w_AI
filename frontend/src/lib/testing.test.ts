@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { byFile, criterionCounts, filterCases, groupSummary, lead, openCriteria, recoveryFor, semanticTests, testingStage } from "./testing.ts";
-import type { FailureGroup, PreflightReport, TestAnalysis } from "./types.ts";
+import { byFile, criterionCounts, diagnosableGroups, filterCases, groupSummary, lead, openCriteria, recoveryFor, semanticTests, testingStage, wholeRunAnswered } from "./testing.ts";
+import type { FailureGroup, PreflightReport, Proposal, TestAnalysis } from "./types.ts";
 
 const group = (over: Partial<FailureGroup>): FailureGroup => ({
   key: "missing-module:jinja2", category: "environment", title: "Missing dependency: jinja2", explanation: "", confidence: "high",
@@ -103,4 +103,25 @@ test("B7: one application crash behind most failures leads, with diagnosis as th
   assert.match(l.title, /One application crash explains 84 of them/);
   assert.match(l.detail, /Investigate it with the Tester before changing any test/);
   assert.doesNotMatch(l.detail, /regenerat/i);
+});
+
+// --- diagnosis of several causes: one group at a time ---------------------------------------------------------------
+
+const noFix = (over: Partial<Proposal> = {}): Proposal => ({
+  id: "p1", kind: "test_fix", summary: "", explanation: "", classification: "multiple_causes", files: {}, diffs: {},
+  applied: false, status: "proposed", group_keys: ["b", "a"], code_version: 3, ...over,
+});
+
+test("only failures that ran can be diagnosed", () => {
+  assert.deepEqual(diagnosableGroups(library).map((g) => g.key), ["assertion:x"]);
+  assert.deepEqual(diagnosableGroups(null), []);
+});
+
+test("a whole-run diagnosis without a proposed file is answered for that code version", () => {
+  assert.equal(wholeRunAnswered(noFix(), ["a", "b"], 3), true);
+  assert.equal(wholeRunAnswered(noFix(), ["a", "b"], 4), false, "new code is new evidence");
+  assert.equal(wholeRunAnswered(noFix(), ["a"], 3), false, "a narrower question is new work");
+  assert.equal(wholeRunAnswered(noFix({ status: "rejected" }), ["a", "b"], 3), false);
+  assert.equal(wholeRunAnswered(noFix({ diffs: { "x.py": "@@" } }), ["a", "b"], 3), false, "an open fix is shown instead");
+  assert.equal(wholeRunAnswered(null, ["a"], 3), false);
 });

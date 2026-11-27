@@ -195,8 +195,8 @@ class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin
     def run_tests(self, project_id: str, force: bool = False) -> None:
         self._launch(project_id, "running tests", lambda p: self._run_tests(p, force), phase="tests")
 
-    def diagnose(self, project_id: str) -> None:
-        self._launch(project_id, "diagnosing failures", self._diagnose, phase="tests")
+    def diagnose(self, project_id: str, group_keys: list[str] | None = None) -> None:
+        self._launch(project_id, "diagnosing failures", lambda p: self._diagnose(p, group_keys or None), phase="tests")
 
     def apply_proposal(self, project_id: str, override: str | None = None) -> None:
         self._launch(project_id, "applying the change", lambda p: self._apply_proposal(p, override))

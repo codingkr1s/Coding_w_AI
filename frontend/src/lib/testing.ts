@@ -62,6 +62,20 @@ export function semanticTests(analysis: TestAnalysis): number {
   return analysis.groups.filter((g) => CATEGORY[g.category].ran).reduce((n, g) => n + g.test_ids.length, 0);
 }
 
+/** The failure groups the Tester can diagnose (the tests ran and failed), most important first. */
+export function diagnosableGroups(analysis: TestAnalysis | null): FailureGroup[] {
+  return (analysis?.groups ?? []).filter((g) => CATEGORY[g.category].ran);
+}
+
+/** Did the latest diagnosis already answer "diagnose all of these" for this code version without proposing a file?
+ *  Then asking again repeats the same AI call on the same evidence (the server refuses it); one group at a time is the
+ *  next question. */
+export function wholeRunAnswered(p: Proposal | null | undefined, keys: string[], codeVersion: number | undefined): boolean {
+  if (!p || p.kind !== "test_fix" || p.applied || p.status === "rejected" || Object.keys(p.diffs ?? {}).length) return false;
+  const a = [...(p.group_keys ?? [])].sort(), b = [...keys].sort();
+  return a.length > 0 && a.length === b.length && a.every((k, i) => k === b[i]) && p.code_version === codeVersion;
+}
+
 /** The single most important message of the run. */
 export function lead(analysis: TestAnalysis | null, preflight: PreflightReport | null, testsRan: boolean): { title: string; detail: string; tone: "ok" | "warn" | "bad" } | null {
   const blocking = preflight?.issues.filter((i) => i.severity === "blocking") ?? [];

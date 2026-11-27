@@ -59,6 +59,18 @@ P5 shows one button per location: "Open the importing test", "Open the source mo
   otherwise the test is too strict.
 - **Scope.** A code repair may change source files only. A test correction may change test files only. Anything else the
   model returns is dropped from the proposal and listed as such.
+- **Several causes, one kind of change per proposal.** With `multiple_causes` the scope comes from the causes the Tester
+  classified as code or test defects and from the files it actually proposed (`diagnosis_scope`). A code repair and a
+  test correction are never combined. When the model proposes both, the more confident cause wins (code on a tie) and
+  the rest is set aside. The proposal is validated against the tests of that cause only. It names the failure groups
+  it leaves open (`open_groups`), and every proposal without a file says why (`note`).
+- **One group at a time instead of repeating.** The Tester can be asked about a single failure group
+  (`POST /tests/diagnose` with `group_keys`). Two kinds of request are not sent again for the same groups and the same
+  code version, because the evidence is unchanged:
+  - one that already has an open proposal;
+  - one that already ended without a file.
+
+  The developer is pointed to the narrower question instead. A rejected proposal does not block a new diagnosis.
 
 ## 4. Repairs are validated before they can be applied
 

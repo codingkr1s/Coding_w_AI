@@ -113,7 +113,8 @@ export const api = {
   prepareEnvironment: (id: string) => request(`/api/projects/${id}/tests/environment`, post()),
   declareDependency: (id: string, distribution: string, codeVersion: number) =>
     request(`/api/projects/${id}/tests/dependency`, post({ distribution, code_version: codeVersion })),
-  diagnose: (id: string) => request(`/api/projects/${id}/tests/diagnose`, post()),
+  /** groupKeys: only these failure groups (one AI diagnosis of a narrower question); omitted: every failure that ran */
+  diagnose: (id: string, groupKeys?: string[]) => request(`/api/projects/${id}/tests/diagnose`, post({ group_keys: groupKeys ?? [] })),
   /** A repair applies only after a validated improvement; `overrideReason` is the separate, recorded exception. */
   applyProposal: (id: string, overrideReason?: string) =>
     request(`/api/projects/${id}/proposal/apply`, post(overrideReason ? { override_reason: overrideReason } : {})),

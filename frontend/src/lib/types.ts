@@ -438,6 +438,13 @@ export interface Proposal {
   dropped?: string[];
   confidence?: string;
   causes?: DiagnosedCause[];
+  /** failure groups the diagnosis was made for, and the code version it was made against */
+  group_keys?: string[];
+  code_version?: number;
+  /** why no (or only part of a) file change is proposed (deterministic, from the server) */
+  note?: string;
+  /** failure groups this proposal does not address: each can be diagnosed on its own */
+  open_groups?: string[];
   validation?: RepairValidation | null;
   override_reason?: string;
   restored?: boolean;

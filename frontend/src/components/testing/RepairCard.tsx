@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { api } from "../../lib/api";
 import { canApplyRepair, REPAIR_OUTCOME, repairStep, type RepairStep } from "../../lib/testing";
-import type { Proposal, RepairRecord, RepairValidation } from "../../lib/types";
+import type { FailureGroup, Proposal, RepairRecord, RepairValidation } from "../../lib/types";
 import { useRemote } from "../../lib/useRemote";
 import { DiffView } from "../CodeBlock";
 import { Badge, Button, Card, cn } from "../ui";
@@ -23,8 +23,10 @@ const CLASS_LABEL: Record<string, string> = {
 };
 
 /** The Tester's repair: diagnosis, the candidate diff, what isolated validation showed, and the decision. */
-export function RepairCard({ projectId, proposal, busy, attempts, onError, blocker = "" }: {
+export function RepairCard({ projectId, proposal, busy, attempts, onError, blocker = "", groups = [] }: {
   projectId: string; proposal: Proposal; busy: boolean; attempts: number; onError: (message: string | null) => void;
+  /** the current failure groups (titles for the groups this proposal leaves open) */
+  groups?: FailureGroup[];
   /** why the server would refuse "Apply" now (stale files, older code, unsafe outcome); "" = it may apply */
   blocker?: string;
 }) {
@@ -67,25 +69,17 @@ export function RepairCard({ projectId, proposal, busy, attempts, onError, block
         })}
       </ol>
       <p className="mb-3 whitespace-pre-wrap text-sm text-slate-300">{proposal.explanation}</p>
-      {(proposal.causes ?? []).length > 0 && (
-        <div className="mb-3 space-y-2">
-          {proposal.causes!.map((c, i) => (
-            <div key={i} className="rounded-lg bg-[var(--surface-2)] p-3 text-xs ring-1 ring-inset ring-[var(--line)]">
-              <div className="mb-1 flex flex-wrap gap-1.5"><Badge tone="slate">{CLASS_LABEL[c.classification] ?? c.classification}</Badge><Badge tone="slate">{c.confidence}</Badge>
-                {c.tests.length > 0 && <span className="text-slate-500">{c.tests.length} test{c.tests.length === 1 ? "" : "s"}</span>}</div>
-              <dl className="grid gap-x-3 gap-y-1 sm:grid-cols-[9rem_1fr]">
-                {c.expected && <><dt className="text-slate-500">Test expected</dt><dd className="text-slate-300">{c.expected}</dd></>}
-                {c.actual && <><dt className="text-slate-500">Application did</dt><dd className="text-slate-300">{c.actual}</dd></>}
-                {c.requirement_says && <><dt className="text-slate-500">Requirement says</dt><dd className="text-slate-300">{c.requirement_says}</dd></>}
-                {c.reasoning && <><dt className="text-slate-500">Why</dt><dd className="text-slate-300">{c.reasoning}</dd></>}
-              </dl>
-            </div>
-          ))}
-        </div>
-      )}
+      <Causes proposal={proposal} />
       {files.length > 0 && <p className="mb-2 text-sm text-slate-400">{testsChange ? "Proposed test correction" : "Proposed repair"}: {proposal.summary}</p>}
       {(proposal.dropped ?? []).length > 0 && (
         <p className="mb-2 text-xs tone-warning">Not part of this proposal (outside its scope, never applied): {proposal.dropped!.join(", ")}</p>
+      )}
+      {proposal.note && <p className="mb-2 text-xs tone-warning">{proposal.note}</p>}
+      {(proposal.open_groups ?? []).length > 0 && (
+        <p className="mb-2 text-xs text-slate-400">
+          Not addressed by this proposal: {openGroups(proposal, groups).map((g) => g.title).join("; ") || `${proposal.open_groups!.length} failure group(s)`}.
+          Decide on this repair first; then investigate those groups one at a time.
+        </p>
       )}
       {files.map((path) => (
         <details key={path} className="mb-2" open={files.length === 1}>
@@ -141,6 +135,94 @@ export function RepairCard({ projectId, proposal, busy, attempts, onError, block
           </div>
         </div>
       )}
+    </Card>
+  );
+}
+
+/** The Tester's causes: what each test expected, what the application did, what the requirement says. */
+function Causes({ proposal }: { proposal: Proposal }) {
+  if (!(proposal.causes ?? []).length) return null;
+  return (
+    <div className="mb-3 space-y-2">
+      {proposal.causes!.map((c, i) => (
+        <div key={i} className="rounded-lg bg-[var(--surface-2)] p-3 text-xs ring-1 ring-inset ring-[var(--line)]">
+          <div className="mb-1 flex flex-wrap gap-1.5"><Badge tone="slate">{CLASS_LABEL[c.classification] ?? c.classification}</Badge><Badge tone="slate">{c.confidence}</Badge>
+            {c.tests.length > 0 && <span className="text-slate-500">{c.tests.length} test{c.tests.length === 1 ? "" : "s"}</span>}</div>
+          <dl className="grid gap-x-3 gap-y-1 sm:grid-cols-[9rem_1fr]">
+            {c.expected && <><dt className="text-slate-500">Test expected</dt><dd className="text-slate-300">{c.expected}</dd></>}
+            {c.actual && <><dt className="text-slate-500">Application did</dt><dd className="text-slate-300">{c.actual}</dd></>}
+            {c.requirement_says && <><dt className="text-slate-500">Requirement says</dt><dd className="text-slate-300">{c.requirement_says}</dd></>}
+            {c.reasoning && <><dt className="text-slate-500">Why</dt><dd className="text-slate-300">{c.reasoning}</dd></>}
+          </dl>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function openGroups(proposal: Proposal, groups: FailureGroup[]): FailureGroup[] {
+  const open = new Set(proposal.open_groups ?? []);
+  return groups.filter((g) => open.has(g.key));
+}
+
+const NEXT_STEP: Record<string, string> = {
+  requirement_ambiguity: "Clarify the requirement (Requirements tab), then regenerate or edit the affected test.",
+  design_inconsistency: "Correct the design so it agrees with the requirement, then regenerate the code.",
+  environment: "Fix the test environment, then run the tests again.",
+  collection_error: "Fix the missing import or module, then run the tests again.",
+};
+
+/** A diagnosis that proposed no file: why, what the Tester found, and the next question to ask (one group at a time). */
+export function NoFixCard({ projectId, proposal, groups, busy, onError }: {
+  projectId: string; proposal: Proposal; groups: FailureGroup[]; busy: boolean; onError: (message: string | null) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const open = openGroups(proposal, groups);
+  const diagnose = async (key: string) => {
+    if (pending) return;
+    setPending(true);
+    onError(null);
+    try { await api.diagnose(projectId, [key]); } catch (e) { onError(e instanceof Error ? e.message : String(e)); } finally { setPending(false); }
+  };
+  return (
+    <Card className="mb-5 p-4" aria-label="Diagnosis without a proposed change">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <Stethoscope className="size-4 text-[var(--accent)]" aria-hidden />
+        <h2 className="text-sm font-semibold text-slate-100">Tester's diagnosis: {CLASS_LABEL[proposal.classification] ?? proposal.classification}</h2>
+        {proposal.confidence && <Badge tone="slate">{proposal.confidence} confidence</Badge>}
+        <Badge tone="amber">No file change proposed</Badge>
+      </div>
+      <p className="mb-3 whitespace-pre-wrap text-sm text-slate-300">{proposal.explanation}</p>
+      <Causes proposal={proposal} />
+      <section className="rounded-lg p-3 ring-1 ring-inset ring-amber-400/30" aria-label="Why no fix is proposed">
+        <h3 className="text-xs font-semibold text-slate-200">Why no fix is proposed</h3>
+        <p className="mt-1 text-xs text-slate-300">{proposal.note || "The Tester did not propose a change it could support with the evidence."}</p>
+        {(proposal.dropped ?? []).length > 0 && (
+          <p className="mt-1 text-xs text-slate-400">Set aside (never applied): {proposal.dropped!.join(", ")}</p>
+        )}
+        <h3 className="mt-3 text-xs font-semibold text-slate-200">Next step</h3>
+        {open.length > 0 ? (
+          <>
+            <p className="mt-1 text-xs text-slate-400">
+              Asking again about all failures together would repeat the same AI call on the same evidence. Investigate one
+              group at a time: a narrower question, one AI call each; a fix comes back as a diff you approve.
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {open.map((g) => (
+                <li key={g.key} className="flex flex-wrap items-center gap-2 text-xs">
+                  <Button size="sm" disabled={busy || pending} onClick={() => void diagnose(g.key)}>Investigate this group</Button>
+                  <span className="min-w-0 flex-1 text-slate-300">{g.title}</span>
+                  <span className="text-slate-500">{g.test_ids.length} test{g.test_ids.length === 1 ? "" : "s"}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-1 text-xs text-slate-400">
+            {NEXT_STEP[proposal.classification] ?? "Edit the test or the code yourself (Test files tab, Code view), then run the tests again; a new run gives the Tester new evidence."}
+          </p>
+        )}
+      </section>
     </Card>
   );
 }

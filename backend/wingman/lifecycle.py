@@ -887,7 +887,11 @@ class LifecycleMixin:
         version = project.write("testrun", report, agent="tester", summary=f"{report.runner}: ok={report.ok}")
         self._publish(project, {"type": "artefact", "artefact": "testrun", "version": version})
 
-    async def _diagnose(self, project: Project) -> None:
+    async def _diagnose(self, project: Project, group_keys: list[str] | None = None) -> None:
+        """One Tester diagnosis for the failing tests that really ran, or (group_keys) for the chosen failure groups only.
+
+        Several independent causes are investigated one group at a time: a diagnosis of the whole run that returns
+        `multiple_causes` proposes at most one kind of change (code OR tests) and names the groups it leaves open."""
         report = project.read("testrun", TestReport)
         meta = project.meta()
         if report is None or not any(c.outcome in ("failed", "error") for c in report.cases):
@@ -901,6 +905,14 @@ class LifecycleMixin:
         analysis = self.test_analysis(project)
         blockers = [g for g in analysis.groups if g.category in ("environment", "infrastructure")]
         semantic = [g for g in analysis.groups if g.category in ("application", "assertion", "test_quality", "unknown")]
+        if group_keys:
+            chosen = [g for g in semantic if g.key in set(group_keys)]
+            if not chosen:
+                self._say(project, "system", "The chosen failure group is not part of the current test run (or the "
+                          "Tester cannot diagnose it: it did not run). Re-run the tests, then pick a group again.",
+                          kind="notice")
+                return
+            semantic, blockers = chosen, []
         if blockers:
             self._say(project, "tester", "Deterministic analysis (no AI): " + "; ".join(
                 f"**{g.title}** ({len(g.test_ids)} test{'s' if len(g.test_ids) != 1 else ''})" for g in blockers)
@@ -911,11 +923,11 @@ class LifecycleMixin:
         if not semantic:
             return
         keys = sorted(g.key for g in semantic)
-        previous = project.read("proposal", Proposal)
         code_version = meta.versions.get("code", 0)
-        if previous is not None and not previous.applied and previous.group_keys == keys and previous.code_version == code_version:
-            self._say(project, "system", "These failures were already diagnosed for this code version; the proposal is "
-                      "below. Nothing changed, so asking again would repeat the same AI call.", kind="notice")
+        repeat = self._repeated_diagnosis(project, keys, code_version)
+        if repeat is not None:
+            self._say(project, "system", repeat, kind="notice",
+                      payload={"artefact": "proposal", "groups": keys if len(keys) > 1 else []})
             return
         failing_ids = {t for g in semantic for t in g.test_ids}
         focused = report.model_copy(update={"cases": [c for c in report.cases if c.outcome == "passed" or c.id in failing_ids]})
@@ -936,14 +948,15 @@ class LifecycleMixin:
                                                 analysis=evidence)
         writer = CodeWriter(project)
         # A code repair changes source files only, a test correction test files only; anything else the model
-        # returned is dropped and said so (never applied silently).
-        scope = {"code_defect": "code", "test_defect": "tests"}.get(diag.classification, "")
+        # returned is dropped and said so (never applied silently). With several causes, one kind per proposal.
+        scope, note = repair_tools.diagnosis_scope(diag.classification, diag.causes,
+                                                   [sanitize_path(f.path, "") or f.path for f in diag.files])
         files, diffs, base, dropped = {}, {}, {}, []
-        for f in diag.files if scope else []:
+        for f in diag.files:
             path = sanitize_path(f.path, "")
-            current = writer.read(path) if path else None
+            current = writer.read(path) if path and scope else None
             if current is None:
-                dropped.append(f.path)
+                dropped.append(path or f.path)
                 continue
             if (scope == "code") == repair_tools.is_test_path(path):
                 dropped.append(path)
@@ -951,6 +964,19 @@ class LifecycleMixin:
             files[path] = f.content
             diffs[path] = writer.preview(path, f.content)
             base[path] = repair_tools.sha(current)
+        failing = [c for c in focused.cases if c.id in failing_ids]
+        targeted = failing_ids
+        if files and diag.classification == "multiple_causes":
+            # Validate against the tests the chosen kind of cause explains; the other groups stay open.
+            targeted = repair_tools.cause_tests(diag.causes, scope, failing) or failing_ids
+        open_groups = ([g.key for g in semantic if not set(g.test_ids) & targeted] if files else
+                       keys if len(keys) > 1 else [])
+        if not files and not note:
+            note = ("The Tester classified this as a code or test defect but proposed no applicable file change"
+                    + (" (the files it returned were outside the scope or do not exist)." if dropped else ".")
+                    + (" Diagnose one failure group at a time." if len(keys) > 1 else
+                       " The evidence for this group is unchanged; change the test, the code or the requirement, then "
+                       "run the tests again."))
         previous_open = project.read("proposal", Proposal)
         if previous_open is not None and previous_open.kind == "test_fix" and previous_open.status in ("proposed", "validated"):
             previous_open.status = "superseded"
@@ -959,17 +985,49 @@ class LifecycleMixin:
                             classification=diag.classification, files=files, diffs=diffs, created_at=time.time(),
                             group_keys=keys, code_version=code_version, base_hashes=base,
                             scope=repair_tools.scope_of(list(files)), dropped=dropped, causes=diag.causes,  # type: ignore[arg-type]
-                            confidence=diag.confidence)
+                            confidence=diag.confidence, note=note, open_groups=open_groups)
         project.write("proposal", proposal, agent="tester", summary=f"{diag.classification}: {diag.fix_summary}"[:200])
         self._publish(project, {"type": "artefact", "artefact": "proposal"})
         label = {"code": "Proposed code repair", "tests": "Proposed TEST correction (the test, not the code, is changed)"}.get(scope, "")
         tester.say(f"**{diag.classification.replace('_', ' ')}** ({diag.confidence} confidence). {diag.explanation}\n\n"
                    + (f"{label}: {diag.fix_summary} ({len(files)} file(s)). Wingman now runs it on an isolated copy; "
                       "your project is unchanged." if files else "No file change is proposed.")
-                   + (f" Not part of the proposal (outside its scope): {', '.join(dropped)}." if dropped else ""),
+                   + (f" {note}" if note else "")
+                   + (f" Not part of the proposal (outside its scope): {', '.join(dropped)}." if dropped else "")
+                   + (f" {len(open_groups)} failure group(s) are not addressed; investigate them one at a time in the "
+                      "**Tests** tab." if open_groups else ""),
                    kind="diagnosis", payload={"artefact": "proposal", "tools": tools.log})
         if files:
-            await self._validate_proposal(project, proposal, failing_ids)
+            await self._validate_proposal(project, proposal, targeted)
+
+    def _repeated_diagnosis(self, project: Project, keys: list[str], code_version: int) -> str | None:
+        """Why asking the Tester again would only repeat an AI call on unchanged evidence (None: it would not).
+
+        An open proposal for exactly these groups and this code version is shown instead; a diagnosis of them that
+        proposed no file is not repeated either (same evidence, same prompt), but the developer is pointed to a
+        narrower question: one failure group at a time. A proposal the developer rejected does not block a new one."""
+        for version in range(project.meta().versions.get("proposal", 0), 0, -1):
+            p = project.version("proposal", version, Proposal)
+            if p is None or p.kind != "test_fix" or p.applied or p.group_keys != keys or p.code_version != code_version:
+                continue
+            if p.status == "rejected":
+                return None
+            if p.files and p.status in ("proposed", "validating", "validated"):
+                current = project.read("proposal", Proposal)
+                if current is not None and current.id == p.id:
+                    return ("These failures were already diagnosed for this code version; the proposal is in the "
+                            "**Tests** tab. Nothing changed, so asking again would repeat the same AI call.")
+                return None          # superseded by a diagnosis of other groups: diagnosing these again is new work
+            if not p.files:
+                return ("The Tester already diagnosed " + (f"these {len(keys)} failure groups together" if len(keys) > 1
+                                                           else "this failure group")
+                        + " for this code version and proposed no file change. Asking again with the same evidence "
+                        "would repeat the same AI call. "
+                        + ("Investigate one failure group at a time instead (**Only this group** in the **Tests** tab)."
+                           if len(keys) > 1 else
+                           "Change the test, the code or the requirement first, then run the tests again."))
+            return None
+        return None
 
     def _repair_baseline(self, project: Project) -> tuple[TestReport | None, int]:
         """The latest test run, only if it is evidence for the current code (by content); else no baseline."""

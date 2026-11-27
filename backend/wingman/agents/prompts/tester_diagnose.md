@@ -7,7 +7,7 @@ Classify the root cause (`classification`):
 - `collection_error`: pytest could not import a test module; say which symbol or module is missing and where it should come from.
 - `environment`: missing dependency, port, permission or sandbox limitation. files stays empty.
 - `design_inconsistency`: the design itself contradicts the requirement. files stays empty.
-- `multiple_causes`: the failures have different, independent causes. List each in `causes`; propose files only for the one you are sure about.
+- `multiple_causes`: the failures have different, independent causes. List each in `causes` with the tests it explains. Propose files for ONE kind of change only: either source files for the code defect you are surest about, or test files for the test defect you are surest about, never both. Wingman diagnoses the remaining causes separately.
 - `insufficient_evidence`: the evidence does not decide. Say what is missing; files stays empty.
 
 For each cause, fill `causes` with: the tests it explains, what the test expected, what the application actually did (quote the output or traceback), what the requirement actually says, why that makes it a code defect, a test defect or an ambiguity, and your confidence. Set `confidence` for the diagnosis as a whole.

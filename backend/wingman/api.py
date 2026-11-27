@@ -97,6 +97,10 @@ class FixIssuesIn(BaseModel):
     group_keys: list[str] = Field(min_length=1, max_length=50)
 
 
+class DiagnoseIn(BaseModel):
+    group_keys: list[str] = Field(default_factory=list, max_length=50)   # empty: every failure the Tester can diagnose
+
+
 class GenerateIn(BaseModel):
     overwrite: bool = False          # also overwrite files the developer edited (after reviewing the conflicts)
     override_reason: str | None = Field(default=None, max_length=500)
@@ -515,9 +519,9 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
         return {"accepted": True}
 
     @app.post("/api/projects/{project_id}/tests/diagnose", status_code=202)
-    async def diagnose(project_id: str) -> dict:
+    async def diagnose(project_id: str, body: DiagnoseIn | None = None) -> dict:
         project_or_404(project_id)
-        orchestrator.diagnose(project_id)
+        orchestrator.diagnose(project_id, body.group_keys if body else None)
         return {"accepted": True}
 
     @app.get("/api/projects/{project_id}/tests")
