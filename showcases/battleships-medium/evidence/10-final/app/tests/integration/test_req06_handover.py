@@ -46,7 +46,8 @@ def test_confirming_handover_reveals_own_board(tmp_path, monkeypatch):
     public = state(client, game_id).json()
     for ship in alice_ships:
         for row, col in ship_cells(ship):
-            assert not contains_cell(public, row, col)
+            if (row, col) != cell:
+                assert not contains_cell(public, row, col)
 
 
 @pytest.mark.requirement("REQ-6")

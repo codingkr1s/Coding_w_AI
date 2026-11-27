@@ -1,0 +1,67 @@
+[
+ {
+  "step": "start screen creates a game",
+  "ok": true,
+  "detail": "http://127.0.0.1:18766/?game=pklDnITSIqvLasbEe3sQ8w"
+ },
+ {
+  "step": "Alice auto-places and confirms the fleet",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "handover screen names Bob",
+  "ok": true,
+  "detail": "BATTLESHIPS |  | TWO PLAYERS · ONE DEVICE |  | Handover | "
+ },
+ {
+  "step": "Bob confirms the handover",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "Bob auto-places and confirms the fleet",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "handover screen names Alice",
+  "ok": true,
+  "detail": "BATTLESHIPS |  | TWO PLAYERS · ONE DEVICE |  | Handover | "
+ },
+ {
+  "step": "Alice confirms the handover",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "first attack accepted and the turn passes (handover to Bob)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "the game ends with a named winner",
+  "ok": true,
+  "detail": "winner=Bob, attacks Alice=56 Bob=56"
+ },
+ {
+  "step": "no 'Nobody wins' / 'Player' fallbacks",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "reloading the game URL shows the finished game",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "step": "statistics screen lists the winner with 1 win",
+  "ok": true,
+  "detail": "BATTLESHIPS |  | TWO PLAYERS · ONE DEVICE |  | Statistics | Bob 1 | Back"
+ },
+ {
+  "step": "no JavaScript errors",
+  "ok": true,
+  "detail": ""
+ }
+]

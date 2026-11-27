@@ -11,8 +11,8 @@ Wingman's own implementation was not modified during this showcase.
 | Wingman project id | `showcase-medium-battleships` |
 | Wingman instance | an isolated instance on port 8030 with its own workspace (`C:\Users\nevio\wingman-showcase-medium\workspace`), Wingman `main` at commit `5d26a51` |
 | Model | `openrouter:deepseek/deepseek-v4.1-flash-1017`, the same for all 7 agents (Wingman default configuration) |
-| AI usage (whole lifecycle) | 146 calls (25 served from cache), 1.28 M input / 1.35 M output tokens, **USD 0.85** |
-| Final result | 33 requirements, design v6, code v18, **93/93 tests passing** (real Docker run), deployment verified, maintenance change verified, gameplay 32/32 checks |
+| AI usage (whole lifecycle) | 155 calls (25 served from cache), 1.30 M input / 1.37 M output tokens, **USD 0.87** |
+| Final result | 33 requirements, design v6, code v21, **93/93 tests passing** (3 consecutive real Docker runs), deployment verified, maintenance change verified, gameplay 32/32 API checks and **13/13 checks through the real browser UI** |
 
 Why an isolated instance: another session used the shared Wingman server (port 8010) at the same time. A second
 server with its own `WINGMAN_WORKSPACE` and port gives full isolation: different projects, different job locks, no
@@ -110,7 +110,7 @@ handover is pending.
   classes), and 0 blocking ones. The start check passed in Docker.
 - **Tester:** generated 34 test files (83 tests) from the acceptance criteria. Every functional requirement has a
   test.
-- **Final code (v18):** [`evidence/10-final/app/`](evidence/10-final/app/)
+- **Final code (v21):** [`evidence/10-final/app/`](evidence/10-final/app/)
 - **Initial version, before maintenance:** [`evidence/07-initial-snapshot/app/`](evidence/07-initial-snapshot/app/)
 
 ## 7. Real test results and the repair workflow
@@ -126,6 +126,7 @@ All runs used Wingman's Docker sandbox: no network, read-only file system, non-r
 | after CH-2, CH-3 | 81 / 2 | Test helper and unit test fixtures corrected (operator diagnosis, Developer diff) |
 | after CH-4, CH-5 | **83 / 0** | Real code defect: `Coordinate.label()` swapped row and column, against REQ-2 |
 | after maintenance | **93 / 0** | +10 tests for REQ-30–32 |
+| after CH-13 | **93 / 0**, three runs in a row | a flaky REQ-6 test fixed (it mistook the coordinate of an attack on the other board for a disclosed ship) |
 
 **"Fix failing tests with AI".** The sessions worked one failure group at a time. Every candidate was validated on
 an isolated copy against the current run. Overall:
@@ -192,8 +193,18 @@ passed** ([`gameplay-log.json`](evidence/06-deployment-gameplay/gameplay-log.jso
   - "Game is over";
   - a new game; the old game is kept.
 
-The browser UI (HTML/JS) is served by the same container. It was **not** driven in a browser during this run (the
-browser automation extension was not connected), so only its static delivery and API use are verified.
+**Through the real browser UI.** The API checks above did not cover the frontend. The first manual look at the UI
+(Wingman's Run & Preview) showed that the game **could not be played in the browser**: the handover screen said
+"I am Player" and failed with "Invalid player token for this game".
+
+- **Cause:** the frontend read `pending_handover_player_id`, `current_player_id`, `winner_id`, `attacker_id` and
+  `target_player_id`. The API returns names instead (`handover_player`, `current_player`, `winner`, `attacker`,
+  `target`). Hits and misses were therefore never drawn either.
+- **Fix:** CH-11 and CH-12 (frontend only, Developer diffs, approved).
+- **Check:** a full game was then played through the UI in headless Microsoft Edge (puppeteer-core,
+  [`operator-scripts/ui_play.cjs`](operator-scripts/ui_play.cjs)): start form, auto-place, ready, handovers, 112 clicks
+  on the enemy board until a winner, reload of the game URL, statistics screen. Result: **13/13 checks, no JavaScript
+  errors** ([`evidence/11-ui-playthrough/`](evidence/11-ui-playthrough/), with screenshots).
 
 ## 10. Maintenance request: persistent player statistics
 
@@ -249,7 +260,7 @@ Example: **REQ-4 "Reject invalid ship placement" (incl. "Ships cannot overlap")*
 | Tests | `test_overlapping_ship_is_rejected`, `test_ship_off_board_is_rejected`, `test_validate_placement_rejects_overlap`, `test_validate_placement_rejects_off_board` (all passing in run v18) |
 | Gameplay | "overlapping placement is rejected: HTTP 400 Ships cannot overlap" |
 
-Verification Engine (`GET /verification`, code v18):
+Verification Engine (`GET /verification`, taken at code v18, before the frontend fixes CH-11–13):
 - 31 requirements verified by passing tests, 2 not applicable;
 - fitness checks F1–F4 passed (all modules parse, 15 designed classes and 54 methods exist, signatures match);
 - 0 structural differences.
@@ -282,6 +293,11 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
    names.
 7. **REQ-33 (database uniqueness of win records)** is implemented in the schema but has no own test.
 8. **Mutation score 0.3** (see section 12).
+9. **Frontend and backend were generated against different contracts.** The Developer writes the modules in separate
+   calls. The design contract did not fix the JSON field names of the public state, and Wingman's wiring check
+   (`check_calls`) only covers Python calls. The 93 pytest tests exercise the API, not `app.js`. So a frontend that
+   could not play the game passed every automated check. Only looking at the running UI revealed it (fixed with CH-11
+   and CH-12).
 
 **Operator interventions:** listed in the order they happened.
 
@@ -293,6 +309,8 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
 | CH-4, CH-5 | label convention per REQ-2 |
 | CH-7 | statistics screen |
 | CH-9, CH-10 | sunk indicator |
+| CH-11, CH-12 | frontend uses the field names the API really returns |
+| CH-13 | flaky REQ-6 test |
 
 - Each of these was a written developer request. Wingman's Developer produced the diff, and the operator reviewed
   and approved it.

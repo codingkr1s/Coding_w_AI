@@ -1,0 +1,235 @@
+{
+ "id": "CH-13",
+ "project_id": "showcase-medium-battleships",
+ "kind": "edit",
+ "status": "verification_failed",
+ "request": "test_confirming_handover_reveals_own_board in tests/integration/test_req06_handover.py is flaky: Alice attacks cell on BOB's board, so the public state's attack list contains that coordinate; when one of ALICE's randomly placed ships covers the same coordinate, contains_cell(public, row, col) finds the attack entry and the test fails although no ship is disclosed. Skip the attacked coordinate in the final loop exactly as test_attack_triggers_handover_hiding_boards above already does ('if (row, col) != cell'). Keep every other assertion.",
+ "created_at": 1795786623.9752927,
+ "updated_at": 1795786648.7889364,
+ "base_versions": {
+  "requirements": 10,
+  "design": 6,
+  "code": 20
+ },
+ "understanding": "A direct edit of tests/integration/test_req06_handover.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [],
+ "affected_files": [
+  "tests/integration/test_req06_handover.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "tests/integration/test_req06_handover.py",
+   "content": "import pytest\n\nfrom _api import (\n    attack,\n    board,\n    contains_cell,\n    handover,\n    make_client,\n    setup_battle,\n    ship_cells,\n    ships,\n    state,\n)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 1)\ndef test_handover_shown_after_attack(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    public = state(client, game_id).json()\n    assert public[\"handover_pending\"] is True\n    assert public[\"handover_player\"] == \"Bob\"\n    for ship in bob_ships:\n        for row, col in ship_cells(ship):\n            if (row, col) != cell:\n                assert not contains_cell(public, row, col)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 2)\ndef test_confirming_handover_reveals_own_board(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    bob_board = board(client, game_id, token2)\n    assert bob_board.status_code == 200\n    assert len(bob_board.json()[\"ships\"]) == 5\n    public = state(client, game_id).json()\n    for ship in alice_ships:\n        for row, col in ship_cells(ship):\n            if (row, col) != cell:\n                assert not contains_cell(public, row, col)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 3)\ndef test_handover_survives_refresh(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    refreshed = state(client, game_id).json()\n    assert refreshed[\"handover_pending\"] is True\n    assert refreshed[\"handover_player\"] == \"Bob\"\n    assert board(client, game_id, token2).status_code == 403\n",
+   "diff": "--- a/tests/integration/test_req06_handover.py\n+++ b/tests/integration/test_req06_handover.py\n@@ -47,5 +47,6 @@\n     for ship in alice_ships:\n         for row, col in ship_cells(ship):\n-            assert not contains_cell(public, row, col)\n+            if (row, col) != cell:\n+                assert not contains_cell(public, row, col)\n \n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "43afe09de0bce5bf2bae914e77c43588044281a7fdbe6b55a2696dcabfbff66e",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "tests/integration/test_req06_handover.py",
+   "content": "import pytest\n\nfrom _api import (\n    attack,\n    board,\n    contains_cell,\n    handover,\n    make_client,\n    setup_battle,\n    ship_cells,\n    ships,\n    state,\n)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 1)\ndef test_handover_shown_after_attack(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    public = state(client, game_id).json()\n    assert public[\"handover_pending\"] is True\n    assert public[\"handover_player\"] == \"Bob\"\n    for ship in bob_ships:\n        for row, col in ship_cells(ship):\n            if (row, col) != cell:\n                assert not contains_cell(public, row, col)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 2)\ndef test_confirming_handover_reveals_own_board(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    bob_board = board(client, game_id, token2)\n    assert bob_board.status_code == 200\n    assert len(bob_board.json()[\"ships\"]) == 5\n    public = state(client, game_id).json()\n    for ship in alice_ships:\n        for row, col in ship_cells(ship):\n            if (row, col) != cell:\n                assert not contains_cell(public, row, col)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 3)\ndef test_handover_survives_refresh(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    refreshed = state(client, game_id).json()\n    assert refreshed[\"handover_pending\"] is True\n    assert refreshed[\"handover_player\"] == \"Bob\"\n    assert board(client, game_id, token2).status_code == 403\n",
+   "diff": "--- a/tests/integration/test_req06_handover.py\n+++ b/tests/integration/test_req06_handover.py\n@@ -47,5 +47,6 @@\n     for ship in alice_ships:\n         for row, col in ship_cells(ship):\n-            assert not contains_cell(public, row, col)\n+            if (row, col) != cell:\n+                assert not contains_cell(public, row, col)\n \n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "43afe09de0bce5bf2bae914e77c43588044281a7fdbe6b55a2696dcabfbff66e",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "baseline_failures": [
+  "tests/integration/test_req06_handover.py::test_confirming_handover_reveals_own_board"
+ ],
+ "tests_written": false,
+ "code_base_version": 20,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795786644.0905907,
+  "code_version": 21,
+  "tests_ran": false,
+  "runner": "docker",
+  "passed": 0,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 0,
+  "deployment": "validated",
+  "files_checked": [
+   "tests/integration/test_req06_handover.py"
+  ],
+  "files_mismatch": [],
+  "note": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+  "evidence": "not_run",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795786623.9752927,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "test_confirming_handover_reveals_own_board in tests/integration/test_req06_handover.py is flaky: Alice attacks cell on BOB's board, so the public state's attack list contains that coordinate; when one of ALICE's randomly placed ships covers the same coordinate, contains_cell(public, row, col) finds the attack entry and the test fails although no ship is disclosed. Skip the attacked coordinate in the final loop exactly as test_attack_triggers_handover_hiding_boards above already does ('if (row, c",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786623.998187,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786624.0250444,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "tests/integration/test_req06_handover.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786631.1571689,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "tests/integration/test_req06_handover.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786631.452529,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 0 direct, 0 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795786631.452529,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786640.6802542,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "tests/integration/test_req06_handover.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786641.1134887,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "tests/integration/test_req06_handover.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786641.1255226,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786644.098082,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: tests/integration/test_req06_handover.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786644.1113582,
+   "actor": "tool:pytest",
+   "action": "No tests ran",
+   "detail": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+   "status": "warning"
+  },
+  {
+   "ts": 1795786644.1113582,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786648.7889364,
+   "actor": "tool:docker",
+   "action": "Rebuilt and started the container for the new code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795786648.7889364,
+   "actor": "system",
+   "action": "Verification failed",
+   "detail": "The tests could not run, so the change is unverified: Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.. Repair it (the Tester diagnoses the failures), or restore the previous state.",
+   "status": "warning"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 10,
+   "design": 6,
+   "review": 7,
+   "code": 20,
+   "drift": 38,
+   "preflight": 31,
+   "testrun": 14,
+   "proposal": 59,
+   "deploy": 11,
+   "mutation": 2
+  },
+  "approved_versions": {
+   "requirements": 10,
+   "design": 6,
+   "code": 20,
+   "tests": 12,
+   "deploy": 7
+  },
+  "files": {
+   "tests/integration/test_req06_handover.py": "import pytest\n\nfrom _api import (\n    attack,\n    board,\n    contains_cell,\n    handover,\n    make_client,\n    setup_battle,\n    ship_cells,\n    ships,\n    state,\n)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 1)\ndef test_handover_shown_after_attack(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    public = state(client, game_id).json()\n    assert public[\"handover_pending\"] is True\n    assert public[\"handover_player\"] == \"Bob\"\n    for ship in bob_ships:\n        for row, col in ship_cells(ship):\n            if (row, col) != cell:\n                assert not contains_cell(public, row, col)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 2)\ndef test_confirming_handover_reveals_own_board(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    bob_board = board(client, game_id, token2)\n    assert bob_board.status_code == 200\n    assert len(bob_board.json()[\"ships\"]) == 5\n    public = state(client, game_id).json()\n    for ship in alice_ships:\n        for row, col in ship_cells(ship):\n            assert not contains_cell(public, row, col)\n\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 3)\ndef test_handover_survives_refresh(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    refreshed = state(client, game_id).json()\n    assert refreshed[\"handover_pending\"] is True\n    assert refreshed[\"handover_player\"] == \"Bob\"\n    assert board(client, game_id, token2).status_code == 403\n"
+  },
+  "taken_at": 1795786640.6813068
+ },
+ "applied": [
+  "code v21 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 6,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Chosen by you. Wingman's suggestion was “bug”: the request describes something that goes wrong (“fails”).",
+ "file_hint": "tests/integration/test_req06_handover.py",
+ "edit_mode": "ai"
+}

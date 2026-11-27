@@ -83,9 +83,16 @@ function playerName(id) {
   return found && found.name ? found.name : "Player";
 }
 
+function playerIdByName(name) {
+  if (name === undefined || name === null) return null;
+  const found = players().find((player) => String(player.name) === String(name));
+  return found ? found.id : null;
+}
+
 function isHandoverPending() {
   if (!app.state) return false;
   if (app.state.handover_pending) return true;
+  if (app.state.handover_player !== undefined && app.state.handover_player !== null) return true;
   return app.state.pending_handover_player_id !== undefined && app.state.pending_handover_player_id !== null;
 }
 
@@ -94,7 +101,26 @@ function pendingPlayerId() {
   if (app.state.pending_handover_player_id !== undefined && app.state.pending_handover_player_id !== null) {
     return app.state.pending_handover_player_id;
   }
-  return app.state.pending_player_id === undefined ? null : app.state.pending_player_id;
+  if (app.state.pending_player_id !== undefined && app.state.pending_player_id !== null) {
+    return app.state.pending_player_id;
+  }
+  return playerIdByName(app.state.handover_player);
+}
+
+function currentPlayerId() {
+  if (!app.state) return null;
+  if (app.state.current_player_id !== undefined && app.state.current_player_id !== null) {
+    return app.state.current_player_id;
+  }
+  return playerIdByName(app.state.current_player);
+}
+
+function winnerId() {
+  if (!app.state) return null;
+  if (app.state.winner_id !== undefined && app.state.winner_id !== null) {
+    return app.state.winner_id;
+  }
+  return playerIdByName(app.state.winner);
 }
 
 function attacks() {
@@ -102,6 +128,16 @@ function attacks() {
   if (Array.isArray(app.state.attacks)) return app.state.attacks;
   if (Array.isArray(app.state.history)) return app.state.history;
   return [];
+}
+
+function attackAttackerId(attack) {
+  if (attack.attacker_id !== undefined && attack.attacker_id !== null) return attack.attacker_id;
+  return playerIdByName(attack.attacker);
+}
+
+function attackTargetId(attack) {
+  if (attack.target_player_id !== undefined && attack.target_player_id !== null) return attack.target_player_id;
+  return playerIdByName(attack.target);
 }
 
 function cellsOf(ship) {
@@ -288,7 +324,7 @@ function renderStart(root) {
 
 function renderHandover(root) {
   const pendingId = pendingPlayerId();
-  const name = app.state.pending_player_name || playerName(pendingId);
+  const name = app.state.handover_player || app.state.pending_player_name || playerName(pendingId);
   root.innerHTML = `
     <section class="card handover">
       <h2>Handover</h2>
@@ -399,10 +435,11 @@ function renderPlacement(root) {
 function renderBattle(root) {
   const myId = Number(app.me);
   const all = attacks();
-  const ownShots = all.filter((attack) => Number(attack.target_player_id) === myId);
-  const enemyShots = all.filter((attack) => Number(attack.attacker_id) === myId);
+  const ownShots = all.filter((attack) => Number(attackTargetId(attack)) === myId);
+  const enemyShots = all.filter((attack) => Number(attackAttackerId(attack)) === myId);
   const ownShips = (app.board && app.board.ships) || [];
-  const myTurn = Number(app.state.current_player_id) === myId;
+  const activeId = currentPlayerId();
+  const myTurn = activeId !== null && activeId !== undefined && Number(activeId) === myId;
   const myName = playerName(myId);
   const opponent = players().find((player) => Number(player.id) !== myId);
   const opponentName = opponent && opponent.name ? opponent.name : null;
@@ -414,7 +451,7 @@ function renderBattle(root) {
     .reverse()
     .map((attack) => {
       const result = String(attack.result || "").toUpperCase();
-      return `<li><span class="who">${escapeHtml(playerName(attack.attacker_id))}</span> &rarr; ${escapeHtml(
+      return `<li><span class="who">${escapeHtml(playerName(attackAttackerId(attack)))}</span> &rarr; ${escapeHtml(
         coordinateLabel(attack.row, attack.col),
       )} <span class="result ${result === "HIT" ? "hit" : "miss"}">${escapeHtml(result)}</span></li>`;
     })
@@ -449,12 +486,12 @@ function renderBattle(root) {
 }
 
 function renderFinished(root) {
-  const winnerId = app.state.winner_id;
-  const winner = winnerId === undefined || winnerId === null ? "Nobody" : playerName(winnerId);
+  const winner = winnerId();
+  const winnerLabel = winner === undefined || winner === null ? "Nobody" : playerName(winner);
   root.innerHTML = `
     <section class="card handover">
       <h2>Game over</h2>
-      <p class="handover-name">${escapeHtml(winner)} wins!</p>
+      <p class="handover-name">${escapeHtml(winnerLabel)} wins!</p>
       <button id="new-game" ${app.busy ? "disabled" : ""}>Start a new game</button>
       <button type="button" id="statistics" ${app.busy ? "disabled" : ""}>Statistics</button>
       ${errorHtml()}
