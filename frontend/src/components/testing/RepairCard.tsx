@@ -182,7 +182,7 @@ export function NoFixCard({ projectId, proposal, groups, busy, onError }: {
     if (pending) return;
     setPending(true);
     onError(null);
-    try { await api.diagnose(projectId, [key]); } catch (e) { onError(e instanceof Error ? e.message : String(e)); } finally { setPending(false); }
+    try { await api.fixTests(projectId, [key]); } catch (e) { onError(e instanceof Error ? e.message : String(e)); } finally { setPending(false); }
   };
   return (
     <Card className="mb-5 p-4" aria-label="Diagnosis without a proposed change">
@@ -204,13 +204,13 @@ export function NoFixCard({ projectId, proposal, groups, busy, onError }: {
         {open.length > 0 ? (
           <>
             <p className="mt-1 text-xs text-slate-400">
-              Asking again about all failures together would repeat the same AI call on the same evidence. Investigate one
-              group at a time: a narrower question, one AI call each; a fix comes back as a diff you approve.
+              Repair one group at a time: a narrower question with this diagnosis as feedback; every candidate is
+              validated on an isolated copy and comes back as a diff you approve.
             </p>
             <ul className="mt-2 space-y-1.5">
               {open.map((g) => (
                 <li key={g.key} className="flex flex-wrap items-center gap-2 text-xs">
-                  <Button size="sm" disabled={busy || pending} onClick={() => void diagnose(g.key)}>Investigate this group</Button>
+                  <Button size="sm" disabled={busy || pending} onClick={() => void diagnose(g.key)}>Fix this group</Button>
                   <span className="min-w-0 flex-1 text-slate-300">{g.title}</span>
                   <span className="text-slate-500">{g.test_ids.length} test{g.test_ids.length === 1 ? "" : "s"}</span>
                 </li>

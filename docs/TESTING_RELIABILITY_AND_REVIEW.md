@@ -72,6 +72,82 @@ P5 shows one button per location: "Open the importing test", "Open the source mo
 
   The developer is pointed to the narrower question instead. A rejected proposal does not block a new diagnosis.
 
+  *Superseded by section 4a:* only an open, usable proposal blocks a repeat now. After a rejected, empty or regressing
+  candidate a new diagnosis is allowed, because it carries the earlier candidates as feedback (`_prior_attempts`).
+
+## 4a. "Fix failing tests with AI" (`repair_session.py`)
+
+**Observed in the Battleships showcase:** 63 tests, 16 failing in about 15 groups. One broad AI proposal would have
+dropped the passing tests from 47 to 9 (38 regressions). Validation blocked it, but the developer was left with
+"Open affected code". Three causes were found in the code:
+
+1. **The Tester saw truncated source but had to return whole files.** Once the Tester had used its tools, the source it
+   saw was clipped to a few thousand characters (`read_file`). It then had to return the COMPLETE content of every
+   file it changed, so the rewritten module lost code the Tester had never seen.
+2. **There was no loop.** One diagnosis covered all failures, with one classification and the first 8 failures only. A
+   rejected candidate ended the workflow.
+3. **The tests were generated without seeing the generated code.** They were written from the UML contract only, with
+   no constructors and no real signatures, and nothing checked them before they ran. Tests that guessed a signature
+   reported application "failures" that were their own mistakes.
+
+**The repair session.** Started with `POST /tests/fix`, or with `group_keys` for "Fix this group". It runs these steps:
+
+1. **Check the results are current.** If the last run is not evidence for the current code (by content), the suite runs
+   first.
+2. **Order the failure groups.** Only groups whose tests ran are repaired. Shared causes come first, then larger
+   groups, then application errors. Environment and test-setup groups are listed as blockers, because changing code
+   would not help.
+3. **Diagnose one group at a time.** The Tester receives:
+   - the complete definitions on the failing path (`tools/patching.repair_context`): each failing test function, the
+     application functions named in the tracebacks and failure locations, and the constructors of their classes. A
+     definition is never cut in half.
+   - the requirements, the design contract, the deterministic group evidence, and up to 2 tool lookups.
+4. **Propose targeted edits** (`CodeEdit`: exact excerpt → replacement), applied deterministically. An excerpt that does
+   not occur exactly once is refused. A whole-file replacement is accepted only for a new file, or if it passes
+   `completeness_problems` (no lost definitions, not truncated). The same checks run in `static_issues` (`incomplete`)
+   before every sandbox run.
+5. **Code or tests, never both** (`diagnosis_scope`). If the requirement is ambiguous, the group becomes **Your decision
+   needed**. The developer answers "the test is right: fix the code" or "the application is right: correct the test"
+   (`decision`). Wingman never chooses for the developer and never weakens a test.
+6. **Validate on an isolated copy** against the current run (Docker, baseline comparison per test).
+   - **Unsafe candidates are rejected automatically.** A regression or a collection failure gets
+     `status="rejected"` plus the reason, and the tests that regressed are recorded. A candidate without improvement
+     is closed the same way.
+   - **Retries are bounded.** The next attempt for the group gets those candidates as feedback and is asked for a
+     narrower change.
+   - **A candidate is never validated twice.** Identical candidates are recognised by `candidate_hash`.
+7. **Ask for approval.** A validated improvement stops the session at "awaiting your approval". Applying it uses the
+   normal path: hash checks, fingerprints, repair history and restore.
+8. **Continue.** Applying runs the full suite again and the session continues with the remaining groups. It stops if
+   the real run did not get better.
+
+**Bounds.** The session never loops endlessly:
+
+| Limit | Value |
+|---|---|
+| Attempts per group | 2 |
+| AI diagnoses per session | 12 |
+| Applied repairs per session | 8 |
+| AI budget per operation | from `models.toml`; when it is used up, the session ends as `partial` |
+
+"Stop after this step" ends the session between steps.
+
+**What the developer sees.**
+- Progress: Analyzing failures → Investigating root cause → Generating targeted repair → Validating on an isolated
+  copy → (Regression detected: trying a safer approach) → Awaiting your approval → Running the test suite.
+- Before/after counts.
+- Every group's state and attempts, including the tests a rejected candidate would have broken.
+- At the end, "What is left, and why".
+
+**Upstream: tests that match the code.**
+- The Tester now receives the generated public interface (`wiring.interface_summary`) inside the entry note. That
+  covers the full suite, the incremental tests and the improvement tests.
+- `wiring.check_test_calls` checks the generated tests statically before they are stored. It finds imports of names the
+  module does not define, and constructor or function calls that cannot bind to the real signature. One targeted
+  regeneration follows, kept only if it is better and covers as much. What remains is stated as a test mistake.
+- The prompt forbids assertions about details the requirements do not prescribe: layout, extra wording, ordering,
+  internal names, unspecified fields.
+
 ## 4. Repairs are validated before they can be applied
 
 `tools/repair_validation.py` handles each proposal in three steps. The project directory is only copied, never written.

@@ -89,12 +89,21 @@ def _bundle(request: LLMRequest) -> str | None:
         # Mock behaviour: compare the files the Tester was shown with the reference TaskFlow modules and restore the
         # ones that differ. (A real model reasons from the failing tests and requirements instead.)
         text = request.messages[-1]["content"]
-        shown = re.search(r"### Files you looked at\n(.*)", text, re.S)
+        shown = re.search(r"### Source on the failing path[^\n]*\n(.*?)(?=\n### |\Z)", text, re.S)
         changed = []
-        for path, body in re.findall(r"#### (\S+)\n(?:```python\n)?(.*?)(?=\n#### |\Z)", shown.group(1) if shown else "", re.S):
+        for path, body in re.findall(r"#### (\S+)\n(.*?)(?=\n#### |\Z)", shown.group(1) if shown else "", re.S):
             ref = BUNDLE / path
-            if path.startswith("taskflow/") and ref.exists() and body.strip().removesuffix("```").strip() != ref.read_text(encoding="utf-8").strip():
-                changed.append(path)
+            if not (path.startswith("taskflow/") and ref.exists()):
+                continue
+            reference = ref.read_text(encoding="utf-8")
+            # the shown source is excerpts (whole definitions, numbered lines): one not in the reference differs
+            for chunk in body.split("\n...\n"):
+                if chunk.lstrip().startswith("# module header"):
+                    continue
+                excerpt = re.sub(r"^ *\d+\| ?", "", chunk, flags=re.M).strip()
+                if excerpt and excerpt not in reference:
+                    changed.append(path)
+                    break
         if changed:
             return json.dumps({"classification": "code_defect", "explanation": "(mock) " + ", ".join(changed)
                                + " differ from the reference implementation; restoring them.", "suspect_files": changed,

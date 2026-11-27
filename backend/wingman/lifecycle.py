@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from dataclasses import dataclass, field
 from typing import Any
 
 from .agents import AgentContext
@@ -35,6 +36,7 @@ from .tools.drift import apply_code_to_design, compare_design_code, parse_source
 from .tools.pyast import requirement_markers
 from .tools.trace import build_trace
 from .tools import evidence as evidence_tools
+from .tools import patching
 from .tools import failures as failure_tools
 from .tools import preflight as preflight_tools
 from .tools import smoke as smoke_tools
@@ -117,6 +119,19 @@ def _text(writer: CodeWriter, path: str) -> str | None:
     except UnicodeDecodeError:
         return None  # binary file: not part of the structural analysis
 
+
+
+@dataclass
+class Candidate:
+    """A repair candidate built from a diagnosis (files only; nothing is written)."""
+
+    scope: str = ""
+    note: str = ""
+    files: dict[str, str] = field(default_factory=dict)
+    diffs: dict[str, str] = field(default_factory=dict)
+    base: dict[str, str] = field(default_factory=dict)
+    dropped: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
 
 class LifecycleMixin:
     settings: Settings
@@ -483,10 +498,15 @@ class LifecycleMixin:
         """How the application is started and what it reads from the environment (deterministic, from the code)."""
         from .tools.testquality import entry_facts
         facts = entry_facts(design, manifest, sources)
+        app = {p: t for p, t in sources.items() if p.endswith(".py") and not p.startswith("tests/")}
+        interface = wiring_tools.interface_summary(app, limit=8000) if app else ""
         return (f"Interface: {facts.interface}. Entry point: {manifest.entrypoint or '(none recorded)'}. "
                 f"Start it like a user: {facts.run_command}. "
                 + (f"Environment variables it reads: {', '.join(facts.env_vars)}." if facts.env_vars else
-                   "It reads no environment variables."))
+                   "It reads no environment variables.")
+                + ("\n\nThe generated public interface (constructors and public functions/methods exactly as they "
+                   "exist in the code; construct objects and call functions with exactly these parameters):\n"
+                   + interface if interface else ""))
 
     def _conformance(self, design: DesignModel, files: dict[str, str]):
         return compare_design_code(design, parse_sources({p: t for p, t in files.items() if p.endswith(".py")}))
@@ -573,6 +593,29 @@ class LifecycleMixin:
             retry = await tester.write_tests(design, requirements, entry, missing)
             if len(covered(retry)) >= len(covered(suite)):
                 suite = retry
+        # Do the tests call the application that exists? Imports and constructor/function calls are checked against
+        # the generated code (static, no run). A test that guessed a signature would report an application "failure"
+        # that is really its own mistake. One targeted regeneration; it is kept only if it is better and covers as much.
+        app_sources = {p: t for p, t in self._sources(project).items() if p.endswith(".py") and not p.startswith("tests/")}
+
+        def api_issues(s) -> list[str]:
+            return [i.detail for i in wiring_tools.check_test_calls(
+                {**app_sources, **{sanitize_path(f.path, "") or f.path: f.content for f in s.files}})]
+
+        issues = api_issues(suite)
+        if issues:
+            self._publish(project, {"type": "activity", "agent": "tester",
+                                    "text": f"{len(issues)} test call(s) do not match the generated code; rewriting"})
+            retry = await tester.write_tests(design, requirements, entry, fix=issues)
+            if len(api_issues(retry)) < len(issues) and len(covered(retry)) >= len(covered(suite)):
+                suite = retry
+            left = api_issues(suite)
+            if left:
+                suite.notes = (suite.notes + " " if suite.notes else "") + (
+                    "Calls that do not match the generated code (checked statically): " + "; ".join(left[:6]))
+                self._say(project, "tester", f"{len(left)} test call(s) still do not match the generated code; their "
+                          "failures are test mistakes, not application defects: " + "; ".join(left[:4]),
+                          kind="notice")
         files, infos = {}, {}
         for f in suite.files:
             path = sanitize_path(f.path, "")
@@ -944,33 +987,21 @@ class LifecycleMixin:
             + "".join(f"\n    hint: {h}" for h in g.hints)
             + "".join(f"\n    {l['role']}: {l['path']}{(' (' + l['symbol'] + ')') if l.get('symbol') else ''}" for l in g.locations)
             for g in semantic)
-        diag: Diagnosis = await tester.diagnose(design, requirements, focused, tools, shown, test_sources=test_sources,
-                                                analysis=evidence)
-        writer = CodeWriter(project)
-        # A code repair changes source files only, a test correction test files only; anything else the model
-        # returned is dropped and said so (never applied silently). With several causes, one kind per proposal.
-        scope, note = repair_tools.diagnosis_scope(diag.classification, diag.causes,
-                                                   [sanitize_path(f.path, "") or f.path for f in diag.files])
-        files, diffs, base, dropped = {}, {}, {}, []
-        for f in diag.files:
-            path = sanitize_path(f.path, "")
-            current = writer.read(path) if path and scope else None
-            if current is None:
-                dropped.append(path or f.path)
-                continue
-            if (scope == "code") == repair_tools.is_test_path(path):
-                dropped.append(path)
-                continue
-            files[path] = f.content
-            diffs[path] = writer.preview(path, f.content)
-            base[path] = repair_tools.sha(current)
         failing = [c for c in focused.cases if c.id in failing_ids]
+        context = patching.repair_context(all_sources, failing, [l for g in semantic for l in g.locations])
+        feedback, _ = self._prior_attempts(project, keys, code_version)
+        diag: Diagnosis = await tester.diagnose(design, requirements, focused, tools, shown, test_sources=test_sources,
+                                                analysis=evidence, context=context, feedback=feedback)
+        cand = self._candidate(project, diag)
+        scope, note, files, diffs, base, dropped = cand.scope, cand.note, cand.files, cand.diffs, cand.base, cand.dropped
         targeted = failing_ids
         if files and diag.classification == "multiple_causes":
             # Validate against the tests the chosen kind of cause explains; the other groups stay open.
             targeted = repair_tools.cause_tests(diag.causes, scope, failing) or failing_ids
         open_groups = ([g.key for g in semantic if not set(g.test_ids) & targeted] if files else
                        keys if len(keys) > 1 else [])
+        if not files and cand.problems:
+            note = "The proposed change could not be applied safely: " + " ".join(cand.problems[:3])
         if not files and not note:
             note = ("The Tester classified this as a code or test defect but proposed no applicable file change"
                     + (" (the files it returned were outside the scope or do not exist)." if dropped else ".")
@@ -985,7 +1016,8 @@ class LifecycleMixin:
                             classification=diag.classification, files=files, diffs=diffs, created_at=time.time(),
                             group_keys=keys, code_version=code_version, base_hashes=base,
                             scope=repair_tools.scope_of(list(files)), dropped=dropped, causes=diag.causes,  # type: ignore[arg-type]
-                            confidence=diag.confidence, note=note, open_groups=open_groups)
+                            confidence=diag.confidence, note=note, open_groups=open_groups,
+                            strategy="retry with earlier candidates as feedback" if feedback else "first")
         project.write("proposal", proposal, agent="tester", summary=f"{diag.classification}: {diag.fix_summary}"[:200])
         self._publish(project, {"type": "artefact", "artefact": "proposal"})
         label = {"code": "Proposed code repair", "tests": "Proposed TEST correction (the test, not the code, is changed)"}.get(scope, "")
@@ -1001,33 +1033,95 @@ class LifecycleMixin:
             await self._validate_proposal(project, proposal, targeted)
 
     def _repeated_diagnosis(self, project: Project, keys: list[str], code_version: int) -> str | None:
-        """Why asking the Tester again would only repeat an AI call on unchanged evidence (None: it would not).
+        """Why asking the Tester again would only duplicate an open proposal (None: a new diagnosis is useful).
 
-        An open proposal for exactly these groups and this code version is shown instead; a diagnosis of them that
-        proposed no file is not repeated either (same evidence, same prompt), but the developer is pointed to a
-        narrower question: one failure group at a time. A proposal the developer rejected does not block a new one."""
+        Only an open proposal with files for exactly these groups and this code version blocks (it is shown
+        instead): proposed, being validated, or validated as an improvement. After a rejected, empty, regressing or
+        otherwise unsafe candidate a new diagnosis is allowed: it receives those candidates as feedback
+        (`_prior_attempts`), so it is a different question, not the same AI call repeated."""
+        current = project.read("proposal", Proposal)
+        if (current is None or current.kind != "test_fix" or current.applied or current.group_keys != keys
+                or current.code_version != code_version or not current.files):
+            return None
+        if current.status in ("proposed", "validating") or (current.status == "validated" and current.validation
+                                                               and current.validation.safe):
+            return ("These failures were already diagnosed for this code version; the proposal is in the **Tests** "
+                    "tab. Apply or reject it first.")
+        return None
+
+    def _prior_attempts(self, project: Project, keys: list[str], code_version: int) -> tuple[str, set[str]]:
+        """What earlier candidates for these failure groups on this code version did, as feedback for the next
+        diagnosis, and the hashes of those candidates (never validated twice)."""
+        seen: dict[str, Proposal] = {}
         for version in range(project.meta().versions.get("proposal", 0), 0, -1):
             p = project.version("proposal", version, Proposal)
-            if p is None or p.kind != "test_fix" or p.applied or p.group_keys != keys or p.code_version != code_version:
+            if (p is None or p.kind != "test_fix" or p.id in seen or p.code_version != code_version
+                    or not set(p.group_keys) & set(keys) or p.applied):
                 continue
-            if p.status == "rejected":
-                return None
-            if p.files and p.status in ("proposed", "validating", "validated"):
-                current = project.read("proposal", Proposal)
-                if current is not None and current.id == p.id:
-                    return ("These failures were already diagnosed for this code version; the proposal is in the "
-                            "**Tests** tab. Nothing changed, so asking again would repeat the same AI call.")
-                return None          # superseded by a diagnosis of other groups: diagnosing these again is new work
-            if not p.files:
-                return ("The Tester already diagnosed " + (f"these {len(keys)} failure groups together" if len(keys) > 1
-                                                           else "this failure group")
-                        + " for this code version and proposed no file change. Asking again with the same evidence "
-                        "would repeat the same AI call. "
-                        + ("Investigate one failure group at a time instead (**Only this group** in the **Tests** tab)."
-                           if len(keys) > 1 else
-                           "Change the test, the code or the requirement first, then run the tests again."))
-            return None
-        return None
+            seen[p.id] = p
+        lines, hashes = [], set()
+        for p in list(seen.values())[:6]:
+            if p.files:
+                hashes.add(patching.candidate_hash(p.files))
+                v = p.validation
+                verdict = (f"validated: {v.outcome.replace('_', ' ')}. {v.summary}" if v else "not validated")
+                regressed = (v.delta.regressed if v else [])[:10]
+                diff = "\n".join(d[:1200] for d in list(p.diffs.values())[:2])
+                lines.append(f"- {p.classification} changing {', '.join(sorted(p.files))}: {verdict}"
+                             + (f" Regressed: {', '.join(regressed)}." if regressed else "")
+                             + (f" Rejected: {p.rejected_reason}" if p.rejected_reason else "")
+                             + (f"\n  Its diff (do not propose it again):\n{diff}" if diff else ""))
+            else:
+                lines.append(f"- {p.classification} with no change: {p.explanation[:400]}"
+                             + (f" ({p.note})" if p.note else "")
+                             + " Reconsider with the complete source shown; if it is truly ambiguous, say so.")
+        return "\n".join(lines), hashes
+
+    def _candidate(self, project: Project, diag: Diagnosis) -> "Candidate":
+        """The repair a diagnosis proposes, as files, checked before anything runs.
+
+        Edits are applied deterministically (an excerpt must occur exactly once). A whole-file replacement of an
+        existing file is accepted only when it is complete (no lost definitions, not truncated). A code repair
+        changes source files only, a test correction test files only; anything else is set aside and listed. With
+        several causes, one kind per proposal (`diagnosis_scope`)."""
+        writer = CodeWriter(project)
+        paths = [sanitize_path(e.path, "") or e.path for e in diag.edits] + \
+                [sanitize_path(f.path, "") or f.path for f in diag.files]
+        scope, note = repair_tools.diagnosis_scope(diag.classification, diag.causes, paths)
+        cand = Candidate(scope=scope, note=note)
+        current: dict[str, str] = {}
+        in_scope_edits = []
+        for e in diag.edits:
+            path = sanitize_path(e.path, "")
+            text = writer.read(path) if path and scope else None
+            if text is None or (scope == "code") == repair_tools.is_test_path(path):
+                if (path or e.path) not in cand.dropped:
+                    cand.dropped.append(path or e.path)
+                continue
+            current[path] = text
+            in_scope_edits.append(e.model_copy(update={"path": path}))
+        edited, cand.problems = patching.apply_edits(current, in_scope_edits)
+        new_files = dict(edited)
+        for f in diag.files:
+            path = sanitize_path(f.path, "")
+            text = writer.read(path) if path and scope else None
+            if text is None or (scope == "code") == repair_tools.is_test_path(path) or path in new_files:
+                if (path or f.path) not in cand.dropped:
+                    cand.dropped.append(path or f.path)
+                continue
+            incomplete = patching.completeness_problems(path, text, f.content)
+            if incomplete:
+                cand.problems.extend(incomplete)
+                continue
+            current[path] = text
+            new_files[path] = f.content
+        for path, content in new_files.items():
+            if content.replace("\r\n", "\n") == current[path].replace("\r\n", "\n"):
+                continue                                  # an edit that changes nothing
+            cand.files[path] = content
+            cand.diffs[path] = writer.preview(path, content)
+            cand.base[path] = repair_tools.sha(current[path])
+        return cand
 
     def _repair_baseline(self, project: Project) -> tuple[TestReport | None, int]:
         """The latest test run, only if it is evidence for the current code (by content); else no baseline."""
@@ -1071,6 +1165,9 @@ class LifecycleMixin:
                                              scope=proposal.scope, image=image, status=status)
         proposal.validation = result
         proposal.status = "validated"
+        if result.outcome in ("regression", "collection_failed"):
+            proposal.status = "rejected"
+            proposal.rejected_reason = "Rejected automatically as unsafe: " + result.summary
         project.write("proposal", proposal, agent="tester", summary=f"validation: {result.outcome}")
         self._publish(project, {"type": "artefact", "artefact": "proposal"})
         verdict = {"improvement": "Validated improvement", "no_improvement": "No demonstrated improvement",
@@ -1078,6 +1175,8 @@ class LifecycleMixin:
                    "blocked": "Validation blocked", "not_comparable": "Evidence not comparable"}[result.outcome]
         self._say(project, "tester", f"**{verdict}.** {result.summary} Your project was not changed."
                   + (" You can apply it in the **Tests** tab." if result.safe else
+                     " Wingman rejected it as unsafe; **Fix failing tests with AI** retries with a narrower change."
+                     if proposal.status == "rejected" else
                      " It cannot be applied through the normal path; reject it, ask for another proposal, or apply it "
                      "only with a recorded override." ),
                   kind="notice", payload={"artefact": "proposal", "validation": result.outcome})
@@ -1098,7 +1197,10 @@ class LifecycleMixin:
         if proposal is None or proposal.applied or proposal.status in ("rejected", "superseded"):
             raise ValueError("There is no open proposal to reject.")
         proposal.status = "rejected"
+        proposal.rejected_reason = "Rejected by the developer."
         project.write("proposal", proposal, agent="developer", summary="rejected")
+        if proposal.session_id:
+            self._repair_rejected(project, proposal)
         self._publish(project, {"type": "artefact", "artefact": "proposal"})
         self._say(project, "system", f"Rejected the proposed repair ({proposal.summary}). Nothing was changed.", kind="notice")
 
@@ -1244,6 +1346,8 @@ class LifecycleMixin:
                                       require_structure=True)
         if proposal.kind == "test_fix":
             await self._run_tests(project)  # re-run after the fix
+            if proposal.session_id:
+                await self._continue_repair(project, proposal)   # the "fix failing tests" session goes on
         else:
             self._mark_stale(project, ["tests", "deploy"], "Code changed; re-run the tests")
             report = project.read("drift", DriftReport)

@@ -180,26 +180,80 @@ def check_calls(sources: dict[str, str]) -> list[WiringIssue]:
             tree = ast.parse(text)
         except SyntaxError:
             continue
-        current = module_name(path)
-        names, modules = _bindings(tree, current, path.endswith("__init__.py"), signatures)
+        issues.extend(_calls_in(path, tree, signatures))
+    return issues
+
+
+def _calls_in(path: str, tree: ast.Module, signatures: dict[str, dict[str, Signature]]) -> list[WiringIssue]:
+    issues: list[WiringIssue] = []
+    names, modules = _bindings(tree, module_name(path), path.endswith("__init__.py"), signatures)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        sig = None
+        if isinstance(node.func, ast.Name):
+            sig = names.get(node.func.id)
+        elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+            target = modules.get(node.func.value.id)
+            if target:
+                sig = signatures.get(target, {}).get(node.func.attr)
+        if sig is None:
+            continue
+        problem = _check(node, sig)
+        if problem:
+            call = ast.unparse(node)
+            issues.append(WiringIssue(path, node.lineno, sig.name, sig.path,
+                                      f"{path}:{node.lineno} calls `{call[:160]}`: it {problem}. "
+                                      f"{sig.path} defines `{sig.describe()}`."))
+    return issues
+
+
+def _top_names(tree: ast.Module) -> set[str]:
+    """Names a module defines at its top level (classes, functions, assignments, imports)."""
+    names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            for target in (node.targets if isinstance(node, ast.Assign) else [node.target]):
+                names |= {n.id for n in ast.walk(target) if isinstance(n, ast.Name)}
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names |= {(a.asname or a.name).split(".")[0] for a in node.names}
+        elif isinstance(node, (ast.If, ast.Try)):
+            names |= _top_names(ast.Module(body=node.body, type_ignores=[]))
+    return names
+
+
+def check_test_calls(sources: dict[str, str]) -> list[WiringIssue]:
+    """Generated tests against the generated application (static, before anything runs): imports of project names
+    that do not exist, and calls of project classes/functions whose arguments cannot bind to the real signature.
+    A test that fails on either would report a "failure" of the application that is really the test's guess."""
+    app = {p: t for p, t in sources.items() if p.endswith(".py") and not p.startswith("tests/")}
+    signatures = collect_signatures(app)
+    defined: dict[str, set[str]] = {}
+    for path, text in app.items():
+        try:
+            defined[module_name(path)] = _top_names(ast.parse(text))
+        except SyntaxError:
+            continue
+    issues: list[WiringIssue] = []
+    for path, text in sorted(sources.items()):
+        if not (path.startswith("tests/") and path.endswith(".py")):
+            continue
+        try:
+            tree = ast.parse(text)
+        except SyntaxError as e:
+            issues.append(WiringIssue(path, e.lineno or 0, "", path, f"{path} does not parse: line {e.lineno}: {e.msg}."))
+            continue
         for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            sig = None
-            if isinstance(node.func, ast.Name):
-                sig = names.get(node.func.id)
-            elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
-                target = modules.get(node.func.value.id)
-                if target:
-                    sig = signatures.get(target, {}).get(node.func.attr)
-            if sig is None:
-                continue
-            problem = _check(node, sig)
-            if problem:
-                call = ast.unparse(node)
-                issues.append(WiringIssue(path, node.lineno, sig.name, sig.path,
-                                          f"{path}:{node.lineno} calls `{call[:160]}`: it {problem}. "
-                                          f"{sig.path} defines `{sig.describe()}`."))
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module in defined:
+                for alias in node.names:
+                    if alias.name != "*" and alias.name not in defined[node.module] \
+                            and f"{node.module}.{alias.name}" not in defined:
+                        issues.append(WiringIssue(path, node.lineno, alias.name, node.module,
+                                                  f"{path}:{node.lineno} imports `{alias.name}` from {node.module}, "
+                                                  f"which does not define it."))
+        issues.extend(_calls_in(path, tree, signatures))
     return issues
 
 

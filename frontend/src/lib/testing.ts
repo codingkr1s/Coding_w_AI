@@ -1,6 +1,6 @@
 // What the Tests view shows for a run: the root causes first, each with only the recovery that exists for it.
 // Everything here is derived from the backend's deterministic analysis and preflight; no counts are invented.
-import type { FailureCategory, FailureGroup, FailureLocation, PreflightReport, Proposal, RepairOutcome, RequirementTestState, TestAnalysis } from "./types";
+import type { FailureCategory, FailureGroup, FailureLocation, GroupRepair, PreflightReport, Proposal, RepairOutcome, RepairSession, RepairStepName, RequirementTestState, TestAnalysis } from "./types";
 
 export const CATEGORY: Record<FailureCategory, { label: string; blurb: string; ran: boolean }> = {
   environment: { label: "Environment", blurb: "The tests could not run here; the application code is not the problem yet.", ran: false },
@@ -60,6 +60,65 @@ export function recoveryFor(group: FailureGroup, preflight: PreflightReport | nu
 /** Tests the AI diagnosis would look at: only those that ran and failed (never the ones blocked by the environment). */
 export function semanticTests(analysis: TestAnalysis): number {
   return analysis.groups.filter((g) => CATEGORY[g.category].ran).reduce((n, g) => n + g.test_ids.length, 0);
+}
+
+// ------------------------------------------------------------------------------- "Fix failing tests with AI" session
+
+/** The progress steps the session shows, in the order a repair passes them. */
+export const REPAIR_PIPELINE: { step: RepairStepName; label: string }[] = [
+  { step: "analyzing", label: "Analyzing failures" },
+  { step: "investigating", label: "Investigating root cause" },
+  { step: "generating", label: "Generating targeted repair" },
+  { step: "validating", label: "Validating on an isolated copy" },
+  { step: "awaiting_approval", label: "Awaiting your approval" },
+  { step: "running_tests", label: "Running the test suite" },
+];
+
+export const REPAIR_STEP: Record<RepairStepName, string> = {
+  analyzing: "Analyzing failures",
+  investigating: "Investigating root cause",
+  generating: "Generating targeted repair",
+  validating: "Validating on an isolated copy",
+  regression_retry: "Regression detected: trying a safer approach",
+  awaiting_approval: "Validated improvement: awaiting your approval",
+  running_tests: "Running the test suite",
+  completed: "Completed: all tests pass",
+  partial: "Partially resolved",
+  blocked: "Blocked",
+  stopped: "Stopped",
+};
+
+export const GROUP_STATUS: Record<GroupRepair["status"], { label: string; tone: "emerald" | "rose" | "amber" | "sky" | "violet" | "slate" }> = {
+  pending: { label: "Waiting", tone: "slate" },
+  working: { label: "Working on it", tone: "violet" },
+  awaiting_approval: { label: "Validated: awaiting approval", tone: "sky" },
+  applied: { label: "Repair applied", tone: "emerald" },
+  resolved: { label: "Passes now", tone: "emerald" },
+  unresolved: { label: "No safe repair found", tone: "rose" },
+  needs_decision: { label: "Your decision needed", tone: "amber" },
+  blocked: { label: "Blocked", tone: "amber" },
+  rejected: { label: "You rejected the repair", tone: "slate" },
+};
+
+/** Is the session doing something right now (a stored "running" only counts while a job runs)? */
+export function sessionActive(s: RepairSession | null | undefined, busy: boolean): boolean {
+  return !!s && s.status === "running" && busy;
+}
+
+/** Where the pipeline stands: the index of the current step (regression retries count as investigating again). */
+export function pipelineIndex(step: RepairStepName): number {
+  const at = REPAIR_PIPELINE.findIndex((p) => p.step === (step === "regression_retry" ? "investigating" : step));
+  return at;
+}
+
+/** The headline of a session: what happened, with real before/after counts. */
+export function sessionHeadline(s: RepairSession, busy: boolean): string {
+  const before = s.before.failed ?? 0, after = s.after.failed ?? before;
+  const counts = `${before} failing → ${after} failing`;
+  if (sessionActive(s, busy)) return `${REPAIR_STEP[s.step]} (${counts})`;
+  if (s.status === "running") return `Interrupted (${counts}); start the fix again to continue`;
+  if (s.status === "awaiting_approval") return `A validated repair awaits your approval (${counts})`;
+  return `${REPAIR_STEP[s.status as RepairStepName] ?? s.status} (${counts})`;
 }
 
 /** The failure groups the Tester can diagnose (the tests ran and failed), most important first. */
@@ -163,7 +222,7 @@ export function groupSummary(s: { groups: number; shared_causes?: number; probab
 
 export type TestingStage =
   | "locked" | "not_generated" | "generating" | "generated" | "preflight" | "running" | "diagnosing" | "repair_proposed"
-  | "applying" | "failed" | "passed" | "stale" | "reused";
+  | "applying" | "fixing" | "failed" | "passed" | "stale" | "reused";
 
 export interface StageInput {
   phase: string;              // backend phase status of "tests"
@@ -180,6 +239,7 @@ export function testingStage(i: StageInput): TestingStage {
   if (job.includes("checking the test environment")) return "preflight";
   if (job.includes("running tests")) return "running";
   if (job.includes("diagnosing")) return "diagnosing";
+  if (job.includes("fixing failing tests")) return "fixing";
   if (job.includes("applying")) return "applying";
   if (i.phase === "locked") return "locked";
   if (!i.hasTests && !i.report) return "not_generated";
@@ -200,6 +260,7 @@ export const STAGE: Record<TestingStage, { label: string; tone: "emerald" | "ros
   diagnosing: { label: "Analysing failures", tone: "violet" },
   repair_proposed: { label: "Repair proposed", tone: "amber" },
   applying: { label: "Applying repair, then re-testing", tone: "violet" },
+  fixing: { label: "Fixing failing tests with AI", tone: "violet" },
   failed: { label: "Tests failed", tone: "rose" },
   passed: { label: "All tests passed", tone: "emerald" },
   stale: { label: "Results out of date", tone: "amber" },

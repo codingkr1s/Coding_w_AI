@@ -445,6 +445,11 @@ export interface Proposal {
   note?: string;
   /** failure groups this proposal does not address: each can be diagnosed on its own */
   open_groups?: string[];
+  /** the "fix failing tests" session that produced it ("" = a single diagnosis) */
+  session_id?: string;
+  strategy?: string;
+  /** why Wingman (unsafe validation) or the developer rejected it */
+  rejected_reason?: string;
   validation?: RepairValidation | null;
   override_reason?: string;
   restored?: boolean;
@@ -478,6 +483,53 @@ export interface TestsResponse {
   repair_attempts: number;
   /** why applying the repair would be refused now; "" = it may apply */
   apply_blocker?: string;
+  /** the latest "Fix failing tests with AI" session */
+  repair_session?: RepairSession | null;
+}
+
+export type RepairStepName = "analyzing" | "investigating" | "generating" | "validating" | "regression_retry"
+  | "awaiting_approval" | "running_tests" | "completed" | "partial" | "blocked" | "stopped";
+
+export interface RepairAttempt {
+  strategy: string;
+  classification: string;
+  scope: string;
+  files: string[];
+  /** improvement | regression | no_improvement | collection_failed | invalid_candidate | repeated_candidate | no_fix | needs_decision | blocked */
+  outcome: string;
+  summary: string;
+  regressed: string[];
+  fixed: string[];
+  proposal_id: string;
+}
+
+export interface GroupRepair {
+  key: string;
+  title: string;
+  category: string;
+  tests: string[];
+  status: "pending" | "working" | "awaiting_approval" | "applied" | "resolved" | "unresolved" | "needs_decision" | "blocked" | "rejected";
+  reason: string;
+  question: string;
+  attempts: RepairAttempt[];
+}
+
+export interface RepairSession {
+  id: string;
+  status: "running" | "awaiting_approval" | "completed" | "partial" | "blocked" | "stopped";
+  step: RepairStepName;
+  detail: string;
+  started_at: number;
+  updated_at: number;
+  only_groups: string[];
+  before: Record<string, number>;
+  after: Record<string, number>;
+  groups: GroupRepair[];
+  diagnoses: number;
+  applied: number;
+  pending_proposal: string;
+  log: { ts: number; step: RepairStepName; group: string; detail: string }[];
+  blockers: string[];
 }
 
 export type FailureCategory = "environment" | "infrastructure" | "application" | "assertion" | "test_quality" | "unknown";

@@ -97,6 +97,11 @@ class FixIssuesIn(BaseModel):
     group_keys: list[str] = Field(min_length=1, max_length=50)
 
 
+class FixTestsIn(BaseModel):
+    group_keys: list[str] = Field(default_factory=list, max_length=50)   # empty: every failure group, shared causes first
+    decision: str | None = None        # answer to an ambiguity of ONE group: "code" (the test is right) | "tests"
+
+
 class DiagnoseIn(BaseModel):
     group_keys: list[str] = Field(default_factory=list, max_length=50)   # empty: every failure the Tester can diagnose
 
@@ -518,6 +523,26 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
             raise HTTPException(status_code=409, detail=str(e)) from None
         return {"accepted": True}
 
+    @app.post("/api/projects/{project_id}/tests/fix", status_code=202)
+    async def fix_tests(project_id: str, body: FixTestsIn | None = None) -> dict:
+        """Fix failing tests with AI: a bounded session, one failure group at a time; only validated improvements are
+        offered, and nothing is applied without approval."""
+        project_or_404(project_id)
+        try:
+            orchestrator.fix_failing_tests(project_id, body.group_keys if body else None, body.decision if body else None)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        return {"accepted": True}
+
+    @app.post("/api/projects/{project_id}/tests/fix/stop")
+    async def stop_fix_tests(project_id: str) -> dict:
+        project_or_404(project_id)
+        try:
+            orchestrator.stop_repair(project_id)
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from None
+        return {"accepted": True}
+
     @app.post("/api/projects/{project_id}/tests/diagnose", status_code=202)
     async def diagnose(project_id: str, body: DiagnoseIn | None = None) -> dict:
         project_or_404(project_id)
@@ -540,7 +565,8 @@ def create_app(settings: Settings | None = None, router: LLMRouter | None = None
                 # why "Apply" would be refused right now (the same check the apply endpoint makes); "" = it may apply
                 "apply_blocker": (orchestrator._repair_blocker(project, proposal, None)
                                   if proposal is not None and proposal.kind == "test_fix" and not proposal.applied else ""),
-                "repair_attempts": project.meta().repair_attempts}
+                "repair_attempts": project.meta().repair_attempts,
+                "repair_session": (s.model_dump() if (s := orchestrator.repair_session(project)) else None)}
 
     @app.post("/api/projects/{project_id}/proposal/apply", status_code=202)
     async def apply_proposal(project_id: str, body: ApplyIn | None = None) -> dict:

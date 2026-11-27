@@ -114,6 +114,11 @@ export const api = {
   declareDependency: (id: string, distribution: string, codeVersion: number) =>
     request(`/api/projects/${id}/tests/dependency`, post({ distribution, code_version: codeVersion })),
   /** groupKeys: only these failure groups (one AI diagnosis of a narrower question); omitted: every failure that ran */
+  /** "Fix failing tests with AI": a bounded session; groupKeys limits it to those groups ("Fix this group");
+   *  decision answers one group's ambiguity ("code": the test is right, "tests": the application is right) */
+  fixTests: (id: string, groupKeys?: string[], decision?: "code" | "tests") =>
+    request(`/api/projects/${id}/tests/fix`, post({ group_keys: groupKeys ?? [], decision: decision ?? null })),
+  stopFixTests: (id: string) => request(`/api/projects/${id}/tests/fix/stop`, post()),
   diagnose: (id: string, groupKeys?: string[]) => request(`/api/projects/${id}/tests/diagnose`, post({ group_keys: groupKeys ?? [] })),
   /** A repair applies only after a validated improvement; `overrideReason` is the separate, recorded exception. */
   applyProposal: (id: string, overrideReason?: string) =>

@@ -179,7 +179,7 @@ export function useProject(projectId: string) {
           const loads: Promise<unknown>[] = [loadProject(), loadHistory()];
           if (event.artefact === "requirements" || event.artefact === "clarifications" || event.artefact === "suggestions" || event.artefact === "airreview") loads.push(loadRequirements());
           if (event.artefact === "design" || event.artefact === "review") loads.push(loadDesign());
-          if (!["clarifications", "suggestions", "airreview", "change", "mutation"].includes(event.artefact)) loads.push(loadTrace());
+          if (!["clarifications", "suggestions", "airreview", "change", "mutation", "repair_session"].includes(event.artefact)) loads.push(loadTrace());
           Promise.all(loads).catch(report);
           break;
         }

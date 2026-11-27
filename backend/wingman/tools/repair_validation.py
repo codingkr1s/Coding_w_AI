@@ -163,6 +163,9 @@ def static_issues(before: dict[str, str], after: dict[str, str], sources: dict[s
         old = before.get(path)
         if old is None:
             continue
+        from .patching import completeness_problems
+        for problem in completeness_problems(path, old, new):
+            issues.append(ValidationIssue(kind="incomplete", path=path, detail=problem))
         if not is_test_path(path):
             old_syms, new_syms = public_symbols(old), public_symbols(new)
             if old_syms is not None and new_syms is not None:

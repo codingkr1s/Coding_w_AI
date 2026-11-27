@@ -1,14 +1,15 @@
-import { AlertTriangle, ChevronDown, CircleCheckBig, FlaskConical, History, Info, Loader2, PackageCheck, PenLine, Play, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ChevronDown, CircleCheckBig, FlaskConical, History, Info, Loader2, PackageCheck, PenLine, Play, ShieldAlert, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../lib/api";
-import { CATEGORY, CERTAINTY, diagnosableGroups, groupSummary, lead, locationActions, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, wholeRunAnswered, type Recovery } from "../lib/testing";
+import { CATEGORY, CERTAINTY, diagnosableGroups, sessionActive, groupSummary, lead, locationActions, recoveryFor, SECTION_ORDER, semanticTests, SHARING, STAGE, testingStage, testTemplate, wholeRunAnswered, type Recovery } from "../lib/testing";
 import { testingApi } from "../lib/testingApi";
 import type { FailureCategory, FailureGroup, PreflightReport, SandboxStatus, TestCase } from "../lib/types";
 import { useRemote } from "../lib/useRemote";
 import { GateDialog, type GateInfo } from "./GateDialog";
 import { CoverageGrid } from "./testing/CoverageGrid";
 import { NoFixCard, RepairCard, RepairHistory } from "./testing/RepairCard";
+import { RepairSessionPanel } from "./testing/RepairSessionPanel";
 import { ResultsBrowser, TestRow } from "./testing/ResultsBrowser";
 import { TestDraftDrawer, type Draft } from "./testing/TestDraftDrawer";
 import { TestFiles } from "./testing/TestFiles";
@@ -55,7 +56,7 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
     phase: phase.status, busyLabel: state.busy ? state.busyLabel : "", hasTests, report,
     currency, proposalPending: !!proposal && Object.keys(proposal.diffs).length > 0,
   });
-  const working = ["generating", "preflight", "running", "diagnosing", "applying"].includes(stage);
+  const working = ["generating", "preflight", "running", "diagnosing", "applying", "fixing"].includes(stage);
   const historical = !!report && (stage === "running" || stage === "applying");
   const top = historical ? null : lead(analysis, preflight, !notRun);
   const toDiagnose = analysis ? semanticTests(analysis) : 0;
@@ -90,6 +91,10 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
   const diagnosable = diagnosableGroups(analysis);
   // The whole run was already diagnosed for this code version without a proposed file: one group at a time is next.
   const answered = wholeRunAnswered(data?.proposal, diagnosable.map((g) => g.key), data?.code_version);
+  const session = data?.repair_session ?? null;
+  const sessionRunning = sessionActive(session, state.busy) || session?.status === "awaiting_approval";
+  // "Fix failing tests with AI" is the main recovery whenever tests that ran failed (and the run is the current code's)
+  const canFix = !!report && !report.ok && diagnosable.length > 0 && !historical && currency?.state !== "stale";
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-6">
@@ -106,9 +111,15 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             <Button disabled={!hasTests || state.busy} onClick={() => setDraft({ path: "tests/test_added.py", content: "import pytest\n\n\n", baseSha: "", isNew: true })}>
               <PenLine className="size-4" aria-hidden /> Add a test
             </Button>
-            <Button variant={blocking.length || !hasTests ? "secondary" : "primary"} disabled={!hasTests || state.busy || phase.status === "locked"} onClick={() => void run(() => api.runTests(projectId))}>
+            <Button variant={blocking.length || !hasTests || canFix ? "secondary" : "primary"} disabled={!hasTests || state.busy || phase.status === "locked"} onClick={() => void run(() => api.runTests(projectId))}>
               <Play className="size-4" aria-hidden /> Run tests
             </Button>
+            {canFix && (
+              <Button variant="primary" disabled={state.busy} onClick={() => void run(() => api.fixTests(projectId))}
+                title="Wingman investigates one failure group at a time, validates every candidate on an isolated copy and asks you to approve only validated improvements.">
+                <Sparkles className="size-4" aria-hidden /> Fix failing tests with AI
+              </Button>
+            )}
             {report?.ok && currency?.valid !== false && phase.status !== "approved" && (
               <Button onClick={() => setGate("approve")} disabled={state.busy}>
                 <CircleCheckBig className="size-4" aria-hidden /> Approve
@@ -165,6 +176,8 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
       )}
       {error && <p role="alert" className="mb-3 text-sm tone-danger">{error}</p>}
 
+      {session && <RepairSessionPanel projectId={projectId} session={session} busy={state.busy} onError={setError} />}
+
       {preflight && !historical && (blocking.length > 0 || preflight.issues.some((i) => i.severity === "warning")) && (
         <PreflightCard preflight={preflight} busy={state.busy} notRun={notRun} onRecover={start}
           onRunAnyway={() => void run(() => api.runTests(projectId, true))} onCheck={() => void run(() => api.preflight(projectId))} />
@@ -184,6 +197,14 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
               top.tone === "ok" ? "bg-tone-success ring-emerald-400/25" : top.tone === "warn" ? "bg-tone-warning ring-amber-400/25" : "bg-[var(--surface)] shadow-[var(--shadow)] ring-[var(--line)]")}>
               <h2 className="text-base font-semibold text-slate-100">{notRun ? `Last run (code v${report.code_version}): ` : ""}{top.title}</h2>
               {top.detail && <p className="mt-1 text-sm text-slate-400">{top.detail}</p>}
+              {canFix && !sessionRunning && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button variant="primary" disabled={state.busy} onClick={() => void run(() => api.fixTests(projectId))}>
+                    <Sparkles className="size-4" aria-hidden /> Fix failing tests with AI
+                  </Button>
+                  <span className="text-xs text-slate-500">One failure group at a time, shared causes first. Every candidate runs on an isolated copy; only validated improvements reach you for approval. Nothing is applied without you.</span>
+                </div>
+              )}
               {groups[0] && !CATEGORY[groups[0].category].ran && (() => {
                 const { recovery } = recoveryFor(groups[0], preflight);
                 return recovery ? (
@@ -218,7 +239,7 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
             </Banner>
           )}
 
-          {proposal && !historical && Object.keys(proposal.diffs).length === 0 && (
+          {proposal && !historical && Object.keys(proposal.diffs).length === 0 && !(session && proposal.session_id === session.id) && (
             <NoFixCard projectId={projectId} proposal={proposal} groups={groups} busy={state.busy} onError={setError} />
           )}
           {proposal && !historical && Object.keys(proposal.diffs).length > 0 && (
@@ -254,7 +275,7 @@ export function TestsView({ state, actions, selected, onSelect, goto }: ViewProp
                   <GroupCard key={g.key} group={g} cases={report.cases} preflight={preflight} busy={state.busy || historical}
                     onOpenFile={(file) => void perform({ id: "open_code", label: "", ai: false, changesFiles: false, approval: false, file })}
                     onRecover={start} onSelect={onSelect} selected={selected} diagnoseCount={toDiagnose} hasProposal={!!proposal && Object.keys(proposal.diffs).length > 0}
-                    wholeAnswered={answered} onDiagnoseGroup={diagnosable.length > 1 ? (key) => void run(() => api.diagnose(projectId, [key])) : undefined} />
+                    wholeAnswered={answered} onDiagnoseGroup={(key) => void run(() => api.fixTests(projectId, [key]))} />
                 ))}
               </div>
               {filtered.length > GROUPS_SHOWN && (
@@ -491,15 +512,15 @@ function GroupCard({ group, cases, preflight, busy, onRecover, onSelect, selecte
       </div>
       <p className={cn("mt-1 text-sm text-slate-400", !open && "line-clamp-2")}>{group.explanation}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {recovery && !(diagnose && (hasProposal || wholeAnswered)) && (
+        {recovery && !diagnose && (
           <Button size="sm" variant={diagnose ? "secondary" : "primary"} disabled={busy} onClick={() => onRecover(recovery)}>
             {diagnose ? `${recovery.label} (${diagnoseCount} failing test${diagnoseCount === 1 ? "" : "s"})` : recovery.label}
           </Button>
         )}
         {diagnose && onDiagnoseGroup && !hasProposal && (
-          <Button size="sm" variant={wholeAnswered ? "primary" : "ghost"} disabled={busy} onClick={() => onDiagnoseGroup(group.key)}
-            title="One AI diagnosis of this group's failures only">
-            Only this group ({group.test_ids.length} test{group.test_ids.length === 1 ? "" : "s"})
+          <Button size="sm" variant={wholeAnswered ? "primary" : "secondary"} disabled={busy} onClick={() => onDiagnoseGroup(group.key)}
+            title="Repair only this group: diagnosis, targeted candidate, isolated validation, your approval">
+            <Sparkles className="size-3.5" aria-hidden /> Fix this group ({group.test_ids.length} test{group.test_ids.length === 1 ? "" : "s"})
           </Button>
         )}
         {recovery && <RecoveryFacts r={recovery} />}

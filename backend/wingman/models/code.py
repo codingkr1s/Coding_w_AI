@@ -71,12 +71,25 @@ class DiagnosedCause(BaseModel):
     confidence: Literal["high", "medium", "low"] = "medium"
 
 
+class CodeEdit(BaseModel):
+    """One targeted change: replace an exact, unique excerpt of an existing file. Wingman applies it deterministically
+    (no AI) and refuses it when the excerpt is not found exactly once, so an edit can never rewrite unrelated code."""
+
+    path: str = Field(description="Existing file, relative to the application root (as shown in the source excerpts).")
+    find: str = Field(description="Exact text currently in the file, copied verbatim with its indentation, long enough "
+                                  "to occur only once (usually the whole function or the lines around the change).")
+    replace: str = Field(description="The new text for exactly that excerpt.")
+
+
 class Diagnosis(BaseModel):
     classification: DiagnosisClass
     explanation: str = Field(description="What went wrong and why, citing test names and file paths.")
     suspect_files: list[str]
     fix_summary: str = Field(description="What the proposed change does.")
-    files: list[GeneratedFile] = Field(description="Complete replacement content for every file the fix touches.")
+    edits: list[CodeEdit] = Field(default_factory=list, description=(
+        "The fix as targeted edits of existing files (preferred). Change only the function or test that is wrong."))
+    files: list[GeneratedFile] = Field(default_factory=list, description=(
+        "Complete content only for a NEW file. Never use this to rewrite an existing file; use edits."))
     confidence: Literal["high", "medium", "low"] = "medium"
     # One entry per independent cause; several entries only when the evidence shows different causes.
     causes: list[DiagnosedCause] = Field(default_factory=list)
@@ -246,6 +259,9 @@ class Proposal(BaseModel):
     note: str = ""
     # Failure groups of this diagnosis the proposal does not address: each can be diagnosed on its own.
     open_groups: list[str] = []
+    session_id: str = ""               # the "fix failing tests" session that produced it ("" = a single diagnosis)
+    strategy: str = ""                 # how the candidate was produced (first attempt, narrower retry, decision)
+    rejected_reason: str = ""          # why Wingman (unsafe validation) or the developer rejected it
     validation: "RepairValidation | None" = None
     status: Literal["proposed", "validating", "validated", "applied", "rejected", "superseded"] = "proposed"
     override_reason: str = ""          # an explicit, recorded decision to apply although validation did not pass
@@ -257,7 +273,8 @@ class Proposal(BaseModel):
 
 
 class ValidationIssue(BaseModel):
-    kind: Literal["syntax", "removed_symbol", "removed_test", "weakened_test", "scope", "stale_base", "unsafe_path"]
+    kind: Literal["syntax", "removed_symbol", "removed_test", "weakened_test", "scope", "stale_base", "unsafe_path",
+                  "incomplete"]
     path: str = ""
     symbol: str = ""
     detail: str
@@ -303,3 +320,66 @@ class RepairValidation(BaseModel):
 
 
 Proposal.model_rebuild()
+
+
+# --- "Fix failing tests with AI": one bounded, recorded repair session --------------------------------------------------
+
+RepairStepName = Literal["analyzing", "investigating", "generating", "validating", "regression_retry",
+                         "awaiting_approval", "running_tests", "completed", "partial", "blocked", "stopped"]
+
+
+class RepairAttempt(BaseModel):
+    """One diagnosis + candidate for one failure group, and what became of it (never the model's private reasoning)."""
+
+    strategy: str                                  # first | narrower | decision:code | decision:tests
+    classification: str = ""
+    scope: str = ""                                # code | tests | ""
+    files: list[str] = []
+    outcome: str = ""                              # improvement | regression | no_improvement | invalid_candidate |
+                                                   # repeated_candidate | no_fix | needs_decision | blocked | ...
+    summary: str = ""
+    regressed: list[str] = []                      # previously passing tests that failed with the candidate
+    fixed: list[str] = []
+    proposal_id: str = ""
+    candidate_hash: str = ""
+
+
+class GroupRepair(BaseModel):
+    key: str
+    title: str
+    category: str = ""
+    tests: list[str] = []
+    # pending | working | awaiting_approval | applied | resolved | unresolved | needs_decision | blocked | rejected
+    status: str = "pending"
+    reason: str = ""                               # why it is unresolved / blocked / needs a decision
+    question: str = ""                             # the focused decision the developer is asked (ambiguity)
+    attempts: list[RepairAttempt] = []
+
+
+class RepairLogEntry(BaseModel):
+    ts: float
+    step: RepairStepName
+    group: str = ""
+    detail: str = ""
+
+
+class RepairSession(BaseModel):
+    """Working state of one "fix failing tests" run (tests/repair_session.json). Every candidate is validated on an
+    isolated copy; only validated improvements reach the developer, and nothing is applied without their approval."""
+
+    id: str
+    status: Literal["running", "awaiting_approval", "completed", "partial", "blocked", "stopped"] = "running"
+    step: RepairStepName = "analyzing"
+    detail: str = ""
+    started_at: float = 0.0
+    updated_at: float = 0.0
+    code_version: int = 0                          # the code the session currently works on
+    only_groups: list[str] = []                    # "Fix this group": the session is limited to these groups
+    before: dict[str, int] = {}                    # passed / failed counts when the session started
+    after: dict[str, int] = {}                     # counts of the latest real run
+    groups: list[GroupRepair] = []
+    diagnoses: int = 0                             # AI diagnoses used (bounded)
+    applied: int = 0                               # validated repairs the developer applied
+    pending_proposal: str = ""
+    log: list[RepairLogEntry] = []
+    blockers: list[str] = []                       # what is left and why, in words

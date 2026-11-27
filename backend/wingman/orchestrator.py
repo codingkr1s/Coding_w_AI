@@ -34,6 +34,7 @@ from .outcomes import operation_result
 from .failures import classify_failure, interrupted as interrupted_failure
 from .tools.change_intent import classify as classify_change
 from .lifecycle import LifecycleMixin
+from .repair_session import RepairSessionMixin
 from .insights import InsightsMixin
 from .verify import VerificationMixin
 from .tools.docs import (
@@ -77,7 +78,7 @@ class BusyError(Exception):
     """The agents are still working on this project."""
 
 
-class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin, LifecycleMixin):
+class Orchestrator(AssistantMixin, ChangeMixin, InsightsMixin, VerificationMixin, RepairSessionMixin, LifecycleMixin):
     def __init__(self, settings: Settings, store: ProjectStore, bus: EventBus,
                  router: LLMRouter, renderer: PlantUMLRenderer):
         self.settings = settings

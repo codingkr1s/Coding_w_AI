@@ -68,13 +68,18 @@ async def _two_causes(orch):
     return project, original, delete, others
 
 
+FEEDBACK: list[str] = []
+
+
 def _fake(monkeypatch, answers):
     """Replace the Tester's diagnosis; record which failing tests each call was shown."""
     from wingman.agents.tester import Tester
     calls: list[set[str]] = []
+    FEEDBACK.clear()
 
     async def fake(self, design, requirements, report, *a, **k):
         calls.append({c.id for c in report.cases if c.outcome in ("failed", "error")})
+        FEEDBACK.append(k.get("feedback", ""))
         return answers[min(len(calls), len(answers)) - 1]
 
     monkeypatch.setattr(Tester, "diagnose", fake)
@@ -101,7 +106,7 @@ async def test_mixed_causes_propose_the_code_repair_only_and_leave_the_other_gro
     assert proposal.validation.targeted_fixed == len(delete.test_ids)
 
 
-async def test_an_empty_proposal_explains_itself_and_is_not_repeated_but_one_group_can_be_diagnosed(orch, monkeypatch):
+async def test_an_empty_proposal_explains_itself_and_a_new_question_carries_it_as_feedback(orch, monkeypatch):
     project, original, delete, others = await _two_causes(orch)
     only_delete_fixed = original.replace(COMPLETE, COMPLETE + "\n        raise KeyError('other')")
     calls = _fake(monkeypatch, [
@@ -116,21 +121,16 @@ async def test_an_empty_proposal_explains_itself_and_is_not_repeated_but_one_gro
     assert not empty.files and empty.note and sorted(empty.open_groups) == sorted([delete.key, *(g.key for g in others)])
     assert "No file change is proposed" in project.chat()[-1]["text"]
 
-    # the same question on the same evidence: no second AI call, but a concrete next step
+    # asking again is not blocked: it is a different question, the empty answer goes along as feedback
     await run(orch, project, lambda: orch.diagnose(project.id))
-    assert len(calls) == 1
-    assert "one failure group at a time" in project.chat()[-1]["text"]
+    assert len(calls) == 2 and "with no change" in FEEDBACK[1]
 
-    # a narrower question is new work: the Tester sees only that group's failures
+    # a narrower question: the Tester sees only that group's failures
     await run(orch, project, lambda: orch.diagnose(project.id, [delete.key]))
-    assert len(calls) == 2 and calls[1] == set(delete.test_ids)
+    assert len(calls) == 3 and calls[2] == set(delete.test_ids)
     focused = project.read("proposal", Proposal)
     assert focused.group_keys == [delete.key] and list(focused.files) == ["taskflow/services.py"]
     assert focused.validation.outcome == "improvement", focused.validation.summary
-
-    # the empty all-groups diagnosis stays answered for this code version
-    await run(orch, project, lambda: orch.diagnose(project.id))
-    assert len(calls) == 2
 
 
 async def test_an_open_proposal_is_not_repeated_but_a_rejected_one_may_be(orch, monkeypatch):
