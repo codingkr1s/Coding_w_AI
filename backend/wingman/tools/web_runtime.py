@@ -47,12 +47,35 @@ def _classify(name: str) -> tuple[str, str] | None:
 
 
 def _factory_kind(tree: ast.Module, name: str) -> tuple[str, str] | None:
-    """What a local factory function (e.g. create_app) builds: the framework constructors called in its body."""
+    """What a factory function (e.g. create_app) builds: its return annotation (`-> Flask`), else the framework
+    constructors called in its body."""
     fn = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name), None)
     if fn is None:
         return None
+    if fn.returns is not None:
+        ann = fn.returns.id if isinstance(fn.returns, ast.Name) else fn.returns.attr if isinstance(fn.returns, ast.Attribute) else ""
+        if _classify(ann):
+            return _classify(ann)
     found = {_classify(_callee(n)) for n in ast.walk(fn) if isinstance(n, ast.Call)} - {None}
     return found.pop() if len(found) == 1 else None
+
+
+def _imported_factory(tree: ast.Module, name: str, sources: dict[str, str]) -> tuple[str, str, str] | None:
+    """A factory imported from another module of the project (`from pkg.controllers import create_app`): what it
+    builds, and where it is defined. One import hop, project modules only."""
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module \
+                and any((a.asname or a.name) == name for a in node.names):
+            original = next(a.name for a in node.names if (a.asname or a.name) == name)
+            path = _module_file(node.module, sources)
+            if path is None:
+                return None
+            try:
+                built = _factory_kind(ast.parse(sources[path]), original)
+            except SyntaxError:
+                return None
+            return (built[0], built[1], path) if built else None
+    return None
 
 
 def _imported_frameworks(tree: ast.Module) -> set[tuple[str, str]]:
@@ -92,6 +115,10 @@ def detect(entrypoint: str, sources: dict[str, str]) -> tuple[str | None, str]:
             if built:
                 return built[0], (f"{path}: `{attr} = {name}()` and {name}() creates a {built[1]} application "
                                   f"({built[0].upper()})")
+            imported = _imported_factory(tree, name, sources) if name else None
+            if imported:
+                return imported[0], (f"{path}: `{attr} = {name}()`, and {name}() in {imported[2]} creates a "
+                                     f"{imported[1]} application ({imported[0].upper()})")
     imported = _imported_frameworks(tree)
     kinds = {k for k, _ in imported}
     if len(kinds) == 1:

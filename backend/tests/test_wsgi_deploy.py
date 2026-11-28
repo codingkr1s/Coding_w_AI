@@ -67,6 +67,18 @@ def test_flask_is_wsgi_fastapi_is_asgi():
     assert "Flask" in evidence and "pkg/main.py" in evidence
 
 
+def test_a_factory_in_another_module_is_followed():
+    # The layout of the benchmark's DeepSeek app: main.py calls create_app() from controllers.py (`-> Flask`).
+    sources = {"pkg/main.py": "from pkg.controllers import create_app\n\napp = create_app()\n",
+               "pkg/controllers.py": "from flask import Flask\n\n\ndef create_app(controller=None) -> Flask:\n"
+                                     "    app = Flask(__name__)\n    return app\n"}
+    kind, evidence = web_runtime.detect("pkg.main:app", sources)
+    assert kind == "wsgi" and "pkg/controllers.py" in evidence
+    fastapi = {"pkg/main.py": "from pkg.web import build\napp = build()\n",
+               "pkg/web.py": "from fastapi import FastAPI\n\ndef build():\n    return FastAPI()\n"}
+    assert web_runtime.detect("pkg.main:app", fastapi)[0] == "asgi"
+
+
 def test_undecidable_code_is_reported_not_guessed():
     both = "import flask\nimport fastapi\napp = make()\n"
     assert web_runtime.detect("pkg.main:app", {"pkg/main.py": both}) == (None, web_runtime.detect("pkg.main:app", {"pkg/main.py": both})[1])
