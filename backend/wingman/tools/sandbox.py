@@ -36,7 +36,76 @@ OUTPUT_LIMIT = 20_000
 # --continue-on-collection-errors: one test module that cannot be imported must not stop every other module; its error
 # is reported as a collection error and the rest of the suite still produces evidence.
 _PYTEST = ["-m", "pytest", "-p", "no:cacheprovider", "-q", "--tb=short", "--junitxml=.wingman-junit.xml",
-           "-o", "junit_logging=all", "--continue-on-collection-errors"]
+           "-o", "junit_logging=all", "--continue-on-collection-errors", "-p", "_wingman_runner"]
+
+# One test that never returns (an endless loop, a call that blocks forever) must not hide the results of all other
+# tests: the run used to be killed after TEST_TIMEOUT_S with no report at all, so nothing could be diagnosed (observed:
+# a generated test called a background cleanup loop that sleeps 30 minutes per iteration). The runner plugin below is
+# written into the TEMPORARY copy of the application for one run (never into the project). It
+#   - stops a test after TEST_CASE_TIMEOUT_S with an exception (POSIX: SIGALRM, i.e. the Docker sandbox), so the test
+#     fails with a traceback that shows where it was waiting, and the rest of the suite still runs;
+#   - writes a progress log, so that even when the whole run is killed, the finished tests keep their results and the
+#     test that was running is known (see cases_from_progress).
+TEST_CASE_TIMEOUT_S = 30
+TIMEOUT_MARK = "WINGMAN_TEST_TIMEOUT"
+RUN_TIMEOUT_MARK = "WINGMAN_RUN_TIMEOUT"
+PROGRESS_FILE = ".wingman-progress.jsonl"
+_RUNNER_PLUGIN = '''"""Written by Wingman into the temporary copy of the application for one test run; not part of the project."""
+import json
+import os
+import signal
+import threading
+import time
+
+import pytest
+
+LIMIT = {limit}
+PROGRESS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "{progress}")
+
+
+class WingmanTestTimeout(Exception):
+    pass
+
+
+def _log(entry):
+    try:
+        with open(PROGRESS, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry) + "\\n")
+    except OSError:
+        pass
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _log({{"event": "start", "nodeid": nodeid, "t": time.time()}})
+
+
+def pytest_runtest_logreport(report):
+    if report.when == "call" or report.outcome != "passed":
+        _log({{"event": "report", "nodeid": report.nodeid, "when": report.when, "outcome": report.outcome,
+              "duration": round(report.duration, 3), "longrepr": str(report.longrepr)[-3000:] if report.failed else "",
+              "output": (report.capstdout + report.capstderr)[-1500:]}})
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    usable = LIMIT > 0 and hasattr(signal, "SIGALRM") and threading.current_thread() is threading.main_thread()
+    if usable:
+        def expired(signum, frame):
+            raise WingmanTestTimeout("{mark}: the test did not finish within %gs (Wingman's per-test time limit) and "
+                                     "was stopped where it was waiting" % LIMIT)
+        previous = signal.signal(signal.SIGALRM, expired)
+        signal.setitimer(signal.ITIMER_REAL, LIMIT)
+    try:
+        yield
+    finally:
+        if usable:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+'''
+
+
+def runner_plugin() -> str:
+    return _RUNNER_PLUGIN.format(limit=float(TEST_CASE_TIMEOUT_S), progress=PROGRESS_FILE, mark=TIMEOUT_MARK)
 
 
 @dataclass
@@ -53,19 +122,29 @@ class RawRun:
     output: str
     duration: float
     timed_out: bool = False
+    progress: list[dict] | None = None   # the runner plugin's log: started tests and their reports, in order
+    started_at: float = 0.0              # wall clock (the progress log uses wall-clock times)
 
 
 async def _exec(*args: str, timeout: float, env: dict[str, str] | None = None, cwd: str | None = None) -> tuple[int, str, bool]:
-    """Run a program (never through a shell). Returns (exit code, combined output, timed out)."""
+    """Run a program (never through a shell). Returns (exit code, combined output, timed out). When the time limit
+    stops the program, the output it wrote until then is kept (it is evidence of where it got stuck)."""
     proc = await asyncio.create_subprocess_exec(
         *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, env=env, cwd=cwd)
+    chunks: list[bytes] = []
+
+    async def pump() -> None:
+        while block := await proc.stdout.read(65536):
+            chunks.append(block)
+
     try:
-        out, _ = await asyncio.wait_for(proc.communicate(), timeout)
-        return proc.returncode or 0, out.decode(errors="replace")[-OUTPUT_LIMIT:], False
+        await asyncio.wait_for(pump(), timeout)
+        await proc.wait()
+        return proc.returncode or 0, b"".join(chunks).decode(errors="replace")[-OUTPUT_LIMIT:], False
     except asyncio.TimeoutError:
         proc.kill()
         await proc.wait()
-        return -9, "", True
+        return -9, b"".join(chunks).decode(errors="replace")[-OUTPUT_LIMIT:], True
     except asyncio.CancelledError:   # the job was cancelled: never leave the process running
         if proc.returncode is None:
             proc.kill()
@@ -157,10 +236,11 @@ async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path, tim
                     extra_args: tuple[str, ...] = (), image: str | None = None) -> RawRun:
     """Copy the application to a temporary directory and run pytest there."""
     timeout = TEST_TIMEOUT_S if timeout is None else timeout  # read at call time (tests patch the module constant)
-    started = time.monotonic()
+    started, wall = time.monotonic(), time.time()
     with tempfile.TemporaryDirectory(prefix="wingman-run-") as tmp:
         work = Path(tmp) / "app"
         shutil.copytree(app_dir, work, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", ".git", ".env"))
+        (work / "_wingman_runner.py").write_text(runner_plugin(), encoding="utf-8")
         if status.runner == "docker":
             name = f"wingman-test-{uuid.uuid4().hex[:10]}"
             # The container user (65534) must be able to write the junit file into the mounted copy.
@@ -181,7 +261,68 @@ async def run_tests(status: RunnerStatus, settings: Settings, app_dir: Path, tim
             raise RuntimeError(status.detail)
         junit_path = work / ".wingman-junit.xml"
         junit = junit_path.read_text(encoding="utf-8") if junit_path.exists() else ""
-    return RawRun(code, junit, out, time.monotonic() - started, timed_out)
+        progress = _read_progress(work / PROGRESS_FILE)
+    return RawRun(code, junit, out, time.monotonic() - started, timed_out, progress, wall)
+
+
+def _read_progress(path: Path) -> list[dict]:
+    entries = []
+    if path.exists():
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                entries.append(json.loads(line))
+            except ValueError:   # the last line may be cut off when the run was killed
+                continue
+    return entries
+
+
+def _requirements_of(nodeid: str, markers: dict[str, dict[str, list[str]]]) -> tuple[str, list[str]]:
+    file, _, rest = nodeid.partition("::")
+    key = "::".join(part.split("[")[0] for part in rest.split("::"))
+    return file, markers.get(file, {}).get(key, [])
+
+
+def cases_from_progress(raw: RawRun, sources: dict[str, str]) -> list[TestCaseResult]:
+    """When the whole run was killed (no junit report), the runner plugin's progress log still says which tests
+    finished (with their outcome) and which test was running when the run was stopped. Tests that never started have
+    no result: they are not reported at all, never as passed."""
+    if not raw.progress:
+        return []
+    markers = {path: requirement_markers(text) for path, text in sources.items() if path.startswith("tests/")}
+    order, reports, starts = [], {}, {}
+    for e in raw.progress:
+        nodeid = e.get("nodeid", "")
+        if e.get("event") == "start":
+            starts[nodeid] = e.get("t", 0.0)
+            if nodeid not in order:
+                order.append(nodeid)
+        elif e.get("event") == "report":
+            reports.setdefault(nodeid, []).append(e)
+    killed_at = raw.started_at + raw.duration
+    cases = []
+    for nodeid in order:
+        file, rids = _requirements_of(nodeid, markers)
+        name = nodeid.rsplit("::", 1)[-1]
+        done = reports.get(nodeid, [])
+        failed = next((r for r in done if r["outcome"] == "failed"), None)
+        call = next((r for r in done if r["when"] == "call"), None)
+        if failed is not None:
+            outcome = "error" if failed["when"] != "call" else "failed"
+            cases.append(TestCaseResult(id=nodeid, name=name, outcome=outcome, duration=failed.get("duration", 0.0),
+                                        message=failed["longrepr"].strip().splitlines()[-1][:600] if failed["longrepr"].strip() else "",
+                                        traceback=failed["longrepr"], requirement_ids=rids, file=file, output=failed.get("output", "")))
+        elif call is not None or any(r["outcome"] == "skipped" for r in done):
+            skipped = any(r["outcome"] == "skipped" for r in done)
+            cases.append(TestCaseResult(id=nodeid, name=name, outcome="skipped" if skipped else "passed",
+                                        duration=(call or done[0]).get("duration", 0.0), requirement_ids=rids, file=file))
+        else:   # started, never reported: this test was running when the run was killed
+            ran = max(0.0, killed_at - starts.get(nodeid, killed_at))
+            message = (f"{RUN_TIMEOUT_MARK}: the test was still running after {ran:.0f}s when the whole test run reached "
+                       f"its time limit ({int(raw.duration)}s) and was killed")
+            cases.append(TestCaseResult(id=nodeid, name=name, outcome="error", duration=round(ran, 2), message=message,
+                                        traceback=message + "\n" + raw.output[-2000:], requirement_ids=rids, file=file,
+                                        output=raw.output[-2000:]))
+    return cases
 
 
 def explain_exit(code: int, timed_out: bool) -> str:

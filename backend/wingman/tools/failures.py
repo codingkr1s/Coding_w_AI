@@ -36,6 +36,8 @@ _CANNOT_IMPORT = re.compile(r"cannot import name '(?P<name>[\w.]+)' from '(?P<mo
 _MODULE_ATTR = re.compile(r"module '(?P<module>[\w.]+)' has no attribute '(?P<name>\w+)'")
 _IN_ASSERT = re.compile(r"assert (?P<q>['\"])(?P<needle>[^'\"\n]{1,80})(?P=q) in (?P<q2>['\"])(?P<hay>[^\n]{0,400}?)(?P=q2)")
 
+# Set by tools/sandbox.py when a test was stopped by the per-test limit or was running when the whole run was killed.
+TIMEOUT_MARKS = re.compile(r"WINGMAN_(?:TEST|RUN)_TIMEOUT")
 ENV_TYPES = {"OperationalError", "ConnectionRefusedError", "ConnectionError", "PermissionError", "TimeoutError"}
 CONTRACT_TYPES = {"AttributeError", "TypeError", "ImportError", "NameError"}
 
@@ -94,7 +96,8 @@ def _embedded_crash(case: TestCaseResult) -> tuple[str, str] | None:
 def _app_frame(ev: Evidence) -> tuple[str, str] | None:
     """The innermost frame in application code (not tests, not site-packages)."""
     for file, func in reversed(ev.frames):
-        if not file.startswith("tests/") and "site-packages" not in file and not file.startswith(("/usr", "<")):
+        if not file.startswith("tests/") and "site-packages" not in file and not file.startswith(("/usr", "<")) \
+                and not file.endswith("_wingman_runner.py"):   # Wingman's runner plugin (per-test time limit)
             return file, func
     return None
 
@@ -124,6 +127,20 @@ def classify(case: TestCaseResult, local: set[str], preflight: PreflightReport |
                           "Open the run output, or run the tests again to get a traceback.", certainty="unclear",
                           deterministic_key=False)
     facts = [f"phase: {ev.phase}", f"exception: {ev.exc_type or 'unknown'}"]
+
+    if TIMEOUT_MARKS.search(case.message + "\n" + case.traceback):
+        # The test never returned (tools/sandbox.py stopped it). Neither side is presumed wrong: an endless loop or a
+        # blocking call in the code, or a test that calls something meant to run forever (a background loop, a server).
+        stuck = f"{where[0]}::{where[1]}" if where else ""
+        return Classified(f"timeout:{case.id}", "unknown", f"Did not finish in time: {case.name}",
+                          f"The test was still running after {case.duration:.0f}s and was stopped"
+                          + (f" while it was in {stuck}" if stuck else "") + ". Either the code it runs never returns "
+                          "(an endless loop, a call that blocks), or the test calls something that is meant to run "
+                          "forever, such as a background loop or a server, instead of one bounded step of it.",
+                          "high", facts + ["did not finish within the time limit"] + ([f"stopped in {stuck}"] if stuck else []),
+                          "Check whether the code the test calls is meant to return. If it is a long-running loop by "
+                          "design, test one bounded step of it; if it should end, fix the loop.", "diagnose_code",
+                          certainty="confirmed")
 
     if ev.exc_type in ("ModuleNotFoundError", "ImportError") and (m := _MODULE.search(ev.message or case.message)):
         module = m.group(1)

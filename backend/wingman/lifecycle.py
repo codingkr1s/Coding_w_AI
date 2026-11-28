@@ -893,6 +893,13 @@ class LifecycleMixin:
             report.cases = sandbox.parse_junit(raw.junit, sources)
         except Exception as e:
             report.error = report.error or f"Could not read the test report: {e}"
+        if raw.timed_out and not report.cases:
+            # No junit report when the run is killed: the runner's progress log still has the finished tests and the
+            # test that was running. The run stays failed (report.error is set); tests that never started have no result.
+            report.cases = sandbox.cases_from_progress(raw, sources)
+            running = [c.id for c in report.cases if sandbox.RUN_TIMEOUT_MARK in c.message]
+            if running:
+                report.error += f" Still running when it was killed: {', '.join(running)}."
         if not report.cases and not report.error:
             report.error = sandbox.explain_exit(raw.exit_code, raw.timed_out) or                 "No tests were collected (collection error or no tests). See the output."
         counts = report.counts
