@@ -24,7 +24,7 @@ export interface Suggestion {
 
 export interface RuntimeSession {
   session_id: string;
-  kind: "cli" | "asgi";
+  kind: "cli" | "asgi" | "wsgi";
   state: RuntimeState;
   stage: string;
   entrypoint: string;
@@ -59,7 +59,7 @@ export interface RuntimeEvent {
 export interface RuntimeStatus {
   available: boolean;
   reason: string;
-  kind: "cli" | "asgi" | null;
+  kind: "cli" | "asgi" | "wsgi" | null;
   entrypoint: string;
   deployment: { verified: boolean; outcome: string };
   session: RuntimeSession | null;
@@ -70,7 +70,7 @@ export interface RuntimeStatus {
 }
 
 export interface RuntimeLogs {
-  kind: "cli" | "asgi";
+  kind: "cli" | "asgi" | "wsgi";
   stdout?: string;
   stderr?: string;
   note?: string;

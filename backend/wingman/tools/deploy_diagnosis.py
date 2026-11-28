@@ -38,6 +38,7 @@ class DeployRepair(BaseModel):
     diffs: dict[str, str] = {}
     ai_needed: bool = False
     tests_rerun: bool = False                # the repair changes only deployment files: test evidence stays valid
+    spec_kind: str = ""                      # the corrected runtime type recorded in the deployment spec on apply
     verification: list[str] = []             # what is checked after applying
 
 
@@ -113,6 +114,9 @@ def diagnose(spec: DeploymentSpec, checks: list[DeployCheck], files: dict[str, s
                                title="The image build failed", explanation="Wingman has no deterministic explanation for "
                                "this build error. The last lines of the build output are below.", evidence=[build.detail[-600:]],
                                next_step="Inspect the Dockerfile and the build output.")
+    mismatch = _server_mismatch(spec, checks, files, outcome)
+    if mismatch is not None:
+        return mismatch
     if start is not None and start.status == "failed":
         detail = start.detail
         if _DB_OPEN.search(detail):
@@ -142,6 +146,54 @@ def diagnose(spec: DeploymentSpec, checks: list[DeployCheck], files: dict[str, s
     return DeployDiagnosis(stage=stage, outcome=outcome, cause="check_failed", confidence="likely" if stage != "static" else "confirmed",
                            title=f"Check failed: {first.name}", explanation=first.detail or "See the check output.",
                            evidence=[first.detail[-400:]] if first.detail else [], next_step="Inspect the deployment files.")
+
+
+def _server_mismatch(spec: DeploymentSpec, checks: list[DeployCheck], files: dict[str, str],
+                     outcome: str) -> DeployDiagnosis | None:
+    """The server speaks another interface than the application (a WSGI app under uvicorn, an ASGI app under
+    gunicorn). Evidence: the startup traceback and/or the static check of the application object."""
+    from .deploy import SERVER_CHECK, SERVER_PACKAGE, server_command
+    from .web_runtime import ASGI_UNDER_WSGI, WSGI_UNDER_ASGI
+    if spec.kind not in ("asgi", "wsgi"):
+        return None
+    by = {c.name: c for c in checks}
+    start, static = by.get("container starts and answers"), by.get(SERVER_CHECK)
+    start_detail = start.detail if start is not None and start.status == "failed" else ""
+    evidence, target = [], None
+    if spec.kind == "asgi" and WSGI_UNDER_ASGI.search(start_detail):
+        target = "wsgi"
+        evidence.append(_tail(start_detail))
+    elif spec.kind == "wsgi" and ASGI_UNDER_WSGI.search(start_detail):
+        target = "asgi"
+        evidence.append(_tail(start_detail))
+    if static is not None and static.status == "failed":
+        target = target or ("wsgi" if spec.kind == "asgi" else "asgi")
+        evidence.append(static.detail)
+    if target is None:
+        return None
+    fixed = spec.model_copy(update={"kind": target})
+    current = SERVER_PACKAGE[spec.kind]
+
+    def edit(dockerfile: str) -> str:
+        out = re.sub(rf"^(RUN pip install [^\n]*?) {current}\b", rf"\1 {SERVER_PACKAGE[target]}", dockerfile, flags=re.M)
+        return re.sub(r"^CMD .*$", f"CMD {server_command(fixed)}", out, flags=re.M)
+
+    repair = _repair(files, f"server-{target}", f"Serve the application with {SERVER_PACKAGE[target]} ({target.upper()})",
+                     f"The application object is a {target.upper()} application, but the image starts it with "
+                     f"{current} ({spec.kind.upper()}). The Dockerfile installs and runs {SERVER_PACKAGE[target]} "
+                     "instead; the code is not changed.", edit)
+    if repair is not None:
+        repair.spec_kind = target
+        repair.verification = ["rebuild the image", f"start it with {SERVER_PACKAGE[target]}",
+                               "the health route answers with HTTP 200"]
+    confirmed = bool(start_detail) and (WSGI_UNDER_ASGI.search(start_detail) or ASGI_UNDER_WSGI.search(start_detail))
+    return DeployDiagnosis(stage="startup" if start_detail else "static", outcome=outcome, cause="server_mismatch",
+                           confidence="confirmed" if confirmed else "likely",
+                           title=f"A {target.upper()} application is started with a {spec.kind.upper()} server",
+                           explanation=f"The deployment runs {current}, which speaks {spec.kind.upper()}; the application "
+                                       f"object speaks {target.upper()}, so the server cannot call it.",
+                           evidence=evidence, repair=repair,
+                           next_step=f"Apply the repair: the image installs and starts {SERVER_PACKAGE[target]}.")
 
 
 def _diagnose_write_failure(spec: DeploymentSpec, outcome: str, detail: str, files: dict[str, str],

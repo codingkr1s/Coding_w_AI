@@ -1390,6 +1390,16 @@ class LifecycleMixin:
         sources = self._sources(project)
         spec = await DevOps(self._context(project)).plan(
             design, {p: t for p, t in sources.items() if p.endswith((".py", ".txt")) and not p.startswith("tests/")})
+        # The server interface is decided by the code, not by the plan: a Flask app is WSGI whatever the plan says.
+        # A correction is never silent: it is said here and stays visible as the "server matches" check.
+        from .tools.web_runtime import detect as detect_server
+        runtime_note = ""
+        if spec.kind in ("asgi", "wsgi"):
+            detected, evidence = detect_server(spec.entrypoint, sources)
+            if detected is not None and detected != spec.kind:
+                runtime_note = (f" The plan said {spec.kind.upper()}, but {evidence}; the files serve it as "
+                                f"{detected.upper()}.")
+                spec = spec.model_copy(update={"kind": detected})
         files = render_files(spec, package_name(design), project.meta().name)
         infos = {p: {"kind": "deploy", "layer": "deploy", "elements": [], "requirement_ids": []} for p in files}
         manifest, notes = self._store_files(project, files, infos, overwrite=False, origin="devops", manifest=manifest)
@@ -1403,8 +1413,8 @@ class LifecycleMixin:
         failed = [c for c in report.checks if c.status == "failed"]
         self._phase(project, "deploy", "review", f"{len(files)} files; {len(failed)} static check(s) failed; not built yet")
         self._say(project, "devops", f"I generated {', '.join(sorted(files))} in `app/`. Static checks: "
-                  f"{len(report.checks) - len(failed)} passed, {len(failed)} failed. Validate with a real build in the "
-                  "**Deployment** tab.", kind="artefact", payload={"artefact": "deploy", "notes": notes})
+                  f"{len(report.checks) - len(failed)} passed, {len(failed)} failed.{runtime_note} Validate with a real "
+                  "build in the **Deployment** tab.", kind="artefact", payload={"artefact": "deploy", "notes": notes})
 
     async def _validate_deploy(self, project: Project) -> None:
         report = project.read("deploy", DeployReport)
@@ -1468,8 +1478,11 @@ class LifecycleMixin:
         self._record_change(project, "deploy_repair", repair["title"], {"files": list(before)}, {"files": list(repair["files"])},
                             list(repair["files"]))
         report = project.read("deploy", DeployReport)
+        if repair.get("spec_kind") and report.spec is not None and report.spec.kind != repair["spec_kind"]:
+            # The runtime type is part of the evidence: the static checks, Run & Preview and the next renders read it.
+            report.spec = report.spec.model_copy(update={"kind": repair["spec_kind"]})
         report.repair_history.append({"id": repair_id, "title": repair["title"], "files": list(repair["files"]),
-                                      "ts": time.time(), "previous": before})
+                                      "ts": time.time(), "previous": before, "spec_kind": repair.get("spec_kind", "")})
         project.write("deploy", report, agent="devops", summary=f"repair applied: {repair['title']}"[:200])
         self._say(project, "devops", f"Applied: {repair['title']} ({', '.join(repair['files'])}). Rebuilding and verifying "
                   "again.", kind="approval", payload={"notes": notes})

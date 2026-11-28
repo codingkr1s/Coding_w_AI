@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { affectsRuntime, deployPreviewLink, eventText, historyStep, previewUrl, railIndicator, runView, stripAnsi } from "./runtime.ts";
+import { affectsRuntime, deployPreviewLink, eventText, historyStep, isWebKind, previewUrl, railIndicator, runView, stripAnsi } from "./runtime.ts";
 import type { RuntimeSession, RuntimeStatus } from "./runtimeApi.ts";
 
 const session = (extra: Partial<RuntimeSession> = {}): RuntimeSession => ({
@@ -86,4 +86,11 @@ test("the preview runs on the same host name as Wingman, so the app's cookies wo
   assert.equal(previewUrl("http://127.0.0.1:59558/", "127.0.0.1"), "http://127.0.0.1:59558/");
   assert.equal(previewUrl("http://127.0.0.1:59558/", "wingman.example.org"), "http://127.0.0.1:59558/", "remote hosts are not rewritten");
   assert.equal(previewUrl("not a url", "localhost"), "not a url");
+});
+
+test("WSGI applications (Flask, served by gunicorn) are web apps with a preview, like ASGI", () => {
+  assert.equal(isWebKind("asgi"), true);
+  assert.equal(isWebKind("wsgi"), true);
+  assert.equal(isWebKind("cli"), false);
+  assert.equal(isWebKind(null), false);
 });

@@ -19,16 +19,36 @@ BUILD_TIMEOUT_S = 600
 START_TIMEOUT_S = 40
 
 
+WEB_KINDS = ("asgi", "wsgi")
+# The server installed next to requirements.txt, per web interface.
+SERVER_PACKAGE = {"asgi": "uvicorn", "wsgi": "gunicorn"}
+
+
+def server_command(spec: DeploymentSpec) -> str:
+    """The container CMD (exec form) for the spec's interface.
+
+    WSGI runs under gunicorn with ONE worker process (and a few threads): generated apps often keep their state in
+    memory (one shared game, a session dictionary), which several worker processes would split. uvicorn runs one
+    process by default."""
+    if spec.kind == "asgi":
+        return f'["uvicorn", "{spec.entrypoint}", "--host", "0.0.0.0", "--port", "{spec.port}"]'
+    if spec.kind == "wsgi":
+        return (f'["gunicorn", "--bind", "0.0.0.0:{spec.port}", "--workers", "1", "--threads", "4", '
+                f'"--access-logfile", "-", "{spec.entrypoint}"]')
+    return f'["python", "-m", "{spec.entrypoint}"]'
+
+
 def render_files(spec: DeploymentSpec, package: str, project_name: str) -> dict[str, str]:
     service = re.sub(r"[^a-z0-9-]+", "-", project_name.lower()).strip("-") or "app"
-    if spec.kind == "asgi":
-        cmd = f'["uvicorn", "{spec.entrypoint}", "--host", "0.0.0.0", "--port", "{spec.port}"]'
+    web = spec.kind in WEB_KINDS
+    if web:
+        cmd = server_command(spec)
         expose = f"EXPOSE {spec.port}\n"
         health = (f"HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD python -c "
                   f"\"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:{spec.port}"
                   f"{spec.health_path or '/'}').status == 200 else 1)\"\n")
     else:
-        cmd = f'["python", "-m", "{spec.entrypoint}"]'
+        cmd = server_command(spec)
         expose, health = "", ""
     data = f"VOLUME [\"{spec.data_dir}\"]\n" if spec.data_dir else ""
     if spec.kind == "cli" and spec.data_dir:
@@ -40,7 +60,7 @@ def render_files(spec: DeploymentSpec, package: str, project_name: str) -> dict[
         "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\n"
         "WORKDIR /srv/app\n"
         "COPY requirements.txt ./\n"
-        f"RUN pip install --no-cache-dir -r requirements.txt{' uvicorn' if spec.kind == 'asgi' else ''}\n"
+        f"RUN pip install --no-cache-dir -r requirements.txt{' ' + SERVER_PACKAGE[spec.kind] if web else ''}\n"
         "COPY . .\n"
         + "".join(f"ENV {pair}\n" for pair in spec.env_defaults if "=" in pair and " " not in pair.split("=")[0])
         + "RUN useradd --system --uid 10001 app"
@@ -53,7 +73,7 @@ def render_files(spec: DeploymentSpec, package: str, project_name: str) -> dict[
         "services:\n"
         f"  {service}:\n"
         "    build: .\n"
-        + (f"    ports:\n      - \"{spec.port}:{spec.port}\"\n" if spec.kind == "asgi" else "")
+        + (f"    ports:\n      - \"{spec.port}:{spec.port}\"\n" if web else "")
         + "    env_file:\n      - path: .env\n        required: false\n"
         + (f"    volumes:\n      - app-data:{spec.data_dir}\n" if spec.data_dir else "")
         + "    restart: unless-stopped\n"
@@ -86,7 +106,7 @@ def static_checks(spec: DeploymentSpec, sources: dict[str, str], files: dict[str
                                   detail=found if defined else f"{found} does not define '{attr}'"))
     checks.append(DeployCheck(name="requirements.txt present", status="passed" if "requirements.txt" in sources else "failed",
                               detail="" if "requirements.txt" in sources else "the Dockerfile copies requirements.txt"))
-    if spec.kind != "asgi":
+    if spec.kind not in WEB_KINDS:
         # A command-line tool has no HTTP health route; its evidence is the smoke command run in the container.
         checks.append(DeployCheck(name="health route exists in the code", status="skipped",
                                   detail="not applicable to a command-line tool (the container smoke command is the check)"))
@@ -94,10 +114,28 @@ def static_checks(spec: DeploymentSpec, sources: dict[str, str], files: dict[str
         health_ok = bool(spec.health_path) and any(spec.health_path in t for t in sources.values())
         checks.append(DeployCheck(name="health route exists in the code", status="passed" if health_ok else "failed",
                                   detail=spec.health_path or "no health path declared"))
+        checks.append(server_check(spec, sources))
     docker = files["Dockerfile"]
     checks.append(DeployCheck(name="Dockerfile is non-root and has a CMD",
                               status="passed" if "USER app" in docker and "\nCMD " in docker else "failed"))
     return checks
+
+
+SERVER_CHECK = "server matches the application"
+
+
+def server_check(spec: DeploymentSpec, sources: dict[str, str]) -> DeployCheck:
+    """Does the configured server (uvicorn for ASGI, gunicorn for WSGI) fit the application object? Static, from the
+    code (tools/web_runtime). Undecidable code is reported as skipped with the reason, never guessed."""
+    from .web_runtime import detect
+    detected, evidence = detect(spec.entrypoint, sources)
+    if detected is None:
+        return DeployCheck(name=SERVER_CHECK, status="skipped", detail=f"not determined: {evidence}")
+    if detected == spec.kind:
+        return DeployCheck(name=SERVER_CHECK, status="passed",
+                           detail=f"{evidence}; served with {SERVER_PACKAGE[detected]}")
+    return DeployCheck(name=SERVER_CHECK, status="failed",
+                       detail=f"configured as {spec.kind.upper()} ({SERVER_PACKAGE[spec.kind]}), but {evidence}")
 
 
 def image_tag(image_name: str) -> str:

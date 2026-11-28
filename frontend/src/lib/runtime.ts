@@ -61,6 +61,11 @@ export function eventText(e: RuntimeEvent): string {
  * (launching, running, outdated, failed). Stopped, expired or no session: no mark, the entry stays neutral.
  * It is the preview session's state, never the deployment approval.
  */
+/** A web application (ASGI served by uvicorn, or WSGI served by gunicorn): it has a URL to preview. */
+export function isWebKind(kind: string | null | undefined): boolean {
+  return kind === "asgi" || kind === "wsgi";
+}
+
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
 /** The address the preview iframe loads. The backend publishes the container on 127.0.0.1; when Wingman itself is

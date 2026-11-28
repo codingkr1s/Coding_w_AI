@@ -48,7 +48,9 @@ class TestSuite(BaseModel):
 
 class DeploymentSpec(BaseModel):
     entrypoint: str = Field(description='ASGI/WSGI target "package.module:app", or a module run with python -m.')
-    kind: Literal["asgi", "cli"]
+    kind: Literal["asgi", "wsgi", "cli"] = Field(description=(
+        '"asgi" for ASGI web apps (FastAPI, Starlette, Quart; served with uvicorn), "wsgi" for WSGI web apps (Flask, '
+        'Bottle, Django WSGI; served with gunicorn), "cli" for command-line tools.'))
     port: int = Field(description="Port the service listens on; 0 for CLI tools.")
     health_path: str = Field(description='HTTP path that returns 200 when the service is up, e.g. "/health"; empty for CLI.')
     env_vars: list[str] = Field(description="Environment variable names the application reads.")

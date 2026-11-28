@@ -218,7 +218,10 @@ def test_deployment_files_for_services_and_cli():
     cli_files = deploy.render_files(cli, "tool", "Tool")
     assert 'CMD ["python", "-m", "tool"]' in cli_files["Dockerfile"] and "ports" not in cli_files["docker-compose.yml"]
     checks = deploy.static_checks(spec, {"requirements.txt": "x", "app/main.py": "app = 1\nprint('/health')"}, files)
-    assert all(c.status == "passed" for c in checks)
+    assert all(c.status == "passed" for c in checks if c.name != deploy.SERVER_CHECK)
+    # `app = 1` is no known web framework: the server check says so instead of guessing (tests/test_wsgi_deploy.py)
+    server = next(c for c in checks if c.name == deploy.SERVER_CHECK)
+    assert server.status == "skipped" and "not determined" in server.detail
     bad = deploy.static_checks(spec, {"app/main.py": "x = 1"}, files)
     assert {c.name for c in bad if c.status == "failed"} >= {"entrypoint module exists", "requirements.txt present"}
 

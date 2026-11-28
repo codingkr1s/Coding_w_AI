@@ -2,7 +2,7 @@ import { Copy, Eraser, ExternalLink, Globe, Play, RefreshCw, RotateCcw, ScrollTe
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../lib/api";
-import { eventText, historyStep, previewUrl, runView, stripAnsi } from "../lib/runtime";
+import { eventText, historyStep, isWebKind, previewUrl, runView, stripAnsi } from "../lib/runtime";
 import { runtimeApi, type CommandRun, type RuntimeLogs, type RuntimeSession, type Suggestion } from "../lib/runtimeApi";
 import { useRuntimeContext } from "../lib/useRuntime";
 import { Modal } from "./Modal";
@@ -29,7 +29,7 @@ export function RunPreviewView({ state, actions, goto }: ViewProps) {
   const view = runView(status);
   const running = view.view === "running" || view.view === "outdated";
   const canLaunch = view.view === "ready" || view.view === "stopped" || view.view === "expired" || view.view === "failed";
-  const kindLabel = status?.kind === "cli" ? "Command-line app" : status?.kind === "asgi" ? "Web app" : "Application";
+  const kindLabel = status?.kind === "cli" ? "Command-line app" : isWebKind(status?.kind) ? "Web app" : "Application";
 
   const act = async (fn: () => Promise<unknown>, after?: string) => {
     setActing(true);
@@ -67,7 +67,7 @@ export function RunPreviewView({ state, actions, goto }: ViewProps) {
             )}
             {running && session && (
               <>
-                {session.kind === "asgi" && session.url && (
+                {isWebKind(session.kind) && session.url && (
                   <a href={previewUrl(session.url, window.location.hostname)} target="_blank" rel="noopener noreferrer"
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium text-slate-200 ring-1 ring-inset ring-[var(--line-strong)] hover:bg-[var(--surface-2)]">
                     <ExternalLink className="size-4" aria-hidden /> Open in browser
@@ -95,7 +95,7 @@ export function RunPreviewView({ state, actions, goto }: ViewProps) {
         <Fact label="Application">{meta.name}</Fact>
         <Fact label="Type">
           <span className="inline-flex items-center gap-1">
-            {status?.kind === "asgi" ? <Globe className="size-3.5" aria-hidden /> : <Terminal className="size-3.5" aria-hidden />}
+            {isWebKind(status?.kind) ? <Globe className="size-3.5" aria-hidden /> : <Terminal className="size-3.5" aria-hidden />}
             {kindLabel}
             {status?.entrypoint ? <span className="font-mono"> · {status.entrypoint}</span> : null}
           </span>
@@ -183,13 +183,13 @@ export function RunPreviewView({ state, actions, goto }: ViewProps) {
       {running && session?.kind === "cli" && (
         <CommandConsole key={session.session_id} projectId={projectId} session={session} onRan={load} />
       )}
-      {running && session?.kind === "asgi" && session.url && (
+      {running && session && isWebKind(session.kind) && session.url && (
         <WebPreview key={session.session_id} projectId={projectId} sessionId={session.session_id} url={previewUrl(session.url, window.location.hostname)} appName={meta.name} />
       )}
 
       {status && (
         <div className="mt-5 space-y-2">
-          {session && running && session.kind === "asgi" && <LogsSection projectId={projectId} sessionId={session.session_id} />}
+          {session && running && isWebKind(session.kind) && <LogsSection projectId={projectId} sessionId={session.session_id} />}
           {session && <SessionDetails session={session} deployVersion={meta.versions.deploy ?? 0} limits={status.limits} />}
           {status.events.length > 0 && (
             <Disclosure title="Runtime activity" hint="no AI calls, not part of test evidence">

@@ -61,7 +61,7 @@ class CommandRun(BaseModel):
 class RuntimeSession(BaseModel):
     session_id: str
     project_id: str
-    kind: Literal["cli", "asgi"]
+    kind: Literal["cli", "asgi", "wsgi"]
     state: State = "launching"
     stage: str = ""                       # what launching is doing right now (from the backend, not invented)
     entrypoint: str = ""
@@ -246,7 +246,7 @@ class RuntimeManager:
         if not re.search(r"^USER (?!root\b)\S+", dockerfile, re.M):
             return {"available": False, "reason": "The Dockerfile does not switch to a non-root user. Previews only run "
                     "applications as a non-root user; regenerate or repair the deployment files."}
-        if report.spec.kind not in ("cli", "asgi"):
+        if report.spec.kind not in ("cli", "asgi", "wsgi"):
             return {"available": False, "reason": f"Applications of type '{report.spec.kind}' cannot be previewed yet. "
                     "Run them with `docker compose up --build` in the app/ folder."}
         code, _, err, timed_out = await exec2("docker", "version", "--format", "{{.Server.Version}}", timeout=10)
@@ -297,7 +297,7 @@ class RuntimeManager:
         await self.sweep(project)
         report = project.read("deploy", DeployReport)
         session = self.sessions.get(self._key(project))
-        if session is not None and session.kind == "asgi" and session.state == "running":
+        if session is not None and session.kind in ("asgi", "wsgi") and session.state == "running":
             await self._check_alive(project, session)
         current = content_hash(self._sources(project))
         outdated = bool(session and session.state in ("running", "launching") and session.content_hash
@@ -496,7 +496,7 @@ class RuntimeManager:
                 status = await asyncio.to_thread(_http_status, url + (spec.health_path or "/"))
                 if status < 500:
                     s.url, s.state, s.stage, s.last_activity = url + "/", "running", "", time.time()
-                    self._event(project, "ready", session=s.session_id, kind="asgi", port=port, image=s.image,
+                    self._event(project, "ready", session=s.session_id, kind=s.kind, port=port, image=s.image,
                                 reused=s.reused_image)
                     return
                 last = f"HTTP {status}"
@@ -578,9 +578,9 @@ class RuntimeManager:
         if s.kind == "cli":
             return {"kind": "cli", "commands": [c.model_dump() for c in s.history[-HISTORY:]]}
         if not s.container:
-            return {"kind": "asgi", "stdout": "", "stderr": s.error_output, "note": "The server is not running."}
+            return {"kind": s.kind, "stdout": "", "stderr": s.error_output, "note": "The server is not running."}
         code, out, err, _ = await exec2("docker", "logs", "--tail", "300", "--timestamps", s.container, timeout=15)
-        return {"kind": "asgi", "stdout": out, "stderr": err}
+        return {"kind": s.kind, "stdout": out, "stderr": err}
 
     async def _logs_text(self, container: str) -> str:
         code, out, err, _ = await exec2("docker", "logs", "--tail", "60", container, timeout=15)
