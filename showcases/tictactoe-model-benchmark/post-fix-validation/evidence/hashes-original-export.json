@@ -1,0 +1,52 @@
+{
+ "deepseek": {
+  "README.md": "48c05a6c764fad2c44bef914a041da7a75e9fd682f0af5a7dc5a5ae7369cd5e3",
+  "requirements.txt": "6572407b5858daa06d1e4991be091da283a4930620d9c7424360cc99de0c47bb",
+  "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/conftest.py": "0a691f9c7aea5e1374185e6bda7fa5cc38b814f5bbf0194b86cb42fc5bef14f2",
+  "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/integration/test_app_entry.py": "b2f420ddc24d0e0ae3f35c7f872de7b9f473bd465e1b47b77007aaf64e41ac94",
+  "tests/integration/test_board_page.py": "199e570434eaf821b2f208f1df9ec2cf163f38e3a4aed4c723d5a1ef3e4088f7",
+  "tests/integration/test_gameplay.py": "8ea9b173dd1164d099c2dc95fb4d40acb9697a2b800f297d536c5bcfddfcb499",
+  "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/unit/test_game_service.py": "2ccc5ec9cd08ce17dc71ff40a0bf451ecfc335cf4891cc63a4be0698e5e60da6",
+  "tests/unit/test_structure.py": "51cf074675f9b5d5342d39321dbea8bd76c043924520a854ede255d5c0d8c9ec",
+  "tic_tac_toe_web_game/__init__.py": "1f526e53d633530775a879769eb7dc0380915509a1b25945fe623876a0fe8d45",
+  "tic_tac_toe_web_game/controllers.py": "d316a525a1cf0bab91b4e88d8a05303f6e3a66712fbc1252804707fb5d674070",
+  "tic_tac_toe_web_game/main.py": "fc9d939a6e107459531a805c3a0cc7d22244b692dcd184a360c94a3f05bbf6e3",
+  "tic_tac_toe_web_game/models.py": "69bcdff6a1f32211a77c7c1ccea689f6708e57371d3f4b1065d5046fa83a0e9b",
+  "tic_tac_toe_web_game/services.py": "af9ae043bd1c6028be79f761818b14b26deb99d6e22721806f90c581512f7001",
+  "tic_tac_toe_web_game/templates/board.html": "9bf621f8601408916bddbda1b8f1522fdaf7b8aabe8a364ec0d65fa9167fd57f"
+ },
+ "gemini-flash": {
+  "README.md": "9e23f41f96578fb5d64648fd16913f11096a978b439d094dede804430e43c981",
+  "requirements.txt": "f121a7900257bfdbe65c6cd90efc023f303c6d10c41c6b02855be8b0bf87e2a0",
+  "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/conftest.py": "0a691f9c7aea5e1374185e6bda7fa5cc38b814f5bbf0194b86cb42fc5bef14f2",
+  "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/integration/test_game_api.py": "d8b69891b5c64239cf8d5a690407f02bcb5283185203d9c7630c15332e724125",
+  "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/unit/test_game_service.py": "d8ad3ffbde8ef8259f63250e5f6cfc7d6c6114b5d0d1f833f942dc863538a994",
+  "tic_tac_toe_global_web_app/__init__.py": "e207aa1f1cd1d1d9db6df9cf946775942db018bb43125f2d2f41de738582c675",
+  "tic_tac_toe_global_web_app/controllers.py": "e9c114a54acb1b33eb75d02b285ff5703a1a5806137ef9b62881b6d8ed341d7c",
+  "tic_tac_toe_global_web_app/main.py": "d0e73c0b32eba59600d2731951fadf1ea6d0ed89fb301779d18d5736a35142f5",
+  "tic_tac_toe_global_web_app/models.py": "d37dbea66fe9b938892ee005ac68226f6652ba9556e496eb6860f6cfe14d5945",
+  "tic_tac_toe_global_web_app/services.py": "73454e66c2949ebde71ddff938fb42580ae74c073e58a7af9e2465989da4cdfd"
+ },
+ "gemini-pro": {
+  "README.md": "a2b84027546f36c2cdd3b2046d0dea51a9dad8b912637c78f88e0a44212b017e",
+  "requirements.txt": "9c42807713ece7e1253d9fa5b63dca1a2b70adc542e497ee7cf7dd09dde3ea9d",
+  "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/conftest.py": "0a691f9c7aea5e1374185e6bda7fa5cc38b814f5bbf0194b86cb42fc5bef14f2",
+  "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/integration/test_api.py": "0591eb87f525c3bcb109ebb1f90a22834911465f1d5d39b92ea4cffb78518634",
+  "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/unit/test_game.py": "a98c2b9d83cf8ab23441767a66747cd82caac2de6bd5637466e3285399751a0e",
+  "tic_tac_toe_web_game/__init__.py": "0c80ac8860cbc7ad8c73947fc8a0b6849188631e91bd635f30e8e1d569799abf",
+  "tic_tac_toe_web_game/controllers.py": "5b5ebff479d1bb6f46280fcecb6fa2a52796f9a059d79460a95d4044953d438c",
+  "tic_tac_toe_web_game/main.py": "395419569141f38c7c1ec0b9b65b37cdfd8ac6b74a5866d909b4c2f3bc700b5e",
+  "tic_tac_toe_web_game/models.py": "3bba091f1565d2c644d559eaa1077fbd05fb7527cbd905b86dc1b559506fa091",
+  "tic_tac_toe_web_game/repositories.py": "b94cdda08d965a39c87ac85d91bda2f56c639504f4c725eb5f05096c67ed4a54",
+  "tic_tac_toe_web_game/services.py": "eae92a60a75d03dadc5964b4f9d271d7ac6b4d0d9fafafe4f15dff2b0d9ec109"
+ }
+}

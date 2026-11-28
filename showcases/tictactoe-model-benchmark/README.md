@@ -5,6 +5,8 @@ surrounding workflow (Wingman) stays the same?
 
 **Results and the slide table:** [`results-summary.md`](results-summary.md).
 
+**Post-fix validation:** after the benchmark, Wingman's WSGI deployment defect was fixed (`904e623`, `52de990`). The three ORIGINAL applications were then deployed and tested again, with no regeneration and no LLM calls: [`post-fix-validation/`](post-fix-validation/) (final slide table in [`post-fix-validation/presentation-table.md`](post-fix-validation/presentation-table.md)). The original results in this folder are unchanged.
+
 | Project id | Model | Independent tests | Cost | Maintenance |
 |---|---|---|---|---|
 | `benchmark-tictactoe-deepseek` | `deepseek/deepseek-v4.1-flash-1017` | 0/16 (deployment does not start; 16/16 supplementary) | $0.11 | FAIL |

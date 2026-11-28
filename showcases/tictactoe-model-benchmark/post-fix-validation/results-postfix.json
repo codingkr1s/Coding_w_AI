@@ -1,0 +1,250 @@
+{
+ "original_benchmark_wingman_commit": "e9ba763",
+ "post_fix_wingman_commit": "52de990",
+ "runs": {
+  "deepseek": {
+   "label": "DeepSeek V4.1 Flash",
+   "model": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "project_id": "benchmark-tictactoe-deepseek",
+   "original": {
+    "independent_tests_final": {
+     "passed": 0,
+     "failed": 0,
+     "not_executed": 16,
+     "total": 16
+    },
+    "independent_tests_supplementary_wsgi": {
+     "passed": 16,
+     "failed": 0,
+     "not_executed": 0,
+     "total": 16
+    },
+    "deployment_verified_final": false,
+    "minutes_full_p1_p7": 20.3,
+    "minutes_to_initial_acceptance_protocol_end": 15.6,
+    "cost_usd_total": 0.1133,
+    "cost_usd_initial": 0.1002,
+    "cost_usd_maintenance": 0.0131,
+    "repair_attempts": 1,
+    "maintenance_outcome": "FAIL",
+    "generated_tests_baseline": {
+     "passed": 59,
+     "failed": 1,
+     "error": 0,
+     "skipped": 0
+    },
+    "generated_tests_final": {
+     "passed": 60,
+     "failed": 0,
+     "error": 0,
+     "skipped": 0
+    },
+    "framework": "Flask (WSGI)"
+   },
+   "post_fix": {
+    "deploy_as_originally_configured": {
+     "kind": "asgi",
+     "verified": false,
+     "outcome": "Image built. Application startup failed.",
+     "diagnosis": {
+      "cause": "server_mismatch",
+      "confidence": "confirmed",
+      "title": "A WSGI application is started with a ASGI server"
+     }
+    },
+    "deterministic_repair": {
+     "title": "Serve the application with gunicorn (WSGI)",
+     "ai_needed": false,
+     "spec_kind": "wsgi"
+    },
+    "deploy_final": {
+     "kind": "wsgi",
+     "verified": true,
+     "outcome": "Image built, the application started and answered."
+    },
+    "run_and_preview": {
+     "state": "running",
+     "kind": "wsgi"
+    },
+    "acceptance_gameplay_A1_A12": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 0,
+     "total": 12
+    },
+    "acceptance_maintenance_A13_A16": {
+     "passed": 4,
+     "failed": 0,
+     "not_executed": 0,
+     "total": 4
+    },
+    "acceptance_all": {
+     "passed": 16,
+     "failed": 0,
+     "not_executed": 0,
+     "total": 16
+    },
+    "adapter": "runs\\deepseek\\adapter.json",
+    "llm_calls_during_validation": 0,
+    "app_and_tests_unchanged": true,
+    "files_compared": 17,
+    "validation_minutes": 2.32,
+    "maintenance_feature_verified": true
+   }
+  },
+  "gemini-flash": {
+   "label": "Gemini 3 Flash",
+   "model": "gemini:gemini-3-flash-preview",
+   "project_id": "benchmark-tictactoe-gemini-flash",
+   "original": {
+    "independent_tests_final": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 4,
+     "total": 16
+    },
+    "independent_tests_supplementary_wsgi": null,
+    "deployment_verified_final": true,
+    "minutes_full_p1_p7": 22.1,
+    "minutes_to_initial_acceptance_protocol_end": 16.8,
+    "cost_usd_total": 0.5807,
+    "cost_usd_initial": 0.4555,
+    "cost_usd_maintenance": 0.1253,
+    "repair_attempts": 24,
+    "maintenance_outcome": "FAIL",
+    "generated_tests_baseline": {
+     "passed": 3,
+     "failed": 6,
+     "error": 0,
+     "skipped": 0
+    },
+    "generated_tests_final": {
+     "passed": 3,
+     "failed": 6,
+     "error": 0,
+     "skipped": 0
+    },
+    "framework": "FastAPI (ASGI)"
+   },
+   "post_fix": {
+    "deploy_as_originally_configured": {
+     "kind": "asgi",
+     "verified": true,
+     "outcome": "Image built, the application started and answered.",
+     "diagnosis": null
+    },
+    "deterministic_repair": null,
+    "deploy_final": {
+     "kind": "asgi",
+     "verified": true,
+     "outcome": "Image built, the application started and answered."
+    },
+    "run_and_preview": {
+     "state": "running",
+     "kind": "asgi"
+    },
+    "acceptance_gameplay_A1_A12": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 0,
+     "total": 12
+    },
+    "acceptance_maintenance_A13_A16": {
+     "passed": 0,
+     "failed": 0,
+     "not_executed": 4,
+     "total": 4
+    },
+    "acceptance_all": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 4,
+     "total": 16
+    },
+    "adapter": null,
+    "llm_calls_during_validation": 0,
+    "app_and_tests_unchanged": true,
+    "files_compared": 13,
+    "validation_minutes": 1.44,
+    "maintenance_feature_verified": false
+   }
+  },
+  "gemini-pro": {
+   "label": "Gemini 3.1 Pro (replaces 3 Pro)",
+   "model": "gemini:gemini-3.1-pro-preview",
+   "project_id": "benchmark-tictactoe-gemini-pro",
+   "original": {
+    "independent_tests_final": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 4,
+     "total": 16
+    },
+    "independent_tests_supplementary_wsgi": null,
+    "deployment_verified_final": true,
+    "minutes_full_p1_p7": 43.1,
+    "minutes_to_initial_acceptance_protocol_end": 34.6,
+    "cost_usd_total": 1.6318,
+    "cost_usd_initial": 1.4264,
+    "cost_usd_maintenance": 0.2054,
+    "repair_attempts": 0,
+    "maintenance_outcome": "FAIL",
+    "generated_tests_baseline": {
+     "passed": 0,
+     "failed": 0,
+     "error": 0,
+     "skipped": 0
+    },
+    "generated_tests_final": {
+     "passed": 0,
+     "failed": 0,
+     "error": 0,
+     "skipped": 0
+    },
+    "framework": "FastAPI (ASGI)"
+   },
+   "post_fix": {
+    "deploy_as_originally_configured": {
+     "kind": "asgi",
+     "verified": true,
+     "outcome": "Image built, the application started and answered.",
+     "diagnosis": null
+    },
+    "deterministic_repair": null,
+    "deploy_final": {
+     "kind": "asgi",
+     "verified": true,
+     "outcome": "Image built, the application started and answered."
+    },
+    "run_and_preview": {
+     "state": "running",
+     "kind": "asgi"
+    },
+    "acceptance_gameplay_A1_A12": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 0,
+     "total": 12
+    },
+    "acceptance_maintenance_A13_A16": {
+     "passed": 0,
+     "failed": 0,
+     "not_executed": 4,
+     "total": 4
+    },
+    "acceptance_all": {
+     "passed": 12,
+     "failed": 0,
+     "not_executed": 4,
+     "total": 16
+    },
+    "adapter": null,
+    "llm_calls_during_validation": 0,
+    "app_and_tests_unchanged": true,
+    "files_compared": 14,
+    "validation_minutes": 1.29,
+    "maintenance_feature_verified": false
+   }
+  }
+ }
+}

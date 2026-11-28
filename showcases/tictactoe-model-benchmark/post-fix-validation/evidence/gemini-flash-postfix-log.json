@@ -1,0 +1,94 @@
+[
+ {
+  "ts": 1795867896.0610514,
+  "time": "2026-11-28 13:11:36",
+  "step": "start",
+  "wingman_commit": "52de990",
+  "llm_calls_before": 61
+ },
+ {
+  "ts": 1795867906.3755155,
+  "time": "2026-11-28 13:11:46",
+  "step": "deploy validate (as originally configured)",
+  "status": {
+   "stage": "verified",
+   "label": "Deployment verified",
+   "current": true,
+   "reason": "",
+   "changed": [],
+   "outcome": "Image built, the application started and answered.",
+   "verified": true,
+   "approved": false
+  },
+  "kind": "asgi",
+  "verified": true,
+  "outcome": "Image built, the application started and answered.",
+  "checks": [
+   [
+    "entrypoint module exists",
+    "passed",
+    "tic_tac_toe_global_web_app/main.py"
+   ],
+   [
+    "requirements.txt present",
+    "passed",
+    ""
+   ],
+   [
+    "health route exists in the code",
+    "passed",
+    "/health"
+   ],
+   [
+    "server matches the application",
+    "passed",
+    "tic_tac_toe_global_web_app/main.py: `app = create_app()` and create_app() creates a FastAPI application (ASGI); served with uvicorn"
+   ],
+   [
+    "Dockerfile is non-root and has a CMD",
+    "passed",
+    ""
+   ],
+   [
+    "docker build",
+    "passed",
+    "wingman-benchmark-tictactoe-gemini-flash:check"
+   ],
+   [
+    "container starts and answers",
+    "passed",
+    "GET /health -> 200"
+   ]
+  ],
+  "diagnosis": null,
+  "repair_id": null
+ },
+ {
+  "ts": 1795867915.5110245,
+  "time": "2026-11-28 13:11:55",
+  "step": "Run & Preview launch",
+  "http": 202,
+  "state": "running",
+  "kind": "asgi",
+  "url": "http://127.0.0.1:56485/",
+  "error": ""
+ },
+ {
+  "ts": 1795867973.2692194,
+  "time": "2026-11-28 13:12:53",
+  "step": "acceptance suite (frozen, A1-A16)",
+  "adapter": null,
+  "summary": "12/16 passed (4 not executed)"
+ },
+ {
+  "ts": 1795867980.1140687,
+  "time": "2026-11-28 13:13:00",
+  "step": "end",
+  "llm_calls_after": 61,
+  "llm_calls_during_validation": 0,
+  "app_and_tests_unchanged": true,
+  "files_compared": 13,
+  "changed": [],
+  "duration_min": 1.44
+ }
+]
