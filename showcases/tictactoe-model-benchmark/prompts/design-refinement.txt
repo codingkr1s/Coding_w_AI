@@ -1,0 +1,1 @@
+Refine the design so that one class owns the complete processing of a move in a single method: validate the square, place the mark, determine win or draw, and switch the turn only when the game continues. Change nothing else.

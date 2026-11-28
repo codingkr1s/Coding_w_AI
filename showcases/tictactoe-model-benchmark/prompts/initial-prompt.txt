@@ -1,0 +1,9 @@
+Build a simple, modern Tic-Tac-Toe web game for two players on the same device.
+
+Use a 3×3 board with alternating X/O turns, win and draw detection, invalid move prevention, and a restart button.
+
+Keep the architecture extremely simple, ideally 1–3 classes, with minimal Python game logic and a clean browser interface.
+
+No database, accounts, AI opponent, multiplayer networking, or unnecessary components.
+
+The game must be easy to test, deploy, and modify later. Do not add statistics or a move counter yet.

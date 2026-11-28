@@ -1,0 +1,83 @@
+{
+ "checked_at": "2026-11-28 10:50:15",
+ "results": [
+  {
+   "provider": "openrouter",
+   "model": "deepseek/deepseek-v4.1-flash-1017",
+   "schema": "RequirementsDoc",
+   "valid": true,
+   "served_by": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "stop": "end_turn",
+   "input_tokens": 579,
+   "output_tokens": 1032,
+   "usd": 0.000847,
+   "cost_known": true,
+   "seconds": 3.9
+  },
+  {
+   "provider": "openrouter",
+   "model": "deepseek/deepseek-v4.1-flash-1017",
+   "schema": "Diagnosis",
+   "valid": true,
+   "served_by": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+   "stop": "end_turn",
+   "input_tokens": 1797,
+   "output_tokens": 490,
+   "usd": 0.000565,
+   "cost_known": true,
+   "seconds": 3.7
+  },
+  {
+   "provider": "gemini",
+   "model": "gemini-3-flash-preview",
+   "schema": "RequirementsDoc",
+   "valid": true,
+   "served_by": "gemini:gemini-3-flash-preview",
+   "stop": "end_turn",
+   "input_tokens": 54,
+   "output_tokens": 1310,
+   "usd": 0.003957,
+   "cost_known": true,
+   "seconds": 6.6
+  },
+  {
+   "provider": "gemini",
+   "model": "gemini-3-flash-preview",
+   "schema": "Diagnosis",
+   "valid": true,
+   "served_by": "gemini:gemini-3-flash-preview",
+   "stop": "end_turn",
+   "input_tokens": 55,
+   "output_tokens": 292,
+   "usd": 0.000904,
+   "cost_known": true,
+   "seconds": 2.1
+  },
+  {
+   "provider": "gemini",
+   "model": "gemini-3.1-pro-preview",
+   "schema": "RequirementsDoc",
+   "valid": true,
+   "served_by": "gemini:gemini-3.1-pro-preview",
+   "stop": "end_turn",
+   "input_tokens": 54,
+   "output_tokens": 1104,
+   "usd": 0.013356,
+   "cost_known": true,
+   "seconds": 9.8
+  },
+  {
+   "provider": "gemini",
+   "model": "gemini-3.1-pro-preview",
+   "schema": "Diagnosis",
+   "valid": true,
+   "served_by": "gemini:gemini-3.1-pro-preview",
+   "stop": "end_turn",
+   "input_tokens": 55,
+   "output_tokens": 396,
+   "usd": 0.004862,
+   "cost_known": true,
+   "seconds": 5.0
+  }
+ ]
+}
