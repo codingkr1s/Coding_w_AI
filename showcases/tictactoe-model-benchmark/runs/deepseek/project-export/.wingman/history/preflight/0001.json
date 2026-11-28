@@ -1,0 +1,39 @@
+{
+  "checked_at": 1795860899.9285247,
+  "image": "wingman-sandbox:1",
+  "environment": "base",
+  "python": "3.12.16",
+  "declared": [
+    "flask",
+    "pytest"
+  ],
+  "third_party": {
+    "flask": [
+      "tic_tac_toe_web_game/controllers.py"
+    ],
+    "pytest": [
+      "tests/integration/test_app_entry.py",
+      "tests/integration/test_board_page.py",
+      "tests/integration/test_gameplay.py",
+      "tests/unit/test_game_service.py",
+      "tests/unit/test_structure.py"
+    ]
+  },
+  "issues": [
+    {
+      "kind": "not_installed",
+      "severity": "blocking",
+      "module": "flask",
+      "distribution": "flask",
+      "files": [
+        "tic_tac_toe_web_game/controllers.py"
+      ],
+      "detail": "requirements.txt declares flask, but the test environment does not have it."
+    }
+  ],
+  "installable": [
+    "flask",
+    "pytest"
+  ],
+  "ok": false
+}

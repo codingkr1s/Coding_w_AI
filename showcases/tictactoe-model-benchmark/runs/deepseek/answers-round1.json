@@ -1,0 +1,24 @@
+{
+ "answers": [
+  {
+   "question_id": "Q1",
+   "answer": "Server-rendered HTML with form POSTs and redirects (no JS)"
+  },
+  {
+   "question_id": "Q2",
+   "answer": "One global in-memory game shared by all visitors"
+  },
+  {
+   "question_id": "Q3",
+   "answer": "Status message plus highlight of the three winning cells"
+  },
+  {
+   "question_id": "Q4",
+   "answer": "pytest unit tests for the game logic only"
+  },
+  {
+   "question_id": "Q5",
+   "answer": "Plain hand-written CSS served by the app, no external requests"
+  }
+ ]
+}

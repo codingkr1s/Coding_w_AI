@@ -1,0 +1,12 @@
+{
+ "answers": [
+  {
+   "question_id": "Q6",
+   "answer": "Inline error message above the board, board unchanged"
+  },
+  {
+   "question_id": "Q7",
+   "answer": "Always visible and always resets the game"
+  }
+ ]
+}

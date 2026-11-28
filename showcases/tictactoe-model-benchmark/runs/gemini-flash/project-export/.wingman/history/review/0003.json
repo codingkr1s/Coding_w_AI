@@ -1,0 +1,73 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-10 (Minimal Latency) is not addressed by any design element or decision.",
+      "elements": [
+        "REQ-10"
+      ],
+      "suggestion": "Reference it from the component or design decision that satisfies it.",
+      "source": "rule",
+      "rule": "unaddressed-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-2",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-1 (Get game state) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-1"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    }
+  ],
+  "summary": "Rule-based checks: 0 error(s), 1 warning(s).",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-2"
+    ],
+    "REQ-3": [
+      "UC-2"
+    ],
+    "REQ-4": [
+      "UC-2"
+    ],
+    "REQ-5": [
+      "UC-2"
+    ],
+    "REQ-6": [
+      "UC-3"
+    ],
+    "REQ-7": [
+      "UC-1"
+    ],
+    "REQ-8": [],
+    "REQ-9": [],
+    "REQ-10": [],
+    "REQ-11": [
+      "UC-2"
+    ]
+  },
+  "unchanged_fixes": {},
+  "ai_design_version": 3,
+  "ai_reviewed_at": 1795861924.869137,
+  "closed": [],
+  "reconciled": {}
+}

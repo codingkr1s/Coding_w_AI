@@ -1,0 +1,16 @@
+{
+ "answers": [
+  {
+   "question_id": "Q1",
+   "answer": "Vanilla JavaScript frontend communicating with a Python REST API"
+  },
+  {
+   "question_id": "Q2",
+   "answer": "Use an in-memory dictionary mapped to browser session IDs (supports multiple concurrent games)"
+  },
+  {
+   "question_id": "Q3",
+   "answer": "Custom minimal CSS"
+  }
+ ]
+}

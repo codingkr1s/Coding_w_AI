@@ -1,0 +1,74 @@
+design version 2 | classes 7 | sequences 2 | relationships 6
+
+enum PlayerSymbol  reqs=['REQ-1', 'REQ-2']
+   attrs: 
+
+enum GameStatus  reqs=['REQ-5', 'REQ-6']
+   attrs: 
+
+entity GameSession  reqs=['REQ-1', 'REQ-8', 'REQ-11', 'REQ-12']
+   attrs: session_id, board, current_turn, status, last_activity
+
+value MoveRequest  reqs=['REQ-3']
+   attrs: position
+
+repository SessionRepository  reqs=['REQ-8', 'REQ-11', 'REQ-12']
+   attrs: sessions
+   get_session(session_id) -> GameSession | None: Retrieves a session by ID if it exists.
+   save_session(session) -> None: Saves or updates a session in memory.
+   cleanup_inactive_sessions(timeout_minutes) -> None: Removes sessions with last_activity older than the timeout.
+
+service GameService  reqs=['REQ-1', 'REQ-2', 'REQ-3', 'REQ-4', 'REQ-5', 'REQ-6', 'REQ-7']
+   attrs: 
+   get_or_create_game(session_id) -> GameSession: Fetches an existing game or creates a new one.
+   make_move(session_id, position) -> GameSession: Attempts to apply a move. Raises error if invalid.
+   restart_game(session_id) -> GameSession: Resets the board and sets turn to X.
+   _check_win(board) -> str | None: Internal rule to determine if there is a winner.
+   _check_draw(board) -> bool: Internal rule to determine if board is full without a winner.
+
+controller GameController  reqs=['REQ-9']
+   attrs: 
+   get_game(session_id) -> GameSession: Endpoint to retrieve game state.
+   play_move(session_id, move) -> GameSession: Endpoint to submit a move.
+   reset_game(session_id) -> GameSession: Endpoint to restart the game.
+
+SEQ-1 Initialize or Resume Session
+   call   Player -> Frontend: load page()
+   call   Frontend -> GameController: get_game(session_id)
+   call   GameController -> GameService: get_or_create_game(session_id)
+   call   GameService -> SessionRepository: get_session(session_id)
+   return SessionRepository -> GameService: session | None
+   alt    GameService -> : session not found or session_id is None
+   create GameService -> GameSession: new GameSession()
+   call   GameService -> SessionRepository: save_session(session)
+   return SessionRepository -> GameService: None
+   end    GameService -> : 
+   return GameService -> GameController: GameSession
+   return GameController -> Frontend: 200 OK (session data)
+   return Frontend -> Player: display empty or existing board
+
+SEQ-2 Play Turn with Validation and Win Check
+   call   Player -> Frontend: click cell(position)
+   call   Frontend -> GameController: play_move(session_id, move)
+   call   GameController -> GameService: make_move(session_id, position)
+   call   GameService -> SessionRepository: get_session(session_id)
+   return SessionRepository -> GameService: GameSession
+   alt    GameService -> : cell occupied or game not IN_PROGRESS
+   return GameService -> GameController: ValueError
+   return GameController -> Frontend: 400 Bad Request
+   else   GameService -> : valid move
+   note   GameService -> : Update board & toggle turn
+   call   GameService -> GameService: _check_win(board)
+   return GameService -> GameService: winner | None
+   call   GameService -> SessionRepository: save_session(session)
+   return SessionRepository -> GameService: None
+   return GameService -> GameController: GameSession
+   return GameController -> Frontend: 200 OK (updated state)
+   end    GameService -> : 
+   return Frontend -> Player: update board UI
+
+blocking: 0 | groups:
+   ai-review:L-1 | warning | The backend expects `session_id` as a required string in `get_game` and `get_or_create_game`
+   ai-review:L-2 | warning | The 'Play Turn' sequence does not evaluate draw conditions if a win is not detected
+   ai-review:L-3 | warning | There is no background task, timer, or scheduler class modeled to actually trigger the session cleanup logic
+   missing-sequence | info | 2 use cases without a sequence diagram

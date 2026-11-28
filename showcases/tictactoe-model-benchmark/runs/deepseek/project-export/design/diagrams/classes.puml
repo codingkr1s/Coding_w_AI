@@ -1,0 +1,72 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+skinparam classAttributeIconSize 0
+hide empty members
+enum "GameStatus" as C_GameStatus [[#wm:class:GameStatus]] {
+  IN_PROGRESS
+  X_WINS
+  O_WINS
+  DRAW
+}
+class "Game" as C_Game <<entity>> [[#wm:class:Game]] {
+  + board: list[str]
+  + current_mark: str
+  + status: GameStatus
+  + winning_line: list[int] | None
+  + move_count: int
+  + reset(): None
+  + set_mark(cell: int, mark: str): None
+  + switch_turn(): None
+  + set_winner(line: list[int], mark: str): None
+  + set_draw(): None
+}
+class "GameService" as C_GameService <<service>> [[#wm:class:GameService]] {
+  - game: Game
+  + get_game(): Game
+  + place_mark(cell: str | None): str | None
+  + restart(): None
+}
+class "BoardController" as C_BoardController <<controller>> [[#wm:class:BoardController]] {
+  - service: GameService
+  + index(): str
+  + move(cell: str | None): Response
+  + restart(): Response
+  + flash_error(message: str): None
+}
+C_BoardController "1" --> "1" C_GameService : delegates to
+C_GameService "1" *-- "1" C_Game : owns
+C_Game "1" --> "1" C_GameStatus : has status
+@enduml

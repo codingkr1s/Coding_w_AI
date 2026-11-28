@@ -1,0 +1,81 @@
+{
+  "id": "benchmark-tictactoe-deepseek",
+  "name": "benchmark-tictactoe-deepseek",
+  "description": "Build a simple, modern Tic-Tac-Toe web game for two players on the same device.\n\nUse a 3×3 board with alternating X/O turns, win and draw detection, invalid move prevention, and a restart button.\n\nKeep the architecture extremely simple, ideally 1–3 classes, with minimal Python game logic and a clean browser interface.\n\nNo database, accounts, AI opponent, multiplayer networking, or unnecessary components.\n\nThe game must be easy to test, deploy, and modify later. Do not add statistics or a move counter yet.",
+  "created_at": 1795860232.139438,
+  "phases": {
+    "requirements": {
+      "status": "approved",
+      "updated_at": 1795860382.711879,
+      "note": "Version 3 approved"
+    },
+    "design": {
+      "status": "approved",
+      "updated_at": 1795861255.6228356,
+      "note": "Version 2 approved with CH-1"
+    },
+    "refinement": {
+      "status": "approved",
+      "updated_at": 1795861255.6405838,
+      "note": "Design approved"
+    },
+    "code": {
+      "status": "approved",
+      "updated_at": 1795861298.1434326,
+      "note": "Updated by CH-1"
+    },
+    "tests": {
+      "status": "review",
+      "updated_at": 1795861373.18888,
+      "note": "60 passed"
+    },
+    "deploy": {
+      "status": "failed",
+      "updated_at": 1795861442.7294075,
+      "note": "Image built. Application startup failed."
+    },
+    "maintenance": {
+      "status": "approved",
+      "updated_at": 1795861304.0615919,
+      "note": "Code and design are in sync (structure)"
+    }
+  },
+  "cost": {
+    "usd": 0.11325999999999999,
+    "input_tokens": 116143,
+    "output_tokens": 148563,
+    "calls": 22,
+    "cached": 0,
+    "uncertain": false
+  },
+  "versions": {
+    "clarifications": 4,
+    "requirements": 3,
+    "design": 2,
+    "review": 2,
+    "code": 5,
+    "drift": 9,
+    "preflight": 7,
+    "testrun": 5,
+    "proposal": 4,
+    "deploy": 4
+  },
+  "approved_versions": {
+    "requirements": 3,
+    "design": 2,
+    "code": 5,
+    "tests": 4,
+    "deploy": 2
+  },
+  "basis": {
+    "design": 3,
+    "code": 2,
+    "tests": 2
+  },
+  "job": null,
+  "last_failure": null,
+  "repair_attempts": 0,
+  "budget": {},
+  "fallback_policy": "disabled",
+  "fallback_consent": null
+}

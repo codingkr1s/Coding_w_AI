@@ -1,0 +1,204 @@
+{
+ "deepseek": {
+  "label": "DeepSeek V4.1 Flash",
+  "model": "openrouter:deepseek/deepseek-v4.1-flash-1017",
+  "project_id": "benchmark-tictactoe-deepseek",
+  "independent_tests_final": {
+   "passed": 0,
+   "failed": 0,
+   "not_executed": 16,
+   "total": 16
+  },
+  "independent_tests_initial": {
+   "passed": 0,
+   "failed": 0,
+   "not_executed": 12,
+   "total": 12
+  },
+  "independent_tests_supplementary_wsgi": {
+   "passed": 16,
+   "failed": 0,
+   "not_executed": 0,
+   "total": 16
+  },
+  "deployment_verified_initial": false,
+  "deployment_verified_final": false,
+  "minutes_to_first_acceptance_result": 15.6,
+  "minutes_to_initial_acceptance_protocol_end": 15.6,
+  "minutes_full_p1_p7": 20.3,
+  "cost_usd_initial": 0.1002,
+  "cost_usd_total": 0.1133,
+  "cost_usd_maintenance": 0.0131,
+  "llm_calls_total": 22,
+  "input_tokens_total": 116143,
+  "output_tokens_total": 148563,
+  "repair_attempts": 1,
+  "repair_attempt_outcomes": {
+   "improvement": 1
+  },
+  "repair_sessions": 1,
+  "validated_repairs_applied": 1,
+  "maintenance_outcome": "FAIL",
+  "clarification_rounds": 2,
+  "clarification_questions": 7,
+  "requirements_count": 19,
+  "requirements_versions": 3,
+  "uml_classes_initial": 4,
+  "uml_classes_final": 4,
+  "design_versions": 2,
+  "source_files": 6,
+  "test_files": 9,
+  "generated_tests_baseline": {
+   "passed": 59,
+   "failed": 1,
+   "error": 0,
+   "skipped": 0
+  },
+  "generated_tests_final": {
+   "passed": 60,
+   "failed": 0,
+   "error": 0,
+   "skipped": 0
+  },
+  "framework": "Flask (WSGI)",
+  "operator_marks": [
+   "P3 decision: no refinement needed (GameService.place_mark processes a move completely, SEQ-2); blocking findings: 0",
+   "P5 recovery: Prepare environment (Wingman's deterministic recovery for a declared dependency missing from the base sandbox)",
+   "BASELINE recorded",
+   "P6: deployment validation FAILED (WSGI Flask app started with uvicorn as ASGI); Wingman offers no deterministic repair (repair: null) -> per protocol no regeneration",
+   "ACCEPTANCE initial done (app not startable in the deployed image)",
+   "INITIAL DEVELOPMENT END (cost snapshot)",
+   "RUN END"
+  ]
+ },
+ "gemini-flash": {
+  "label": "Gemini 3 Flash",
+  "model": "gemini:gemini-3-flash-preview",
+  "project_id": "benchmark-tictactoe-gemini-flash",
+  "independent_tests_final": {
+   "passed": 12,
+   "failed": 0,
+   "not_executed": 4,
+   "total": 16
+  },
+  "independent_tests_initial": {
+   "passed": 12,
+   "failed": 0,
+   "not_executed": 0,
+   "total": 12
+  },
+  "independent_tests_supplementary_wsgi": null,
+  "deployment_verified_initial": true,
+  "deployment_verified_final": true,
+  "minutes_to_first_acceptance_result": 14.3,
+  "minutes_to_initial_acceptance_protocol_end": 16.8,
+  "minutes_full_p1_p7": 22.1,
+  "cost_usd_initial": 0.4555,
+  "cost_usd_total": 0.5807,
+  "cost_usd_maintenance": 0.1253,
+  "llm_calls_total": 61,
+  "input_tokens_total": 168982,
+  "output_tokens_total": 165408,
+  "repair_attempts": 24,
+  "repair_attempt_outcomes": {
+   "no_fix": 10,
+   "invalid_candidate": 14
+  },
+  "repair_sessions": 2,
+  "validated_repairs_applied": 0,
+  "maintenance_outcome": "FAIL",
+  "clarification_rounds": 2,
+  "clarification_questions": 6,
+  "requirements_count": 11,
+  "requirements_versions": 3,
+  "uml_classes_initial": 4,
+  "uml_classes_final": 4,
+  "design_versions": 4,
+  "source_files": 5,
+  "test_files": 6,
+  "generated_tests_baseline": {
+   "passed": 3,
+   "failed": 6,
+   "error": 0,
+   "skipped": 0
+  },
+  "generated_tests_final": {
+   "passed": 3,
+   "failed": 6,
+   "error": 0,
+   "skipped": 0
+  },
+  "framework": "FastAPI (ASGI)",
+  "operator_marks": [
+   "P3 decision: refinement needed (execute_move does not specify draw detection or that the turn switches only when the game continues; review L-3)",
+   "P5 end: session 1 produced no validated improvement -> stop per protocol (3/9). Root cause observed by operator (not acted on): POST /move takes query params, tests send JSON body (422); the model's edits quoted code that does not exist (row_idx, MoveRequest)",
+   "ACCEPTANCE initial done",
+   "ACCEPTANCE initial done (re-run with the robust-click harness; first attempt crashed in the harness)",
+   "INITIAL DEVELOPMENT END (cost snapshot)",
+   "RUN END"
+  ]
+ },
+ "gemini-pro": {
+  "label": "Gemini 3.1 Pro (replaces 3 Pro)",
+  "model": "gemini:gemini-3.1-pro-preview",
+  "project_id": "benchmark-tictactoe-gemini-pro",
+  "independent_tests_final": {
+   "passed": 12,
+   "failed": 0,
+   "not_executed": 4,
+   "total": 16
+  },
+  "independent_tests_initial": {
+   "passed": 12,
+   "failed": 0,
+   "not_executed": 0,
+   "total": 12
+  },
+  "independent_tests_supplementary_wsgi": null,
+  "deployment_verified_initial": true,
+  "deployment_verified_final": true,
+  "minutes_to_first_acceptance_result": 34.6,
+  "minutes_to_initial_acceptance_protocol_end": 34.6,
+  "minutes_full_p1_p7": 43.1,
+  "cost_usd_initial": 1.4264,
+  "cost_usd_total": 1.6318,
+  "cost_usd_maintenance": 0.2054,
+  "llm_calls_total": 25,
+  "input_tokens_total": 97464,
+  "output_tokens_total": 119736,
+  "repair_attempts": 0,
+  "repair_attempt_outcomes": {},
+  "repair_sessions": 2,
+  "validated_repairs_applied": 0,
+  "maintenance_outcome": "FAIL",
+  "clarification_rounds": 1,
+  "clarification_questions": 3,
+  "requirements_count": 12,
+  "requirements_versions": 3,
+  "uml_classes_initial": 7,
+  "uml_classes_final": 8,
+  "design_versions": 5,
+  "source_files": 6,
+  "test_files": 6,
+  "generated_tests_baseline": {
+   "passed": 0,
+   "failed": 0,
+   "error": 0,
+   "skipped": 0
+  },
+  "generated_tests_final": {
+   "passed": 0,
+   "failed": 0,
+   "error": 0,
+   "skipped": 0
+  },
+  "framework": "FastAPI (ASGI)",
+  "operator_marks": [
+   "P3 decision: refinement needed (SEQ-2 toggles the turn before the win check and does not evaluate draw; review L-2)",
+   "P5 end: suite timed out (a generated unit test calls SessionCleanupTask.run(), an endless loop); Fix-with-AI cannot start without any test result -> no repair possible per protocol (no human diagnosis)",
+   "ACCEPTANCE initial done",
+   "INITIAL DEVELOPMENT END (cost snapshot)",
+   "RUN END"
+  ]
+ }
+}

@@ -1,0 +1,117 @@
+{
+  "id": "7e9cd531",
+  "kind": "test_fix",
+  "summary": "Rewrite the failing test to parse each form that contains a cell identifier and assert that the form contains a submit control, instead of requiring the name=\"cell\" tag itself to be the submit control.",
+  "explanation": "The failing test tests/integration/test_board_page.py::test_cells_are_submit_controls_inside_forms_without_javascript uses cell_regions(), which finds the tag containing name=\"cell\". In the rendered page that tag is '<input type=\"hidden\" name=\"cell\" value=\"0\"', so the test's assertion that this tag must itself be a submit control fails. The requirement only says each cell is a submit control inside a form; it does not require the name=\"cell\" element to be the submit control. The implementation can satisfy the requirement with a hidden input carrying the cell id plus a separate submit button inside the same form. The test therefore encodes an assumption about HTML layout that the acceptance criterion does not prescribe.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_board_page.py": "\"\"\"Board page rendering: REQ-1, REQ-9 (restart control), REQ-11 (form controls), REQ-14.\"\"\"\n\nimport html as html_lib\nimport re\n\nimport pytest\n\nfrom tic_tac_toe_web_game.controllers import create_app\n\nCELL_NAME_RE = re.compile(r\"name=[\\\"']cell[\\\"']\")\nMARK_RE = re.compile(r\">\\s*([XO])\\s*<\")\n\n\ndef board_path(app):\n    \"\"\"Path of the board page (the index view).\"\"\"\n    for rule in app.url_map.iter_rules():\n        if rule.endpoint.endswith(\"index\"):\n            return rule.rule\n    return \"/\"\n\n\ndef make_client():\n    app = create_app()\n    return app, app.test_client()\n\n\ndef cell_regions(page):\n    \"\"\"Split the page into one chunk per cell submit control, in document order.\"\"\"\n    positions = [m.start() for m in CELL_NAME_RE.finditer(page)]\n    starts = []\n    for pos in positions:\n        start = page.rfind(\"<\", 0, pos)\n        starts.append(start if start != -1 else pos)\n    regions = []\n    for index, start in enumerate(starts):\n        end = starts[index + 1] if index + 1 < len(starts) else len(page)\n        regions.append(page[start:end])\n    return regions\n\n\ndef cell_marks(page):\n    marks = []\n    for region in cell_regions(page):\n        match = MARK_RE.search(region)\n        marks.append(match.group(1) if match else \"\")\n    return marks\n\n\ndef winning_class_count(page):\n    \"\"\"Number of elements whose class list contains the token 'winning'.\"\"\"\n    cleaned = re.sub(r\"<style.*?</style>\", \"\", page, flags=re.S | re.I)\n    count = 0\n    for match in re.finditer(r\"class=[\\\"']([^\\\"']*)[\\\"']\", cleaned):\n        if \"winning\" in match.group(1).split():\n            count += 1\n    return count\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 1)\ndef test_board_renders_nine_cells_in_row_major_order():\n    app, client = make_client()\n    response = client.get(board_path(app))\n    assert response.status_code == 200\n    page = response.get_data(as_text=True)\n\n    regions = cell_regions(page)\n    assert len(regions) == 9\n\n    values = []\n    for region in regions:\n        match = re.search(r\"value=[\\\"'](\\d+)[\\\"']\", region)\n        assert match is not None, \"each cell control must carry its cell identifier\"\n        values.append(match.group(1))\n    assert values == [str(index) for index in range(9)]\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 2)\ndef test_new_board_is_empty_and_x_moves_first():\n    app, client = make_client()\n    response = client.get(board_path(app))\n    assert response.status_code == 200\n    page = response.get_data(as_text=True)\n\n    assert cell_marks(page) == [\"\"] * 9\n    assert \"X's turn\" in html_lib.unescape(page)\n\n\n@pytest.mark.requirement(\"REQ-9\")\n@pytest.mark.criterion(\"REQ-9\", 3)\ndef test_restart_control_present_on_new_game():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n    assert \"restart\" in page.lower()\n\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 3)\ndef test_cells_are_submit_controls_inside_forms_without_javascript():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n\n    forms = re.findall(r\"<form\\b.*?</form>\", page, flags=re.S | re.I)\n    cell_forms = [form for form in forms if CELL_NAME_RE.search(form)]\n    assert len(cell_forms) == 9\n    for form in cell_forms:\n        assert re.search(r\"<button\\b\", form, re.I) or re.search(\n            r'<input[^>]+type=[\"\\']submit[\"\\']', form, re.I\n        ), \"each cell form must contain a submit control\"\n\n    assert page.lower().count(\"<form\") >= 9\n    assert \"<script\" not in page.lower()\n\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 1)\ndef test_no_external_resource_urls():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n\n    external = re.findall(r'(?:href|src)=[\"\\'](https?://[^\"\\']+)[\"\\']', page, flags=re.I)\n    assert external == []\n\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_page_is_styled_from_its_own_origin():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n\n    has_inline_style = \"<style\" in page.lower()\n    has_local_stylesheet = re.search(\n        r'<link[^>]+rel=[\"\\']stylesheet[\"\\'][^>]*>', page, flags=re.I\n    ) is not None\n    assert has_inline_style or has_local_stylesheet\n"
+  },
+  "diffs": {
+    "tests/integration/test_board_page.py": "--- a/tests/integration/test_board_page.py\n+++ b/tests/integration/test_board_page.py\n@@ -102,9 +102,11 @@\n     page = client.get(board_path(app)).get_data(as_text=True)\n \n-    regions = cell_regions(page)\n-    assert len(regions) == 9\n-    for region in regions:\n-        tag = region.split(\">\", 1)[0].lower()\n-        assert tag.startswith(\"<button\") or 'type=\"submit\"' in tag\n+    forms = re.findall(r\"<form\\b.*?</form>\", page, flags=re.S | re.I)\n+    cell_forms = [form for form in forms if CELL_NAME_RE.search(form)]\n+    assert len(cell_forms) == 9\n+    for form in cell_forms:\n+        assert re.search(r\"<button\\b\", form, re.I) or re.search(\n+            r'<input[^>]+type=[\"\\']submit[\"\\']', form, re.I\n+        ), \"each cell form must contain a submit control\"\n \n     assert page.lower().count(\"<form\") >= 9\n"
+  },
+  "deviations": [],
+  "created_at": 1795860989.49343,
+  "applied": true,
+  "group_keys": [
+    "assertion:tests/integration/test_board_page.py::test_cells_are_submit_controls_inside_forms_without_javascript"
+  ],
+  "code_version": 2,
+  "base_hashes": {
+    "tests/integration/test_board_page.py": "783af72d8f3b9f0b4cd6ce160a8afc5c22622d55f250265f532a4e1ff12098a6"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_board_page.py::test_cells_are_submit_controls_inside_forms_without_javascript"
+      ],
+      "expected": "The test expects the tag that carries name=\"cell\" to start with '<button' or contain 'type=\"submit\"'.",
+      "actual": "The tag containing name=\"cell\" is '<input type=\"hidden\" name=\"cell\" value=\"0\"', which is not a submit control.",
+      "requirement_says": "REQ-11 criterion 3: 'Given the board page is loaded, when the HTML is inspected, then each cell is a submit control inside a form element and no JavaScript is required to play.'",
+      "reasoning": "The test's helper cell_regions locates the tag containing name=\"cell\". In the implementation that tag is a hidden input carrying the cell identifier, while the submit control is presumably a separate button inside the same form. The requirement only says each cell is a submit control inside a form; it does not require the name=\"cell\" element itself to be the submit control. The test therefore asserts a layout the acceptance criterion does not prescribe.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "9ab63c4a",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": {
+    "outcome": "improvement",
+    "summary": "1 failing test(s) pass with the candidate (1 of the 1 it was meant to fix); no regression; 0 still failing.",
+    "runner": "docker",
+    "ran_at": 1795860990.565853,
+    "duration": 4.02,
+    "base_code_version": 2,
+    "base_fingerprint": {
+      "README.md": "sha:880ca4d2d3726e5db4e0b5af92b43afc0304ad51b8e0d7aca1cf4641d48c0f58",
+      "requirements.txt": "sha:cee157ceee09171956626732fc48d1a136d338df9ae7dd9a0900385c49b57eb7",
+      "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+      "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/integration/test_app_entry.py": "ast:982473fd12557788f43c87ecc676c57b2fe4db9d73ef9985fe26380b968b93ad",
+      "tests/integration/test_board_page.py": "ast:3d6c31bc0fe3f37b87e9d0fed096be857bf79b2f859886a179c41848f1f5d95a",
+      "tests/integration/test_gameplay.py": "ast:4317197055236d6a6a8ef0bd218b87b572cc0109f74886fa7ca6c1359b46b3e9",
+      "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/unit/test_game_service.py": "ast:1ae796e712010726967459f9e4de760d53e2d1482e83e06d175e9de866aa0858",
+      "tests/unit/test_structure.py": "ast:90a6ea7fac3322259461b847f9e4af80d03c7e5e5931fc8381f42f280b9101e2",
+      "tic_tac_toe_web_game/__init__.py": "ast:6db377be12b85edab56c4d58bd9620ce419894664522fadd4e7d3b429ef6bfce",
+      "tic_tac_toe_web_game/controllers.py": "ast:cb42bc5a2938fb782200cf84439b49f2c625d850f8d8b1587bc99e9dd8b14410",
+      "tic_tac_toe_web_game/main.py": "ast:3154dd6658237c6787484073ada74796a5dd95d7cd12a20f82333093f41ebf4c",
+      "tic_tac_toe_web_game/models.py": "ast:4a345bc368cc5a905cda3a5a65bf754d41319eace2c6689f6fd7e5d87c96fac5",
+      "tic_tac_toe_web_game/services.py": "ast:870b2c224100c997e07468d7462fc96c828fd9cf8ae02457b914e7dc87d82d43",
+      "tic_tac_toe_web_game/templates/board.html": "sha:eb86ecbe976c44d34391ef2f5b032f5d08c1adfc94942043d94bfade7beee3a3"
+    },
+    "candidate_hashes": {
+      "tests/integration/test_board_page.py": "b6ad1588890487074a2cc0b7f384db3e2c1cf52e8ce2046fccd479dc134e7be1"
+    },
+    "baseline_run_version": 1,
+    "baseline_counts": {
+      "passed": 59,
+      "failed": 1,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "candidate_counts": {
+      "passed": 60,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "baseline_collected": 60,
+    "candidate_collected": 60,
+    "collection_errors": [],
+    "issues": [],
+    "delta": {
+      "fixed": [
+        "tests/integration/test_board_page.py::test_cells_are_submit_controls_inside_forms_without_javascript"
+      ],
+      "regressed": [],
+      "still_failing": [],
+      "newly_skipped": [],
+      "missing": [],
+      "added": []
+    },
+    "targeted_fixed": 1,
+    "targeted_total": 1,
+    "output_tail": "............................................................             [100%]\n60 passed in 1.55s\n"
+  },
+  "status": "applied",
+  "override_reason": "",
+  "applied_at": 1795861017.6517363,
+  "applied_code_version": 3,
+  "applied_hashes": {
+    "tests/integration/test_board_page.py": "b6ad1588890487074a2cc0b7f384db3e2c1cf52e8ce2046fccd479dc134e7be1"
+  },
+  "before": {
+    "tests/integration/test_board_page.py": "\"\"\"Board page rendering: REQ-1, REQ-9 (restart control), REQ-11 (form controls), REQ-14.\"\"\"\n\nimport html as html_lib\nimport re\n\nimport pytest\n\nfrom tic_tac_toe_web_game.controllers import create_app\n\nCELL_NAME_RE = re.compile(r\"name=[\\\"']cell[\\\"']\")\nMARK_RE = re.compile(r\">\\s*([XO])\\s*<\")\n\n\ndef board_path(app):\n    \"\"\"Path of the board page (the index view).\"\"\"\n    for rule in app.url_map.iter_rules():\n        if rule.endpoint.endswith(\"index\"):\n            return rule.rule\n    return \"/\"\n\n\ndef make_client():\n    app = create_app()\n    return app, app.test_client()\n\n\ndef cell_regions(page):\n    \"\"\"Split the page into one chunk per cell submit control, in document order.\"\"\"\n    positions = [m.start() for m in CELL_NAME_RE.finditer(page)]\n    starts = []\n    for pos in positions:\n        start = page.rfind(\"<\", 0, pos)\n        starts.append(start if start != -1 else pos)\n    regions = []\n    for index, start in enumerate(starts):\n        end = starts[index + 1] if index + 1 < len(starts) else len(page)\n        regions.append(page[start:end])\n    return regions\n\n\ndef cell_marks(page):\n    marks = []\n    for region in cell_regions(page):\n        match = MARK_RE.search(region)\n        marks.append(match.group(1) if match else \"\")\n    return marks\n\n\ndef winning_class_count(page):\n    \"\"\"Number of elements whose class list contains the token 'winning'.\"\"\"\n    cleaned = re.sub(r\"<style.*?</style>\", \"\", page, flags=re.S | re.I)\n    count = 0\n    for match in re.finditer(r\"class=[\\\"']([^\\\"']*)[\\\"']\", cleaned):\n        if \"winning\" in match.group(1).split():\n            count += 1\n    return count\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 1)\ndef test_board_renders_nine_cells_in_row_major_order():\n    app, client = make_client()\n    response = client.get(board_path(app))\n    assert response.status_code == 200\n    page = response.get_data(as_text=True)\n\n    regions = cell_regions(page)\n    assert len(regions) == 9\n\n    values = []\n    for region in regions:\n        match = re.search(r\"value=[\\\"'](\\d+)[\\\"']\", region)\n        assert match is not None, \"each cell control must carry its cell identifier\"\n        values.append(match.group(1))\n    assert values == [str(index) for index in range(9)]\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 2)\ndef test_new_board_is_empty_and_x_moves_first():\n    app, client = make_client()\n    response = client.get(board_path(app))\n    assert response.status_code == 200\n    page = response.get_data(as_text=True)\n\n    assert cell_marks(page) == [\"\"] * 9\n    assert \"X's turn\" in html_lib.unescape(page)\n\n\n@pytest.mark.requirement(\"REQ-9\")\n@pytest.mark.criterion(\"REQ-9\", 3)\ndef test_restart_control_present_on_new_game():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n    assert \"restart\" in page.lower()\n\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 3)\ndef test_cells_are_submit_controls_inside_forms_without_javascript():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n\n    regions = cell_regions(page)\n    assert len(regions) == 9\n    for region in regions:\n        tag = region.split(\">\", 1)[0].lower()\n        assert tag.startswith(\"<button\") or 'type=\"submit\"' in tag\n\n    assert page.lower().count(\"<form\") >= 9\n    assert \"<script\" not in page.lower()\n\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 1)\ndef test_no_external_resource_urls():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n\n    external = re.findall(r'(?:href|src)=[\"\\'](https?://[^\"\\']+)[\"\\']', page, flags=re.I)\n    assert external == []\n\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_page_is_styled_from_its_own_origin():\n    app, client = make_client()\n    page = client.get(board_path(app)).get_data(as_text=True)\n\n    has_inline_style = \"<style\" in page.lower()\n    has_local_stylesheet = re.search(\n        r'<link[^>]+rel=[\"\\']stylesheet[\"\\'][^>]*>', page, flags=re.I\n    ) is not None\n    assert has_inline_style or has_local_stylesheet\n"
+  },
+  "restored": false
+}

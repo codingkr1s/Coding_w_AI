@@ -1,0 +1,46 @@
+{
+  "id": "f8dbc654",
+  "kind": "test_fix",
+  "summary": "Update the move endpoint or the service logic to raise or return an HTTP 400 status code instead of 422 when a move is attempted in a terminal game state, as mandated by REQ-11.",
+  "explanation": "The test `test_move_after_terminal_state` in `tests/integration/test_game_api.py` failed because it received a 422 Unprocessable Entity status code instead of the 400 Bad Request required by REQ-11. REQ-11 explicitly states that the system shall return an HTTP 400 error if a move is attempted after a win or draw condition. In FastAPI, a 422 error typically indicates a Pydantic validation failure or a raised `HTTPException(status_code=422)`. While the implementation of `post_move` and `execute_move` is not shown in the snippet, the discrepancy between the requirement (400) and the observed behavior (422) confirms a code defect where the wrong status code is returned for this specific validation failure.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795862818.0120645,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_move_after_terminal_state"
+  ],
+  "code_version": 4,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_move_after_terminal_state"
+      ],
+      "expected": "HTTP 400 Bad Request",
+      "actual": "HTTP 422 Unprocessable Entity",
+      "requirement_says": "The system shall return an HTTP 400 Bad Request error if a move is attempted after a win or draw condition has been reached.",
+      "reasoning": "The requirement REQ-11 specifically mandates a 400 status code for moves after a terminal state. The application returns 422, which is the default for FastAPI validation errors but contradicts the explicit requirement for this business logic violation.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "84542b14",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: code_defect",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

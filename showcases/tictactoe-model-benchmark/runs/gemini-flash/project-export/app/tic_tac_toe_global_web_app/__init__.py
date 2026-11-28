@@ -1,0 +1,1 @@
+"""Tic-Tac-Toe Global Web App package."""

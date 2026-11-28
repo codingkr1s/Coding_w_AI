@@ -1,0 +1,46 @@
+{
+  "id": "31803fe3",
+  "kind": "test_fix",
+  "summary": "In the move endpoint of the GameController, catch the exception raised when a move is attempted in a terminal state and return an HTTP 400 error instead of allowing it to result in an HTTP 422 (or modify the specific exception handling if it's currently raising 422).",
+  "explanation": "The requirement REQ-11 and its associated acceptance criterion explicitly state that an HTTP 400 error must be returned when a move is attempted after the game has reached a terminal state (win or draw). The design contract for GameController also specifies returning 400 if a move is invalid. However, the runtime evidence shows that the application returns HTTP 422 (Unprocessable Entity) instead of HTTP 400.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795862205.7426124,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_move_after_terminal_state"
+  ],
+  "code_version": 2,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_move_after_terminal_state"
+      ],
+      "expected": "HTTP 400",
+      "actual": "HTTP 422",
+      "requirement_says": "The system shall return an HTTP 400 Bad Request error if a move is attempted after a win or draw condition has been reached.",
+      "reasoning": "The controller is returning 422 Unprocessable Entity when the game logic raises a validation error (likely a ValueError), but the requirement REQ-11 specifically mandates a 400 Bad Request. This is a direct violation of the functional requirement and the design contract.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "tic_tac_toe_global_web_app/controllers.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'try:'",
+  "open_groups": [],
+  "session_id": "743561ea",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: tic_tac_toe_global_web_app/controllers.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'try:'",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

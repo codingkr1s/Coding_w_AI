@@ -90,11 +90,19 @@ async function main() {
     }
     return { ctx, page, found };
   }
+  // Robustness fix after the first Gemini Flash run (mechanics only, no expectation changed): pages that re-render the
+  // board with JavaScript replace the elements, so the element is looked up and clicked inside the page at click time
+  // (no stale handle), then the board is re-discovered. All runs' acceptance results were re-executed with this version.
   async function click(page, selector) {
-    const el = await page.$(selector);
-    if (!el) return false;
-    await Promise.all([page.waitForNetworkIdle({ idleTime: 250, timeout: 6000 }).catch(() => {}), el.click()]);
-    await sleep(250);
+    await discover(page);
+    const exists = await page.$(selector);
+    if (!exists) return false;
+    await Promise.all([
+      page.waitForNetworkIdle({ idleTime: 250, timeout: 6000 }).catch(() => {}),
+      page.evaluate((sel) => { const el = document.querySelector(sel); if (el) el.click(); }, selector).catch(() => {}),
+    ]);
+    await page.waitForNetworkIdle({ idleTime: 250, timeout: 6000 }).catch(() => {});
+    await sleep(300);
     await discover(page);
     return true;
   }
