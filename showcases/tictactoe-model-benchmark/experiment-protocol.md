@@ -1,7 +1,7 @@
 # Experiment protocol: three-model benchmark (FROZEN before the first run)
 
 Frozen on 2026-11-28, before any benchmark project existed. Nothing below is changed after results are seen.
-Deviations that happen during the runs are recorded in `results-summary.md`; the protocol itself stays as it is.
+Deviations that happen during the runs are recorded under Limitations in `README.md`; the protocol itself stays as it is.
 
 ## 1. Research question
 

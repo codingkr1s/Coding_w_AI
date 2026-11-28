@@ -1,10 +1,11 @@
-"""Post-fix validation of the ORIGINAL generated applications (no regeneration, no LLM call).
+"""Deployment validation and independent acceptance of a run's generated application (no regeneration, no LLM call).
 
 For one run: Wingman's deterministic deployment validation -> (only if Wingman diagnoses a server mismatch) its
 deterministic deployment repair -> Wingman's Run & Preview starts the application -> the frozen acceptance suite
 plays it in a browser. Application sources and tests are hashed before and after to prove they were not changed.
 
-Usage: python postfix.py <run>     (instance on port 8051, workspace C:/Users/nevio/wingman-benchmark-postfix/workspace)
+Usage: python validate_deployment.py <run>   (Wingman instance on port 8051 whose workspace holds a copy of
+       runs/<run>/project-export; outputs go to runs/<run>/)
 """
 import hashlib
 import json
@@ -19,7 +20,7 @@ RUN = sys.argv[1]
 PID = f"benchmark-tictactoe-{RUN}"
 BASE = f"http://localhost:8051/api/projects/{PID}"
 HERE = pathlib.Path(__file__).resolve().parent.parent
-OUT = HERE / "post-fix-validation" / "evidence"
+OUT = HERE / "runs" / RUN
 APP = pathlib.Path(f"C:/Users/nevio/wingman-benchmark-postfix/workspace/{PID}/app")
 DEPLOY_FILES = {"Dockerfile", "docker-compose.yml", ".env.example", ".dockerignore", "run.sh", "run.ps1"}
 log = []
@@ -98,16 +99,16 @@ url, sid = sess.get("url"), sess.get("session_id")
 step("Run & Preview launch", http=s, state=sess.get("state"), kind=sess.get("kind"), url=url,
      error=(sess.get("error") or "")[:300])
 
-acc_file = OUT / f"{RUN}-acceptance-postfix.json"
+acc_file = OUT / "acceptance.json"
 if url and sess.get("state") == "running":
     adapter = HERE / "runs" / RUN / "adapter.json"
     args = ["node", str(HERE / "scripts" / "acceptance.cjs"), url, str(acc_file)] + ([str(adapter)] if adapter.exists() else []) + ["--phase=all"]
     res = subprocess.run(args, capture_output=True, text=True, timeout=600)
     step("acceptance suite (frozen, A1-A16)", adapter=str(adapter.relative_to(HERE)) if adapter.exists() else None,
          summary=res.stdout.strip().splitlines()[-1] if res.stdout.strip() else res.stderr[-400:])
-    (OUT / f"{RUN}-acceptance-postfix.log").write_text(res.stdout + res.stderr, encoding="utf-8")
+    (OUT / "acceptance-output.txt").write_text(res.stdout + res.stderr, encoding="utf-8")
     _, logs = call("GET", f"/runtime/{sid}/logs")
-    (OUT / f"{RUN}-runtime-logs.json").write_text(json.dumps(logs, indent=1)[:200000], encoding="utf-8")
+    (OUT / "runtime-logs.json").write_text(json.dumps(logs, indent=1)[:200000], encoding="utf-8")
     call("POST", f"/runtime/{sid}/stop")
 else:
     step("acceptance suite not run", reason="the application was not running")
@@ -118,4 +119,4 @@ step("end", llm_calls_after=b["usage"]["calls"], llm_calls_during_validation=b["
      app_and_tests_unchanged=before == after, files_compared=len(before),
      changed=[p for p in set(before) | set(after) if before.get(p) != after.get(p)],
      duration_min=round((time.time() - t0) / 60, 2))
-(OUT / f"{RUN}-postfix-log.json").write_text(json.dumps(log, indent=1, ensure_ascii=False), encoding="utf-8")
+(OUT / "deployment-validation.json").write_text(json.dumps(log, indent=1, ensure_ascii=False), encoding="utf-8")

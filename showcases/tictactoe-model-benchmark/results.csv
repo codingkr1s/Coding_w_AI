@@ -1,32 +1,4 @@
-metric,deepseek,gemini-flash,gemini-pro
-label,DeepSeek V4.1 Flash,Gemini 3 Flash,Gemini 3.1 Pro (replaces 3 Pro)
-model,openrouter:deepseek/deepseek-v4.1-flash-1017,gemini:gemini-3-flash-preview,gemini:gemini-3.1-pro-preview
-project_id,benchmark-tictactoe-deepseek,benchmark-tictactoe-gemini-flash,benchmark-tictactoe-gemini-pro
-independent_tests_final,"{""passed"": 0, ""failed"": 0, ""not_executed"": 16, ""total"": 16}","{""passed"": 12, ""failed"": 0, ""not_executed"": 4, ""total"": 16}","{""passed"": 12, ""failed"": 0, ""not_executed"": 4, ""total"": 16}"
-independent_tests_initial,"{""passed"": 0, ""failed"": 0, ""not_executed"": 12, ""total"": 12}","{""passed"": 12, ""failed"": 0, ""not_executed"": 0, ""total"": 12}","{""passed"": 12, ""failed"": 0, ""not_executed"": 0, ""total"": 12}"
-independent_tests_supplementary_wsgi,"{""passed"": 16, ""failed"": 0, ""not_executed"": 0, ""total"": 16}",,
-deployment_verified_initial,False,True,True
-deployment_verified_final,False,True,True
-minutes_to_first_acceptance_result,15.6,14.3,34.6
-minutes_to_initial_acceptance_protocol_end,15.6,16.8,34.6
-minutes_full_p1_p7,20.3,22.1,43.1
-cost_usd_initial,0.1002,0.4555,1.4264
-cost_usd_maintenance,0.0131,0.1253,0.2054
-cost_usd_total,0.1133,0.5807,1.6318
-llm_calls_total,22,61,25
-input_tokens_total,116143,168982,97464
-output_tokens_total,148563,165408,119736
-repair_sessions,1,2,2
-repair_attempts,1,24,0
-validated_repairs_applied,1,0,0
-maintenance_outcome,FAIL,FAIL,FAIL
-clarification_rounds,2,2,1
-clarification_questions,7,6,3
-requirements_count,19,11,12
-uml_classes_initial,4,4,7
-uml_classes_final,4,4,8
-source_files,6,5,6
-test_files,9,6,6
-generated_tests_baseline,"{""passed"": 59, ""failed"": 1, ""error"": 0, ""skipped"": 0}","{""passed"": 3, ""failed"": 6, ""error"": 0, ""skipped"": 0}","{""passed"": 0, ""failed"": 0, ""error"": 0, ""skipped"": 0}"
-generated_tests_final,"{""passed"": 60, ""failed"": 0, ""error"": 0, ""skipped"": 0}","{""passed"": 3, ""failed"": 6, ""error"": 0, ""skipped"": 0}","{""passed"": 0, ""failed"": 0, ""error"": 0, ""skipped"": 0}"
-framework,Flask (WSGI),FastAPI (ASGI),FastAPI (ASGI)
+model_name,model_id,provider_route,run,project_id,acceptance_passed,acceptance_total,acceptance_failed,acceptance_not_executable,gameplay_passed,gameplay_total,maintenance_passed,maintenance_total,maintenance_not_executable,maintenance_functionality,p1_p7_duration_min,llm_cost_usd,llm_calls,input_tokens,output_tokens,ai_repair_attempts,ai_repair_note,generated_tests_passed,generated_tests_total,generated_tests_status,deployment_verified,deployment_runtime,framework,uml_classes,requirements,llm_calls_during_validation,app_and_tests_unchanged,evidence_acceptance,evidence_deployment,evidence_generation,evidence_project
+DeepSeek V4.1 Flash,deepseek/deepseek-v4.1-flash-1017,OpenRouter,deepseek,benchmark-tictactoe-deepseek,16,16,0,0,12,12,4,4,0,works,20.3,0.1133,22,116143,148563,1,,60,60,completed,True,wsgi,Flask (WSGI),4,19,0,True,runs/deepseek/acceptance.json,runs/deepseek/deployment-validation.json,runs/deepseek/timeline.jsonl,runs/deepseek/project-export/
+Gemini 3 Flash,gemini-3-flash-preview,Google Gemini API (direct),gemini-flash,benchmark-tictactoe-gemini-flash,12,16,0,4,12,12,0,4,4,not visible,22.1,0.5807,61,168982,165408,24,,3,9,completed,True,asgi,FastAPI (ASGI),4,11,0,True,runs/gemini-flash/acceptance.json,runs/gemini-flash/deployment-validation.json,runs/gemini-flash/timeline.jsonl,runs/gemini-flash/project-export/
+Gemini 3.1 Pro Preview,gemini-3.1-pro-preview,Google Gemini API (direct),gemini-pro,benchmark-tictactoe-gemini-pro,12,16,0,4,12,12,0,4,4,not visible,43.1,1.6318,25,97464,119736,0,"the generated test suite never completed (a test calls an endless loop), so no repair could start",,,timed out (no results),True,asgi,FastAPI (ASGI),8,12,0,True,runs/gemini-pro/acceptance.json,runs/gemini-pro/deployment-validation.json,runs/gemini-pro/timeline.jsonl,runs/gemini-pro/project-export/

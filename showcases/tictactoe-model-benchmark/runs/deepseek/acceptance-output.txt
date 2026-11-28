@@ -1,0 +1,18 @@
+PASS A1 new game starts with an empty 3x3 board :: ["","","","","","","","",""]
+PASS A2 X is the starting player :: after first click centre=X
+PASS A3 a valid move places the correct mark :: ["","","","","X","","","",""]
+PASS A4 valid moves alternate players :: 2nd=O, 3rd=X
+PASS A5 an occupied square cannot be overwritten :: ["X","","","","","","","",""]
+PASS A6 an invalid move does not switch players :: next valid move placed O (expected O)
+PASS A7 horizontal win detected :: ["03142->X wins"]
+PASS A8 vertical win detected :: ["01326->X wins"]
+PASS A9 both diagonal wins detected :: ["01428->X wins","20416->X wins"]
+PASS A10 a full board without a winner is a draw :: Tic-Tac-Toe It's a draw! Moves: 9 Restart
+PASS A11 no moves accepted after the game ended :: square 9 after the win: empty
+PASS A12 restart clears the board and X starts again :: after restart: ["","","","","","","","",""], first mark=X
+PASS A13 the move counter starts at zero :: counter=0
+PASS A14 every valid move increases the counter by one :: after 1 move=1, after 2=2
+PASS A15 an invalid move does not increase the counter :: after clicking an occupied square=2
+PASS A16 restart resets the counter to zero :: after restart=0
+
+16/16 passed (0 not executed)
