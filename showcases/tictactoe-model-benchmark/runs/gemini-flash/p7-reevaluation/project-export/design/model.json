@@ -1,0 +1,516 @@
+{
+  "system_name": "Tic-Tac-Toe Global Web App",
+  "architecture_style": "Layered web app: REST API + In-memory Global State",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "web",
+    "frameworks": [
+      "FastAPI",
+      "Uvicorn",
+      "Vanilla CSS",
+      "Vanilla JavaScript"
+    ],
+    "persistence": "none (in-memory per REQ-7)"
+  },
+  "actors": [
+    {
+      "name": "Player",
+      "kind": "human",
+      "description": "A user who interacts with the game board to place marks and manages game lifecycle."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Get game state",
+      "description": "Retrieve the current 3x3 board layout, the active player, the game status, and the move count.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-7",
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Make move",
+      "description": "Place the current player's mark on an empty cell in the 3x3 grid and increment move count.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-11",
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Restart game",
+      "description": "Reset the board to an empty state, reset the move count to zero, and set the active player back to X.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "GameStatus",
+      "kind": "enum",
+      "description": "Represents the current state of a match.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "PLAYING",
+        "X_WINS",
+        "O_WINS",
+        "DRAW"
+      ],
+      "requirement_ids": [
+        "REQ-1"
+      ]
+    },
+    {
+      "name": "Game",
+      "kind": "entity",
+      "description": "Core entity holding the 3x3 grid, turn state, and move counter.",
+      "attributes": [
+        {
+          "name": "board",
+          "type": "list[list[str | None]]",
+          "visibility": "public"
+        },
+        {
+          "name": "current_player",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "status",
+          "type": "GameStatus",
+          "visibility": "public"
+        },
+        {
+          "name": "move_count",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-7",
+        "REQ-12"
+      ]
+    },
+    {
+      "name": "GameService",
+      "kind": "service",
+      "description": "Business logic for moves, win detection, and state transitions.",
+      "attributes": [
+        {
+          "name": "_game",
+          "type": "Game",
+          "visibility": "private"
+        },
+        {
+          "name": "_lock",
+          "type": "threading.Lock",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "get_state",
+          "parameters": [],
+          "returns": "Game",
+          "description": "Returns the singleton game instance containing the current board and move count.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "execute_move",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "Game",
+          "description": "Thread-safe move execution; validates that the cell is empty and the game is active (REQ-5, REQ-11), places the mark (REQ-2), increments the move count (REQ-12), checks for win or draw conditions (REQ-3, REQ-4), and toggles the active player if the game remains in PLAYING status.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-11",
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "reset",
+          "parameters": [],
+          "returns": "Game",
+          "description": "Thread-safe reinitialization of the game board, move count (REQ-12), and state using _lock.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-12"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-11",
+        "REQ-7",
+        "REQ-12"
+      ]
+    },
+    {
+      "name": "GameController",
+      "kind": "controller",
+      "description": "FastAPI REST endpoints for game interaction.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "get_game_state",
+          "parameters": [],
+          "returns": "dict",
+          "description": "GET /state endpoint. Returns game state including move_count.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "post_move",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /move endpoint. Returns 400 if invalid; updates state and move_count on success.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-5",
+            "REQ-11",
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "post_restart",
+          "parameters": [],
+          "returns": "dict",
+          "description": "POST /restart endpoint. Resets board and move_count.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-12"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-8",
+        "REQ-1",
+        "REQ-2",
+        "REQ-6",
+        "REQ-12"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Game",
+      "target": "GameStatus",
+      "kind": "association",
+      "label": "has",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameService",
+      "target": "Game",
+      "kind": "composition",
+      "label": "manages",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameController",
+      "target": "GameService",
+      "kind": "dependency",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Successful Move Execution",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "post_move(0, 0)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "execute_move(0, 0)"
+        },
+        {
+          "kind": "alt",
+          "source": "GameService",
+          "target": "",
+          "text": "cell empty and state is PLAYING"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Game(updated)"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "HTTP 200 (json state)"
+        },
+        {
+          "kind": "else",
+          "source": "GameService",
+          "target": "",
+          "text": "occupied or terminal"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Exception(\"Bad Request\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "HTTP 400 (error message)"
+        },
+        {
+          "kind": "end",
+          "source": "GameService",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Restarting the Game",
+      "use_case_ids": [
+        "UC-3"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "post_restart()"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "reset()"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Game(empty)"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "HTTP 200 (initial state)"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Frontend",
+      "kind": "frontend",
+      "technology": "HTML5, Vanilla JavaScript, Vanilla CSS",
+      "description": "Static assets serving the game board UI including move counter display.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-12"
+      ]
+    },
+    {
+      "name": "Backend",
+      "kind": "backend",
+      "technology": "FastAPI, Python 3.12",
+      "description": "REST API and business logic handlers managing game state and move counter.",
+      "classes": [
+        "GameController",
+        "GameService",
+        "Game",
+        "GameStatus"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-7",
+        "REQ-8",
+        "REQ-12"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "Frontend",
+      "target": "Backend",
+      "label": "REST/JSON"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "App Container",
+      "kind": "container",
+      "technology": "Docker",
+      "components": [
+        "Backend",
+        "Frontend"
+      ]
+    },
+    {
+      "name": "Client Browser",
+      "kind": "browser",
+      "technology": "Chrome/Firefox/Safari",
+      "components": [
+        "Frontend"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "In-Memory Global Singleton State",
+      "decision": "Use a single Game instance shared across all requests in the FastAPI process, protected by a threading.Lock.",
+      "rationale": "REQ-7 explicitly asks for a single global state in memory. A singleton service ensures synchronization, and a Lock prevents race conditions during concurrent moves in the multi-threaded server environment.",
+      "alternatives": [
+        "SQLite persistence (rejected because REQ-7 specifies in-memory)",
+        "WebSocket synchronization (rejected as out-of-scope)"
+      ],
+      "requirement_ids": [
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Polling for State Synchronization",
+      "decision": "The frontend will poll the /state endpoint periodically and after every local action.",
+      "rationale": "Allows User B to see User A's moves (REQ-7) without the complexity of WebSockets which were excluded.",
+      "alternatives": [
+        "Server-Sent Events",
+        "WebSockets"
+      ],
+      "requirement_ids": [
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Vanilla Styling approach",
+      "decision": "Use a single style.css file with standard CSS Grid for the board layout.",
+      "rationale": "Directly satisfies REQ-9 requirement for modern, library-free styling.",
+      "alternatives": [
+        "Tailwind CSS",
+        "Bootstrap"
+      ],
+      "requirement_ids": [
+        "REQ-9"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "Consolidated Move Logic",
+      "decision": "GameService.execute_move is the single point of truth for move processing, containing validation, state updates, turn management, and move counter increment.",
+      "rationale": "Ensures atomicity of the move operation and simplifies the logic flow within the singleton service as per refinement request.",
+      "alternatives": [
+        "Separating win detection into a utility or a separate service (rejected to keep logic localized and sequential within the thread-safe block)"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "Move Counter Tracking",
+      "decision": "The Game entity stores an integer move_count, which is incremented in GameService.execute_move for every successful mark placement and reset in GameService.reset.",
+      "rationale": "Centralizing the counter in the core Game entity and updating it via the thread-safe GameService satisfies the requirements for both tracking (REQ-12) and reporting/resetting (REQ-1, REQ-6) while maintaining consistency with the existing architecture.",
+      "alternatives": [
+        "Calculating move count on the fly by scanning the board (rejected as inefficient compared to a simple counter)"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-6",
+        "REQ-12"
+      ]
+    }
+  ]
+}

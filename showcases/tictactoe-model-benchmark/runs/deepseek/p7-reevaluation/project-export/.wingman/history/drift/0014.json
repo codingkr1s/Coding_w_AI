@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "missing_method",
+      "element": "Game.increment_move_count",
+      "path": "tic_tac_toe_web_game/models.py",
+      "severity": "error",
+      "detail": "Game.increment_move_count() is in the design but not in the code.",
+      "design": "increment_move_count() -> None",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795897548.6683354,
+  "design_version": 4,
+  "code_version": 7,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

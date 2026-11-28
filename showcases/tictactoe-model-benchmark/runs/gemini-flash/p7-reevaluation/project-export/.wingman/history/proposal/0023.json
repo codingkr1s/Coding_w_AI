@@ -1,0 +1,46 @@
+{
+  "id": "649e614d",
+  "kind": "test_fix",
+  "summary": "Update the `post_move` endpoint to accept a Pydantic model for the request body instead of individual query parameters.",
+  "explanation": "The test `test_win_condition` fails with a 422 Unprocessable Entity because the `/move` endpoint in `tic_tac_toe_global_web_app/controllers.py` expects `row` and `col` as query parameters, whereas the test and the `post_move` contract in the design (as inferred by the test's usage of JSON) suggest they should be part of a request body. However, looking at the FastAPI 422 error, it specifically means validation failed. In `controllers.py`, `post_move` is defined with `row: int, col: int` without a Pydantic model, which FastAPI interprets as query parameters unless otherwise specified. The test sends a JSON body `{\"row\": 0, \"col\": 0}`. To align with the test and typical REST practices for POST, the endpoint should accept a body.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795862834.495411,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_win_condition"
+  ],
+  "code_version": 4,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_win_condition"
+      ],
+      "expected": "response.status_code == 200",
+      "actual": "422 == 200",
+      "requirement_says": "The system shall provide a REST API endpoint to retrieve the current game state (REQ-1) and identify win conditions (REQ-3).",
+      "reasoning": "FastAPI returns 422 Unprocessable Entity when request validation fails. The test sends JSON data, but the endpoint is defined with plain integer parameters, which FastAPI defaults to expecting as query parameters. This mismatch causes the validation failure.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "tic_tac_toe_global_web_app/controllers.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'from fastapi import APIRouter, HTTPException, Depends'",
+  "open_groups": [],
+  "session_id": "84542b14",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: tic_tac_toe_global_web_app/controllers.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'from fastapi import APIRouter, HTTPException, Depends'",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

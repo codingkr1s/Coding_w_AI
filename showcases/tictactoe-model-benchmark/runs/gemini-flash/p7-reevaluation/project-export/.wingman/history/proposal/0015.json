@@ -1,0 +1,46 @@
+{
+  "id": "b103c03c",
+  "kind": "test_fix",
+  "summary": "Define a `MoveRequest` Pydantic model in `models.py` and update the `post_move` endpoint in `controllers.py` to use this model as its request body, ensuring it can correctly parse the JSON sent by the tests.",
+  "explanation": "The test `test_execute_move` fails with a `422 Unprocessable Entity` status code. This indicates that the POST request body `{\"row\": 0, \"col\": 0}` in `tests/integration/test_game_api.py` does not match the schema expected by the `post_move` endpoint in `tic_tac_toe_global_web_app/controllers.py`. Upon inspection of `tic_tac_toe_global_web_app/controllers.py`, the `post_move` function signature uses `row: int` and `col: int` as path or query parameters instead of defining a Pydantic model for the JSON body, which is what the test sends and what REQ-2 implies by specifying 'via a POST request to a move endpoint' with coordinates. The Design Contract for `GameController.post_move` also specifies `row: int, col: int`, but in FastAPI, these are interpreted as query parameters if not typed as a model and used as the body.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795862798.4506297,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_execute_move"
+  ],
+  "code_version": 4,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_execute_move"
+      ],
+      "expected": "response.status_code == 200",
+      "actual": "422 == 200",
+      "requirement_says": "The system shall allow the active player to place their mark on an empty cell via a POST request to a move endpoint. Acceptance criteria: When a POST request is made with coordinates (0,0), then the board updates cell (0,0) to 'X' and the turn switches to 'O'.",
+      "reasoning": "The FastAPI implementation of `post_move` expected `row` and `col` as query parameters because they were not wrapped in a Pydantic model for the request body. The test correctly sends a JSON body `{\"row\": 0, \"col\": 0}` per typical REST practices and the design contract's implication of data transfer. This mismatch caused FastAPI to return a 422 Unprocessable Entity error because the required parameters were missing from the expected location (query/path).",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "tic_tac_toe_global_web_app/models.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'class Game(BaseModel):'; tic_tac_toe_global_web_app/controllers.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'from .models import Game'",
+  "open_groups": [],
+  "session_id": "84542b14",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: tic_tac_toe_global_web_app/models.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'class Game(BaseModel):'; tic_tac_toe_global_web_app/controllers.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'from .models import Game'",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

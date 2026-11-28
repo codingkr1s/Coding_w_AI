@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 2rem 1rem;
+      background: #fafafa;
+      color: #222;
+    }
+    h1 { margin: 0 0 1rem; font-size: 1.75rem; }
+    .status { font-size: 1.25rem; margin-bottom: 0.5rem; min-height: 1.5em; }
+    .moves { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .error { color: #b00020; margin-bottom: 0.75rem; min-height: 1.25em; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 96px);
+      grid-template-rows: repeat(3, 96px);
+      gap: 6px;
+      background: #444;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .cell { background: #fff; border-radius: 4px; display: flex; }
+    .cell form { width: 100%; height: 100%; margin: 0; }
+    .cell button {
+      width: 100%;
+      height: 100%;
+      font-size: 2.5rem;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #222;
+      border-radius: 4px;
+    }
+    .cell button:disabled { cursor: default; }
+    .cell.win { background: #b9f6ca; }
+    .cell.win button { color: #1b5e20; }
+    .restart { margin-top: 1.25rem; }
+    .restart button {
+      font-size: 1rem;
+      padding: 0.5rem 1.25rem;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #fff;
+      cursor: pointer;
+    }
+    .restart button:hover { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Tic-Tac-Toe</h1>
+  <div class="status">
+    {% if status_message is defined and status_message %}
+      {{ status_message }}
+    {% elif game.status.name == 'IN_PROGRESS' %}
+      Player {{ game.current_mark }}'s turn
+    {% elif game.status.name == 'X_WINS' %}
+      Player X wins!
+    {% elif game.status.name == 'O_WINS' %}
+      Player O wins!
+    {% else %}
+      It's a draw!
+    {% endif %}
+  </div>
+  <div class="moves">Moves: {{ game.move_count }}</div>
+  <div class="error">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}{{ messages[0] }}{% endif %}
+    {% endwith %}
+  </div>
+  <div class="board">
+    {% for i in range(9) %}
+      <div class="cell {% if game.winning_line and i in game.winning_line %}win{% endif %}">
+        <form method="post" action="/move">
+          <input type="hidden" name="cell" value="{{ i }}">
+          <button type="submit"
+            {% if game.board[i] or game.status.name != 'IN_PROGRESS' %}disabled{% endif %}
+            aria-label="Cell {{ i }}">{{ game.board[i] }}</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+  <form class="restart" method="post" action="/restart">
+    <button type="submit">Restart</button>
+  </form>
+</body>
+</html>

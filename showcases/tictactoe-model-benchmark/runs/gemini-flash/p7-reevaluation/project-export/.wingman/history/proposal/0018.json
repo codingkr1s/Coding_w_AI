@@ -1,0 +1,46 @@
+{
+  "id": "93f43350",
+  "kind": "test_fix",
+  "summary": "Implement the singleton pattern for `GameService` to ensure a single global game state is shared across all requests, as required by REQ-7.",
+  "explanation": "The failure in `tests/integration/test_game_api.py::test_global_state_sync` occurs because the `GameService` is instantiated inside the `create_app` factory in `main.py`, and the `get_game_service` dependency also creates a new instance for every request (or per app instance if not careful). However, the root cause for `assert None == 'X'` in this specific test (which uses a single client/app instance) is likely that the board is not being updated correctly in `GameService.execute_move` or the `Game` state is not shared. Looking at `services.py`, the `GameService` uses a private `_game` attribute. If `get_game_service` in `controllers.py` is called as a dependency, it must return a singleton instance to satisfy REQ-7. The test fails because the move made via `/move` does not persist or the `/state` call sees a different `Game` instance. In this case, `GameService` is being instantiated in `get_game_service` every time it's called, violating the singleton requirement for global state.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795862814.0318365,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_global_state_sync"
+  ],
+  "code_version": 4,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_global_state_sync"
+      ],
+      "expected": "response.json()[\"board\"][2][2] == \"X\"",
+      "actual": "assert None == 'X'",
+      "requirement_says": "The system shall maintain one global game state in memory that is synchronized across all connected web clients.",
+      "reasoning": "The application fails to maintain a single global state because `GameService` (which holds the state) is not implemented as a singleton or managed as a single instance. Consequently, different requests (or different parts of the application) may interact with different instances of the game state, leading to the reported inconsistency where a move is 'lost'.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "tic_tac_toe_global_web_app/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'class GameService:'",
+  "open_groups": [],
+  "session_id": "84542b14",
+  "strategy": "narrower",
+  "rejected_reason": "No applicable change: tic_tac_toe_global_web_app/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'class GameService:'",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

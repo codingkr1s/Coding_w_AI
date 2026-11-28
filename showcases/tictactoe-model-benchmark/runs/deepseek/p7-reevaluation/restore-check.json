@@ -1,0 +1,14 @@
+{
+ "run": "deepseek",
+ "ch1_base_versions": {
+  "requirements": 3,
+  "design": 1,
+  "code": 4
+ },
+ "files_checked": 22,
+ "files_matching": 22,
+ "mismatches": [],
+ "requirements_equal_to_pre_ch1": true,
+ "design_equal_to_pre_ch1": true,
+ "authentic_pre_maintenance_state": true
+}

@@ -1,0 +1,261 @@
+{
+  "files": [
+    {
+      "path": ".dockerignore",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "Dockerfile",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "fb03ad4ae9c23c5e0087165a28fdad9566359d84b5fc4b61d347d946099d48a2",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "368414ec5db6bc4ae1626929aab82d9d8c66296edca7f1689c4e6e60b606c270",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "docker-compose.yml",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "1427320ba420c9f7cb863e8150be6692a1378ad59ba5cf1e1d1b8d17b71512b4",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "5792fcf4f8dfdf2ba8acf70ce8733feb594d7096464a005435dd9a91a7cee12d",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "run.ps1",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "run.sh",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_api.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "77b2c47ab82ed216c8cde2a20d5634636018fed982837e6106ea6c9fb4533c30",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/test_ch_2.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "4f8702add1bae55f195aae1395e1bd6389a746a586e3ed4e9b77fd5e550b9b79",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "892840931db4aa4a1a5778d0eca7c2bc70c7a079e97e5d8ab6ef7dcbbc2fe417",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-11",
+        "REQ-12",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "93be98ba09cd7d6cc6516e2013729b0ac24d654ac9f8ce5f535305598ee8d37e",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "46d582f308990eaa4c19c46a235170b1a0bc70c670389f206891a067ed0b4fd5",
+      "elements": [
+        "class:GameController"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "tic_tac_toe_web_game/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "ab67a95310a4bec4357d794d6c18211948a5bbfdccc3f02f0106cb25ea1dd72f",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "tic_tac_toe_web_game/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "df3ee673dcc58bf50d431b6ecefe990c0c14c415632ac2da700b84a0e5738381",
+      "elements": [
+        "class:GameSession",
+        "class:GameStatus",
+        "class:MoveRequest",
+        "class:PlayerSymbol"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "tic_tac_toe_web_game/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "9c0f9080e45ebdc69f7b0d3990f9ae9fa5906f7ccdad33b8eb68a43dfa48aafe",
+      "elements": [
+        "class:SessionRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "12268b08366cd9ff961a87673eae2a4e9598d7be847c58b7404348796f8cd2f1",
+      "elements": [
+        "class:GameService",
+        "class:SessionCleanupTask"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    }
+  ],
+  "deviations": [],
+  "module_map": {
+    "PlayerSymbol": "tic_tac_toe_web_game/models.py",
+    "GameStatus": "tic_tac_toe_web_game/models.py",
+    "GameSession": "tic_tac_toe_web_game/models.py",
+    "MoveRequest": "tic_tac_toe_web_game/models.py",
+    "SessionRepository": "tic_tac_toe_web_game/repositories.py",
+    "GameService": "tic_tac_toe_web_game/services.py",
+    "SessionCleanupTask": "tic_tac_toe_web_game/services.py",
+    "GameController": "tic_tac_toe_web_game/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [
+    "tests/test_ch_2.py"
+  ],
+  "entrypoint": "tic_tac_toe_web_game.main:app",
+  "design_version": 7,
+  "requirements_version": 4,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "passed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"tic_tac_toe_web_game.main\"); getattr(m, \"app\")'",
+    "category": "",
+    "detail": "Started and exited normally.",
+    "runner": "docker",
+    "code_version": 7,
+    "checked_at": 1795899025.8455596
+  }
+}

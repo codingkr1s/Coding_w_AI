@@ -1,0 +1,52 @@
+{
+  "id": "1a3290de",
+  "kind": "test_fix",
+  "summary": "Modify the test to send coordinates as query parameters instead of a JSON body, aligning it with the design contract and standard FastAPI behavior for the specified signature.",
+  "explanation": "The test `test_execute_move` in `tests/integration/test_game_api.py` fails with a 422 Unprocessable Entity error because it sends coordinates in the JSON body, whereas the design contract's signature for the `/move` endpoint (`post_move(row: int, col: int)`) implies query parameters in FastAPI for simple scalar types. This mismatch between the test's request format and the API's contract-derived interface causes a validation error (FastAPI expects `row` and `col` as query parameters when they are defined as scalars in the function signature without `Body()` or a Pydantic model).",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_game_api.py": "import pytest\nfrom fastapi.testclient import TestClient\nfrom tic_tac_toe_global_web_app.main import create_app\n\n@pytest.fixture\ndef client():\n    app = create_app()\n    return TestClient(app)\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 1)\n@pytest.mark.category(\"happy path\")\ndef test_get_initial_game_state(client):\n    response = client.get(\"/state\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"board\"] == [[None, None, None], [None, None, None], [None, None, None]]\n    assert data[\"status\"] == \"PLAYING\"\n    assert data[\"current_player\"] == \"X\"\n\n@pytest.mark.requirement(\"REQ-2\")\n@pytest.mark.criterion(\"REQ-2\", 1)\n@pytest.mark.category(\"happy path\")\ndef test_execute_move(client):\n    # Given it is X's turn and cell (0,0) is empty\n    # When a POST request is made with coordinates (0,0)\n    response = client.post(\"/move\", params={\"row\": 0, \"col\": 0})\n    assert response.status_code == 200\n    data = response.json()\n    # Then the board updates cell (0,0) to 'X' and the turn switches to 'O'\n    assert data[\"board\"][0][0] == \"X\"\n    assert data[\"current_player\"] == \"O\"\n\n@pytest.mark.requirement(\"REQ-3\")\n@pytest.mark.criterion(\"REQ-3\", 1)\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 2)\n@pytest.mark.category(\"happy path\")\ndef test_win_condition(client):\n    # Setup: X completes row 0\n    # X: (0,0), O: (1,0), X: (0,1), O: (1,1), X: (0,2)\n    client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 0, \"col\": 1})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    response = client.post(\"/move\", json={\"row\": 0, \"col\": 2})\n    \n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"status\"] == \"X_WINS\"\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 1)\n@pytest.mark.category(\"happy path\")\n@pytest.mark.category(\"boundaries\")\ndef test_draw_condition(client):\n    # X O X\n    # X O O\n    # O X X\n    moves = [\n        (0,0), (0,1), (0,2), (1,1), (1,0), (1,2), (2,1), (2,0), (2,2)\n    ]\n    for i, move in enumerate(moves):\n        response = client.post(\"/move\", json={\"row\": move[0], \"col\": move[1]})\n        if i == 8:\n            assert response.status_code == 200\n            assert response.json()[\"status\"] == \"DRAW\"\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 1)\n@pytest.mark.category(\"invalid input\")\ndef test_move_on_occupied_cell(client):\n    client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    response = client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    assert response.status_code == 400\n    assert \"Cell already occupied\" in response.json()[\"detail\"]\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 1)\n@pytest.mark.category(\"state transitions\")\ndef test_restart_game(client):\n    client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    response = client.post(\"/restart\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"board\"] == [[None, None, None], [None, None, None], [None, None, None]]\n    assert data[\"current_player\"] == \"X\"\n    assert data[\"status\"] == \"PLAYING\"\n\n@pytest.mark.requirement(\"REQ-7\")\n@pytest.mark.criterion(\"REQ-7\", 1)\n@pytest.mark.category(\"interaction between components\")\ndef test_global_state_sync(client):\n    # Simulate multiple clients by using same client (which hits same global singleton)\n    client.post(\"/move\", json={\"row\": 2, \"col\": 2})\n    response = client.get(\"/state\")\n    assert response.json()[\"board\"][2][2] == \"X\"\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\n@pytest.mark.category(\"invalid input\")\ndef test_move_after_terminal_state(client):\n    # X wins\n    client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 0, \"col\": 1})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    client.post(\"/move\", json={\"row\": 0, \"col\": 2})\n    \n    # Attempt move after win\n    response = client.post(\"/move\", json={\"row\": 2, \"col\": 2})\n    assert response.status_code == 400"
+  },
+  "diffs": {
+    "tests/integration/test_game_api.py": "--- a/tests/integration/test_game_api.py\n+++ b/tests/integration/test_game_api.py\n@@ -25,5 +25,5 @@\n     # Given it is X's turn and cell (0,0) is empty\n     # When a POST request is made with coordinates (0,0)\n-    response = client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n+    response = client.post(\"/move\", params={\"row\": 0, \"col\": 0})\n     assert response.status_code == 200\n     data = response.json()\n"
+  },
+  "deviations": [],
+  "created_at": 1795898257.1957147,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_execute_move"
+  ],
+  "code_version": 7,
+  "base_hashes": {
+    "tests/integration/test_game_api.py": "81aedfd884cfb71fa6c5401728e06edc639b7c9c32fd8ca6b7697f60fb774e68"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_execute_move"
+      ],
+      "expected": "The POST request to `/move` should return status 200.",
+      "actual": "The POST request returned status 422 Unprocessable Entity.",
+      "requirement_says": "The system shall allow the active player to place their mark on an empty cell via a POST request to a move endpoint (REQ-2).",
+      "reasoning": "The design contract specifies the controller method as `post_move(row: int, col: int)`. In FastAPI, scalar parameters like `int` in a POST request are by default interpreted as query parameters. The test attempts to pass them in a JSON body (`json=...`), which causes a 422 validation error because the required query parameters are missing. Updating the test to use `params=` matches the interface described in the design contract.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "85e78c8f",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "proposed",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

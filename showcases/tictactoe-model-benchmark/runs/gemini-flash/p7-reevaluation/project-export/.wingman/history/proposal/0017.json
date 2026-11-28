@@ -1,0 +1,46 @@
+{
+  "id": "8b4b367d",
+  "kind": "test_fix",
+  "summary": "Change `get_game_service` to return a shared global instance of `GameService` instead of creating a new one on every call.",
+  "explanation": "The test `test_global_state_sync` fails because the application does not maintain a single global state across all requests. Although the `GameService` is intended to be a singleton (as implied by the requirement REQ-7 and the design contract), the implementation of `get_game_service` in `tic_tac_toe_global_web_app/services.py` returns a new instance of `GameService` every time it is called. This means each controller method (e.g., `post_move` and `get_game_state`) operates on a different `GameService` instance with its own internal `Game` object. Consequently, a move recorded in one request is not visible in a subsequent request to `/state`. I will fix this by instantiating the `GameService` once at the module level to ensure it is shared globally.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795862807.483441,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_global_state_sync"
+  ],
+  "code_version": 4,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_global_state_sync"
+      ],
+      "expected": "response.json()[\"board\"][2][2] == \"X\"",
+      "actual": "response.json()[\"board\"][2][2] == None",
+      "requirement_says": "The system shall maintain one global game state in memory that is synchronized across all connected web clients. (REQ-7)",
+      "reasoning": "The application fails to persist game state between different API calls because `get_game_service` returns a fresh `GameService` (and thus a fresh `Game`) every time. This violates the requirement for a single global game state.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "tic_tac_toe_global_web_app/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'def get_game_service() -> GameService:'",
+  "open_groups": [],
+  "session_id": "84542b14",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: tic_tac_toe_global_web_app/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): 'def get_game_service() -> GameService:'",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

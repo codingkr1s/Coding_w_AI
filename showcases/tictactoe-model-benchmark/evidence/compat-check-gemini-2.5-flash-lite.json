@@ -1,0 +1,21 @@
+{
+ "checked_at": "2026-11-28 20:56:46",
+ "results": [
+  {
+   "provider": "gemini",
+   "model": "gemini-2.5-flash-lite",
+   "schema": "RequirementsDoc",
+   "valid": false,
+   "error": "ProviderError: Unknown Gemini model 'gemini-2.5-flash-lite': This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/d",
+   "seconds": 0.4
+  },
+  {
+   "provider": "gemini",
+   "model": "gemini-2.5-flash-lite",
+   "schema": "Diagnosis",
+   "valid": false,
+   "error": "ProviderError: Unknown Gemini model 'gemini-2.5-flash-lite': This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/d",
+   "seconds": 0.1
+  }
+ ]
+}

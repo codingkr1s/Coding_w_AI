@@ -3,6 +3,7 @@
  "runs_per_model": 1,
  "generation_wingman_commit": "e9ba763",
  "acceptance_validation_wingman_commit": "52de990",
+ "p7_reevaluation_wingman_commit": "7d9f1a2",
  "method_note": "The independent acceptance results were obtained by revalidating the original, unchanged generated applications after correcting a shared WSGI deployment compatibility issue in Wingman. No applications were regenerated and no additional model calls were made. Duration, cost and repair attempts come from the original generation runs.",
  "models": [
   {
@@ -41,7 +42,43 @@
    "evidence_acceptance": "runs/deepseek/acceptance.json",
    "evidence_deployment": "runs/deepseek/deployment-validation.json",
    "evidence_generation": "runs/deepseek/timeline.jsonl",
-   "evidence_project": "runs/deepseek/project-export/"
+   "evidence_project": "runs/deepseek/project-export/",
+   "p7_wingman_commit": "7d9f1a2",
+   "p7_pre_maintenance_state_authentic": true,
+   "p7_change_kind": "requirement",
+   "p7_change_status": "completed",
+   "p7_requirements_added": [
+    "REQ-20"
+   ],
+   "p7_ui_check": "updated",
+   "p7_tests_written_for": [
+    "REQ-20"
+   ],
+   "p7_duration_min": 3.9,
+   "p7_llm_cost_usd": 0.0208,
+   "p7_llm_calls": 6,
+   "p7_llm_calls_restore_and_gates": 0,
+   "p7_ai_repair_sessions": 0,
+   "p7_ai_repair_attempts": 0,
+   "p7_generated_tests_passed": 70,
+   "p7_generated_tests_total": 70,
+   "p7_generated_tests_status": "completed",
+   "final_acceptance_passed": 16,
+   "final_acceptance_total": 16,
+   "final_acceptance_not_executable": 0,
+   "final_gameplay_passed": 12,
+   "final_gameplay_total": 12,
+   "final_maintenance_passed": 4,
+   "final_maintenance_total": 4,
+   "final_maintenance_outcome": "PASS",
+   "final_llm_calls_during_acceptance": 0,
+   "p1_p6_duration_min": 15.9,
+   "p1_p6_llm_cost_usd": 0.1002,
+   "total_llm_cost_usd": 0.121,
+   "evidence_p7_timeline": "runs/deepseek/p7-reevaluation/timeline.jsonl",
+   "evidence_p7_acceptance": "runs/deepseek/p7-reevaluation/acceptance.json",
+   "evidence_p7_restore": "runs/deepseek/p7-reevaluation/restore-check.json",
+   "evidence_p7_project": "runs/deepseek/p7-reevaluation/project-export/"
   },
   {
    "model_name": "Gemini 3 Flash",
@@ -79,7 +116,43 @@
    "evidence_acceptance": "runs/gemini-flash/acceptance.json",
    "evidence_deployment": "runs/gemini-flash/deployment-validation.json",
    "evidence_generation": "runs/gemini-flash/timeline.jsonl",
-   "evidence_project": "runs/gemini-flash/project-export/"
+   "evidence_project": "runs/gemini-flash/project-export/",
+   "p7_wingman_commit": "7d9f1a2",
+   "p7_pre_maintenance_state_authentic": true,
+   "p7_change_kind": "requirement",
+   "p7_change_status": "completed",
+   "p7_requirements_added": [
+    "REQ-12"
+   ],
+   "p7_ui_check": "updated",
+   "p7_tests_written_for": [
+    "REQ-12"
+   ],
+   "p7_duration_min": 6.8,
+   "p7_llm_cost_usd": 0.1802,
+   "p7_llm_calls": 16,
+   "p7_llm_calls_restore_and_gates": 0,
+   "p7_ai_repair_sessions": 1,
+   "p7_ai_repair_attempts": 3,
+   "p7_generated_tests_passed": 9,
+   "p7_generated_tests_total": 14,
+   "p7_generated_tests_status": "completed",
+   "final_acceptance_passed": 16,
+   "final_acceptance_total": 16,
+   "final_acceptance_not_executable": 0,
+   "final_gameplay_passed": 12,
+   "final_gameplay_total": 12,
+   "final_maintenance_passed": 4,
+   "final_maintenance_total": 4,
+   "final_maintenance_outcome": "PASS",
+   "final_llm_calls_during_acceptance": 0,
+   "p1_p6_duration_min": 17.0,
+   "p1_p6_llm_cost_usd": 0.4555,
+   "total_llm_cost_usd": 0.6357,
+   "evidence_p7_timeline": "runs/gemini-flash/p7-reevaluation/timeline.jsonl",
+   "evidence_p7_acceptance": "runs/gemini-flash/p7-reevaluation/acceptance.json",
+   "evidence_p7_restore": "runs/gemini-flash/p7-reevaluation/restore-check.json",
+   "evidence_p7_project": "runs/gemini-flash/p7-reevaluation/project-export/"
   },
   {
    "model_name": "Gemini 3.1 Pro Preview",
@@ -117,7 +190,43 @@
    "evidence_acceptance": "runs/gemini-pro/acceptance.json",
    "evidence_deployment": "runs/gemini-pro/deployment-validation.json",
    "evidence_generation": "runs/gemini-pro/timeline.jsonl",
-   "evidence_project": "runs/gemini-pro/project-export/"
+   "evidence_project": "runs/gemini-pro/project-export/",
+   "p7_wingman_commit": "7d9f1a2",
+   "p7_pre_maintenance_state_authentic": true,
+   "p7_change_kind": "requirement",
+   "p7_change_status": "verification_failed",
+   "p7_requirements_added": [
+    "REQ-13"
+   ],
+   "p7_ui_check": "updated",
+   "p7_tests_written_for": [
+    "REQ-13"
+   ],
+   "p7_duration_min": 8.9,
+   "p7_llm_cost_usd": 0.4293,
+   "p7_llm_calls": 6,
+   "p7_llm_calls_restore_and_gates": 0,
+   "p7_ai_repair_sessions": 1,
+   "p7_ai_repair_attempts": 0,
+   "p7_generated_tests_passed": null,
+   "p7_generated_tests_total": null,
+   "p7_generated_tests_status": "timed out (no results)",
+   "final_acceptance_passed": 16,
+   "final_acceptance_total": 16,
+   "final_acceptance_not_executable": 0,
+   "final_gameplay_passed": 12,
+   "final_gameplay_total": 12,
+   "final_maintenance_passed": 4,
+   "final_maintenance_total": 4,
+   "final_maintenance_outcome": "PASS",
+   "final_llm_calls_during_acceptance": 0,
+   "p1_p6_duration_min": 34.9,
+   "p1_p6_llm_cost_usd": 1.4264,
+   "total_llm_cost_usd": 1.8557,
+   "evidence_p7_timeline": "runs/gemini-pro/p7-reevaluation/timeline.jsonl",
+   "evidence_p7_acceptance": "runs/gemini-pro/p7-reevaluation/acceptance.json",
+   "evidence_p7_restore": "runs/gemini-pro/p7-reevaluation/restore-check.json",
+   "evidence_p7_project": "runs/gemini-pro/p7-reevaluation/project-export/"
   }
  ]
 }

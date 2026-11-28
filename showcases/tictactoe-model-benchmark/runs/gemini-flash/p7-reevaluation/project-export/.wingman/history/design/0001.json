@@ -1,0 +1,466 @@
+{
+  "system_name": "Tic-Tac-Toe Global Web App",
+  "architecture_style": "Layered web app: REST API + In-memory Global State",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "web",
+    "frameworks": [
+      "FastAPI",
+      "Uvicorn",
+      "Vanilla CSS",
+      "Vanilla JavaScript"
+    ],
+    "persistence": "none (in-memory per REQ-7)"
+  },
+  "actors": [
+    {
+      "name": "Player",
+      "kind": "human",
+      "description": "A user who interacts with the game board to place marks and manages game lifecycle."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Get game state",
+      "description": "Retrieve the current 3x3 board layout, the active player, and the game status.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-7"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Make move",
+      "description": "Place the current player's mark on an empty cell in the 3x3 grid.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-11"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Restart game",
+      "description": "Reset the board to an empty state and set the active player back to X.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "GameStatus",
+      "kind": "enum",
+      "description": "Represents the current state of a match.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "PLAYING",
+        "X_WINS",
+        "O_WINS",
+        "DRAW"
+      ],
+      "requirement_ids": [
+        "REQ-1"
+      ]
+    },
+    {
+      "name": "Game",
+      "kind": "entity",
+      "description": "Core entity holding the 3x3 grid and turn state.",
+      "attributes": [
+        {
+          "name": "board",
+          "type": "list[list[str | None]]",
+          "visibility": "public"
+        },
+        {
+          "name": "current_player",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "status",
+          "type": "GameStatus",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "GameService",
+      "kind": "service",
+      "description": "Business logic for moves, win detection, and state transitions.",
+      "attributes": [
+        {
+          "name": "_game",
+          "type": "Game",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "get_state",
+          "parameters": [],
+          "returns": "Game",
+          "description": "Returns the singleton game instance.",
+          "requirement_ids": [
+            "REQ-1"
+          ]
+        },
+        {
+          "name": "execute_move",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "Game",
+          "description": "Validates and applies a move, then checks for terminal conditions.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "reset",
+          "parameters": [],
+          "returns": "Game",
+          "description": "Reinitializes the game board and state.",
+          "requirement_ids": [
+            "REQ-6"
+          ]
+        },
+        {
+          "name": "_check_winner",
+          "parameters": [],
+          "returns": "str | None",
+          "description": "Checks for 3 in a row horizontal, vertical, or diagonal.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-11"
+      ]
+    },
+    {
+      "name": "GameController",
+      "kind": "controller",
+      "description": "FastAPI REST endpoints for game interaction.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "get_game_state",
+          "parameters": [],
+          "returns": "dict",
+          "description": "GET /state endpoint.",
+          "requirement_ids": [
+            "REQ-1"
+          ]
+        },
+        {
+          "name": "post_move",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /move endpoint. Returns 400 if invalid.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-5",
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "post_restart",
+          "parameters": [],
+          "returns": "dict",
+          "description": "POST /restart endpoint.",
+          "requirement_ids": [
+            "REQ-6"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-8"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Game",
+      "target": "GameStatus",
+      "kind": "association",
+      "label": "has",
+      "source_multiplicity": "*",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameService",
+      "target": "Game",
+      "kind": "composition",
+      "label": "manages",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameController",
+      "target": "GameService",
+      "kind": "dependency",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Successful Move Execution",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "post_move(0, 0)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "execute_move(0, 0)"
+        },
+        {
+          "kind": "alt",
+          "source": "GameService",
+          "target": "",
+          "text": "cell empty and state is PLAYING"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Game(updated)"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "HTTP 200 (json state)"
+        },
+        {
+          "kind": "else",
+          "source": "GameService",
+          "target": "",
+          "text": "occupied or terminal"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Exception(\"Bad Request\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "HTTP 400 (error message)"
+        },
+        {
+          "kind": "end",
+          "source": "GameService",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Restarting the Game",
+      "use_case_ids": [
+        "UC-3"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "post_restart()"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "reset()"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Game(empty)"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "HTTP 200 (initial state)"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Frontend",
+      "kind": "frontend",
+      "technology": "HTML5, Vanilla JavaScript, Vanilla CSS",
+      "description": "Static assets serving the game board UI.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-9"
+      ]
+    },
+    {
+      "name": "Backend",
+      "kind": "backend",
+      "technology": "FastAPI, Python 3.12",
+      "description": "REST API and business logic handlers.",
+      "classes": [
+        "GameController",
+        "GameService",
+        "Game",
+        "GameStatus"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-7",
+        "REQ-8"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "Frontend",
+      "target": "Backend",
+      "label": "REST/JSON"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "App Container",
+      "kind": "container",
+      "technology": "Docker",
+      "components": [
+        "Backend",
+        "Frontend"
+      ]
+    },
+    {
+      "name": "Client Browser",
+      "kind": "browser",
+      "technology": "Chrome/Firefox/Safari",
+      "components": [
+        "Frontend"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "In-Memory Global Singleton State",
+      "decision": "Use a single Game instance shared across all requests in the FastAPI process.",
+      "rationale": "REQ-7 explicitly asks for a single global state in memory. A singleton service ensures synchronization without complex DB locking.",
+      "alternatives": [
+        "SQLite persistence (rejected because REQ-7 specifies in-memory)",
+        "WebSocket synchronization (rejected as out-of-scope)"
+      ],
+      "requirement_ids": [
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Polling for State Synchronization",
+      "decision": "The frontend will poll the /state endpoint periodically and after every local action.",
+      "rationale": "Allows User B to see User A's moves (REQ-7) without the complexity of WebSockets which were excluded.",
+      "alternatives": [
+        "Server-Sent Events",
+        "WebSockets"
+      ],
+      "requirement_ids": [
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Vanilla Styling approach",
+      "decision": "Use a single style.css file with standard CSS Grid for the board layout.",
+      "rationale": "Directly satisfies REQ-9 requirement for modern, library-free styling.",
+      "alternatives": [
+        "Tailwind CSS",
+        "Bootstrap"
+      ],
+      "requirement_ids": [
+        "REQ-9"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+# P7 RE-EVALUATION copy of models-deepseek.toml: identical except max_usd_per_project = cost already recorded in the project
+# before P7 plus at most 1.50 USD, so the three re-evaluations together cannot spend more than 4.50 USD (cap: 5 USD).
+# BENCHMARK COPY of config/models.toml for run 'deepseek': only [default].chain and max_calls_per_project differ.
+# Which LLM each agent uses, written as an ordered fallback chain.
+#
+#   Format:     "provider:model"
+#   Providers:  openrouter | gemini | anthropic | ollama | mock
+#
+# The router walks the chain from left to right and uses the first provider that
+# is configured (API key set / server running). If a call fails (rate limit,
+# outage, refusal, invalid output), it moves on to the next entry.
+#
+# Cost note: "anthropic:claude-sonnet-5-5" costs half as much per token as
+# Opus 5.5, and "anthropic:claude-haiku-5-5" is far cheaper still.
+# Change a chain here, restart the backend, done.
+
+# Every agent below inherits this chain: the university-approved model on OpenRouter, and nothing else.
+# No fallback to another provider or model, so nothing can silently switch to a model that was not approved or
+# that costs more. Needs OPENROUTER_API_KEY in .env (never commit it). "effort" becomes OpenRouter's
+# reasoning effort one step lower (see llm/openrouter_provider.py: low -> minimal, medium -> low, high -> medium).
+# Previous setup (Gemini): chain = ["gemini:gemini-3.8-flash"]
+[default]
+chain = ["openrouter:deepseek/deepseek-v4.1-flash-1017"]
+effort = "medium"
+
+# Hard local limits, checked before every request (retries included). The provider's own limit (the
+# university's daily budget on the key) applies on top; reaching either stops the step safely.
+[budget]
+max_calls_per_operation = 40
+max_calls_per_project = 300
+max_tokens_per_project = 4000000
+max_usd_per_project = 1.62
+
+# Routes developer messages to the right agent: small, fast decisions.
+[agents.coordinator]
+effort = "low"
+
+# Clarifying questions and requirements documents.
+[agents.analyst]
+effort = "medium"
+
+# Design model (use cases, classes, sequences, components, deployment).
+[agents.architect]
+effort = "high"
+
+# Semantic design review (the rule-based checks need no LLM).
+[agents.reviewer]
+effort = "medium"
+
+# Code generation. Needs the strongest model you have: it must follow the design exactly.
+[agents.engineer]
+effort = "high"
+
+# Test writing and failure diagnosis.
+[agents.tester]
+effort = "medium"
+
+# Deployment planning (small, structured).
+[agents.devops]
+effort = "low"
+
+# Example: run the reviewer on a model from a different family via OpenRouter.
+# [agents.reviewer]
+# chain = ["openrouter:<model-id>", "anthropic:claude-opus-5-5"]
+
+# --- Using Google Gemini (set GEMINI_API_KEY in .env) ---------------------------------------
+# Model ids are free text: use any id your key can access
+# (https://ai.google.dev/gemini-api/docs/models).
+#
+# Only the cheap agents on Gemini, everything else unchanged:
+#   [agents.coordinator]
+#   chain = ["gemini:gemini-3.5-flash-lite", "anthropic:claude-opus-5-5"]
+#   effort = "low"
+#   [agents.reviewer]
+#   chain = ["gemini:gemini-3.5-flash-lite", "anthropic:claude-opus-5-5"]
+#
+# All agents on Gemini (edit [default] above and keep a fallback):
+#   [default]
+#   chain = ["gemini:gemini-3.6-flash", "gemini:gemini-3.5-flash-lite", "ollama:qwen2.5-coder:14b"]
+#   effort = "medium"
+#
+# An entry whose provider has no key is skipped, so a chain with a gemini entry first and an
+# anthropic entry second works with either key. "effort" becomes Gemini's thinking level for
+# Gemini 3 and later; older models (2.5) ignore it.
+
+# --- Optional fallback model (off unless configured here AND enabled per project) -----------------------
+# Used only when the chain above fails in a way another model can help with (outage, a rate limit on a
+# different provider, an unsupported response mode, invalid structure after repair), never for Wingman's
+# budget, the key's spending limit, key/configuration errors or refusals. Each project chooses under
+# Activity & budget: disabled (default) / ask before switching / automatic. Declare what it supports:
+# Wingman checks structured output, context window and output limit before every use.
+# [fallback]
+# model = "gemini:gemini-3.6-flash"      # needs GEMINI_API_KEY; or WINGMAN_FALLBACK_MODEL in .env
+# structured = true
+# context_tokens = 1000000
+# max_output_tokens = 65536

@@ -1,0 +1,88 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+skinparam classAttributeIconSize 0
+hide empty members
+enum "PlayerSymbol" as C_PlayerSymbol [[#wm:class:PlayerSymbol]] {
+  X
+  O
+  EMPTY
+}
+enum "GameStatus" as C_GameStatus [[#wm:class:GameStatus]] {
+  IN_PROGRESS
+  X_WON
+  O_WON
+  DRAW
+}
+class "GameSession" as C_GameSession <<entity>> [[#wm:class:GameSession]] {
+  + session_id: str
+  + board: list[str]
+  + current_turn: str
+  + status: str
+  + last_activity: datetime
+  + move_count: int
+  + apply_move(position: int): None
+}
+class "MoveRequest" as C_MoveRequest <<value>> [[#wm:class:MoveRequest]] {
+  + position: int
+}
+class "SessionRepository" as C_SessionRepository <<repository>> [[#wm:class:SessionRepository]] {
+  - sessions: dict[str, GameSession]
+  + get_session(session_id: str): GameSession | None
+  + save_session(session: GameSession): None
+  + cleanup_inactive_sessions(timeout_minutes: int): None
+}
+class "GameService" as C_GameService <<service>> [[#wm:class:GameService]] {
+  + get_or_create_game(session_id: str | None): GameSession
+  + make_move(session_id: str, position: int): GameSession
+  + restart_game(session_id: str): GameSession
+}
+class "GameController" as C_GameController <<controller>> [[#wm:class:GameController]] {
+  + get_game(session_id: str | None): GameSession
+  + play_move(session_id: str, move: MoveRequest): GameSession
+  + reset_game(session_id: str): GameSession
+}
+class "SessionCleanupTask" as C_SessionCleanupTask <<service>> [[#wm:class:SessionCleanupTask]] {
+  + run(): None
+}
+C_GameController "1" ..> "1" C_GameService : uses
+C_GameController "1" ..> "1" C_MoveRequest : accepts
+C_GameService "1" ..> "1" C_SessionRepository : uses
+C_GameService "1" ..> "1" C_GameSession : manipulates
+C_SessionRepository "1" o-- "0..*" C_GameSession : manages
+C_GameSession "1" ..> "1" C_GameStatus : has status
+C_GameSession "1" ..> "1" C_PlayerSymbol : tracks turns
+C_SessionCleanupTask "1" ..> "1" C_SessionRepository : uses
+@enduml

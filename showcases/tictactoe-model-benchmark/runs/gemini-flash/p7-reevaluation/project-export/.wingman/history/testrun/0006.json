@@ -1,0 +1,276 @@
+{
+  "runner": "docker",
+  "ok": false,
+  "started_at": 1795898140.3346066,
+  "duration": 4.42,
+  "cases": [
+    {
+      "id": "tests/integration/test_game_api.py::test_get_initial_game_state",
+      "name": "test_get_initial_game_state",
+      "outcome": "passed",
+      "duration": 0.049,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_execute_move",
+      "name": "test_execute_move",
+      "outcome": "failed",
+      "duration": 0.014,
+      "message": "assert 422 == 200\n +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "traceback": "tests/integration/test_game_api.py:28: in test_execute_move\n    assert response.status_code == 200\nE   assert 422 == 200\nE    +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_win_condition",
+      "name": "test_win_condition",
+      "outcome": "failed",
+      "duration": 0.038,
+      "message": "assert 422 == 200\n +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "traceback": "tests/integration/test_game_api.py:48: in test_win_condition\n    assert response.status_code == 200\nE   assert 422 == 200\nE    +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_draw_condition",
+      "name": "test_draw_condition",
+      "outcome": "failed",
+      "duration": 0.065,
+      "message": "assert 422 == 200\n +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "traceback": "tests/integration/test_game_api.py:66: in test_draw_condition\n    assert response.status_code == 200\nE   assert 422 == 200\nE    +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_move_on_occupied_cell",
+      "name": "test_move_on_occupied_cell",
+      "outcome": "failed",
+      "duration": 0.021,
+      "message": "assert 422 == 400\n +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "traceback": "tests/integration/test_game_api.py:75: in test_move_on_occupied_cell\n    assert response.status_code == 400\nE   assert 422 == 400\nE    +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_restart_game",
+      "name": "test_restart_game",
+      "outcome": "passed",
+      "duration": 0.022,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_global_state_sync",
+      "name": "test_global_state_sync",
+      "outcome": "failed",
+      "duration": 0.024,
+      "message": "AssertionError: assert None == 'X'",
+      "traceback": "tests/integration/test_game_api.py:97: in test_global_state_sync\n    assert response.json()[\"board\"][2][2] == \"X\"\nE   AssertionError: assert None == 'X'",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_game_api.py::test_move_after_terminal_state",
+      "name": "test_move_after_terminal_state",
+      "outcome": "failed",
+      "duration": 0.045,
+      "message": "assert 422 == 400\n +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "traceback": "tests/integration/test_game_api.py:112: in test_move_after_terminal_state\n    assert response.status_code == 400\nE   assert 422 == 400\nE    +  where 422 = <Response [422 Unprocessable Entity]>.status_code",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_game_api.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_move_counter_increments_on_valid_move",
+      "name": "test_move_counter_increments_on_valid_move",
+      "outcome": "passed",
+      "duration": 0.031,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/test_ch_2.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_move_counter_unchanged_on_invalid_move",
+      "name": "test_move_counter_unchanged_on_invalid_move",
+      "outcome": "passed",
+      "duration": 0.031,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/test_ch_2.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_move_counter_returns_to_zero_on_restart",
+      "name": "test_move_counter_returns_to_zero_on_restart",
+      "outcome": "passed",
+      "duration": 0.049,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/test_ch_2.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_service_execute_move_increments_counter",
+      "name": "test_service_execute_move_increments_counter",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/test_ch_2.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/test_ch_2.py::test_service_reset_clears_counter",
+      "name": "test_service_reset_clears_counter",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/test_ch_2.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game_service.py::test_move_latency",
+      "name": "test_move_latency",
+      "outcome": "passed",
+      "duration": 0.016,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_game_service.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    }
+  ],
+  "coverage": {
+    "REQ-1": {
+      "tests": 2,
+      "passed": 1
+    },
+    "REQ-2": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-3": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-4": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-5": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-6": {
+      "tests": 1,
+      "passed": 1
+    },
+    "REQ-7": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-10": {
+      "tests": 1,
+      "passed": 1
+    },
+    "REQ-11": {
+      "tests": 1,
+      "passed": 0
+    },
+    "REQ-12": {
+      "tests": 5,
+      "passed": 5
+    }
+  },
+  "uncovered": [],
+  "error": "",
+  "output_tail": "s this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"happy path\")\n\ntests/integration/test_game_api.py:54\n  /work/tests/integration/test_game_api.py:54: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"happy path\")\n\ntests/integration/test_game_api.py:55\n  /work/tests/integration/test_game_api.py:55: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"boundaries\")\n\ntests/integration/test_game_api.py:71\n  /work/tests/integration/test_game_api.py:71: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"invalid input\")\n\ntests/integration/test_game_api.py:80\n  /work/tests/integration/test_game_api.py:80: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"state transitions\")\n\ntests/integration/test_game_api.py:92\n  /work/tests/integration/test_game_api.py:92: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"interaction between components\")\n\ntests/integration/test_game_api.py:101\n  /work/tests/integration/test_game_api.py:101: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"invalid input\")\n\ntests/test_ch_2.py:13\n  /work/tests/test_ch_2.py:13: PytestUnknownMarkWarning: Unknown pytest.mark.happy_path - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.happy_path\n\ntests/test_ch_2.py:33\n  /work/tests/test_ch_2.py:33: PytestUnknownMarkWarning: Unknown pytest.mark.invalid_input - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.invalid_input\n\ntests/test_ch_2.py:49\n  /work/tests/test_ch_2.py:49: PytestUnknownMarkWarning: Unknown pytest.mark.state_transitions - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.state_transitions\n\ntests/unit/test_game_service.py:6\n  /work/tests/unit/test_game_service.py:6: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"happy path\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/integration/test_game_api.py::test_execute_move - assert 422 == 200\nFAILED tests/integration/test_game_api.py::test_win_condition - assert 422 ==...\nFAILED tests/integration/test_game_api.py::test_draw_condition - assert 422 =...\nFAILED tests/integration/test_game_api.py::test_move_on_occupied_cell - asser...\nFAILED tests/integration/test_game_api.py::test_global_state_sync - Assertion...\nFAILED tests/integration/test_game_api.py::test_move_after_terminal_state - a...\n6 failed, 8 passed, 14 warnings in 1.97s\n",
+  "code_version": 7,
+  "attempt": 1,
+  "fingerprint": {
+    "README.md": "sha:9e23f41f96578fb5d64648fd16913f11096a978b439d094dede804430e43c981",
+    "requirements.txt": "sha:1ef577a673407cd0d1c3871b28a1cc5ef221753f459df7b47a82490458348adb",
+    "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+    "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/integration/test_game_api.py": "ast:8a6eeb282aca05d498767667bb7a5fa78637fde272b6e7977f5b6d30a7e39930",
+    "tests/test_ch_2.py": "ast:15ea5577bd67e181dbece3f21c29fdb1be2f3fbb3c0f8abda874e965dd70022a",
+    "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/unit/test_game_service.py": "ast:78585601b35587b889c71242d39ac7375b1f3f02b92b43ebe9d6ecbfac57f11a",
+    "tic_tac_toe_global_web_app/__init__.py": "ast:a860d844e519638a14d6f3b1407fddfcd56aaeec42b0a64e41d2ea12399a3239",
+    "tic_tac_toe_global_web_app/controllers.py": "ast:e4fa966b21571ad229d96c4ed4c9fc6cf7ff2c984ce2db004aa3e6e8a284e2d5",
+    "tic_tac_toe_global_web_app/main.py": "ast:55a03aea2196853b05a996c70915c4f025d930562df3dd591c5deea6af92fe7a",
+    "tic_tac_toe_global_web_app/models.py": "ast:6ae0463f51f5037747e346c0aa22da29c6dbd27aa7efdc04e6bae362a6e49a12",
+    "tic_tac_toe_global_web_app/services.py": "ast:15214feffc57e6ebe37b91a716e8ab2e60efd46257608e5948356f2918ea09cf"
+  },
+  "raw": {
+    ".dockerignore": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+    "Dockerfile": "62230967d82c56559c2f9242fccf66a5087225b8225a9860bdc49e940a1f49ca",
+    "README.md": "9e23f41f96578fb5d64648fd16913f11096a978b439d094dede804430e43c981",
+    "docker-compose.yml": "ec0e2f5d18f773afebc609c27c1869d9ced6f9c5c859d5ad9bb393ee10c09f54",
+    "requirements.txt": "1ef577a673407cd0d1c3871b28a1cc5ef221753f459df7b47a82490458348adb",
+    "run.ps1": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+    "run.sh": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/test_game_api.py": "81aedfd884cfb71fa6c5401728e06edc639b7c9c32fd8ca6b7697f60fb774e68",
+    "tests/test_ch_2.py": "7573f607a736ab5043d330c14a07690214b6fdb5ee8574407c702fcc17003ad0",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_game_service.py": "752ff759025f25cfba832af33af917cd1f9cd27c0bb105cfa81fbdf0446b1a27",
+    "tic_tac_toe_global_web_app/__init__.py": "e207aa1f1cd1d1d9db6df9cf946775942db018bb43125f2d2f41de738582c675",
+    "tic_tac_toe_global_web_app/controllers.py": "5e40c602b80d88893f4871f484714de0e4a5d6a1bfdd288c6ddc95c89585174c",
+    "tic_tac_toe_global_web_app/main.py": "5a57853fa6ccd54999bf754e15c026dea4cbeacc1ec7510621ac35e2c12d3373",
+    "tic_tac_toe_global_web_app/models.py": "4ccd71e4ed1aa14c1e257dcd179077c9904ce2c8d8147471d98d8cedc6269d2b",
+    "tic_tac_toe_global_web_app/services.py": "f5c07f45dd6f6fb0f6ec36e13605de987100b4c46ee15b4fb0a9302338fa30d9"
+  },
+  "image": "wingman-sandbox:1"
+}

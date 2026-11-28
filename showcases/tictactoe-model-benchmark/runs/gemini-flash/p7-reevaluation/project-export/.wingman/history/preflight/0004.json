@@ -1,0 +1,32 @@
+{
+  "checked_at": 1795897879.1790729,
+  "image": "wingman-sandbox:1",
+  "environment": "base",
+  "python": "3.12.16",
+  "declared": [
+    "fastapi",
+    "uvicorn",
+    "pydantic"
+  ],
+  "third_party": {
+    "fastapi": [
+      "tests/integration/test_game_api.py",
+      "tic_tac_toe_global_web_app/controllers.py",
+      "tic_tac_toe_global_web_app/main.py"
+    ],
+    "pytest": [
+      "tests/integration/test_game_api.py",
+      "tests/unit/test_game_service.py"
+    ],
+    "uvicorn": [
+      "tic_tac_toe_global_web_app/main.py"
+    ]
+  },
+  "issues": [],
+  "installable": [
+    "fastapi",
+    "uvicorn",
+    "pydantic"
+  ],
+  "ok": true
+}

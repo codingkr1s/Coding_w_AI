@@ -1,0 +1,115 @@
+{
+  "id": "35f519c8",
+  "kind": "test_fix",
+  "summary": "Modify the test to reset the game state before starting the move sequence to ensure a clean board, and verify every move response to catch errors earlier.",
+  "explanation": "The test `test_draw_condition` in `tests/integration/test_game_api.py` fails with a 422 Unprocessable Entity during the 9th move (index 8). However, looking at the test logic, it ignores the status codes of the first 8 moves. If any of those moves failed (e.g., due to an invalid move or a game already ending), the test wouldn't notice until the final assertion. In this specific case, move 7 at `(2,0)` is a winning move for O (marks at (0,1), (1,1), and (2,0) do not form a line, but (0,1), (1,1) and (2,1) would, wait...). Let's re-examine the move sequence: \n0: (0,0) X\n1: (0,1) O\n2: (0,2) X\n3: (1,1) O\n4: (1,0) X\n5: (1,2) O\n6: (2,1) X\n7: (2,0) O\nAt this point, X has marks at (0,0), (0,2), (1,0), (2,1). O has marks at (0,1), (1,1), (1,2), (2,0). No one has won yet. \nHowever, the 422 error in FastAPI typically indicates a validation error. If the controller uses a Pydantic model for moves that limits the board range, or if the game state became 'invalid' in a way the controller rejects. But looking at the provided requirement REQ-4, it specifies a draw when 9 cells are filled and no one wins. The test's move sequence is valid for a draw. The 422 suggests the API rejected the request format or values. Without seeing the controller/model code, but seeing the test code, the test fails to verify that the game is still 'PLAYING' during the setup of the draw condition. A common cause for 422 in these scenarios is that the test assumes a clean state but `client` (likely a session-scoped or shared fixture) might have leftover state from other tests, causing a move to be rejected as 'invalid' (e.g. cell already taken). Integration tests for stateful apps should ensure a clean state.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_game_api.py": "import pytest\nfrom fastapi.testclient import TestClient\nfrom tic_tac_toe_global_web_app.main import create_app\n\n@pytest.fixture\ndef client():\n    app = create_app()\n    return TestClient(app)\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 1)\n@pytest.mark.category(\"happy path\")\ndef test_get_initial_game_state(client):\n    response = client.get(\"/state\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"board\"] == [[None, None, None], [None, None, None], [None, None, None]]\n    assert data[\"status\"] == \"PLAYING\"\n    assert data[\"current_player\"] == \"X\"\n\n@pytest.mark.requirement(\"REQ-2\")\n@pytest.mark.criterion(\"REQ-2\", 1)\n@pytest.mark.category(\"happy path\")\ndef test_execute_move(client):\n    # Given it is X's turn and cell (0,0) is empty\n    # When a POST request is made with coordinates (0,0)\n    response = client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    assert response.status_code == 200\n    data = response.json()\n    # Then the board updates cell (0,0) to 'X' and the turn switches to 'O'\n    assert data[\"board\"][0][0] == \"X\"\n    assert data[\"current_player\"] == \"O\"\n\n@pytest.mark.requirement(\"REQ-3\")\n@pytest.mark.criterion(\"REQ-3\", 1)\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 2)\n@pytest.mark.category(\"happy path\")\ndef test_win_condition(client):\n    # Setup: X completes row 0\n    # X: (0,0), O: (1,0), X: (0,1), O: (1,1), X: (0,2)\n    client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 0, \"col\": 1})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    response = client.post(\"/move\", json={\"row\": 0, \"col\": 2})\n    \n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"status\"] == \"X_WINS\"\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 1)\n@pytest.mark.category(\"happy path\")\n@pytest.mark.category(\"boundaries\")\ndef test_draw_condition(client):\n    # Ensure clean state\n    client.post(\"/restart\")\n    # X O X\n    # X O O\n    # O X X\n    moves = [\n        (0,0), (0,1), (0,2), (1,1), (1,0), (1,2), (2,1), (2,0), (2,2)\n    ]\n    for i, move in enumerate(moves):\n        response = client.post(\"/move\", json={\"row\": move[0], \"col\": move[1]})\n        assert response.status_code == 200, f\"Move {i} failed: {response.text}\"\n        if i == 8:\n            assert response.json()[\"status\"] == \"DRAW\"\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 1)\n@pytest.mark.category(\"invalid input\")\ndef test_move_on_occupied_cell(client):\n    client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    response = client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    assert response.status_code == 400\n    assert \"Cell already occupied\" in response.json()[\"detail\"]\n\n@pytest.mark.requirement(\"REQ-6\")\n@pytest.mark.criterion(\"REQ-6\", 1)\n@pytest.mark.category(\"state transitions\")\ndef test_restart_game(client):\n    client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    response = client.post(\"/restart\")\n    assert response.status_code == 200\n    data = response.json()\n    assert data[\"board\"] == [[None, None, None], [None, None, None], [None, None, None]]\n    assert data[\"current_player\"] == \"X\"\n    assert data[\"status\"] == \"PLAYING\"\n\n@pytest.mark.requirement(\"REQ-7\")\n@pytest.mark.criterion(\"REQ-7\", 1)\n@pytest.mark.category(\"interaction between components\")\ndef test_global_state_sync(client):\n    # Simulate multiple clients by using same client (which hits same global singleton)\n    client.post(\"/move\", json={\"row\": 2, \"col\": 2})\n    response = client.get(\"/state\")\n    assert response.json()[\"board\"][2][2] == \"X\"\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\n@pytest.mark.category(\"invalid input\")\ndef test_move_after_terminal_state(client):\n    # X wins\n    client.post(\"/move\", json={\"row\": 0, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 0})\n    client.post(\"/move\", json={\"row\": 0, \"col\": 1})\n    client.post(\"/move\", json={\"row\": 1, \"col\": 1})\n    client.post(\"/move\", json={\"row\": 0, \"col\": 2})\n    \n    # Attempt move after win\n    response = client.post(\"/move\", json={\"row\": 2, \"col\": 2})\n    assert response.status_code == 400"
+  },
+  "diffs": {
+    "tests/integration/test_game_api.py": "--- a/tests/integration/test_game_api.py\n+++ b/tests/integration/test_game_api.py\n@@ -55,4 +55,6 @@\n @pytest.mark.category(\"boundaries\")\n def test_draw_condition(client):\n+    # Ensure clean state\n+    client.post(\"/restart\")\n     # X O X\n     # X O O\n@@ -63,6 +65,6 @@\n     for i, move in enumerate(moves):\n         response = client.post(\"/move\", json={\"row\": move[0], \"col\": move[1]})\n+        assert response.status_code == 200, f\"Move {i} failed: {response.text}\"\n         if i == 8:\n-            assert response.status_code == 200\n             assert response.json()[\"status\"] == \"DRAW\"\n \n"
+  },
+  "deviations": [],
+  "created_at": 1795898173.012636,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_game_api.py::test_draw_condition"
+  ],
+  "code_version": 7,
+  "base_hashes": {
+    "tests/integration/test_game_api.py": "81aedfd884cfb71fa6c5401728e06edc639b7c9c32fd8ca6b7697f60fb774e68"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_game_api.py::test_draw_condition"
+      ],
+      "expected": "The game status to be 'DRAW' after 9 moves.",
+      "actual": "The 9th move returned 422 Unprocessable Entity.",
+      "requirement_says": "The system shall identify a draw condition when all nine cells are filled and no player has achieved three marks in a row.",
+      "reasoning": "The test does not ensure a clean game state before execution and does not validate intermediate moves. In a shared-state environment (global game state), previous tests might have left the board in a state where the move sequence in this test is invalid (e.g., cell already occupied), leading the API to reject the request.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "85e78c8f",
+  "strategy": "first",
+  "rejected_reason": "Rejected automatically: No failing test passes with the candidate (and none regressed).",
+  "validation": {
+    "outcome": "no_improvement",
+    "summary": "No failing test passes with the candidate (and none regressed).",
+    "runner": "docker",
+    "ran_at": 1795898173.7217596,
+    "duration": 4.69,
+    "base_code_version": 7,
+    "base_fingerprint": {
+      "README.md": "sha:9e23f41f96578fb5d64648fd16913f11096a978b439d094dede804430e43c981",
+      "requirements.txt": "sha:1ef577a673407cd0d1c3871b28a1cc5ef221753f459df7b47a82490458348adb",
+      "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+      "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/integration/test_game_api.py": "ast:8a6eeb282aca05d498767667bb7a5fa78637fde272b6e7977f5b6d30a7e39930",
+      "tests/test_ch_2.py": "ast:15ea5577bd67e181dbece3f21c29fdb1be2f3fbb3c0f8abda874e965dd70022a",
+      "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/unit/test_game_service.py": "ast:78585601b35587b889c71242d39ac7375b1f3f02b92b43ebe9d6ecbfac57f11a",
+      "tic_tac_toe_global_web_app/__init__.py": "ast:a860d844e519638a14d6f3b1407fddfcd56aaeec42b0a64e41d2ea12399a3239",
+      "tic_tac_toe_global_web_app/controllers.py": "ast:e4fa966b21571ad229d96c4ed4c9fc6cf7ff2c984ce2db004aa3e6e8a284e2d5",
+      "tic_tac_toe_global_web_app/main.py": "ast:55a03aea2196853b05a996c70915c4f025d930562df3dd591c5deea6af92fe7a",
+      "tic_tac_toe_global_web_app/models.py": "ast:6ae0463f51f5037747e346c0aa22da29c6dbd27aa7efdc04e6bae362a6e49a12",
+      "tic_tac_toe_global_web_app/services.py": "ast:15214feffc57e6ebe37b91a716e8ab2e60efd46257608e5948356f2918ea09cf"
+    },
+    "candidate_hashes": {
+      "tests/integration/test_game_api.py": "342c45d7f7bb8017b1501d9c4616c0d98f3262724d9725020496cd3056812643"
+    },
+    "baseline_run_version": 6,
+    "baseline_counts": {
+      "passed": 8,
+      "failed": 6,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "candidate_counts": {
+      "passed": 8,
+      "failed": 6,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "baseline_collected": 14,
+    "candidate_collected": 14,
+    "collection_errors": [],
+    "issues": [],
+    "delta": {
+      "fixed": [],
+      "regressed": [],
+      "still_failing": [
+        "tests/integration/test_game_api.py::test_draw_condition",
+        "tests/integration/test_game_api.py::test_execute_move",
+        "tests/integration/test_game_api.py::test_global_state_sync",
+        "tests/integration/test_game_api.py::test_move_after_terminal_state",
+        "tests/integration/test_game_api.py::test_move_on_occupied_cell",
+        "tests/integration/test_game_api.py::test_win_condition"
+      ],
+      "newly_skipped": [],
+      "missing": [],
+      "added": []
+    },
+    "targeted_fixed": 0,
+    "targeted_total": 1,
+    "output_tail": "tom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"invalid input\")\n\ntests/test_ch_2.py:13\n  /work/tests/test_ch_2.py:13: PytestUnknownMarkWarning: Unknown pytest.mark.happy_path - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.happy_path\n\ntests/test_ch_2.py:33\n  /work/tests/test_ch_2.py:33: PytestUnknownMarkWarning: Unknown pytest.mark.invalid_input - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.invalid_input\n\ntests/test_ch_2.py:49\n  /work/tests/test_ch_2.py:49: PytestUnknownMarkWarning: Unknown pytest.mark.state_transitions - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.state_transitions\n\ntests/unit/test_game_service.py:6\n  /work/tests/unit/test_game_service.py:6: PytestUnknownMarkWarning: Unknown pytest.mark.category - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html\n    @pytest.mark.category(\"happy path\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/integration/test_game_api.py::test_execute_move - assert 422 == 200\nFAILED tests/integration/test_game_api.py::test_win_condition - assert 422 ==...\nFAILED tests/integration/test_game_api.py::test_draw_condition - AssertionErr...\nFAILED tests/integration/test_game_api.py::test_move_on_occupied_cell - asser...\nFAILED tests/integration/test_game_api.py::test_global_state_sync - Assertion...\nFAILED tests/integration/test_game_api.py::test_move_after_terminal_state - a...\n6 failed, 8 passed, 14 warnings in 2.17s\n"
+  },
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

@@ -1,0 +1,868 @@
+{
+  "system_name": "Tic-Tac-Toe Web Game",
+  "architecture_style": "Server-rendered web app: Flask + Jinja2 + in-memory single game",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "web",
+    "frameworks": [
+      "Flask 3",
+      "Jinja2",
+      "pytest"
+    ],
+    "persistence": "none (in-memory single game)"
+  },
+  "actors": [],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "View board",
+      "description": "Render the shared 3×3 board, current status message, visible move counter, and always-available Restart control using only app-origin assets.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-12",
+        "REQ-14",
+        "REQ-18",
+        "REQ-20"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Place mark",
+      "description": "Place the current player's mark on an empty cell, validate the move, count accepted moves, detect wins and draws, update status and winning highlight, and redirect back to the board.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Restart game",
+      "description": "Reset the shared game to an empty board with X to move, the move counter at zero, and any inline error cleared.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-11",
+        "REQ-12",
+        "REQ-19",
+        "REQ-20"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "Game",
+      "kind": "entity",
+      "description": "Mutable state of the single shared Tic-Tac-Toe game, including the visible move counter of accepted moves.",
+      "attributes": [
+        {
+          "name": "board",
+          "type": "list[str]",
+          "visibility": "public"
+        },
+        {
+          "name": "current_mark",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "status",
+          "type": "GameStatus",
+          "visibility": "public"
+        },
+        {
+          "name": "winning_line",
+          "type": "list[int] | None",
+          "visibility": "public"
+        },
+        {
+          "name": "move_count",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "reset",
+          "parameters": [],
+          "returns": "None",
+          "description": "Reset board to nine empty cells, set X to move, clear status and winning line, and set the move counter to zero.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "set_mark",
+          "parameters": [
+            {
+              "name": "cell",
+              "type": "int"
+            },
+            {
+              "name": "mark",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Write the given mark into the given cell index.",
+          "requirement_ids": [
+            "REQ-2"
+          ]
+        },
+        {
+          "name": "increment_move_count",
+          "parameters": [],
+          "returns": "None",
+          "description": "Increment the accepted-move counter by one.",
+          "requirement_ids": [
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "switch_turn",
+          "parameters": [],
+          "returns": "None",
+          "description": "Toggle the active mark between X and O.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "set_winner",
+          "parameters": [
+            {
+              "name": "line",
+              "type": "list[int]"
+            },
+            {
+              "name": "mark",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Record the winning mark and the three cell indices forming the winning line.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "set_draw",
+          "parameters": [],
+          "returns": "None",
+          "description": "Record that the game ended in a draw.",
+          "requirement_ids": [
+            "REQ-7"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "GameStatus",
+      "kind": "enum",
+      "description": "Lifecycle status of the single shared game.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "IN_PROGRESS",
+        "X_WINS",
+        "O_WINS",
+        "DRAW"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-7",
+        "REQ-10"
+      ]
+    },
+    {
+      "name": "GameService",
+      "kind": "service",
+      "description": "Pure game-rules service that owns the single shared Game and enforces move validation, turn alternation, win detection, draw detection, move counting, and restart.",
+      "attributes": [
+        {
+          "name": "game",
+          "type": "Game",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "get_game",
+          "parameters": [],
+          "returns": "Game",
+          "description": "Return the single shared game state for rendering, including board, status, winning line and move counter.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-10",
+            "REQ-12",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "place_mark",
+          "parameters": [
+            {
+              "name": "cell",
+              "type": "str | None"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Validate and apply a move. Return an exact inline error message for malformed, occupied, or post-game-over moves without touching the board, turn or move counter; on success write the mark, increment the move counter, then detect win or draw and switch turn.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "REQ-8",
+            "REQ-13",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "restart",
+          "parameters": [],
+          "returns": "None",
+          "description": "Reset the shared game to a fresh empty board with X to move and the move counter at zero.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-12",
+            "REQ-20"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-12",
+        "REQ-13",
+        "REQ-19",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "BoardController",
+      "kind": "controller",
+      "description": "Flask HTTP layer that renders the board page with status, move counter and winning highlight, handles move and restart form POSTs, flashes inline errors, and issues 303 redirects.",
+      "attributes": [
+        {
+          "name": "service",
+          "type": "GameService",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "index",
+          "parameters": [],
+          "returns": "str",
+          "description": "Render the board page with the shared game state, status message, move counter, winning highlight, Restart control, and any flashed inline error.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-10",
+            "REQ-12",
+            "REQ-14",
+            "REQ-17",
+            "REQ-18",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "move",
+          "parameters": [
+            {
+              "name": "cell",
+              "type": "str | None"
+            }
+          ],
+          "returns": "Response",
+          "description": "Handle a move form POST, delegate to GameService.place_mark, flash any error, and redirect with HTTP 303 to the board page.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "REQ-8",
+            "REQ-11",
+            "REQ-13",
+            "REQ-19",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "restart",
+          "parameters": [],
+          "returns": "Response",
+          "description": "Handle the Restart form POST, delegate to GameService.restart, clear errors, and redirect with HTTP 303 to the board page.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-11",
+            "REQ-19",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "flash_error",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Store the inline error for one-time display on the redirected board page.",
+          "requirement_ids": [
+            "REQ-19"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "BoardController",
+      "target": "GameService",
+      "kind": "association",
+      "label": "delegates to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameService",
+      "target": "Game",
+      "kind": "composition",
+      "label": "owns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Game",
+      "target": "GameStatus",
+      "kind": "association",
+      "label": "has status",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "View board",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "Player",
+        "BoardController",
+        "GameService"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "BoardController",
+          "text": "index()"
+        },
+        {
+          "kind": "call",
+          "source": "BoardController",
+          "target": "GameService",
+          "text": "get_game()"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "BoardController",
+          "text": "game"
+        },
+        {
+          "kind": "note",
+          "source": "BoardController",
+          "target": "",
+          "text": "page renders status, \"Moves: {game.move_count}\" and the winning highlight"
+        },
+        {
+          "kind": "return",
+          "source": "BoardController",
+          "target": "Player",
+          "text": "HTML board page"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Place mark",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Player",
+        "BoardController",
+        "GameService",
+        "Game"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "BoardController",
+          "text": "move(cell)"
+        },
+        {
+          "kind": "call",
+          "source": "BoardController",
+          "target": "GameService",
+          "text": "place_mark(cell)"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "invalid move"
+        },
+        {
+          "kind": "note",
+          "source": "GameService",
+          "target": "",
+          "text": "board, turn and move_count unchanged"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "BoardController",
+          "text": "error_message"
+        },
+        {
+          "kind": "call",
+          "source": "BoardController",
+          "target": "BoardController",
+          "text": "flash_error(error_message)"
+        },
+        {
+          "kind": "return",
+          "source": "BoardController",
+          "target": "Player",
+          "text": "redirect 303 to /"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "valid move"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "Game",
+          "text": "set_mark(cell, current_mark)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "Game",
+          "text": "increment_move_count()"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "winning line found"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "Game",
+          "text": "set_winner(line, mark)"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "no winning line"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "board full"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "Game",
+          "text": "set_draw()"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "game continues"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "Game",
+          "text": "switch_turn()"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "BoardController",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "BoardController",
+          "target": "Player",
+          "text": "redirect 303 to /"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-3",
+      "title": "Restart game",
+      "use_case_ids": [
+        "UC-3"
+      ],
+      "participants": [
+        "Player",
+        "BoardController",
+        "GameService",
+        "Game"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "BoardController",
+          "text": "restart()"
+        },
+        {
+          "kind": "call",
+          "source": "BoardController",
+          "target": "GameService",
+          "text": "restart()"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "Game",
+          "text": "reset()"
+        },
+        {
+          "kind": "note",
+          "source": "Game",
+          "target": "",
+          "text": "board empty, X to move, move_count = 0, no winning line"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "BoardController",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "BoardController",
+          "target": "Player",
+          "text": "redirect 303 to /"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Web UI",
+      "kind": "frontend",
+      "technology": "HTML5, hand-written CSS, Jinja2 templates",
+      "description": "Server-rendered board page, forms, status message, visible move counter, inline error, and winning-line highlight.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-8",
+        "REQ-10",
+        "REQ-14",
+        "REQ-19",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "Web Application",
+      "kind": "backend",
+      "technology": "Flask 3, Jinja2",
+      "description": "HTTP routes, form handling, redirects, template rendering (including the move counter), and static CSS serving.",
+      "classes": [
+        "BoardController"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "Game Rules",
+      "kind": "library",
+      "technology": "Python 3.12 standard library",
+      "description": "Pure game logic with no web-framework dependency, unit-testable in isolation, including the accepted-move counter.",
+      "classes": [
+        "Game",
+        "GameService",
+        "GameStatus"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-12",
+        "REQ-13",
+        "REQ-15",
+        "REQ-16",
+        "REQ-19",
+        "REQ-20"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "Web UI",
+      "target": "Web Application",
+      "label": "HTTP GET/POST (HTML forms)"
+    },
+    {
+      "source": "Web Application",
+      "target": "Game Rules",
+      "label": "Python method calls"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "App Container",
+      "kind": "container",
+      "technology": "Docker (python:3.12-slim)",
+      "components": [
+        "Web Application",
+        "Game Rules"
+      ]
+    },
+    {
+      "name": "Browser",
+      "kind": "browser",
+      "technology": "Modern web browser",
+      "components": [
+        "Web UI"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "Server-rendered Flask with POST-redirect-GET",
+      "decision": "Use Flask and Jinja2 to render the board and handle form POSTs with HTTP 303 redirects.",
+      "rationale": "Keeps the app simple, requires no client-side JavaScript, satisfies the redirect requirement, and meets the no-external-assets and responsiveness goals.",
+      "alternatives": [
+        "Client-side JavaScript SPA: rejected because JavaScript is out of scope and adds complexity.",
+        "FastAPI plus JavaScript frontend: rejected because it adds moving parts without benefit for a single shared board."
+      ],
+      "requirement_ids": [
+        "REQ-11",
+        "REQ-14",
+        "REQ-18"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Single in-memory GameService singleton",
+      "decision": "Keep exactly one Game instance in process memory, owned by a GameService singleton shared by all requests.",
+      "rationale": "Directly satisfies the shared-board requirement and avoids database setup, credentials, and persistence complexity.",
+      "alternatives": [
+        "SQLite persistence: rejected because no persistence is required and it adds unnecessary setup.",
+        "Per-session game state: rejected because it would violate the single shared board requirement."
+      ],
+      "requirement_ids": [
+        "REQ-12",
+        "REQ-17"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Pure game-rules module with at most three classes",
+      "decision": "Implement Game, GameStatus, and GameService in a game_rules module with no Flask imports; keep BoardController in the web layer.",
+      "rationale": "Makes the rules independently unit-testable and satisfies the minimal-class-structure constraint (the move counter is added to the existing Game class, so the budget of three classes is unchanged).",
+      "alternatives": [
+        "Game logic inside Flask routes: rejected because it would be hard to test without HTTP.",
+        "ORM models for game state: rejected because there is no database and it would exceed the class budget."
+      ],
+      "requirement_ids": [
+        "REQ-15",
+        "REQ-16"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "One-time flash error via Flask session",
+      "decision": "Use Flask flash to store inline errors for one render after a rejected move, then clear them automatically.",
+      "rationale": "Satisfies the requirement that errors appear only on the page immediately after rejection and clear on the next accepted move or restart.",
+      "alternatives": [
+        "Query parameter error: rejected because it persists on refresh and is not one-time.",
+        "Shared in-memory last error: rejected because it could leak errors between visitors."
+      ],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "Hand-written CSS and no external assets",
+      "decision": "Serve a single local stylesheet and use no CDN, web fonts, scripts, or images.",
+      "rationale": "Guarantees the page renders fully without internet access and satisfies the no-external-asset requirement.",
+      "alternatives": [
+        "Bootstrap CDN: rejected because it violates the no-external-asset requirement.",
+        "Inline styles only: rejected because a local stylesheet is easier to maintain and still meets the requirement."
+      ],
+      "requirement_ids": [
+        "REQ-14"
+      ]
+    },
+    {
+      "id": "DD-6",
+      "title": "Single Docker container deployment",
+      "decision": "Package the Flask app in one python:3.12-slim container, run it on port 8000, and document one start command.",
+      "rationale": "Provides reproducible deployment with no database, accounts, or extra configuration beyond an optional port.",
+      "alternatives": [
+        "Bare-metal Python process: rejected because Docker gives more reproducible deployment.",
+        "Multi-container setup: rejected because there are no external services or database to separate."
+      ],
+      "requirement_ids": [
+        "REQ-17"
+      ]
+    },
+    {
+      "id": "DD-7",
+      "title": "Move counter stored on Game, incremented only on accepted moves",
+      "decision": "Store the counter as Game.move_count (int) incremented by Game.increment_move_count() only on the accepted branch of GameService.place_mark(), and zeroed by Game.reset(); BoardController.index() renders it as visible text next to the status message.",
+      "rationale": "Keeping the counter in the pure rules module makes the 'increments on accepted move, unchanged on rejected move, resets with restart' behaviour unit-testable without HTTP (REQ-15), keeps the value shared by all visitors (REQ-12), and adds no new class (REQ-16). Because it counts accepted moves only, it always equals the number of marks on the board.",
+      "alternatives": [
+        "Derive the count in the template from the number of non-empty board cells: rejected as the single source of truth, because a rejected move path bug could then silently change the display and the rules module could no longer be unit-tested for counter behaviour.",
+        "Track the counter in the Flask session: rejected because state must be shared by all visitors (REQ-12) and the rules module must stay framework-free (REQ-16).",
+        "Keep a separate counter object or new Counter class: rejected because it would spend the remaining class budget for one integer."
+      ],
+      "requirement_ids": [
+        "REQ-20",
+        "REQ-15",
+        "REQ-16",
+        "REQ-12"
+      ]
+    }
+  ]
+}

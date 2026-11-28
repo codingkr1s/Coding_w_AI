@@ -1,0 +1,4 @@
+{"id": "6af915370e", "ts": 1795897734.3752246, "type": "runtime", "action": "launch_requested", "session": "31f037f267b94f839b108b890f3d62e7", "kind": "wsgi", "code_version": 9}
+{"id": "a61dd347d8", "ts": 1795897734.718924, "type": "runtime", "action": "building", "session": "31f037f267b94f839b108b890f3d62e7", "image": "wingman-preview-benchmark-tictactoe-deepseek:dc03d241fa3f"}
+{"id": "6812baf09b", "ts": 1795897738.740049, "type": "runtime", "action": "ready", "session": "31f037f267b94f839b108b890f3d62e7", "kind": "wsgi", "port": 54794, "image": "wingman-preview-benchmark-tictactoe-deepseek:dc03d241fa3f", "reused": false}
+{"id": "8e9a538f30", "ts": 1795897812.9707031, "type": "runtime", "action": "stopped", "session": "31f037f267b94f839b108b890f3d62e7"}
