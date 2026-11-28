@@ -77,6 +77,9 @@ def categorize(path: str, before: str | None, after: str | None) -> dict[str, An
     if path.startswith("tests/") or "/tests/" in path:
         return result("tests", "new test module" if before is None else "test code changed")
     if not path.endswith(".py"):
+        if path.lower().endswith((".html", ".htm", ".j2", ".jinja", ".jinja2", ".js", ".mjs", ".ts", ".tsx", ".jsx",
+                                  ".vue", ".svelte")):
+            return result("behaviour", "user-interface file" + (" added" if before is None else " changed"))
         if path.endswith((".md", ".rst", ".txt")) and path != "requirements.txt":
             return result("docs", "documentation text")
         return result("config", "configuration file" + (" added" if before is None else " changed"))

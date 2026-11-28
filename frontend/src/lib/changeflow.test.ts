@@ -146,3 +146,13 @@ test("B5: a plan superseded by a newer approved design is not shown as an action
   assert.equal(statusBadge(plain).text, "Version conflict");
   assert.equal(headline(plain).needsYou, true);
 });
+
+test("a user-visible change says whether the page that shows it changed", () => {
+  const verification = { ran_at: 0, code_version: 5, tests_ran: true, runner: "docker", passed: 10, failed: 0, errors: 0, failing_tests: [],
+    affected_requirements: {}, structural_differences: 0, note: "", evidence: "executed" as const,
+    ui_check: "updated" as const, ui_files_changed: ["game/main.py"] };
+  const done = plan("completed", { kind: "requirement", applied: ["requirements v3", "code v5 (2 file(s))"], verification });
+  assert.match(completionText(done), /The page that shows it changed too \(game\/main\.py\)/);
+  const unknown = plan("completed", { kind: "requirement", applied: ["code v5 (1 file(s))"], verification: { ...verification, ui_check: "not_found" as const, ui_files_changed: [] } });
+  assert.match(completionText(unknown), /found no file that renders the page/);
+});

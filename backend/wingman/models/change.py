@@ -120,6 +120,10 @@ class Verification(BaseModel):
     # Start check of the changed application (tools/smoke.py): passed | failed | environment | not_checked | ""
     smoke: str = ""
     smoke_detail: str = ""
+    # User-visible changes: "updated" (a file that renders the page changed), "unchanged" (none did: the change cannot
+    # be visible), "not_found" (Wingman found no file that renders a page), "" (not a user-visible change).
+    ui_check: str = ""
+    ui_files_changed: list[str] = []
 
 
 class Snapshot(BaseModel):
@@ -193,6 +197,10 @@ class ChangePlan(BaseModel):
     intent_reason: str = ""                     # why this kind was chosen (deterministic, shown to the developer)
     file_hint: str = ""                         # a file the developer picked after a blocked analysis
     edit_mode: str = ""                         # edit plans: "deterministic" (no AI) | "ai"
+    # A change the user should see (tools/ui_surface.py): the files that render the page. They are part of the code
+    # proposal, and verification checks that the approved diff actually changed one of them.
+    user_visible: bool = False
+    ui_files: list[str] = []
 
     def can_move_to(self, status: str) -> bool:
         return status in ALLOWED.get(self.status, set())

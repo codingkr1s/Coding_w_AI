@@ -223,10 +223,12 @@ export function completionText(plan: ChangePlan): string {
   if (plan.kind === "code" && plan.resolution === "defer") return "Deferred. Nothing was changed; the differences stay listed in Maintenance.";
   if (!plan.applied.length) return plan.kind === "bug" ? "Closed without a code change." : "Closed. Nothing was written.";
   const wroteCode = plan.applied.some((a) => a.startsWith("code") || a.startsWith("tests"));
+  const ui = v?.ui_check === "updated" ? ` The page that shows it changed too (${list(v.ui_files_changed ?? [])}).`
+    : v?.ui_check === "not_found" ? " Wingman found no file that renders the page: check the visible result yourself." : "";
   if (testsPassed && wroteCode) {
-    return `Applied and verified: ${list(plan.applied)}. ${testsLine}${!v?.structural_differences ? " The code matches the design (structure)." : ""}`;
+    return `Applied and verified: ${list(plan.applied)}. ${testsLine}${!v?.structural_differences ? " The code matches the design (structure)." : ""}${ui}`;
   }
-  return `Applied: ${list(plan.applied)}.${wroteCode ? "" : " No code file was changed."} ${testsLine}`;
+  return `Applied: ${list(plan.applied)}.${wroteCode ? "" : " No code file was changed."} ${testsLine}${ui}`;
 }
 
 /** One plain sentence: what is happening and whether the developer needs to act. */

@@ -39,6 +39,7 @@ from .tools.docs import describe_requirements_diff, design_diff, requirements_di
 from .tools.drift import compare_design_code, parse_sources
 from .tools.locate import relevant_requirements
 from .tools.pyast import requirement_markers
+from .tools.ui_surface import route_files, ui_surface, user_visible
 
 CHANGES_DIR = "maintenance/changes"
 CONTINUATION = "design_approval"     # ChangePlan.source of the code update after a design approved in Architecture
@@ -727,6 +728,7 @@ class ChangeMixin:
         plan.base_versions = {k: meta.versions.get(k, 0) for k in ("requirements", "design", "code")}
         plan.error, plan.risks, plan.findings, plan.code_changes = "", [], [], []
         plan.blocker, plan.candidates = "", []
+        plan.user_visible, plan.ui_files = False, []
         try:
             if plan.kind == "edit":
                 await self._analyze_edit(project, plan)
@@ -1063,13 +1065,18 @@ class ChangeMixin:
             if edited:
                 plan.risks.append("Hand-edited files are affected: " + ", ".join(edited)
                                   + ". A code proposal for them shows your edits in the diff; nothing is overwritten silently.")
+        if manifest is not None and plan.kind in ("requirement", "design"):
+            self._plan_ui_impact(project, plan, manifest, current)
         req_ids = set(plan.requirements_diff.get("changed", [])) | set(plan.requirements_diff.get("removed", [])) | \
             {i.id for i in plan.impact if i.type == "requirement"}
         plan.tests_to_run = sorted({i.id for i in plan.impact if i.type == "test"}
                                    | {t for t in self._tests_for(project, req_ids)})
         proposed = plan.proposed_requirements or project.read("requirements", RequirementsDoc)
         functional = {r.id for r in proposed.requirements if r.type == "functional"} if proposed else set()
-        plan.tests_to_write = sorted(r for r in plan.requirements_diff.get("added", []) if r in functional)
+        # New functional requirements get tests; so does a changed one that no test covers yet (its new behaviour would
+        # otherwise stay unverified, observed when an Analyst extends an existing requirement instead of adding one).
+        uncovered = [r for r in plan.requirements_diff.get("changed", []) if r in functional and not self._tests_for(project, {r})]
+        plan.tests_to_write = sorted({*(r for r in plan.requirements_diff.get("added", []) if r in functional), *uncovered})
         if manifest is not None and plan.kind in ("requirement", "design") and plan.requirements_diff.get("changed"):
             stale = [t for t in plan.tests_to_run if any(r in t for r in plan.requirements_diff["changed"])]
             if stale:
@@ -1078,6 +1085,50 @@ class ChangeMixin:
                    f"{sum(i.relation == 'confirmed' for i in plan.impact)} confirmed, "
                    f"{sum(i.relation == 'direct' for i in plan.impact)} direct, {sum(i.relation == 'inferred' for i in plan.impact)} inferred; "
                    f"{len(plan.affected_files)} file(s), {len(plan.tests_to_run)} test(s) to run", "info")
+
+    def _plan_ui_impact(self, project: Project, plan: ChangePlan, manifest: CodeManifest, design: DesignModel | None) -> None:
+        """A change the user should see reaches the code that renders the page, not only the classes the design diff
+        edits: files with markup (also HTML/JS embedded in Python strings), the controllers that turn state into what
+        the page reads, and the files that register the routes. When no such file exists, the plan says so."""
+        plan.user_visible = user_visible(plan.request + " " + plan.understanding + " " + " ".join(
+            r.statement for r in (plan.proposed_requirements.requirements if plan.proposed_requirements else [])
+            if r.id in plan.requirements_diff.get("added", []) + plan.requirements_diff.get("changed", [])))
+        plan.ui_files = []
+        if not plan.user_visible:
+            return
+        sources = self._sources(project)
+        deploy = {f.path for f in manifest.files if f.kind == "deploy"}
+        surfaces = [s for s in ui_surface(sources) if s.path not in deploy]
+        if not surfaces:
+            plan.risks.append("The request asks for something the user should see, but Wingman found no file that renders "
+                              "the user interface (no template, browser script or HTML in a Python string). The impact "
+                              "may be incomplete: check the code diff, or name the file in the request.")
+            self._step(plan, "tool:ui", "No user-interface file found", "The visible part of this change may be missing "
+                       "from the plan.", "warning")
+            return
+        limit = 6
+        plan.ui_files = [s.path for s in surfaces[:limit]]
+        additions: dict[str, str] = {s.path: f"renders the user interface ({s.describe()})" for s in surfaces[:limit]}
+        controllers = [c.name for c in (design.classes if design else []) if c.kind == "controller"]
+        mapping = module_map(design) if design else {}
+        for name in controllers:   # they turn the state into what the page reads (JSON or rendered values)
+            if name not in plan.affected_classes:
+                plan.affected_classes = sorted({*plan.affected_classes, name})
+            if name in mapping and mapping[name] not in additions:
+                additions[mapping[name]] = f"serves the page its data ({name})"
+        for path in route_files(sources):
+            if path not in deploy and path not in additions:
+                additions[path] = "registers the routes the page calls"
+        known = {i.id for i in plan.impact}
+        for path, reason in additions.items():
+            if f"file:{path}" not in known:
+                plan.impact.append(ImpactItem(id=f"file:{path}", type="file", label=path, relation="direct", reason=reason))
+        plan.affected_files = sorted({*plan.affected_files, *additions})
+        if len(surfaces) > limit:
+            plan.risks.append(f"{len(surfaces)} files render the user interface; only {limit} are part of this plan: "
+                              + ", ".join(plan.ui_files) + ". Check whether the others need the change too.")
+        self._step(plan, "tool:ui", "Included the user interface in the impact",
+                   "; ".join(f"{p}: {r}" for p, r in additions.items()), "info")
 
     def _tests_for(self, project: Project, requirement_ids: set[str]) -> list[str]:
         manifest = self._manifest(project)
@@ -1238,7 +1289,8 @@ class ChangeMixin:
         classes = [c for c in plan.affected_classes if c in {k.name for k in design.classes}]
         mapping = module_map(design)
         paths = sorted({mapping[c] for c in classes if c in mapping}
-                       | {p for p in plan.affected_files if p.endswith(".py") and not p.startswith("tests/")})
+                       | {p for p in plan.affected_files if p.endswith(".py") and not p.startswith("tests/")}
+                       | set(plan.ui_files))
         if not paths:
             self._step(plan, "system", "No module needs a code change", "The change touches no class of the design.", "info")
             return
@@ -1247,6 +1299,17 @@ class ChangeMixin:
         instruction = ("Implement this approved change, touching as little as possible.\nRequest: " + plan.request
                        + "\nWhat changed in the design: " + _diff_line(plan.design_diff)
                        + ("\nRequirement changes: " + _diff_line(plan.requirements_diff) if any(plan.requirements_diff.values()) else ""))
+        if plan.proposed_requirements is not None:
+            touched = set(plan.requirements_diff.get("added", [])) | set(plan.requirements_diff.get("changed", []))
+            statements = [f"{r.id}: {r.statement}" + (" Acceptance: " + "; ".join(r.acceptance_criteria) if r.acceptance_criteria else "")
+                          for r in plan.proposed_requirements.requirements if r.id in touched]
+            if statements:
+                instruction += "\nThe new or changed requirements, verbatim:\n- " + "\n- ".join(statements)
+        if plan.ui_files:
+            instruction += ("\nThe user must SEE this change. The page is rendered by: " + ", ".join(plan.ui_files)
+                            + ". Update that markup/script (also HTML or JavaScript inside Python strings) and the data the "
+                            "page reads (controllers, route handlers), so the new information is actually displayed and "
+                            "updated after every action. Keep all other markup and behaviour unchanged.")
         out = await Developer(self._context(project)).revise(design, requirements, files, instruction, classes or list(mapping),
                                                              self._toolbox(project, "engineer", 2))
         pkg = package_name(design)
@@ -1263,6 +1326,10 @@ class ChangeMixin:
             plan.risks.append("The Developer also returned files outside the requested modules; they are not part of "
                               "the diff: " + ", ".join(ignored[:6]))
         self._set_code_changes(project, plan, allowed, pkg)
+        if plan.ui_files and plan.code_changes and not {c.path for c in plan.code_changes} & set(plan.ui_files):
+            plan.risks.append("This diff does not change the user interface (" + ", ".join(plan.ui_files) + "), so the "
+                              "change cannot be visible yet. Reject it, or approve it knowingly: verification will fail.")
+            self._step(plan, "tool:ui", "The diff leaves the user interface unchanged", ", ".join(plan.ui_files), "warning")
         if out.deviations:
             plan.risks.append("The Developer reports deviations: " + "; ".join(d.message for d in out.deviations[:4]))
         self._step(plan, "engineer", "Proposed a targeted code change",
@@ -1475,6 +1542,19 @@ class ChangeMixin:
                                             "inconclusive": "Start check inconclusive"}.get(check.status, "Start check not run"),
                        check.detail, {"passed": "ok", "failed": "failed"}.get(check.status, "info"))
         v.new_symbols, v.untested_symbols = self._new_behaviour(project, plan)
+        if plan.user_visible and plan.kind in ("requirement", "design"):
+            # A change the user should see is only complete when a file that renders the page changed (deterministic;
+            # it shows that the page was updated, the tests and the acceptance checks show whether it works).
+            written = {c.path for c in (plan.written_changes or plan.code_changes)}
+            v.ui_files_changed = sorted(written & set(plan.ui_files))
+            v.ui_check = "not_found" if not plan.ui_files else "updated" if v.ui_files_changed else "unchanged"
+            self._step(plan, "tool:ui", {"updated": "The user interface was updated",
+                                         "unchanged": "The user interface was not changed",
+                                         "not_found": "No user-interface file to check"}[v.ui_check],
+                       ", ".join(v.ui_files_changed) if v.ui_files_changed else
+                       ("The change cannot be visible: none of " + ", ".join(plan.ui_files) + " changed.") if plan.ui_files else
+                       "Wingman found no file that renders the page; check the visible result yourself.",
+                       {"updated": "ok", "unchanged": "failed"}.get(v.ui_check, "warning"))
         if plan.kind == "edit":
             writer = CodeWriter(project)
             for change in plan.code_changes:
@@ -1530,7 +1610,7 @@ class ChangeMixin:
                    "ok" if not structural else "warning")
         not_run = has_tests and report is not None and not v.tests_ran
         failed = (report is not None and v.tests_ran and bool(new_failures)) or structural > 0 or bool(v.files_mismatch) \
-            or v.smoke == "failed" or not_run
+            or v.smoke == "failed" or not_run or v.ui_check == "unchanged"
         if v.untested_symbols:
             self._step(plan, "tool:tests", "New behaviour without a test",
                        f"No test refers to {', '.join(v.untested_symbols)}. The regression suite passing does not show that "
@@ -1559,6 +1639,7 @@ class ChangeMixin:
                          + (f"{structural} structural difference(s) remain. " if structural else "")
                          + (f"The application does not start: {v.smoke_detail} " if v.smoke == "failed" else "")
                          + (f"The tests could not run, so the change is unverified: {v.note or 'no results'}. " if not_run else "")
+                         + ("The user interface was not changed, so the change cannot be visible. " if v.ui_check == "unchanged" else "")
                          + "Repair it (the Tester diagnoses the failures), or restore the previous state.", "warning")
         elif plan.kind == "edit":
             self._finish(project, plan, "completed", "File edit applied",

@@ -74,6 +74,30 @@ DESIGN_RE = re.compile(
     r"\b(architecture|architect|class(?:es)?|interface|adapter|component|layer(?:s|ed)?|refactor|pattern|repository"
     r"|uml|design|sqlite|database|persistence|dependency injection|microservice|module structure)\b", re.I)
 
+# Sentences that keep something as it is ("Keep the existing architecture", "Preserve existing gameplay") or describe
+# Wingman's own process ("Analyze the impact on requirements, UML design, code, and tests", "ensure that requirements,
+# UML, code and tests remain consistent") say nothing about WHAT changes. Their structure words must not turn a feature
+# request into a design change (observed: the Tic-Tac-Toe move counter was classified as an architecture change
+# because of "Keep the existing architecture", so no requirement and no test was written for it).
+PRESERVE_RE = re.compile(
+    r"\b(?:keep|preserve|maintain|retain|respect|follow)\s+(?:all\s+|the\s+)?(?:existing|current|original|same|other|rest)\b[^.;:!?\n]*"
+    r"|\b(?:keep|leave)\b[^.;:!?\n]*\b(?:unchanged|intact|as (?:it|they) (?:is|are))\b[^.;:!?\n]*"
+    r"|\b(?:do not|don'?t|never)\s+(?:change|touch|break|alter|modify)\b[^.;:!?\n]*"
+    r"|\bwithout (?:changing|touching|breaking|altering|modifying)\b[^.;:!?\n]*", re.I)
+PROCESS_RE = re.compile(
+    r"\b(?:analy[sz]e|check|assess|review|evaluate|consider|determine|identify|update|ensure|make sure|verify|confirm)\b"
+    r"[^.;:!?\n]*\b(?:impact|affected|artifacts?|artefacts?|consistent|consistency|in sync|traceab\w*|still works?)\b[^.;:!?\n]*",
+    re.I)
+# A request that adds or changes something the user can do or see (a feature), as opposed to a structural change.
+FEATURE_RE = re.compile(
+    r"\b(?:add|adds|adding|introduce|display|displays|show|shows|showing|support|track|count|enable|allow|let (?:the )?users?"
+    r"|users? (?:can|should be able to)|new (?:feature|field|option|button|page|screen|view))\b", re.I)
+
+
+def subject_text(instruction: str) -> str:
+    """The instruction without clauses that keep things unchanged or describe the workflow: what actually changes."""
+    return re.sub(r"\s+", " ", PROCESS_RE.sub(" ", PRESERVE_RE.sub(" ", instruction))).strip()
+
 
 @dataclass
 class Intent:
@@ -154,12 +178,17 @@ def _classify(text: str) -> Intent:
                        "is a local edit of source text, not a change of behaviour or structure", edit)
     if files and not bug and not rule:
         return because("edit", "medium", f"names a file ({files[0]}) to change directly")
-    if m := TESTS_RE.search(instruction):
+    subject = subject_text(instruction)
+    if m := TESTS_RE.search(subject):
         return because("tests", "high", "asks for better tests or coverage", m)
     if bug:
         return because("bug", "high" if not files else "medium", "describes something that goes wrong", bug)
-    if m := DESIGN_RE.search(instruction):
+    feature = FEATURE_RE.search(subject)
+    if m := DESIGN_RE.search(subject):
         return because("design", "medium", "is about the structure of the software", m)
+    if feature and DESIGN_RE.search(instruction):
+        return because("requirement", "medium", "adds or changes behaviour the user can use or see; its structure words "
+                       "only say what to keep or how to proceed", feature)
     return Intent("requirement", "low", "New or changed behaviour: the requirements change first, then design and code "
                   "follow. Pick another kind if this is not what you mean.", files, payload)
 

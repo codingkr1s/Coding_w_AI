@@ -100,6 +100,9 @@ export interface ChangeVerification {
   /** start check of the changed application */
   smoke?: "passed" | "failed" | "environment" | "inconclusive" | "not_checked" | "";
   smoke_detail?: string;
+  /** user-visible changes: did a file that renders the page change (updated), or none (unchanged / not_found) */
+  ui_check?: "updated" | "unchanged" | "not_found" | "";
+  ui_files_changed?: string[];
 }
 
 export interface ElementDiff {

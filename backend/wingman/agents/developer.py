@@ -77,7 +77,7 @@ class Developer(Agent):
             block("Package", package_name(design)),
             block("Design contract of the affected classes", skeleton(design, class_names) or "(none)"),
             block("Requirements of these classes", as_json(relevant)),
-            block("Current files", "\n\n".join(f"#### {p}\n```python\n{t}\n```" for p, t in files.items())),
+            block("Current files", "\n\n".join(f"#### {p}\n```{_fence(p)}\n{t}\n```" for p, t in files.items())),
             block("What to do", instruction),
             *([block("What you looked at first", observations)] if observations else []),
         ]
@@ -94,6 +94,13 @@ class Developer(Agent):
         parts = [block("Files the developer named (complete content)", shown), block("Requested edit", request),
                  *([block("What you looked at first", observations)] if observations else [])]
         return await self.ask("developer.edit", prompt("developer_edit"), "\n".join(parts), ModuleOutput, max_tokens=12000)
+
+
+def _fence(path: str) -> str:
+    """The code-block language of a file (a change shows UI files next to the Python modules)."""
+    suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
+    return {"py": "python", "html": "html", "htm": "html", "js": "javascript", "mjs": "javascript", "ts": "typescript",
+            "tsx": "tsx", "jsx": "jsx", "css": "css"}.get(suffix, "")
 
 
 def relevant_requirements(design: DesignModel, requirements: RequirementsDoc, class_names: list[str]) -> RequirementsDoc:
