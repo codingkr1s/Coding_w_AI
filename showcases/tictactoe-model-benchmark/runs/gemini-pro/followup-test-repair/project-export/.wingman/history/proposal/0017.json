@@ -1,0 +1,52 @@
+{
+  "id": "27ca9d4c",
+  "kind": "test_fix",
+  "summary": "Update the test to not overwrite `play_path` if it was successfully resolved from the router, and correctly send `session_id` as a query parameter if it is not present in the URL path.",
+  "explanation": "The test `test_rest_api_dispatch` hardcodes fallback paths and overwrites `play_path` if the initial GET request to `/game` returns a 404. If the application correctly registered the `play_move` endpoint in `paths` but under a different URL scheme (e.g. `/api/game/move` instead of `/api/game/{session_id}/move`), overwriting it with a hardcoded format string destroys the correct path, resulting in a 404 on the POST request. Furthermore, the test assumes `session_id` is passed as a path parameter rather than adapting to query parameters, which are the default in FastAPI if not templated in the path.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_api.py": "import pytest\nfrom fastapi.testclient import TestClient\nfrom tic_tac_toe_web_game.main import create_app\n\n@pytest.fixture\ndef client():\n    app = create_app()\n    return TestClient(app)\n\ndef get_api_paths(app):\n    paths = {}\n    for route in app.routes:\n        if hasattr(route, \"endpoint\"):\n            name = route.endpoint.__name__\n            if \"get_game\" in name:\n                paths[\"get_game\"] = route.path\n            elif \"play_move\" in name:\n                paths[\"play_move\"] = route.path\n            elif \"reset\" in name:\n                paths[\"reset_game\"] = route.path\n    return paths\n\n@pytest.mark.requirement(\"REQ-9\")\n@pytest.mark.criterion(\"REQ-9\", 1)\ndef test_rest_api_dispatch(client):\n    paths = get_api_paths(client.app)\n    get_path = paths.get(\"get_game\", \"/game\")\n    play_path = paths.get(\"play_move\", \"/game/{session_id}/move\")\n    \n    response = client.get(get_path)\n    if response.status_code == 404:\n        get_path = \"/api/game\"\n        if \"play_move\" not in paths:\n            play_path = \"/api/game/{session_id}/move\"\n        response = client.get(get_path)\n        \n    assert response.status_code == 200, \"Failed to reach GET game endpoint\"\n    \n    data = response.json()\n    session_id = data.get(\"session_id\")\n    assert session_id is not None\n    \n    url = play_path.format(session_id=session_id)\n    move_payload = {\"position\": 0}\n    if \"{session_id}\" not in play_path:\n        response = client.post(url, params={\"session_id\": session_id}, json=move_payload)\n    else:\n        response = client.post(url, json=move_payload)\n    \n    assert response.status_code == 200\n    updated_data = response.json()\n    assert any(\"X\" in str(cell).upper() for cell in updated_data.get(\"board\", []))\n"
+  },
+  "diffs": {
+    "tests/integration/test_api.py": "--- a/tests/integration/test_api.py\n+++ b/tests/integration/test_api.py\n@@ -31,5 +31,6 @@\n     if response.status_code == 404:\n         get_path = \"/api/game\"\n-        play_path = \"/api/game/{session_id}/move\"\n+        if \"play_move\" not in paths:\n+            play_path = \"/api/game/{session_id}/move\"\n         response = client.get(get_path)\n         \n@@ -42,5 +43,8 @@\n     url = play_path.format(session_id=session_id)\n     move_payload = {\"position\": 0}\n-    response = client.post(url, json=move_payload)\n+    if \"{session_id}\" not in play_path:\n+        response = client.post(url, params={\"session_id\": session_id}, json=move_payload)\n+    else:\n+        response = client.post(url, json=move_payload)\n     \n     assert response.status_code == 200\n"
+  },
+  "deviations": [],
+  "created_at": 1795908298.8256593,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_api.py::test_rest_api_dispatch"
+  ],
+  "code_version": 9,
+  "base_hashes": {
+    "tests/integration/test_api.py": "77b2c47ab82ed216c8cde2a20d5634636018fed982837e6106ea6c9fb4533c30"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "test_rest_api_dispatch"
+      ],
+      "expected": "The test expected a 200 OK response when POSTing a move payload.",
+      "actual": "The POST request returned a 404 Not Found, leading to the assertion `assert 404 == 200` failing.",
+      "requirement_says": "REQ-9 states: 'The system shall facilitate all game logic interactions... via a REST API. Given a user interacts with the board... an HTTP request containing the move data and session ID is dispatched'. The design contract specifies `play_move(session_id: str, move: MoveRequest)` but does not dictate the exact path structure.",
+      "reasoning": "The test incorrectly assumes the move endpoint path must be formatted as `{session_id}/move`. If the application defines it differently (e.g. using query parameters instead of path parameters), the test forcibly overwrites the correct path discovered from the application's routes and sends a request to a non-existent URL, causing the 404.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "d83acccc",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "proposed",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

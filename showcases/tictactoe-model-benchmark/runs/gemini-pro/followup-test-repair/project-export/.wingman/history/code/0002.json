@@ -1,0 +1,218 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "368414ec5db6bc4ae1626929aab82d9d8c66296edca7f1689c4e6e60b606c270",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "5792fcf4f8dfdf2ba8acf70ce8733feb594d7096464a005435dd9a91a7cee12d",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_api.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "77b2c47ab82ed216c8cde2a20d5634636018fed982837e6106ea6c9fb4533c30",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "892840931db4aa4a1a5778d0eca7c2bc70c7a079e97e5d8ab6ef7dcbbc2fe417",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-11",
+        "REQ-12",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "93be98ba09cd7d6cc6516e2013729b0ac24d654ac9f8ce5f535305598ee8d37e",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "b9a61dce1241246dab4f3a5e734603e6216f301f3522f66300b0dd78a904ef8c",
+      "elements": [
+        "class:GameController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "be03492897e8f99fb7b9a2ccb067575bb47b59d9ef4df1e90bfe6f718614af9a",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "f467a3fe50e325fe564e41de6ad8dc199b504385ada5cf52bda704c9b35f1cf9",
+      "elements": [
+        "class:GameSession",
+        "class:GameStatus",
+        "class:MoveRequest",
+        "class:PlayerSymbol"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "9c0f9080e45ebdc69f7b0d3990f9ae9fa5906f7ccdad33b8eb68a43dfa48aafe",
+      "elements": [
+        "class:SessionRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe_web_game/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "938839721a67733e58823b4f1c59e52cf9ef95123c85bb1db8d268f2e3d58cdc",
+      "elements": [
+        "class:GameService",
+        "class:SessionCleanupTask"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    }
+  ],
+  "deviations": [
+    {
+      "element": "class:GameService",
+      "severity": "info",
+      "message": "Added `__init__(self, repository: SessionRepository)` to support the dependency relationship described in the contract, allowing the repository to be injected."
+    },
+    {
+      "element": "class:SessionCleanupTask",
+      "severity": "info",
+      "message": "Added `__init__(self, repository: SessionRepository)` to support the dependency relationship described in the contract, allowing the repository to be injected."
+    },
+    {
+      "element": "GameController.get_game",
+      "severity": "info",
+      "message": "Added a default value of 'None' to 'session_id'. FastAPI requires a default for optional parameters so they are correctly parsed from requests."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "Added an __init__ method to inject GameService and set up the APIRouter. Directly adding instance methods to APIRouter may cause FastAPI to treat 'self' as a query parameter if not carefully wrapped, but the exact signature as requested is maintained."
+    }
+  ],
+  "module_map": {
+    "PlayerSymbol": "tic_tac_toe_web_game/models.py",
+    "GameStatus": "tic_tac_toe_web_game/models.py",
+    "GameSession": "tic_tac_toe_web_game/models.py",
+    "MoveRequest": "tic_tac_toe_web_game/models.py",
+    "SessionRepository": "tic_tac_toe_web_game/repositories.py",
+    "GameService": "tic_tac_toe_web_game/services.py",
+    "SessionCleanupTask": "tic_tac_toe_web_game/services.py",
+    "GameController": "tic_tac_toe_web_game/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [],
+  "entrypoint": "tic_tac_toe_web_game.main:app",
+  "design_version": 4,
+  "requirements_version": 3,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "passed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"tic_tac_toe_web_game.main\"); getattr(m, \"app\")'",
+    "category": "",
+    "detail": "Started and exited normally.",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795863800.8228872
+  }
+}

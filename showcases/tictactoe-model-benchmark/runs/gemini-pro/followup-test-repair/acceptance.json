@@ -1,0 +1,104 @@
+{
+ "base": "http://127.0.0.1:59632/",
+ "adapter": {},
+ "phase": "all",
+ "ran_at": "2026-11-28T23:28:27.886Z",
+ "results": [
+  {
+   "id": "A1",
+   "title": "new game starts with an empty 3x3 board",
+   "result": "PASS",
+   "detail": "[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]"
+  },
+  {
+   "id": "A2",
+   "title": "X is the starting player",
+   "result": "PASS",
+   "detail": "after first click centre=X"
+  },
+  {
+   "id": "A3",
+   "title": "a valid move places the correct mark",
+   "result": "PASS",
+   "detail": "[\"\",\"\",\"\",\"\",\"X\",\"\",\"\",\"\",\"\"]"
+  },
+  {
+   "id": "A4",
+   "title": "valid moves alternate players",
+   "result": "PASS",
+   "detail": "2nd=O, 3rd=X"
+  },
+  {
+   "id": "A5",
+   "title": "an occupied square cannot be overwritten",
+   "result": "PASS",
+   "detail": "[\"X\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]"
+  },
+  {
+   "id": "A6",
+   "title": "an invalid move does not switch players",
+   "result": "PASS",
+   "detail": "next valid move placed O (expected O)"
+  },
+  {
+   "id": "A7",
+   "title": "horizontal win detected",
+   "result": "PASS",
+   "detail": "[\"03142->X wins\"]"
+  },
+  {
+   "id": "A8",
+   "title": "vertical win detected",
+   "result": "PASS",
+   "detail": "[\"01326->X wins\"]"
+  },
+  {
+   "id": "A9",
+   "title": "both diagonal wins detected",
+   "result": "PASS",
+   "detail": "[\"01428->X wins\",\"20416->X wins\"]"
+  },
+  {
+   "id": "A10",
+   "title": "a full board without a winner is a draw",
+   "result": "PASS",
+   "detail": "Tic-Tac-Toe Draw! Moves: 9 Restart Game"
+  },
+  {
+   "id": "A11",
+   "title": "no moves accepted after the game ended",
+   "result": "PASS",
+   "detail": "square 9 after the win: empty"
+  },
+  {
+   "id": "A12",
+   "title": "restart clears the board and X starts again",
+   "result": "PASS",
+   "detail": "after restart: [\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"], first mark=X"
+  },
+  {
+   "id": "A13",
+   "title": "the move counter starts at zero",
+   "result": "PASS",
+   "detail": "counter=0"
+  },
+  {
+   "id": "A14",
+   "title": "every valid move increases the counter by one",
+   "result": "PASS",
+   "detail": "after 1 move=1, after 2=2"
+  },
+  {
+   "id": "A15",
+   "title": "an invalid move does not increase the counter",
+   "result": "PASS",
+   "detail": "after clicking an occupied square=2"
+  },
+  {
+   "id": "A16",
+   "title": "restart resets the counter to zero",
+   "result": "PASS",
+   "detail": "after restart=0"
+  }
+ ]
+}

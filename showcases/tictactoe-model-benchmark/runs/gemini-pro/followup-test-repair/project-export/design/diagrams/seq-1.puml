@@ -1,0 +1,67 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+boundary "Frontend" as P_Frontend [[#wm:component:Frontend]]
+control "GameController" as P_GameController [[#wm:class:GameController]]
+participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "SessionRepository" as P_SessionRepository [[#wm:class:SessionRepository]]
+entity "GameSession" as P_GameSession [[#wm:class:GameSession]]
+P_Player -> P_Frontend : load page()
+activate P_Frontend
+P_Frontend -> P_GameController : get_game(session_id)
+activate P_GameController
+P_GameController -> P_GameService : get_or_create_game(session_id)
+activate P_GameService
+P_GameService -> P_SessionRepository : get_session(session_id)
+activate P_SessionRepository
+P_SessionRepository --> P_GameService : session | None
+deactivate P_SessionRepository
+alt session not found or session_id is None
+P_GameService -> P_GameSession : <<create>> new GameSession()
+P_GameService -> P_SessionRepository : save_session(session)
+activate P_SessionRepository
+P_SessionRepository --> P_GameService : None
+deactivate P_SessionRepository
+end
+P_GameService --> P_GameController : GameSession
+deactivate P_GameService
+P_GameController --> P_Frontend : 200 OK (session data)
+deactivate P_GameController
+P_Frontend --> P_Player : display empty or existing board
+deactivate P_Frontend
+@enduml

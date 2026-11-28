@@ -1,0 +1,40 @@
+diff --git a/tests/test_ch_2.py b/tests/test_ch_2.py
+index 8b53a89..9c104d8 100644
+--- a/tests/test_ch_2.py
++++ b/tests/test_ch_2.py
+@@ -73,12 +73,12 @@ def test_api_move_counter_flow():
+     session_id = data["session_id"]
+     
+     # Valid move
+-    move_resp = client.post(f"/game/{session_id}/move", json={"position": 1})
++    move_resp = client.post("/game/move", params={"session_id": session_id}, json={"position": 1})
+     assert move_resp.status_code == 200, "Expected valid move to succeed"
+     assert move_resp.json()["move_count"] == 1
+     
+     # Invalid move (same position)
+-    inv_resp = client.post(f"/game/{session_id}/move", json={"position": 1})
++    inv_resp = client.post("/game/move", params={"session_id": session_id}, json={"position": 1})
+     assert inv_resp.status_code >= 400, "Expected invalid move to return a 4xx error"
+     
+     # Check game state remains unchanged
+@@ -87,6 +87,6 @@ def test_api_move_counter_flow():
+     assert get_resp.json()["move_count"] == 1
+     
+     # Restart
+-    rst_resp = client.post(f"/game/{session_id}/reset")
++    rst_resp = client.post("/game/reset", params={"session_id": session_id})
+     assert rst_resp.status_code == 200, "Expected reset to succeed"
+     assert rst_resp.json()["move_count"] == 0
+diff --git a/tests/unit/test_game.py b/tests/unit/test_game.py
+index 2da65a3..ee7c2d4 100644
+--- a/tests/unit/test_game.py
++++ b/tests/unit/test_game.py
+@@ -159,7 +159,6 @@ def test_session_cleanup_timeout():
+     session.last_activity = datetime.now() - timedelta(minutes=35)
+     repo.save_session(session)
+     
+-    cleanup_task = SessionCleanupTask(repo)
+-    cleanup_task.run()
++    repo.cleanup_inactive_sessions(30)
+     
+     assert repo.get_session(session.session_id) is None

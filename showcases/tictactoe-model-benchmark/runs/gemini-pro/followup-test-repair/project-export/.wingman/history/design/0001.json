@@ -1,0 +1,770 @@
+{
+  "system_name": "Tic-Tac-Toe Web Game",
+  "architecture_style": "Layered web app: REST API + In-memory state",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "api",
+    "frameworks": [
+      "FastAPI",
+      "Vanilla JS",
+      "Uvicorn"
+    ],
+    "persistence": "none (in-memory)"
+  },
+  "actors": [
+    {
+      "name": "Player",
+      "kind": "human",
+      "description": "A user interacting with the game board through their web browser, playing both X and O turns."
+    },
+    {
+      "name": "System Scheduler",
+      "kind": "system",
+      "description": "An automated background task or triggered process that manages system maintenance."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Initialize or Resume Session",
+      "description": "The player opens the app. The system assigns a new session or retrieves an existing one to display the board.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-8",
+        "REQ-11"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Play Turn",
+      "description": "The player clicks an empty cell to make a move. The system updates the board, switches turns, and checks for a win or draw.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-8"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Restart Game",
+      "description": "The player requests to reset the board and start a new game within the current session.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-4",
+      "name": "Clean Up Sessions",
+      "description": "The system automatically removes game sessions that have been inactive for over 30 minutes.",
+      "actors": [
+        "System Scheduler"
+      ],
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "PlayerSymbol",
+      "kind": "enum",
+      "description": "Represents the content of a cell and the players.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "X",
+        "O",
+        "EMPTY"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2"
+      ]
+    },
+    {
+      "name": "GameStatus",
+      "kind": "enum",
+      "description": "Represents the current state of the game.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "IN_PROGRESS",
+        "X_WON",
+        "O_WON",
+        "DRAW"
+      ],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "name": "GameSession",
+      "kind": "entity",
+      "description": "Holds the state of a single game session.",
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "board",
+          "type": "list[str]",
+          "visibility": "public"
+        },
+        {
+          "name": "current_turn",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "status",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "last_activity",
+          "type": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-8",
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "name": "MoveRequest",
+      "kind": "value",
+      "description": "Data Transfer Object for submitting a move.",
+      "attributes": [
+        {
+          "name": "position",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-3"
+      ]
+    },
+    {
+      "name": "SessionRepository",
+      "kind": "repository",
+      "description": "In-memory dictionary managing game sessions.",
+      "attributes": [
+        {
+          "name": "sessions",
+          "type": "dict[str, GameSession]",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "get_session",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            }
+          ],
+          "returns": "GameSession | None",
+          "description": "Retrieves a session by ID if it exists.",
+          "requirement_ids": [
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "save_session",
+          "parameters": [
+            {
+              "name": "session",
+              "type": "GameSession"
+            }
+          ],
+          "returns": "None",
+          "description": "Saves or updates a session in memory.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "cleanup_inactive_sessions",
+          "parameters": [
+            {
+              "name": "timeout_minutes",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Removes sessions with last_activity older than the timeout.",
+          "requirement_ids": [
+            "REQ-12"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-8",
+        "REQ-11",
+        "REQ-12"
+      ]
+    },
+    {
+      "name": "GameService",
+      "kind": "service",
+      "description": "Encapsulates Tic-Tac-Toe business rules and state transitions.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "get_or_create_game",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            }
+          ],
+          "returns": "GameSession",
+          "description": "Fetches an existing game or creates a new one.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "make_move",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            },
+            {
+              "name": "position",
+              "type": "int"
+            }
+          ],
+          "returns": "GameSession",
+          "description": "Attempts to apply a move. Raises error if invalid.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6"
+          ]
+        },
+        {
+          "name": "restart_game",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            }
+          ],
+          "returns": "GameSession",
+          "description": "Resets the board and sets turn to X.",
+          "requirement_ids": [
+            "REQ-7"
+          ]
+        },
+        {
+          "name": "_check_win",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "list[str]"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Internal rule to determine if there is a winner.",
+          "requirement_ids": [
+            "REQ-5"
+          ]
+        },
+        {
+          "name": "_check_draw",
+          "parameters": [
+            {
+              "name": "board",
+              "type": "list[str]"
+            }
+          ],
+          "returns": "bool",
+          "description": "Internal rule to determine if board is full without a winner.",
+          "requirement_ids": [
+            "REQ-6"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "GameController",
+      "kind": "controller",
+      "description": "FastAPI router handling HTTP requests for the game API.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "get_game",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            }
+          ],
+          "returns": "GameSession",
+          "description": "Endpoint to retrieve game state.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-9",
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "play_move",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            },
+            {
+              "name": "move",
+              "type": "MoveRequest"
+            }
+          ],
+          "returns": "GameSession",
+          "description": "Endpoint to submit a move.",
+          "requirement_ids": [
+            "REQ-3",
+            "REQ-9"
+          ]
+        },
+        {
+          "name": "reset_game",
+          "parameters": [
+            {
+              "name": "session_id",
+              "type": "str"
+            }
+          ],
+          "returns": "GameSession",
+          "description": "Endpoint to restart the game.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-9"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-9"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "GameController",
+      "target": "GameService",
+      "kind": "dependency",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameController",
+      "target": "MoveRequest",
+      "kind": "dependency",
+      "label": "accepts",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameService",
+      "target": "SessionRepository",
+      "kind": "dependency",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "SessionRepository",
+      "target": "GameSession",
+      "kind": "aggregation",
+      "label": "manages",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "GameSession",
+      "target": "GameStatus",
+      "kind": "dependency",
+      "label": "has status",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameSession",
+      "target": "PlayerSymbol",
+      "kind": "dependency",
+      "label": "tracks turns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Initialize or Resume Session",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "Player",
+        "Frontend",
+        "GameController",
+        "GameService",
+        "SessionRepository",
+        "GameSession"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "Frontend",
+          "text": "load page()"
+        },
+        {
+          "kind": "call",
+          "source": "Frontend",
+          "target": "GameController",
+          "text": "get_game(session_id)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "get_or_create_game(session_id)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "SessionRepository",
+          "text": "get_session(session_id)"
+        },
+        {
+          "kind": "return",
+          "source": "SessionRepository",
+          "target": "GameService",
+          "text": "session | None"
+        },
+        {
+          "kind": "alt",
+          "source": "GameService",
+          "target": "",
+          "text": "session not found"
+        },
+        {
+          "kind": "create",
+          "source": "GameService",
+          "target": "GameSession",
+          "text": "new GameSession()"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "SessionRepository",
+          "text": "save_session(session)"
+        },
+        {
+          "kind": "return",
+          "source": "SessionRepository",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "end",
+          "source": "GameService",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "GameSession"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Frontend",
+          "text": "200 OK (session data)"
+        },
+        {
+          "kind": "return",
+          "source": "Frontend",
+          "target": "Player",
+          "text": "display empty or existing board"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Play Turn with Validation and Win Check",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Player",
+        "Frontend",
+        "GameController",
+        "GameService",
+        "SessionRepository",
+        "GameSession"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "Frontend",
+          "text": "click cell(position)"
+        },
+        {
+          "kind": "call",
+          "source": "Frontend",
+          "target": "GameController",
+          "text": "play_move(session_id, move)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "make_move(session_id, position)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "SessionRepository",
+          "text": "get_session(session_id)"
+        },
+        {
+          "kind": "return",
+          "source": "SessionRepository",
+          "target": "GameService",
+          "text": "GameSession"
+        },
+        {
+          "kind": "alt",
+          "source": "GameService",
+          "target": "",
+          "text": "cell occupied or game not IN_PROGRESS"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "ValueError"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Frontend",
+          "text": "400 Bad Request"
+        },
+        {
+          "kind": "else",
+          "source": "GameService",
+          "target": "",
+          "text": "valid move"
+        },
+        {
+          "kind": "note",
+          "source": "GameService",
+          "target": "",
+          "text": "Update board & toggle turn"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameService",
+          "text": "_check_win(board)"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameService",
+          "text": "winner | None"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "SessionRepository",
+          "text": "save_session(session)"
+        },
+        {
+          "kind": "return",
+          "source": "SessionRepository",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "GameSession"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Frontend",
+          "text": "200 OK (updated state)"
+        },
+        {
+          "kind": "end",
+          "source": "GameService",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "return",
+          "source": "Frontend",
+          "target": "Player",
+          "text": "update board UI"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Frontend",
+      "kind": "frontend",
+      "technology": "Vanilla JS, HTML, Custom CSS",
+      "description": "Client-side browser application serving the UI and handling local state interactions.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-10"
+      ]
+    },
+    {
+      "name": "BackendAPI",
+      "kind": "backend",
+      "technology": "FastAPI (Python 3.12)",
+      "description": "RESTful API handling game logic and in-memory persistence.",
+      "classes": [
+        "GameController",
+        "GameService",
+        "SessionRepository",
+        "GameSession",
+        "MoveRequest",
+        "PlayerSymbol",
+        "GameStatus"
+      ],
+      "requirement_ids": [
+        "REQ-8",
+        "REQ-9"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "Frontend",
+      "target": "BackendAPI",
+      "label": "HTTP/JSON"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "Client Browser",
+      "kind": "browser",
+      "technology": "Modern Web Browser",
+      "components": [
+        "Frontend"
+      ]
+    },
+    {
+      "name": "App Server",
+      "kind": "container",
+      "technology": "Docker (Python 3.12, Uvicorn)",
+      "components": [
+        "BackendAPI"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "In-memory session state storage",
+      "decision": "Use an in-memory Python dictionary to store concurrent game sessions keyed by auto-generated session IDs.",
+      "rationale": "Meets the out-of-scope constraint regarding database integration, preventing unnecessary infrastructure complexity for a simple stateless backend logic game.",
+      "alternatives": [
+        "Redis: Rejected due to extra dependency and over-engineering for the given requirements.",
+        "Client-side state only: Rejected because requirement REQ-2 and REQ-4 explicitly state the backend validates moves and tracks turns."
+      ],
+      "requirement_ids": [
+        "REQ-8"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Board Representation as a 1D Array",
+      "decision": "Represent the 3x3 game board as a 1D string array of length 9.",
+      "rationale": "Simplifies JSON serialization and reduces algorithmic complexity for indexing and checking win conditions compared to handling a 2D matrix.",
+      "alternatives": [
+        "2D array (list of lists): Rejected as slightly more complex to pass back and forth via REST and serialize.",
+        "Bitboards: Overkill for a 3x3 Tic-Tac-Toe application."
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-5"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Stateless REST interaction instead of WebSockets",
+      "decision": "Use distinct REST API endpoints (GET state, POST move, POST reset) instead of a WebSocket connection.",
+      "rationale": "As per assumptions, both players share the same device. There is no need for server push architecture to update a remote client. REST fulfills REQ-9 simply and efficiently.",
+      "alternatives": [
+        "WebSockets: Unnecessary since clients do not need remote real-time updates."
+      ],
+      "requirement_ids": [
+        "REQ-9"
+      ]
+    }
+  ]
+}

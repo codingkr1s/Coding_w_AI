@@ -1,0 +1,49 @@
+[
+ {
+  "ts": 1795908452.2672093,
+  "time": "2026-11-29 00:27:32",
+  "step": "Run & Preview launch",
+  "http": 202,
+  "state": "running",
+  "kind": "asgi",
+  "url": "http://127.0.0.1:59632/",
+  "error": ""
+ },
+ {
+  "ts": 1795908508.6487434,
+  "time": "2026-11-29 00:28:28",
+  "step": "acceptance suite (frozen, A1-A16)",
+  "adapter": null,
+  "summary": "16/16 passed (0 not executed)"
+ },
+ {
+  "ts": 1795908515.96194,
+  "time": "2026-11-29 00:28:35",
+  "step": "end",
+  "llm_calls_during_acceptance": 0,
+  "app_unchanged_by_acceptance": true,
+  "app_file_hashes": {
+   ".dockerignore": "44a2c5d5f5fee4df7e2ebc344281fe2576b8de9233020ab4357bd793018367ba",
+   "docker-compose.yml": "0453333e5538de757001613f7fa0467005394e90aa18b8988ba1692b79687e7d",
+   "Dockerfile": "63d2605b056435bd1921d3a759c6a8e536c46341cd5d8b7a2e486ab09cd9129a",
+   "README.md": "a2b84027546f36c2cdd3b2046d0dea51a9dad8b912637c78f88e0a44212b017e",
+   "requirements.txt": "9c42807713ece7e1253d9fa5b63dca1a2b70adc542e497ee7cf7dd09dde3ea9d",
+   "run.ps1": "2e6cf153e0e3ec28ad3d08e5375c949dbf83218f0304a972f3bfceefa58c16ce",
+   "run.sh": "d2a9f58db29605fd823350b3a3d578f59eeab809d493b6b0b53c33d452d37874",
+   "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "tests/conftest.py": "0a691f9c7aea5e1374185e6bda7fa5cc38b814f5bbf0194b86cb42fc5bef14f2",
+   "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "tests/integration/test_api.py": "0591eb87f525c3bcb109ebb1f90a22834911465f1d5d39b92ea4cffb78518634",
+   "tests/test_ch_2.py": "4f576accbb945780ac17efd0443ef147cffa4402579f496e91de7e21d103b0b3",
+   "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "tests/unit/test_game.py": "b77ba330eca4407b0559863d25dfdd274a8791f84b90008286a410021598c380",
+   "tic_tac_toe_web_game/__init__.py": "0c80ac8860cbc7ad8c73947fc8a0b6849188631e91bd635f30e8e1d569799abf",
+   "tic_tac_toe_web_game/controllers.py": "3c404841a715512503f0919ea84e18fea000894882e984bd554947ac769c1666",
+   "tic_tac_toe_web_game/main.py": "0770a67f1652e0eba66c33ec529bcb7e4c807235d7ec84fe76ee6a0ab135c7e5",
+   "tic_tac_toe_web_game/models.py": "1c1ccf781f0afd902563df10c5044d238e893da8dda6c712a567c0a70ba69481",
+   "tic_tac_toe_web_game/repositories.py": "b94cdda08d965a39c87ac85d91bda2f56c639504f4c725eb5f05096c67ed4a54",
+   "tic_tac_toe_web_game/services.py": "a157b5d332dba6b9c0225ee8ad31cffb587283a556d28a929d0163bb974093c9"
+  },
+  "duration_min": 1.26
+ }
+]

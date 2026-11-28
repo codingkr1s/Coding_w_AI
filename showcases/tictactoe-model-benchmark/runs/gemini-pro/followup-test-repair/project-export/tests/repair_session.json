@@ -1,0 +1,131 @@
+{
+  "id": "d83acccc",
+  "status": "blocked",
+  "step": "blocked",
+  "detail": "Failing tests: 1 -> 1. 1 group(s) need attention.",
+  "started_at": 1795908145.7152178,
+  "updated_at": 1795908342.1761403,
+  "code_version": 9,
+  "only_groups": [],
+  "before": {
+    "passed": 18,
+    "failed": 1,
+    "total": 19
+  },
+  "after": {
+    "passed": 18,
+    "failed": 1,
+    "total": 19
+  },
+  "groups": [
+    {
+      "key": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "title": "Expectation not met: test_rest_api_dispatch",
+      "category": "assertion",
+      "tests": [
+        "tests/integration/test_api.py::test_rest_api_dispatch"
+      ],
+      "status": "unresolved",
+      "reason": "No safe repair after 2 attempt(s). No failing test passes with the candidate (and none regressed).",
+      "question": "",
+      "attempts": [
+        {
+          "strategy": "first",
+          "classification": "test_defect",
+          "scope": "tests",
+          "files": [
+            "tests/integration/test_api.py"
+          ],
+          "outcome": "no_improvement",
+          "summary": "No failing test passes with the candidate (and none regressed).",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "27ca9d4c",
+          "candidate_hash": "6e37252cc97501f6"
+        },
+        {
+          "strategy": "narrower",
+          "classification": "test_defect",
+          "scope": "tests",
+          "files": [
+            "tests/integration/test_api.py"
+          ],
+          "outcome": "no_improvement",
+          "summary": "No failing test passes with the candidate (and none regressed).",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "6eae6b9d",
+          "candidate_hash": "ca287107e0d3ce3e"
+        }
+      ]
+    }
+  ],
+  "diagnoses": 2,
+  "applied": 0,
+  "pending_proposal": "",
+  "log": [
+    {
+      "ts": 1795908145.732071,
+      "step": "analyzing",
+      "group": "",
+      "detail": "Checking that the test results belong to the current code"
+    },
+    {
+      "ts": 1795908145.9632976,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch (1 test)"
+    },
+    {
+      "ts": 1795908298.8168337,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch: test defect"
+    },
+    {
+      "ts": 1795908298.8666947,
+      "step": "validating",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch: running the suite with the candidate (tests/integration/test_api.py)"
+    },
+    {
+      "ts": 1795908306.0943923,
+      "step": "regression_retry",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch: No failing test passes with the candidate (and none regressed). Trying a narrower change."
+    },
+    {
+      "ts": 1795908306.1040895,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch (1 test): retry with the rejected candidate as feedback"
+    },
+    {
+      "ts": 1795908336.5752373,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch: test defect"
+    },
+    {
+      "ts": 1795908336.6326628,
+      "step": "validating",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch: running the suite with the candidate (tests/integration/test_api.py)"
+    },
+    {
+      "ts": 1795908342.1125574,
+      "step": "regression_retry",
+      "group": "assertion:tests/integration/test_api.py::test_rest_api_dispatch",
+      "detail": "Expectation not met: test_rest_api_dispatch: No failing test passes with the candidate (and none regressed). "
+    },
+    {
+      "ts": 1795908342.1761403,
+      "step": "blocked",
+      "group": "",
+      "detail": "Failing tests: 1 -> 1. 1 group(s) need attention."
+    }
+  ],
+  "blockers": [
+    "Expectation not met: test_rest_api_dispatch: unresolved. No safe repair after 2 attempt(s). No failing test passes with the candidate (and none regressed)."
+  ]
+}

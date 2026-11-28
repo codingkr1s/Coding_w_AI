@@ -110,6 +110,27 @@ and makes verification fail when the page is left unchanged. Details and evidenc
 [`p7-reevaluation/root-cause.md`](p7-reevaluation/root-cause.md). The original P7 evidence remains in
 `runs/<model>/` and in the Git history.
 
+## Follow-up: Gemini Pro's generated test suite (not part of the measurements)
+
+After the benchmark, Gemini Pro's hanging test suite was investigated separately. The details are in
+[`runs/gemini-pro/followup-test-repair/README.md`](runs/gemini-pro/followup-test-repair/README.md).
+
+**Cause.** One generated test calls `SessionCleanupTask.run()`, a background loop that is endless by design.
+Wingman's runner (before `4538332`) then killed the whole run without any result, so the AI repair could not start.
+
+**Fix.** Wingman now stops a single test after 30 s and keeps partial results. With that, the unchanged suite completes
+and shows 2 more test defects that the hang had hidden. Gemini Pro repaired 2 of the 3 test defects through Wingman's
+repair workflow; no production code changed.
+
+| | Before the follow-up | After |
+|---|---|---|
+| Generated suite | times out, no results | completes: 18 passed, 1 failed |
+| Independent acceptance | 16/16 | 16/16 |
+| Additional model cost | | 0.67 USD (14 calls) |
+
+The remaining failure is a test defect in route discovery that Gemini Pro did not resolve within the protocol's
+limits. The benchmark table above reports P7 as measured. This follow-up changes none of its values.
+
 ## Limitations
 
 - **One run per model.** These are exploratory observations, not statistically significant results. LLM output is
