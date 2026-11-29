@@ -1,59 +1,84 @@
-# Showcase 3 (Large): PENDING, Kristian's project
-
-> **Status: not imported yet.** This folder is a template. Nothing below describes a real result until Kristian has
-> exported his Wingman project into `project/` and filled in every section from his own evidence. Follow
-> [`IMPORT-GUIDE.md`](IMPORT-GUIDE.md). Replace each `TODO` and delete this box.
+# Showcase 3 (Large): BlockWorld 2D
 
 ## Overview
 
-TODO: what application was built, its purpose, and why it is Large (for example: number of requirements and classes,
-components, persistence, integrations). Add the Wingman project id, the model and the AI usage (calls, USD) from
-Wingman's budget view.
+A side-view, Minecraft-style browser sandbox: walk, jump, mine, build, craft and light caves with torches. Up to four
+players share one saved world in real time. Wingman's agents built it from P1 to P7. The operator only answered,
+reviewed, approved or rejected, and filed change requests ([decision log](evidence/APPROVALS.md)). It is **Large**:
+54 requirements, 21 classes, 3 components, SQLite, a WebSocket server and a canvas client.
+
+Wingman project id: `showcase-large-blockworld-2d`, exported on Wingman `5ca6788`. Model: DeepSeek V4.1 Flash (all
+agents). AI usage: 223 calls (+22 cache hits), 1.31 USD, on 28 Nov 2026.
+
+![Day](evidence/screenshots/final-01-day.png)
 
 ## Requirements
 
-TODO: 4 to 6 bullet points summarising the main functional requirements, with a link to
-`project/docs/requirements.json` and the approved version.
+Version 6 (41 requirements) was approved after 2 clarification rounds and 3 AI review rounds. Customer feedback
+raised it to v8 (54 requirements, 122 acceptance criteria;
+[`project/docs/requirements.json`](project/docs/requirements.json)). It covers:
+- joining by name, at most four players, a seeded 128×64 world;
+- walking, jumping, gravity and collision at 60 fps;
+- mining and placing within reach, a ten-slot hotbar, crafting;
+- torch light and a shared day/night cycle;
+- real-time sync and persistence across restarts.
 
 ## Wingman Workflow
 
 | Phase | Result |
 |---|---|
-| P1 Requirements | TODO |
-| P2–P3 Design | TODO |
-| P4 Code | TODO |
-| P5 Tests | TODO |
-| P6 Deployment | TODO |
-| P7 Maintenance | TODO |
-
-Write "not done" for a phase that was not completed.
+| P1 Requirements | 2 clarification rounds, 3 review rounds; v6 approved |
+| P2–P3 Design | v1 had 17 classes; two "Fix design issues" rounds; v4 approved with 0 blocking findings |
+| P4 Code | 8 files; start check found an enum-casing crash, fixed by CH-1 |
+| P5 Tests | 78 tests; repaired from 56/78 to 78/78 (repair sessions, CH-2 to CH-10) |
+| P6 Deployment | Docker, uvicorn; verified; real play found two defects the check missed (CH-11, CH-12) |
+| P7 Maintenance | 36 change requests, including customer feedback (one sun, day/night, more blocks, picture inventory) |
 
 ## Architecture
 
-TODO: the design as generated (layers, main classes, technologies), with a link to `project/design/diagrams/`.
+FastAPI with a WebSocket controller. The code is split into models, services, repositories and controllers. The
+server owns blocks, inventory and crafting. Each browser simulates its own movement, and the server checks it.
+- `World`, `Player`, `Inventory`, `Recipe`, `DayNightCycle`: the rules;
+- `WorldService`, `PlayerService`, `CraftingService`, `WorldClock`: the services;
+- `WorldRepository`, `PlayerRepository`: SQLite, storing only changed blocks;
+- `GameWebSocketController`, `PageController`: the interface. The canvas client is held in four small modules
+  (`client_*.py`, split out by CH-24).
+
+3,415 lines of Python (including the client) and 1,420 lines of tests. UML:
+[`project/design/diagrams/`](project/design/diagrams/).
 
 ## Verification
 
-TODO: only results that really ran:
-- generated tests (passed / total, runner);
-- the deployment check;
-- any independent checks, with their evidence files in `evidence/`.
-
-Name what was not verified.
+- **Generated tests:** 102/102 in Wingman's Docker sandbox. 44 of 54 requirements have passing tests.
+- **Mutation testing:** 1 of 20 killed, 16 survived, 3 timeouts (code v25).
+- **Deployment:** image built, container started, `/health` answered.
+- **Independent checks** ([`evidence/e2e/`](evidence/e2e/)): two WebSocket clients against the container, 9/9 and
+  then 4/4 after a restart; building 4/4; headless Chrome 10/10 ([screenshots](evidence/screenshots/)).
+- **Not verified:** 60 fps is not measured. The sky, clouds and picture inventory have no tests.
 
 ## Maintenance
 
-TODO: one maintenance change done through Wingman's Change Studio: the request, what changed (requirements, design,
-code, tests), and how it was verified.
+The customer asked for one sun and a day/night cycle (CH-13, type requirement).
+- **Plan:** requirements v7 (REQ-42 to REQ-49), design v10 (`DayNightCycle`, `WorldClock`).
+- **Code:** Wingman's code step failed because the model returned no valid JSON. The code was written through
+  Change-Studio edits instead (CH-14 to CH-16); the tests came with CH-35 and CH-36.
+- **Result:** 102/102 tests, deployment re-validated; sunset, moon and stars shown in the browser
+  ([night](evidence/screenshots/final-05-night.png)).
 
 ## Limitations
 
-TODO: meaningful unresolved issues.
+- Of the 36 changes, 4 are `completed`, 24 `verification_failed`, 6 rejected and 2 failed. A `verification_failed`
+  change was applied, but Wingman flagged design drift or failing tests at that point.
+- Weak tests: mutation score 6 %.
+- Changes return whole files: CH-17 came back truncated and was rejected.
+- The deployment check only probes `/health`.
 
 ## How to Run and Import
 
 From the repository root:
 ```powershell
 backend\.venv\Scripts\python.exe showcases\tools\showcase.py import showcases\03-large-project workspace
-.\start.ps1        # macOS/Linux: ./start.sh ; then open http://localhost:8000
+.\start.ps1        # macOS/Linux: ./start.sh ; then open http://localhost:8000 and choose "Showcase Large — BlockWorld 2D"
 ```
+In Wingman, Run & Preview starts the game. Without Wingman, run `docker compose up --build` in `project/app`, then
+open http://localhost:8000 in two browser windows.

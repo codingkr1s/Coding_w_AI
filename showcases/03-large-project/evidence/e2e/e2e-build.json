@@ -1,0 +1,66 @@
+{
+ "checks": [
+  {
+   "check": "world_state carries a numeric time_of_day in [0, 270)",
+   "result": "PASS",
+   "detail": {
+    "time_of_day": 25.688399076461792
+   }
+  },
+  {
+   "check": "five recipes incl. bricks and glass",
+   "result": "PASS",
+   "detail": [
+    "bricks",
+    "glass",
+    "planks",
+    "torches",
+    "workbench"
+   ]
+  },
+  {
+   "check": "craft bricks: 2 stone -> 2 bricks",
+   "result": "PASS",
+   "detail": {
+    "before": {
+     "stone": 2
+    },
+    "after": {
+     "bricks": 2
+    }
+   }
+  },
+  {
+   "check": "place bricks from slot 7: watcher sees a bricks block; one brick consumed",
+   "result": "PASS",
+   "detail": {
+    "spot": [
+     66,
+     20
+    ],
+    "watcher_got": [
+     {
+      "type": "block_changed",
+      "x": 66,
+      "y": 20,
+      "block": "bricks"
+     }
+    ],
+    "got": [
+     {
+      "type": "block_changed",
+      "x": 66,
+      "y": 20,
+      "block": "bricks"
+     },
+     {
+      "type": "inventory_update",
+      "inventory": {
+       "bricks": 1
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

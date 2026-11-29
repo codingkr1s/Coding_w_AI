@@ -1,0 +1,76 @@
+{
+  "rounds": [
+    {
+      "understanding": "BlockWorld 2D is a browser-based, side-view sandbox game served by a Python backend: a procedurally generated block world with mining, placing, a hotbar, inventory and simple crafting, plus torch lighting, where two players share one persisted world and see each other's actions in real time, all rendered as smooth 60 fps pixel art on an HTML canvas.",
+      "questions": [
+        {
+          "id": "Q1",
+          "question": "How do players identify themselves when joining, and is the world limited to exactly two concurrent players?",
+          "why": "Determines whether we need accounts, how inventory is keyed in the database, and whether the server must enforce a player cap.",
+          "options": [
+            "Name entry only, no accounts, inventory keyed by name, max 2 concurrent players",
+            "Name entry only, but allow more than 2 players to join the same world",
+            "Simple accounts with password so inventories are private and recoverable"
+          ],
+          "default": "Players type a display name on the start screen; no accounts or passwords; inventory is keyed by that name; the world is a single shared instance with a soft cap of 2 concurrent players."
+        },
+        {
+          "id": "Q2",
+          "question": "Should the Python server be authoritative over world state and player actions, or do browsers own their state and just broadcast it?",
+          "why": "Decides the sync protocol, how conflicts (two players mining the same block) are resolved, and how much anti-cheat validation is needed.",
+          "options": [
+            "Server-authoritative over WebSocket (server validates all actions)",
+            "Client-authoritative: each browser sends its state and the server just relays it",
+            "Server-authoritative but with HTTP polling instead of WebSocket"
+          ],
+          "default": "Server-authoritative: the server owns the world state, validates mining/placing/movement, and broadcasts updates over WebSocket at a fixed tick."
+        },
+        {
+          "id": "Q3",
+          "question": "Is the world a fixed finite grid or an infinite horizontally scrolling one?",
+          "why": "Affects world generation, storage schema, camera/scrolling logic and how much data is persisted.",
+          "options": [
+            "Fixed finite world (e.g. 200x100 blocks), generated once and stored",
+            "Infinite horizontally scrolling world generated in chunks on demand",
+            "Small fixed world (e.g. 100x60) to keep it simple"
+          ],
+          "default": "A fixed finite world of roughly 200x100 blocks generated once with a seed and stored in SQLite."
+        },
+        {
+          "id": "Q4",
+          "question": "How does mining work: instant on click or hold-to-mine with per-block hardness, and is there a reach distance limit?",
+          "why": "Changes the input handling, the feedback UI (progress indicator) and the server-side validation rules.",
+          "options": [
+            "Hold-to-mine with per-block break times and a reach limit",
+            "Instant break on click, no reach limit",
+            "Hold-to-mine with break times but no reach limit"
+          ],
+          "default": "Hold the mouse button to mine; each block type has a break time (dirt fast, stone slower); mining is limited to a short reach distance from the player."
+        },
+        {
+          "id": "Q5",
+          "question": "Does crafting require being near a placed workbench, or can everything be crafted from the inventory overlay anywhere?",
+          "why": "Determines the crafting UI flow, recipe gating rules and whether proximity checks are needed server-side.",
+          "options": [
+            "Basic recipes anywhere; workbench block required for advanced recipes",
+            "All recipes available anywhere, workbench is decorative only",
+            "All crafting requires standing near a placed workbench"
+          ],
+          "default": "Crafting is available anywhere from the inventory overlay; the workbench is a placeable block that unlocks the more advanced recipes (e.g. torches)."
+        },
+        {
+          "id": "Q6",
+          "question": "How sophisticated should torch lighting be?",
+          "why": "A flood-fill light model is significantly more work in both rendering and server state than a simple glow radius.",
+          "options": [
+            "Simple radial glow around each torch, caves darker than surface",
+            "Full flood-fill light propagation through air blocks (Minecraft-like)",
+            "No real lighting: caves are just drawn with a darker background tint"
+          ],
+          "default": "Simple radial glow: torches light a fixed radius around them, rendered as a soft light overlay; caves are darker than the surface."
+        }
+      ],
+      "answers": []
+    }
+  ]
+}

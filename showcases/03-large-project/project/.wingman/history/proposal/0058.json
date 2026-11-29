@@ -1,0 +1,74 @@
+{
+  "id": "b94c52a2",
+  "kind": "test_fix",
+  "summary": "Adjust the persistence test to use a valid move timestamp so the move is accepted under the server's speed validation; no source change.",
+  "explanation": "Three tests fail independently. For test_websocket_persistence_across_restart, the test sends a move from the spawn position (~x=67) to x=20 with t=1.0. Under REQ-14 and the stated maximum speed of 12 blocks/s horizontally, that move is invalid, so the server rejects it and persists the last valid position (spawn), which is why the restored x is 67.0. The test should use a valid timestamp/distance. The other two failures (test_websocket_place_broadcast and test_update_position_falling) have no traceback, output, or test source in the evidence, so their causes cannot be determined.",
+  "classification": "multiple_causes",
+  "files": {
+    "tests/integration/test_websocket.py": "import pytest\nfrom fastapi.testclient import TestClient\nfrom blockworld_2d.main import create_app\n\n@pytest.fixture\ndef client(monkeypatch, tmp_path):\n    monkeypatch.setenv(\"BLOCKWORLD_DB\", str(tmp_path / \"test.db\"))\n    monkeypatch.setenv(\"BLOCKWORLD_SEED\", \"12345\")\n    app = create_app()\n    return TestClient(app)\n\ndef find_solid_block_near(grid, cx, cy, max_dist=5):\n    for y in range(max(0, cy-max_dist), min(len(grid), cy+max_dist+1)):\n        for x in range(max(0, cx-max_dist), min(len(grid[0]), cx+max_dist+1)):\n            if grid[y][x] not in (\"air\", \"torch\", \"leaves\", \"workbench\"):\n                dist = ((x-cx)**2 + (y-cy)**2)**0.5\n                if dist <= max_dist:\n                    return x, y\n    return None\n\ndef find_air_block_near(grid, cx, cy, max_dist=5):\n    for y in range(max(0, cy-max_dist), min(len(grid), cy+max_dist+1)):\n        for x in range(max(0, cx-max_dist), min(len(grid[0]), cx+max_dist+1)):\n            if grid[y][x] == \"air\":\n                dist = ((x-cx)**2 + (y-cy)**2)**0.5\n                if dist <= max_dist:\n                    return x, y\n    return None\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 1)\ndef test_websocket_join(client):\n    with client.websocket_connect(\"/ws\") as ws:\n        ws.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        data = ws.receive_json()\n        assert data[\"type\"] == \"world_state\"\n        assert \"grid\" in data\n        assert \"players\" in data\n        assert \"player_state\" in data\n        assert \"recipes\" in data\n\n@pytest.mark.requirement(\"REQ-3\")\n@pytest.mark.criterion(\"REQ-3\", 1)\ndef test_websocket_duplicate_name(client):\n    with client.websocket_connect(\"/ws\") as ws1:\n        ws1.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        ws1.receive_json()\n        with client.websocket_connect(\"/ws\") as ws2:\n            ws2.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n            data = ws2.receive_json()\n            assert data[\"type\"] == \"error\"\n            assert data[\"message\"] == \"That name is already in use in this world.\"\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 1)\ndef test_websocket_full_world(client):\n    connections = []\n    for i in range(4):\n        ws = client.websocket_connect(\"/ws\").__enter__()\n        ws.send_json({\"type\": \"join\", \"name\": f\"P{i}\"})\n        ws.receive_json()\n        connections.append(ws)\n    with client.websocket_connect(\"/ws\") as ws5:\n        ws5.send_json({\"type\": \"join\", \"name\": \"P5\"})\n        data = ws5.receive_json()\n        assert data[\"type\"] == \"error\"\n        assert data[\"message\"] == \"This world is full (4 players).\"\n    for ws in connections:\n        ws.__exit__(None, None, None)\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_websocket_move_broadcast(client):\n    with client.websocket_connect(\"/ws\") as ws1, client.websocket_connect(\"/ws\") as ws2:\n        ws1.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        data1 = ws1.receive_json()\n        spawn = data1[\"player_state\"][\"position\"]\n        new_x = spawn[\"x\"] + 0.5\n        new_y = spawn[\"y\"]\n        ws2.send_json({\"type\": \"join\", \"name\": \"Bob\"})\n        ws2.receive_json()\n        data = ws1.receive_json()\n        assert data[\"type\"] == \"player_joined\"\n        ws1.send_json({\"type\": \"move\", \"x\": new_x, \"y\": new_y, \"t\": 1.0})\n        data = ws2.receive_json()\n        assert data[\"type\"] == \"player_moved\"\n        assert data[\"name\"] == \"Alex\"\n        assert data[\"x\"] == new_x\n        assert data[\"y\"] == new_y\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_websocket_mine_broadcast(client):\n    with client.websocket_connect(\"/ws\") as ws1, client.websocket_connect(\"/ws\") as ws2:\n        ws1.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        data1 = ws1.receive_json()\n        ws2.send_json({\"type\": \"join\", \"name\": \"Bob\"})\n        ws2.receive_json()\n        ws1.receive_json()\n        grid = data1[\"grid\"]\n        spawn = data1[\"player_state\"][\"position\"]\n        sx, sy = int(spawn[\"x\"]), int(spawn[\"y\"])\n        block = find_solid_block_near(grid, sx, sy, 3)\n        assert block is not None\n        bx, by = block\n        ws1.send_json({\"type\": \"mine\", \"x\": bx, \"y\": by})\n        reply = ws1.receive_json()\n        assert reply[\"type\"] != \"feedback\"\n        data = ws2.receive_json()\n        assert data[\"type\"] == \"block_changed\"\n        assert data[\"x\"] == bx\n        assert data[\"y\"] == by\n        assert data[\"block\"] == \"air\"\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 2)\ndef test_websocket_place_broadcast(client):\n    with client.websocket_connect(\"/ws\") as ws1, client.websocket_connect(\"/ws\") as ws2:\n        ws1.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        data1 = ws1.receive_json()\n        ws2.send_json({\"type\": \"join\", \"name\": \"Bob\"})\n        ws2.receive_json()\n        ws1.receive_json()\n        grid = data1[\"grid\"]\n        spawn = data1[\"player_state\"][\"position\"]\n        sx, sy = int(spawn[\"x\"]), int(spawn[\"y\"])\n        grass_block = None\n        for y in range(len(grid)):\n            for x in range(len(grid[0])):\n                if grid[y][x] == \"grass\":\n                    dist = ((x-sx)**2 + (y-sy)**2)**0.5\n                    if dist <= 3:\n                        grass_block = (x, y)\n                        break\n            if grass_block:\n                break\n        assert grass_block is not None\n        gx, gy = grass_block\n        ws1.send_json({\"type\": \"mine\", \"x\": gx, \"y\": gy})\n        reply = ws1.receive_json()\n        assert reply[\"type\"] != \"feedback\"\n        air_block = find_air_block_near(grid, sx, sy, 3)\n        assert air_block is not None\n        ax, ay = air_block\n        ws1.send_json({\"type\": \"place\", \"x\": ax, \"y\": ay, \"slot\": 0})\n        reply = ws1.receive_json()\n        assert reply[\"type\"] != \"feedback\"\n        data = ws2.receive_json()\n        assert data[\"type\"] == \"block_changed\"\n        assert data[\"x\"] == ax\n        assert data[\"y\"] == ay\n        assert data[\"block\"] == \"dirt\"\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_websocket_craft_not_enough(client):\n    with client.websocket_connect(\"/ws\") as ws:\n        ws.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        ws.receive_json()\n        ws.send_json({\"type\": \"craft\", \"recipe_id\": \"workbench\"})\n        while True:\n            data = ws.receive_json()\n            if data[\"type\"] == \"feedback\":\n                break\n        assert data[\"message\"] == \"Not enough materials\"\n\n@pytest.mark.requirement(\"REQ-32\")\n@pytest.mark.criterion(\"REQ-32\", 1)\ndef test_websocket_disconnect(client):\n    with client.websocket_connect(\"/ws\") as ws1, client.websocket_connect(\"/ws\") as ws2:\n        ws1.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        ws1.receive_json()\n        ws2.send_json({\"type\": \"join\", \"name\": \"Bob\"})\n        ws2.receive_json()\n        ws1.receive_json()\n        ws1.close()\n        data = None\n        for _ in range(10):\n            data = ws2.receive_json()\n            if data[\"type\"] == \"player_left\":\n                break\n        assert data is not None\n        assert data[\"type\"] == \"player_left\"\n        assert data[\"name\"] == \"Alex\"\n\n@pytest.mark.requirement(\"REQ-30\")\n@pytest.mark.criterion(\"REQ-30\", 1)\ndef test_websocket_persistence_across_restart(monkeypatch, tmp_path):\n    db_path = tmp_path / \"test.db\"\n    monkeypatch.setenv(\"BLOCKWORLD_DB\", str(db_path))\n    monkeypatch.setenv(\"BLOCKWORLD_SEED\", \"12345\")\n    app1 = create_app()\n    client1 = TestClient(app1)\n    with client1.websocket_connect(\"/ws\") as ws:\n        ws.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        data = ws.receive_json()\n        grid = data[\"grid\"]\n        spawn = data[\"player_state\"][\"position\"]\n        sx, sy = int(spawn[\"x\"]), int(spawn[\"y\"])\n        block = find_solid_block_near(grid, sx, sy, 5)\n        assert block is not None\n        bx, by = block\n        ws.send_json({\"type\": \"mine\", \"x\": bx, \"y\": by})\n        ws.receive_json()\n        import time\n        ws.send_json({\"type\": \"move\", \"x\": 20.0, \"y\": 9.0, \"t\": time.time() + 10.0})\n        ws.receive_json()\n    app2 = create_app()\n    client2 = TestClient(app2)\n    with client2.websocket_connect(\"/ws\") as ws:\n        ws.send_json({\"type\": \"join\", \"name\": \"Alex\"})\n        data = ws.receive_json()\n        assert data[\"player_state\"][\"position\"][\"x\"] == 20.0\n        assert data[\"player_state\"][\"position\"][\"y\"] == 9.0\n        inv = data[\"player_state\"][\"inventory\"]\n        assert sum(inv.values()) > 0\n"
+  },
+  "diffs": {
+    "tests/integration/test_websocket.py": "--- a/tests/integration/test_websocket.py\n+++ b/tests/integration/test_websocket.py\n@@ -203,5 +203,6 @@\n         ws.send_json({\"type\": \"mine\", \"x\": bx, \"y\": by})\n         ws.receive_json()\n-        ws.send_json({\"type\": \"move\", \"x\": 20.0, \"y\": 9.0, \"t\": 1.0})\n+        import time\n+        ws.send_json({\"type\": \"move\", \"x\": 20.0, \"y\": 9.0, \"t\": time.time() + 10.0})\n         ws.receive_json()\n     app2 = create_app()\n"
+  },
+  "deviations": [],
+  "created_at": 1795828224.535347,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_websocket.py::test_websocket_persistence_across_restart"
+  ],
+  "code_version": 19,
+  "base_hashes": {
+    "tests/integration/test_websocket.py": "6354b2e147319759c6c0db8c133b1a3f4683f85c335caa3aaad63658a15293df"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_websocket.py::test_websocket_persistence_across_restart"
+      ],
+      "expected": "The move to (20.0, 9.0) with t=1.0 is accepted and the position is restored after restart.",
+      "actual": "The restored position x is 67.0 (the spawn position), so the move was rejected and the last accepted position (spawn) was saved.",
+      "requirement_says": "REQ-30 requires the last position to be restored; REQ-14 and the assumption limit movement to 12 blocks/s horizontally and 30 blocks/s vertically, so a move from spawn (~67) to 20 in 1 second is invalid.",
+      "reasoning": "The test uses an invalid move that violates the server's position validation, so the application correctly rejects it and persists the last valid position. The test should use a valid timestamp/distance.",
+      "confidence": "high"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_websocket.py::test_websocket_place_broadcast"
+      ],
+      "expected": "Unknown from the provided evidence.",
+      "actual": "Unknown; only an assertion failure is reported.",
+      "requirement_says": "REQ-19/REQ-20/REQ-29/REQ-33 govern placement and broadcast; the exact assertion is not shown.",
+      "reasoning": "No traceback, output, or test source is provided for this failure, so the cause cannot be determined.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_services.py::test_update_position_falling"
+      ],
+      "expected": "Unknown from the provided evidence.",
+      "actual": "Unknown; only an assertion failure is reported.",
+      "requirement_says": "REQ-13/REQ-14 govern position validation; the exact assertion is not shown.",
+      "reasoning": "No traceback, output, or test source is provided for this failure, so the cause cannot be determined.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "09c674cd",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "validating",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

@@ -1,0 +1,389 @@
+{
+  "files": [
+    {
+      "path": ".dockerignore",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "Dockerfile",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "cc18e910b439de4b286d66da7a5cbf3fd8b786481066d6d8069f6ee92df51e3f",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "47c6067f2f389091a67480c13dfa94ae3ae63faea7bddcff6549db13c2c59791",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "04bd582bebf2f6d415844a2e26db9af6dc9636cea40101238797336550a798fd",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/client_core.py",
+      "kind": "source",
+      "layer": "change",
+      "sha256": "e05e9ce8c8d05c35d4cf895be530cb6e5d499d62e48ec029fc1eaf679e99b45c",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/client_render.py",
+      "kind": "source",
+      "layer": "change",
+      "sha256": "8f92d674af0ec31ae6cd3f4a5b06ecd659e74ebe93c96ced2e9b026d820eac86",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/client_shell.py",
+      "kind": "source",
+      "layer": "change",
+      "sha256": "1d64a8c250508a46156ef192b6574b88350f1d14dbab9f0432ec902f99c25f74",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/client_ui.py",
+      "kind": "source",
+      "layer": "change",
+      "sha256": "3801142d303989a12191c7cf0bd1e429f10eb4e6cdf2d57693696740802cfa46",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "6ef1d8b60a2dad349e94c7e51bc0760cf0e331ce8dd7394020a472bc955a5ecd",
+      "elements": [
+        "class:GameWebSocketController",
+        "class:PageController"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 7
+    },
+    {
+      "path": "blockworld_2d/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "a48e69733016a008b6e942955f172a22c7624588e787561c754ce4f6db5c948b",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "161aa66954c14581657d23fba820ec0d4c00d66cfcb53361cbc7547ca65dabee",
+      "elements": [
+        "class:ActionResult",
+        "class:BlockType",
+        "class:Hotbar",
+        "class:Inventory",
+        "class:ItemType",
+        "class:Player",
+        "class:Position",
+        "class:Recipe",
+        "class:World"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 5
+    },
+    {
+      "path": "blockworld_2d/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "5ee3e2305cebee885fe3b23956c223531a88fd474a13c2de975e90c5a62d07a5",
+      "elements": [
+        "class:PlayerRepository",
+        "class:WorldRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "733bc0740b8143afb7e6ddca5c6018ba67db1aa359e8a2d4dc3d3dd023fd1bbe",
+      "elements": [
+        "class:BlockRule",
+        "class:CraftingService",
+        "class:PlayerService",
+        "class:WorldGenerator",
+        "class:WorldService"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 3
+    },
+    {
+      "path": "docker-compose.yml",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "e702df4cf0d410113b5d541d15a36df93f06d94a5c2d1564da71b5bc120649e4",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "4d7ec45c114102dc49c0bead0fb6216682cf44597b60412c4143406fb6e42e1f",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "run.ps1",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "run.sh",
+      "kind": "deploy",
+      "layer": "deploy",
+      "sha256": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "devops",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_http.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "4a8c6c0675eaab468df397505b660c3719cea7b6016ea16e2b0bc1eb0f559f5d",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-12",
+        "REQ-26",
+        "REQ-27",
+        "REQ-7"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_websocket.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "6b16bb558bbc53356f36caa25faad635710cfa4750d55a380a7c9ad3df11fec9",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-25",
+        "REQ-28",
+        "REQ-29",
+        "REQ-3",
+        "REQ-30",
+        "REQ-32",
+        "REQ-4"
+      ],
+      "origin": "maintainer",
+      "generation": 8
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_models.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "59cb1958d1d92f3e78b97782e15687127df4ce0f178c4c20a7539ebef214d4e1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-11",
+        "REQ-14",
+        "REQ-15",
+        "REQ-18",
+        "REQ-20",
+        "REQ-21",
+        "REQ-22",
+        "REQ-23",
+        "REQ-25",
+        "REQ-28",
+        "REQ-29",
+        "REQ-31",
+        "REQ-33",
+        "REQ-41"
+      ],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "tests/unit/test_repositories.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "424a1bc52c5bb17db0d65008641e6092afb945c4c58cd404504cf1b9078399b4",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-30",
+        "REQ-38",
+        "REQ-39"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_services.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "4ee584617dc203df224ab86bfef52a9107567868842c86f0c3313bde0e7272f5",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-2",
+        "REQ-20",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-3",
+        "REQ-30",
+        "REQ-31",
+        "REQ-32",
+        "REQ-37",
+        "REQ-4",
+        "REQ-40",
+        "REQ-41",
+        "REQ-5",
+        "REQ-6",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "maintainer",
+      "generation": 9
+    }
+  ],
+  "deviations": [],
+  "module_map": {
+    "BlockType": "blockworld_2d/models.py",
+    "ItemType": "blockworld_2d/models.py",
+    "Position": "blockworld_2d/models.py",
+    "World": "blockworld_2d/models.py",
+    "Inventory": "blockworld_2d/models.py",
+    "Player": "blockworld_2d/models.py",
+    "Recipe": "blockworld_2d/models.py",
+    "Hotbar": "blockworld_2d/models.py",
+    "ActionResult": "blockworld_2d/models.py",
+    "WorldRepository": "blockworld_2d/repositories.py",
+    "PlayerRepository": "blockworld_2d/repositories.py",
+    "BlockRule": "blockworld_2d/services.py",
+    "WorldGenerator": "blockworld_2d/services.py",
+    "WorldService": "blockworld_2d/services.py",
+    "PlayerService": "blockworld_2d/services.py",
+    "CraftingService": "blockworld_2d/services.py",
+    "GameWebSocketController": "blockworld_2d/controllers.py",
+    "PageController": "blockworld_2d/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [
+    "tests/integration/test_websocket.py",
+    "tests/unit/test_models.py",
+    "tests/unit/test_services.py"
+  ],
+  "entrypoint": "blockworld_2d.main:app",
+  "design_version": 16,
+  "requirements_version": 8,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "passed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"blockworld_2d.main\"); getattr(m, \"app\")'",
+    "category": "",
+    "detail": "Started and exited normally.",
+    "runner": "docker",
+    "code_version": 34,
+    "checked_at": 1795859824.571124
+  }
+}

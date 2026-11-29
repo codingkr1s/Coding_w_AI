@@ -1,0 +1,93 @@
+{
+  "status": "issues",
+  "requirements_version": 5,
+  "ts": 1795823810.40826,
+  "summary": "The requirements are largely complete and testable, but a few edge cases around camera clamping, name casing, and non-solid block behaviour need clarification before approval.",
+  "error": "",
+  "issues": [
+    {
+      "kind": "contradiction",
+      "severity": "medium",
+      "title": "Camera cannot keep player central at world edges",
+      "explanation": "The world is only 128 blocks wide and the view about 40, so near the left and right edges the camera must stop and the player leaves the central third. The acceptance criterion demands the player always stay central, which is impossible there.",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "fix": [
+        {
+          "id": "REQ-7",
+          "title": "Render pixel-art world view",
+          "statement": "The system shall render the world in a side view with a blue sky gradient, clouds and a distinct code-drawn texture for each block type.",
+          "type": "functional",
+          "priority": "must",
+          "acceptance_criteria": [
+            "Given the world is loaded, when a frame is rendered, then the sky is drawn as a vertical blue gradient with clouds and every visible block type is visually distinguishable.",
+            "Given the player walks toward the right edge of the view and the camera is not yet at the world boundary, when the camera updates, then the view scrolls so the player stays within the central third of the screen; when the camera reaches the world boundary it stops and the player may move outside the central third."
+          ],
+          "source": [
+            "description"
+          ]
+        }
+      ],
+      "id": "I1",
+      "status": "accepted"
+    },
+    {
+      "kind": "gap",
+      "severity": "medium",
+      "title": "Rejoin with different name casing unspecified",
+      "explanation": "Names are compared case-insensitively for uniqueness, but inventory and position are keyed by the display name. It is unclear whether rejoining as 'alex' after 'Alex' restores the same inventory.",
+      "requirement_ids": [
+        "REQ-30"
+      ],
+      "fix": [
+        {
+          "id": "REQ-30",
+          "title": "Persist inventory and position",
+          "statement": "The system shall save each player's inventory and last position keyed by world and the case-insensitive display name, so a player rejoining with different capitalization restores the same state.",
+          "type": "functional",
+          "priority": "must",
+          "acceptance_criteria": [
+            "Given a player mines blocks and crafts items, when the server is restarted and the player rejoins with the same name, then the inventory counts and last position are restored.",
+            "Given a player joined as 'Alex' and mined blocks, when they rejoin as 'alex', then the same inventory and last position are restored."
+          ],
+          "source": [
+            "Q1",
+            "Q9"
+          ]
+        }
+      ],
+      "id": "I2",
+      "status": "open"
+    },
+    {
+      "kind": "untestable",
+      "severity": "low",
+      "title": "Cannot stand on a non-solid block",
+      "explanation": "The criterion asks for a player standing on a workbench, torch or leaves, but these blocks are defined as non-solid so the player falls through them. The test setup is impossible.",
+      "requirement_ids": [
+        "REQ-40"
+      ],
+      "fix": [
+        {
+          "id": "REQ-40",
+          "title": "Solid and non-solid block types",
+          "statement": "The system shall treat grass, dirt, stone, wood, planks and bedrock as solid blocks that block player movement, and torches, leaves and workbenches as non-solid blocks that players pass through.",
+          "type": "functional",
+          "priority": "must",
+          "acceptance_criteria": [
+            "Given a torch, leaves or workbench block is directly to the player's right, when the player holds right, then the player moves through the block without stopping.",
+            "Given a player falls onto a leaves block, when frames are simulated, then the player continues falling through it and does not rest on top of it.",
+            "Given a grass, dirt, stone, wood, planks or bedrock block is directly to the player's right, when the player holds right, then the player stops at the block's edge and does not pass through it.",
+            "Given a player overlaps a workbench, torch or leaves block with no solid block beneath, when the player presses Space or W, then no jump is applied because the block does not support the player."
+          ],
+          "source": [
+            "developer request"
+          ]
+        }
+      ],
+      "id": "I3",
+      "status": "open"
+    }
+  ]
+}

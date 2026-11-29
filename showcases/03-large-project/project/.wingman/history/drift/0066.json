@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "enum_changed",
+      "element": "class:BlockType",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "Enum BlockType differs: missing ['SAND', 'GLASS', 'BRICKS'], extra -.",
+      "design": "AIR, GRASS, DIRT, STONE, WOOD, LEAVES, PLANKS, WORKBENCH, TORCH, BEDROCK, SAND, GLASS, BRICKS",
+      "code": "AIR, GRASS, DIRT, STONE, WOOD, LEAVES, PLANKS, WORKBENCH, TORCH, BEDROCK"
+    },
+    {
+      "id": "D-2",
+      "kind": "enum_changed",
+      "element": "class:ItemType",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "Enum ItemType differs: missing ['BRICKS', 'GLASS', 'SAND', 'LEAVES'], extra -.",
+      "design": "DIRT, STONE, WOOD, PLANKS, WORKBENCH, TORCH, BRICKS, GLASS, SAND, LEAVES",
+      "code": "DIRT, STONE, WOOD, PLANKS, WORKBENCH, TORCH"
+    },
+    {
+      "id": "D-3",
+      "kind": "missing_method",
+      "element": "World.ground_surface_y",
+      "path": "blockworld_2d/models.py",
+      "severity": "error",
+      "detail": "World.ground_surface_y() is in the design but not in the code.",
+      "design": "ground_surface_y(x: int) -> int",
+      "code": ""
+    },
+    {
+      "id": "D-4",
+      "kind": "extra_method",
+      "element": "DayNightCycle.cycle_seconds",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "DayNightCycle.cycle_seconds() exists in the code but not in the design.",
+      "design": "",
+      "code": "cycle_seconds() -> int"
+    },
+    {
+      "id": "D-5",
+      "kind": "missing_method",
+      "element": "WorldGenerator.sand_patches",
+      "path": "blockworld_2d/services.py",
+      "severity": "error",
+      "detail": "WorldGenerator.sand_patches() is in the design but not in the code.",
+      "design": "sand_patches(seed: int) -> list[tuple[int, int]]",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795857181.177376,
+  "design_version": 12,
+  "code_version": 29,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

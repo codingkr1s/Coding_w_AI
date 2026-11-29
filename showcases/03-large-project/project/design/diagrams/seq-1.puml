@@ -1,0 +1,132 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+boundary "GameClient" as P_GameClient [[#wm:component:GameClient]]
+control "GameWebSocketController" as P_GameWebSocketController [[#wm:class:GameWebSocketController]]
+participant "PlayerService" as P_PlayerService [[#wm:class:PlayerService]]
+participant "WorldService" as P_WorldService [[#wm:class:WorldService]]
+participant "WorldGenerator" as P_WorldGenerator [[#wm:class:WorldGenerator]]
+participant "WorldRepository" as P_WorldRepository [[#wm:class:WorldRepository]]
+participant "PlayerRepository" as P_PlayerRepository [[#wm:class:PlayerRepository]]
+participant "CraftingService" as P_CraftingService [[#wm:class:CraftingService]]
+participant "WorldClock" as P_WorldClock [[#wm:class:WorldClock]]
+P_Player -> P_GameClient : play('  Alex  ')
+activate P_GameClient
+P_GameClient -> P_GameClient : validate_name('  Alex  ')
+activate P_GameClient
+alt name empty or longer than 16 characters after trimming
+P_GameClient --> P_Player : Enter a name of 1-16 characters.
+else name valid
+P_GameClient -> P_GameWebSocketController : handle_join(websocket, 'Alex')
+activate P_GameWebSocketController
+P_GameWebSocketController -> P_WorldService : load_world(seed)
+activate P_WorldService
+P_WorldService -> P_WorldRepository : load_changes(world_key)
+activate P_WorldRepository
+P_WorldRepository --> P_WorldService : changes
+deactivate P_WorldRepository
+P_WorldService -> P_WorldGenerator : generate(seed)
+activate P_WorldGenerator
+P_WorldGenerator --> P_WorldService : world
+deactivate P_WorldGenerator
+P_WorldService --> P_GameWebSocketController : world
+deactivate P_WorldService
+P_GameWebSocketController -> P_WorldService : current_world_key()
+activate P_WorldService
+P_WorldService --> P_GameWebSocketController : 'seed-12345'
+deactivate P_WorldService
+P_GameWebSocketController -> P_PlayerService : join('Alex', 'seed-12345')
+activate P_PlayerService
+P_PlayerService -> P_PlayerService : validate_name('Alex')
+activate P_PlayerService
+P_PlayerService --> P_PlayerService : 'Alex'
+deactivate P_PlayerService
+alt name invalid after trimming
+P_PlayerService --> P_GameWebSocketController : ActionResult(False, 'Enter a name of 1-16 characters.', None)
+P_GameWebSocketController --> P_GameClient : error('Enter a name of 1-16 characters.')
+else name valid
+alt name already connected
+P_PlayerService --> P_GameWebSocketController : ActionResult(False, 'That name is already in use in this world.', None)
+P_GameWebSocketController --> P_GameClient : error('That name is already in use in this world.')
+else name unique
+alt 4 players already connected
+P_PlayerService --> P_GameWebSocketController : ActionResult(False, 'This world is full (4 players).', None)
+P_GameWebSocketController --> P_GameClient : error('This world is full (4 players).')
+else capacity available
+P_PlayerService -> P_PlayerRepository : load(world_key, 'Alex')
+activate P_PlayerRepository
+P_PlayerRepository --> P_PlayerService : saved_player
+deactivate P_PlayerRepository
+alt saved_player exists and its saved position is not inside a solid block
+P_PlayerService -> P_WorldService : is_solid(saved_player.position.block_cell()[0], saved_player.position.block_cell()[1])
+activate P_WorldService
+P_WorldService --> P_PlayerService : False
+note over P_PlayerService : restore saved_player.position and saved_player.inventory
+else no saved player or saved position inside a solid block
+P_PlayerService -> P_WorldService : spawn_position()
+activate P_WorldService
+P_WorldService --> P_PlayerService : Position(64.0, 20.0)
+deactivate P_WorldService
+end
+P_PlayerService -> P_PlayerRepository : save(world_key, player)
+activate P_PlayerRepository
+P_PlayerRepository --> P_PlayerService : ok
+deactivate P_PlayerRepository
+P_PlayerService --> P_GameWebSocketController : ActionResult(True, '', player)
+deactivate P_PlayerService
+P_GameWebSocketController -> P_CraftingService : list_recipes()
+activate P_CraftingService
+P_CraftingService --> P_GameWebSocketController : recipes
+deactivate P_CraftingService
+P_GameWebSocketController -> P_WorldClock : time_of_day()
+activate P_WorldClock
+P_WorldClock --> P_GameWebSocketController : 172.5
+deactivate P_WorldClock
+P_GameWebSocketController -> P_GameClient : send(world_state(grid, players, player_state, recipes, time_of_day))
+activate P_GameClient
+note over P_GameWebSocketController : world_state payload keys: 'grid', 'players', 'player_state' (the joining player's name, position and inventory), 'recipes' and 'time_of_day' (seconds within the shared day/night cycle)
+note over P_GameWebSocketController : every block type in 'grid' and every item type in 'player_state.inventory' and 'recipes' is a lowercase enum value ('air', 'dirt', 'torch', 'sand', 'glass', 'bricks', ...), never the enum member name
+note over P_GameWebSocketController : world_state is sent only to the joining player's websocket, before any broadcast
+P_GameWebSocketController -> P_GameWebSocketController : broadcast(player_joined(player.snapshot()), exclude='Alex')
+activate P_GameWebSocketController
+note over P_GameWebSocketController : broadcast to all connected clients except the joining player
+end
+end
+end
+end
+@enduml

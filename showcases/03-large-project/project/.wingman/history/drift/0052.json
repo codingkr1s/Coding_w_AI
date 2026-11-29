@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "enum_changed",
+      "element": "class:BlockType",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "Enum BlockType differs: missing ['air', 'grass', 'dirt', 'stone', 'wood', 'leaves', 'planks', 'workbench', 'torch', 'bedrock'], extra ['AIR', 'GRASS', 'DIRT', 'STONE', 'WOOD', 'LEAVES', 'PLANKS', 'WORKBENCH', 'TORCH', 'BEDROCK'].",
+      "design": "air, grass, dirt, stone, wood, leaves, planks, workbench, torch, bedrock",
+      "code": "AIR, GRASS, DIRT, STONE, WOOD, LEAVES, PLANKS, WORKBENCH, TORCH, BEDROCK"
+    },
+    {
+      "id": "D-2",
+      "kind": "enum_changed",
+      "element": "class:ItemType",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "Enum ItemType differs: missing ['dirt', 'stone', 'wood', 'planks', 'workbench', 'torch'], extra ['DIRT', 'STONE', 'WOOD', 'PLANKS', 'WORKBENCH', 'TORCH'].",
+      "design": "dirt, stone, wood, planks, workbench, torch",
+      "code": "DIRT, STONE, WOOD, PLANKS, WORKBENCH, TORCH"
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795828988.1801112,
+  "design_version": 8,
+  "code_version": 25,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

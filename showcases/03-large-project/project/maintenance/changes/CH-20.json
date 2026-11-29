@@ -1,0 +1,233 @@
+{
+ "id": "CH-20",
+ "project_id": "showcase-large-blockworld-2d",
+ "kind": "edit",
+ "status": "verification_failed",
+ "request": "Update test_hotbar_item_for_slot in tests/unit/test_models.py to the approved requirement REQ-21 v8 (ten-slot hotbar, keys 1-9 and 0): slots 0..5 stay DIRT, STONE, WOOD, PLANKS, WORKBENCH, TORCH; slot 6 is BRICKS, 7 GLASS, 8 SAND, 9 LEAVES; slot 10 and -1 return None. Keep its requirement/criterion markers; change nothing else in the file.",
+ "created_at": 1795857912.495001,
+ "updated_at": 1795858071.993784,
+ "base_versions": {
+  "requirements": 8,
+  "design": 12,
+  "code": 31
+ },
+ "understanding": "A direct edit of tests/unit/test_models.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [],
+ "affected_files": [
+  "tests/unit/test_models.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "tests/unit/test_models.py",
+   "content": "import pytest\nfrom blockworld_2d.models import (\n    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult\n)\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_position_distance_to():\n    p1 = Position(0.0, 0.0)\n    p2 = Position(3.0, 4.0)\n    assert p1.distance_to(p2) == 5.0\n\n@pytest.mark.requirement(\"REQ-20\")\n@pytest.mark.criterion(\"REQ-20\", 4)\ndef test_position_block_cell():\n    p = Position(3.0, 4.0)\n    assert p.block_cell() == (3, 4)\n\n@pytest.mark.requirement(\"REQ-41\")\n@pytest.mark.criterion(\"REQ-41\", 1)\ndef test_world_block_at_out_of_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.block_at(-1, 0) == BlockType.AIR\n    assert world.block_at(10, 0) == BlockType.AIR\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_world_set_block():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    world.set_block(2, 3, BlockType.STONE)\n    assert world.block_at(2, 3) == BlockType.STONE\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_world_in_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.in_bounds(0, 0) is True\n    assert world.in_bounds(9, 9) is True\n    assert world.in_bounds(-1, 0) is False\n    assert world.in_bounds(10, 0) is False\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_world_is_solid_at():\n    grid = [[BlockType.AIR]*10 for _ in range(10)]\n    grid[5][5] = BlockType.STONE\n    world = World(width=10, height=10, seed=0, grid=grid)\n    assert world.is_solid_at(5, 5) is True\n    assert world.is_solid_at(0, 0) is False\n\n@pytest.mark.requirement(\"REQ-31\")\n@pytest.mark.criterion(\"REQ-31\", 2)\ndef test_world_spawn_position():\n    grid = [[BlockType.AIR]*10 for _ in range(20)]\n    for x in range(10):\n        grid[10][x] = BlockType.GRASS\n        for y in range(11, 20):\n            grid[y][x] = BlockType.STONE\n    world = World(width=10, height=20, seed=0, grid=grid)\n    pos = world.spawn_position()\n    assert pos.x == 5.0\n    assert world.block_at(int(pos.x), int(pos.y)) == BlockType.AIR\n    assert world.is_solid_at(int(pos.x), int(pos.y)+1) is True\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_inventory_count_add_remove():\n    inv = Inventory()\n    assert inv.count(ItemType.DIRT) == 0\n    inv.add(ItemType.DIRT, 5)\n    assert inv.count(ItemType.DIRT) == 5\n    assert inv.remove(ItemType.DIRT, 3) is True\n    assert inv.count(ItemType.DIRT) == 2\n    assert inv.remove(ItemType.DIRT, 3) is False\n    assert inv.count(ItemType.DIRT) == 2\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_inventory_has():\n    inv = Inventory({ItemType.DIRT: 5, ItemType.STONE: 2})\n    assert inv.has({ItemType.DIRT: 3}) is True\n    assert inv.has({ItemType.DIRT: 6}) is False\n    assert inv.has({ItemType.DIRT: 3, ItemType.STONE: 2}) is True\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_inventory_to_dict():\n    inv = Inventory({ItemType.DIRT: 5})\n    assert inv.to_dict() == {\"dirt\": 5}\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_player_collect_consume():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.inventory.count(ItemType.DIRT) == 3\n    assert p.consume(ItemType.DIRT, 2) is True\n    assert p.inventory.count(ItemType.DIRT) == 1\n    assert p.consume(ItemType.DIRT, 2) is False\n    assert p.inventory.count(ItemType.DIRT) == 1\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_player_has_items():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.has_items({ItemType.DIRT: 2}) is True\n    assert p.has_items({ItemType.DIRT: 4}) is False\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_player_snapshot():\n    p = Player(\"Alex\", Position(1.0, 2.0))\n    p.collect(ItemType.DIRT, 3)\n    snap = p.snapshot()\n    assert snap[\"name\"] == \"Alex\"\n    assert snap[\"position\"][\"x\"] == 1.0\n    assert snap[\"position\"][\"y\"] == 2.0\n    assert snap[\"inventory\"] == {\"dirt\": 3}\n    assert snap[\"connected\"] is True\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_hotbar_item_for_slot():\n    hb = Hotbar()\n    assert hb.item_for_slot(0) == ItemType.DIRT\n    assert hb.item_for_slot(1) == ItemType.STONE\n    assert hb.item_for_slot(2) == ItemType.WOOD\n    assert hb.item_for_slot(3) == ItemType.PLANKS\n    assert hb.item_for_slot(4) == ItemType.WORKBENCH\n    assert hb.item_for_slot(5) == ItemType.TORCH\n    assert hb.item_for_slot(6) == ItemType.BRICKS\n    assert hb.item_for_slot(7) == ItemType.GLASS\n    assert hb.item_for_slot(8) == ItemType.SAND\n    assert hb.item_for_slot(9) == ItemType.LEAVES\n    assert hb.item_for_slot(10) is None\n    assert hb.item_for_slot(-1) is None\n\n@pytest.mark.requirement(\"REQ-33\")\n@pytest.mark.criterion(\"REQ-33\", 1)\ndef test_action_result():\n    ar = ActionResult(True, \"ok\", None)\n    assert ar.ok is True\n    assert ar.message == \"ok\"\n    assert ar.player is None\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_recipe():\n    r = Recipe(recipe_id=\"test\", inputs={ItemType.WOOD: 1}, output=ItemType.PLANKS, output_count=4)\n    assert r.recipe_id == \"test\"\n    assert r.inputs == {ItemType.WOOD: 1}\n    assert r.output == ItemType.PLANKS\n    assert r.output_count == 4\n",
+   "diff": "--- a/tests/unit/test_models.py\n+++ b/tests/unit/test_models.py\n@@ -130,7 +130,9 @@\n     assert hb.item_for_slot(4) == ItemType.WORKBENCH\n     assert hb.item_for_slot(5) == ItemType.TORCH\n-    assert hb.item_for_slot(6) is None\n-    assert hb.item_for_slot(8) is None\n-    assert hb.item_for_slot(9) is None\n+    assert hb.item_for_slot(6) == ItemType.BRICKS\n+    assert hb.item_for_slot(7) == ItemType.GLASS\n+    assert hb.item_for_slot(8) == ItemType.SAND\n+    assert hb.item_for_slot(9) == ItemType.LEAVES\n+    assert hb.item_for_slot(10) is None\n     assert hb.item_for_slot(-1) is None\n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "e596007718d2faa6ddc0724f2628bbd0269fde5671db732ea1db9b8d55f71bc1",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "tests/unit/test_models.py",
+   "content": "import pytest\nfrom blockworld_2d.models import (\n    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult\n)\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_position_distance_to():\n    p1 = Position(0.0, 0.0)\n    p2 = Position(3.0, 4.0)\n    assert p1.distance_to(p2) == 5.0\n\n@pytest.mark.requirement(\"REQ-20\")\n@pytest.mark.criterion(\"REQ-20\", 4)\ndef test_position_block_cell():\n    p = Position(3.0, 4.0)\n    assert p.block_cell() == (3, 4)\n\n@pytest.mark.requirement(\"REQ-41\")\n@pytest.mark.criterion(\"REQ-41\", 1)\ndef test_world_block_at_out_of_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.block_at(-1, 0) == BlockType.AIR\n    assert world.block_at(10, 0) == BlockType.AIR\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_world_set_block():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    world.set_block(2, 3, BlockType.STONE)\n    assert world.block_at(2, 3) == BlockType.STONE\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_world_in_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.in_bounds(0, 0) is True\n    assert world.in_bounds(9, 9) is True\n    assert world.in_bounds(-1, 0) is False\n    assert world.in_bounds(10, 0) is False\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_world_is_solid_at():\n    grid = [[BlockType.AIR]*10 for _ in range(10)]\n    grid[5][5] = BlockType.STONE\n    world = World(width=10, height=10, seed=0, grid=grid)\n    assert world.is_solid_at(5, 5) is True\n    assert world.is_solid_at(0, 0) is False\n\n@pytest.mark.requirement(\"REQ-31\")\n@pytest.mark.criterion(\"REQ-31\", 2)\ndef test_world_spawn_position():\n    grid = [[BlockType.AIR]*10 for _ in range(20)]\n    for x in range(10):\n        grid[10][x] = BlockType.GRASS\n        for y in range(11, 20):\n            grid[y][x] = BlockType.STONE\n    world = World(width=10, height=20, seed=0, grid=grid)\n    pos = world.spawn_position()\n    assert pos.x == 5.0\n    assert world.block_at(int(pos.x), int(pos.y)) == BlockType.AIR\n    assert world.is_solid_at(int(pos.x), int(pos.y)+1) is True\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_inventory_count_add_remove():\n    inv = Inventory()\n    assert inv.count(ItemType.DIRT) == 0\n    inv.add(ItemType.DIRT, 5)\n    assert inv.count(ItemType.DIRT) == 5\n    assert inv.remove(ItemType.DIRT, 3) is True\n    assert inv.count(ItemType.DIRT) == 2\n    assert inv.remove(ItemType.DIRT, 3) is False\n    assert inv.count(ItemType.DIRT) == 2\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_inventory_has():\n    inv = Inventory({ItemType.DIRT: 5, ItemType.STONE: 2})\n    assert inv.has({ItemType.DIRT: 3}) is True\n    assert inv.has({ItemType.DIRT: 6}) is False\n    assert inv.has({ItemType.DIRT: 3, ItemType.STONE: 2}) is True\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_inventory_to_dict():\n    inv = Inventory({ItemType.DIRT: 5})\n    assert inv.to_dict() == {\"dirt\": 5}\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_player_collect_consume():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.inventory.count(ItemType.DIRT) == 3\n    assert p.consume(ItemType.DIRT, 2) is True\n    assert p.inventory.count(ItemType.DIRT) == 1\n    assert p.consume(ItemType.DIRT, 2) is False\n    assert p.inventory.count(ItemType.DIRT) == 1\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_player_has_items():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.has_items({ItemType.DIRT: 2}) is True\n    assert p.has_items({ItemType.DIRT: 4}) is False\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_player_snapshot():\n    p = Player(\"Alex\", Position(1.0, 2.0))\n    p.collect(ItemType.DIRT, 3)\n    snap = p.snapshot()\n    assert snap[\"name\"] == \"Alex\"\n    assert snap[\"position\"][\"x\"] == 1.0\n    assert snap[\"position\"][\"y\"] == 2.0\n    assert snap[\"inventory\"] == {\"dirt\": 3}\n    assert snap[\"connected\"] is True\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_hotbar_item_for_slot():\n    hb = Hotbar()\n    assert hb.item_for_slot(0) == ItemType.DIRT\n    assert hb.item_for_slot(1) == ItemType.STONE\n    assert hb.item_for_slot(2) == ItemType.WOOD\n    assert hb.item_for_slot(3) == ItemType.PLANKS\n    assert hb.item_for_slot(4) == ItemType.WORKBENCH\n    assert hb.item_for_slot(5) == ItemType.TORCH\n    assert hb.item_for_slot(6) == ItemType.BRICKS\n    assert hb.item_for_slot(7) == ItemType.GLASS\n    assert hb.item_for_slot(8) == ItemType.SAND\n    assert hb.item_for_slot(9) == ItemType.LEAVES\n    assert hb.item_for_slot(10) is None\n    assert hb.item_for_slot(-1) is None\n\n@pytest.mark.requirement(\"REQ-33\")\n@pytest.mark.criterion(\"REQ-33\", 1)\ndef test_action_result():\n    ar = ActionResult(True, \"ok\", None)\n    assert ar.ok is True\n    assert ar.message == \"ok\"\n    assert ar.player is None\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_recipe():\n    r = Recipe(recipe_id=\"test\", inputs={ItemType.WOOD: 1}, output=ItemType.PLANKS, output_count=4)\n    assert r.recipe_id == \"test\"\n    assert r.inputs == {ItemType.WOOD: 1}\n    assert r.output == ItemType.PLANKS\n    assert r.output_count == 4\n",
+   "diff": "--- a/tests/unit/test_models.py\n+++ b/tests/unit/test_models.py\n@@ -130,7 +130,9 @@\n     assert hb.item_for_slot(4) == ItemType.WORKBENCH\n     assert hb.item_for_slot(5) == ItemType.TORCH\n-    assert hb.item_for_slot(6) is None\n-    assert hb.item_for_slot(8) is None\n-    assert hb.item_for_slot(9) is None\n+    assert hb.item_for_slot(6) == ItemType.BRICKS\n+    assert hb.item_for_slot(7) == ItemType.GLASS\n+    assert hb.item_for_slot(8) == ItemType.SAND\n+    assert hb.item_for_slot(9) == ItemType.LEAVES\n+    assert hb.item_for_slot(10) is None\n     assert hb.item_for_slot(-1) is None\n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "e596007718d2faa6ddc0724f2628bbd0269fde5671db732ea1db9b8d55f71bc1",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "baseline_failures": [],
+ "tests_written": false,
+ "code_base_version": 31,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795858069.929444,
+  "code_version": 32,
+  "tests_ran": false,
+  "runner": "docker",
+  "passed": 0,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 1,
+  "deployment": "validated",
+  "files_checked": [
+   "tests/unit/test_models.py"
+  ],
+  "files_mismatch": [],
+  "note": "Timed out after 120s (killed).",
+  "evidence": "not_run",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795857912.495059,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "Update test_hotbar_item_for_slot in tests/unit/test_models.py to the approved requirement REQ-21 v8 (ten-slot hotbar, keys 1-9 and 0): slots 0..5 stay DIRT, STONE, WOOD, PLANKS, WORKBENCH, TORCH; slot 6 is BRICKS, 7 GLASS, 8 SAND, 9 LEAVES; slot 10 and -1 return None. Keep its requirement/criterion markers; change nothing else in the file.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857912.4972029,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857912.5001469,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857919.604341,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857919.6640341,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 0 direct, 0 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795857919.664174,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857949.2011871,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857949.369689,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795857949.370066,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795858069.929913,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795858069.932248,
+   "actor": "tool:pytest",
+   "action": "No tests ran",
+   "detail": "Timed out after 120s (killed).",
+   "status": "warning"
+  },
+  {
+   "ts": 1795858069.932252,
+   "actor": "tool:drift",
+   "action": "Structure: 1 difference(s) between design and code",
+   "detail": "",
+   "status": "warning"
+  },
+  {
+   "ts": 1795858071.9933262,
+   "actor": "tool:docker",
+   "action": "Rebuilt and started the container for the new code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795858071.993779,
+   "actor": "system",
+   "action": "Verification failed",
+   "detail": "1 structural difference(s) remain. The tests could not run, so the change is unverified: Timed out after 120s (killed).. Repair it (the Tester diagnoses the failures), or restore the previous state.",
+   "status": "warning"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 8,
+   "design": 12,
+   "review": 13,
+   "code": 31,
+   "drift": 70,
+   "preflight": 30,
+   "testrun": 30,
+   "proposal": 72,
+   "deploy": 10,
+   "mutation": 2
+  },
+  "approved_versions": {
+   "requirements": 8,
+   "design": 12,
+   "code": 29,
+   "tests": 28,
+   "deploy": 5
+  },
+  "files": {
+   "tests/unit/test_models.py": "import pytest\nfrom blockworld_2d.models import (\n    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult\n)\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_position_distance_to():\n    p1 = Position(0.0, 0.0)\n    p2 = Position(3.0, 4.0)\n    assert p1.distance_to(p2) == 5.0\n\n@pytest.mark.requirement(\"REQ-20\")\n@pytest.mark.criterion(\"REQ-20\", 4)\ndef test_position_block_cell():\n    p = Position(3.0, 4.0)\n    assert p.block_cell() == (3, 4)\n\n@pytest.mark.requirement(\"REQ-41\")\n@pytest.mark.criterion(\"REQ-41\", 1)\ndef test_world_block_at_out_of_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.block_at(-1, 0) == BlockType.AIR\n    assert world.block_at(10, 0) == BlockType.AIR\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_world_set_block():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    world.set_block(2, 3, BlockType.STONE)\n    assert world.block_at(2, 3) == BlockType.STONE\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_world_in_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.in_bounds(0, 0) is True\n    assert world.in_bounds(9, 9) is True\n    assert world.in_bounds(-1, 0) is False\n    assert world.in_bounds(10, 0) is False\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_world_is_solid_at():\n    grid = [[BlockType.AIR]*10 for _ in range(10)]\n    grid[5][5] = BlockType.STONE\n    world = World(width=10, height=10, seed=0, grid=grid)\n    assert world.is_solid_at(5, 5) is True\n    assert world.is_solid_at(0, 0) is False\n\n@pytest.mark.requirement(\"REQ-31\")\n@pytest.mark.criterion(\"REQ-31\", 2)\ndef test_world_spawn_position():\n    grid = [[BlockType.AIR]*10 for _ in range(20)]\n    for x in range(10):\n        grid[10][x] = BlockType.GRASS\n        for y in range(11, 20):\n            grid[y][x] = BlockType.STONE\n    world = World(width=10, height=20, seed=0, grid=grid)\n    pos = world.spawn_position()\n    assert pos.x == 5.0\n    assert world.block_at(int(pos.x), int(pos.y)) == BlockType.AIR\n    assert world.is_solid_at(int(pos.x), int(pos.y)+1) is True\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_inventory_count_add_remove():\n    inv = Inventory()\n    assert inv.count(ItemType.DIRT) == 0\n    inv.add(ItemType.DIRT, 5)\n    assert inv.count(ItemType.DIRT) == 5\n    assert inv.remove(ItemType.DIRT, 3) is True\n    assert inv.count(ItemType.DIRT) == 2\n    assert inv.remove(ItemType.DIRT, 3) is False\n    assert inv.count(ItemType.DIRT) == 2\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_inventory_has():\n    inv = Inventory({ItemType.DIRT: 5, ItemType.STONE: 2})\n    assert inv.has({ItemType.DIRT: 3}) is True\n    assert inv.has({ItemType.DIRT: 6}) is False\n    assert inv.has({ItemType.DIRT: 3, ItemType.STONE: 2}) is True\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_inventory_to_dict():\n    inv = Inventory({ItemType.DIRT: 5})\n    assert inv.to_dict() == {\"dirt\": 5}\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_player_collect_consume():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.inventory.count(ItemType.DIRT) == 3\n    assert p.consume(ItemType.DIRT, 2) is True\n    assert p.inventory.count(ItemType.DIRT) == 1\n    assert p.consume(ItemType.DIRT, 2) is False\n    assert p.inventory.count(ItemType.DIRT) == 1\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_player_has_items():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.has_items({ItemType.DIRT: 2}) is True\n    assert p.has_items({ItemType.DIRT: 4}) is False\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_player_snapshot():\n    p = Player(\"Alex\", Position(1.0, 2.0))\n    p.collect(ItemType.DIRT, 3)\n    snap = p.snapshot()\n    assert snap[\"name\"] == \"Alex\"\n    assert snap[\"position\"][\"x\"] == 1.0\n    assert snap[\"position\"][\"y\"] == 2.0\n    assert snap[\"inventory\"] == {\"dirt\": 3}\n    assert snap[\"connected\"] is True\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_hotbar_item_for_slot():\n    hb = Hotbar()\n    assert hb.item_for_slot(0) == ItemType.DIRT\n    assert hb.item_for_slot(1) == ItemType.STONE\n    assert hb.item_for_slot(2) == ItemType.WOOD\n    assert hb.item_for_slot(3) == ItemType.PLANKS\n    assert hb.item_for_slot(4) == ItemType.WORKBENCH\n    assert hb.item_for_slot(5) == ItemType.TORCH\n    assert hb.item_for_slot(6) is None\n    assert hb.item_for_slot(8) is None\n    assert hb.item_for_slot(9) is None\n    assert hb.item_for_slot(-1) is None\n\n@pytest.mark.requirement(\"REQ-33\")\n@pytest.mark.criterion(\"REQ-33\", 1)\ndef test_action_result():\n    ar = ActionResult(True, \"ok\", None)\n    assert ar.ok is True\n    assert ar.message == \"ok\"\n    assert ar.player is None\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_recipe():\n    r = Recipe(recipe_id=\"test\", inputs={ItemType.WOOD: 1}, output=ItemType.PLANKS, output_count=4)\n    assert r.recipe_id == \"test\"\n    assert r.inputs == {ItemType.WOOD: 1}\n    assert r.output == ItemType.PLANKS\n    assert r.output_count == 4\n"
+  },
+  "taken_at": 1795857949.2049558
+ },
+ "applied": [
+  "code v32 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 12,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Suggested by Wingman: the request names a file (tests/unit/test_models.py) to change directly.",
+ "file_hint": "tests/unit/test_models.py",
+ "edit_mode": "ai"
+}

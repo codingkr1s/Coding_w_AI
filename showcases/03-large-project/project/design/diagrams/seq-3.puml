@@ -1,0 +1,85 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+boundary "GameClient" as P_GameClient [[#wm:component:GameClient]]
+control "GameWebSocketController" as P_GameWebSocketController [[#wm:class:GameWebSocketController]]
+participant "WorldService" as P_WorldService [[#wm:class:WorldService]]
+entity "World" as P_World [[#wm:class:World]]
+participant "WorldRepository" as P_WorldRepository [[#wm:class:WorldRepository]]
+participant "PlayerRepository" as P_PlayerRepository [[#wm:class:PlayerRepository]]
+P_Player -> P_GameClient : click_block(30, 25)
+activate P_GameClient
+P_GameClient -> P_GameWebSocketController : handle_mine('Alex', 30, 25)
+activate P_GameWebSocketController
+P_GameWebSocketController -> P_WorldService : mine_block(player, 30, 25)
+activate P_WorldService
+P_WorldService -> P_World : block_at(30, 25)
+activate P_World
+P_World --> P_WorldService : BlockType.STONE
+deactivate P_World
+alt block is air
+P_WorldService --> P_GameWebSocketController : ActionResult(False, 'Nothing to mine', None)
+P_GameWebSocketController --> P_GameClient : feedback('Nothing to mine')
+else block is bedrock
+P_WorldService --> P_GameWebSocketController : ActionResult(False, 'You cannot mine bedrock', None)
+P_GameWebSocketController --> P_GameClient : feedback('You cannot mine bedrock')
+else block is further than 5 blocks away
+P_WorldService --> P_GameWebSocketController : ActionResult(False, 'Too far away', None)
+P_GameWebSocketController --> P_GameClient : feedback('Too far away')
+else block is minable and within reach
+P_WorldService -> P_World : set_block(30, 25, BlockType.AIR)
+activate P_World
+P_WorldService -> P_WorldRepository : save_change(world_key, 30, 25, BlockType.AIR)
+activate P_WorldRepository
+P_WorldRepository --> P_WorldService : ok
+deactivate P_WorldRepository
+P_WorldService -> P_Player : collect(ItemType.STONE, 1)
+P_WorldService -> P_PlayerRepository : save(world_key, player)
+activate P_PlayerRepository
+P_PlayerRepository --> P_WorldService : ok
+deactivate P_PlayerRepository
+P_WorldService --> P_GameWebSocketController : ActionResult(True, '', player)
+deactivate P_WorldService
+P_GameWebSocketController -> P_GameWebSocketController : broadcast(block_changed(30, 25, 'air'))
+activate P_GameWebSocketController
+note over P_GameWebSocketController : broadcast to all connected clients
+note over P_GameWebSocketController : block_changed carries BlockType.AIR.value ('air'), never BlockType.AIR.name ('AIR')
+P_GameWebSocketController --> P_GameClient : inventory_update({'stone': 1})
+deactivate P_GameWebSocketController
+end
+@enduml

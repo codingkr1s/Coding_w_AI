@@ -1,0 +1,61 @@
+{
+  "id": "40abaa71",
+  "kind": "test_fix",
+  "summary": "In GameWebSocketController.handle_join, send the 'world_state' message (grid, players, player_state, recipes) to the joining websocket first, and then broadcast 'player_joined' only to the other connected players (exclude the joiner). Do not broadcast world_state to existing connections and do not send 'player_joined' back to the joining socket. No edit is proposed because the controller source was not included in the evidence and a guessed excerpt would be rejected; the separate test_update_position_falling failure needs its own evidence.",
+  "explanation": "The five WebSocket failures in tests/integration/test_websocket.py share one cause, visible from the two contradictory assertion messages. test_websocket_join expects the joiner's first message to be 'world_state' but receives 'player_joined'; test_websocket_move_broadcast consumes one message per join and then expects Alex's socket to get 'player_joined' after Bob joins, but gets 'world_state'; and the KeyError:'grid' group reads data1['grid'] from what should be the join payload but is actually a 'player_joined' message. The only sequence consistent with all three observations is: GameWebSocketController.handle_join broadcasts 'player_joined' to every connection including the joining socket first, and only afterwards sends 'world_state' to the joiner. The design contract says handle_join 'sends the full grid, the player list, the player's own state and the recipe list, broadcasts the join to the other players' — the joiner must get its own world_state and must not receive its own join broadcast, and existing players get 'player_joined' once. The sixth failure, tests/unit/test_services.py::test_update_position_falling, has no message, traceback or captured output in the evidence, so it cannot be diagnosed. No verbatim excerpt of the controller source was supplied (only the test file was provided), so no deterministic edit can be constructed; the fix must be written against the real blockworld_2d controller source.",
+  "classification": "multiple_causes",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795826499.560066,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_websocket.py::test_websocket_move_broadcast"
+  ],
+  "code_version": 12,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_websocket.py::test_websocket_join",
+        "tests/integration/test_websocket.py::test_websocket_move_broadcast",
+        "tests/integration/test_websocket.py::test_websocket_mine_broadcast",
+        "tests/integration/test_websocket.py::test_websocket_place_broadcast",
+        "the third KeyError:'grid' test in tests/integration/test_websocket.py"
+      ],
+      "expected": "The joining player's first (and only, per test_websocket_join) message is a 'world_state' payload carrying grid, players, player_state and recipes; an existing player receives exactly one 'player_joined' message when another player joins, so tests/integration/test_websocket.py:80 should read 'player_joined' and the later tests can read data1['grid'] from the join response.",
+      "actual": "test_websocket_join: \"AssertionError: assert 'player_joined' == 'world_state'\". test_websocket_move_broadcast: \"AssertionError: assert 'world_state' == 'player_joined'\" at tests/integration/test_websocket.py:80. The three grid-reading tests fail with \"KeyError: 'grid'\" because the message they treat as the join response is the 'player_joined' broadcast.",
+      "requirement_says": "The design contract for GameWebSocketController.handle_join (REQ-1, REQ-2, REQ-3, REQ-4, REQ-22, REQ-37, REQ-41) says it 'sends the full grid, the player list, the player's own state and the recipe list, broadcasts the join to the other players, or sends an error message'. REQ-28 requires other connected players to see a joiner's presence/movement, i.e. the join event goes to the other players.",
+      "reasoning": "Reconstructing the queue contents: if handle_join broadcast 'player_joined' to all sockets (including the joiner) and then sent 'world_state' to the joiner only, then (a) the lone joiner in test_websocket_join sees 'player_joined' first, exactly as reported; and (b) in test_websocket_move_broadcast ws1's leftover 'world_state' is read after Bob joins, exactly as reported; and (c) the first message captured as data1 is 'player_joined', so data1['grid'] raises KeyError, exactly as reported. The design explicitly limits the join broadcast to 'the other players', so sending it to the joiner and ahead of that player's own state violates the contract: this is a source defect in handle_join, not a test problem. The test's expectation (world_state first, one player_joined for the other player) matches the design wording.",
+      "confidence": "high"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_services.py::test_update_position_falling"
+      ],
+      "expected": "Unknown: the failure entry only says 'assert' with no expected/actual values, expression or traceback.",
+      "actual": "Unknown: no failure message, traceback or captured output was provided for this test.",
+      "requirement_says": "REQ-13/REQ-14 via the design of PlayerService.update_position: accept a position only when it is in bounds, not inside a solid block, and within maximum speed multiplied by elapsed time since last_accepted_at; store the timestamp on acceptance.",
+      "reasoning": "The evidence contains no values, no exception and no assertion source for this test, so it cannot be attributed to the handle_join broadcast defect (a different module and a different failure signature) nor classified as a code or test defect. No change is proposed.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "high",
+  "note": "The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "open_groups": [],
+  "session_id": "97c13c1f",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

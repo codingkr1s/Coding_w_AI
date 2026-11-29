@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "missing_class",
+      "element": "class:DayPhase",
+      "path": "",
+      "severity": "error",
+      "detail": "The design has class DayPhase; no such class exists in the code.",
+      "design": "DayPhase",
+      "code": ""
+    },
+    {
+      "id": "D-2",
+      "kind": "missing_class",
+      "element": "class:DayNightCycle",
+      "path": "",
+      "severity": "error",
+      "detail": "The design has class DayNightCycle; no such class exists in the code.",
+      "design": "DayNightCycle",
+      "code": ""
+    },
+    {
+      "id": "D-3",
+      "kind": "missing_class",
+      "element": "class:WorldClock",
+      "path": "",
+      "severity": "error",
+      "detail": "The design has class WorldClock; no such class exists in the code.",
+      "design": "WorldClock",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795855090.665622,
+  "design_version": 10,
+  "code_version": 26,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

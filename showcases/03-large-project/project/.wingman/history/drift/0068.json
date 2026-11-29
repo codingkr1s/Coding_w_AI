@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "extra_method",
+      "element": "DayNightCycle.cycle_seconds",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "DayNightCycle.cycle_seconds() exists in the code but not in the design.",
+      "design": "",
+      "code": "cycle_seconds() -> int"
+    },
+    {
+      "id": "D-2",
+      "kind": "missing_method",
+      "element": "WorldGenerator.sand_patches",
+      "path": "blockworld_2d/services.py",
+      "severity": "error",
+      "detail": "WorldGenerator.sand_patches() is in the design but not in the code.",
+      "design": "sand_patches(seed: int) -> list[tuple[int, int]]",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795857374.6614149,
+  "design_version": 12,
+  "code_version": 30,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

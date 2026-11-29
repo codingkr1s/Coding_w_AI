@@ -1,0 +1,59 @@
+{
+  "id": "15ca371b",
+  "kind": "test_fix",
+  "summary": "No edit is proposed because the source of GameWebSocketController.handle_join is not provided. The required fix is to send the world_state payload only to the joining websocket and to broadcast player_joined only to the other connected websockets, excluding the joiner.",
+  "explanation": "The websocket failures in tests/integration/test_websocket.py share a routing defect in GameWebSocketController.handle_join: the joining client receives the player_joined broadcast before (or instead of) the world_state payload, and other clients receive world_state instead of player_joined. The design says handle_join sends the full grid, player list, player state and recipes to the joining player, and broadcasts the join only to the other players. test_websocket_join expects world_state first but got player_joined; the three KeyError 'grid' tests also receive player_joined first; test_websocket_move_broadcast expects player_joined on another client but got world_state. tests/unit/test_services.py::test_update_position_falling is a separate failure whose traceback and test source are not provided, so its cause cannot be determined from the evidence.",
+  "classification": "multiple_causes",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795826423.889527,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_websocket.py::test_websocket_join"
+  ],
+  "code_version": 12,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_websocket.py::test_websocket_join",
+        "the three tests in tests/integration/test_websocket.py that raise KeyError: 'grid'",
+        "tests/integration/test_websocket.py::test_websocket_move_broadcast"
+      ],
+      "expected": "test_websocket_join expects the first message to be {\"type\": \"world_state\", \"grid\": ..., \"players\": ..., \"player_state\": ..., \"recipes\": ...}. test_websocket_move_broadcast expects the other client to receive {\"type\": \"player_joined\", ...}.",
+      "actual": "test_websocket_join received {\"type\": \"player_joined\", ...} first. The KeyError tests received a message without \"grid\". test_websocket_move_broadcast received {\"type\": \"world_state\", ...} when expecting \"player_joined\".",
+      "requirement_says": "REQ-1 acceptance criterion 1: the player enters the world and appears at the spawn point or saved position. Design: GameWebSocketController.handle_join \"Loads the world, joins the player with the world key, sends the full grid, the player list, the player's own state and the recipe list, broadcasts the join to the other players, or sends an error message.\"",
+      "reasoning": "The design distinguishes the joining player (receives world_state) from other players (receive player_joined). The application sends player_joined to the joiner and world_state to others, violating the routing. This is a code defect in handle_join.",
+      "confidence": "high"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_services.py::test_update_position_falling"
+      ],
+      "expected": "Unknown; the failure message is truncated to \"assert Files\".",
+      "actual": "Unknown; only \"assert Files\" is shown.",
+      "requirement_says": "REQ-13 and REQ-14 concern position validation, but the specific acceptance criteria and test assertions are not provided.",
+      "reasoning": "The traceback and test source for test_update_position_falling are not provided, so it is impossible to determine whether the test or the implementation is wrong.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "open_groups": [],
+  "session_id": "97c13c1f",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

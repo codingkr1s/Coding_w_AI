@@ -1,0 +1,64 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+boundary "GameClient" as P_GameClient [[#wm:component:GameClient]]
+control "GameWebSocketController" as P_GameWebSocketController [[#wm:class:GameWebSocketController]]
+participant "CraftingService" as P_CraftingService [[#wm:class:CraftingService]]
+participant "PlayerRepository" as P_PlayerRepository [[#wm:class:PlayerRepository]]
+P_Player -> P_GameClient : craft('torches')
+activate P_GameClient
+P_GameClient -> P_GameWebSocketController : handle_craft('Alex', 'torches')
+activate P_GameWebSocketController
+P_GameWebSocketController -> P_CraftingService : craft(player, 'torches')
+activate P_CraftingService
+alt inventory lacks the required ingredients
+P_CraftingService --> P_GameWebSocketController : ActionResult(False, 'Not enough materials', None)
+P_GameWebSocketController --> P_GameClient : feedback('Not enough materials')
+else ingredients available
+note over P_CraftingService : player.consume(ItemType.WOOD, 1); player.consume(ItemType.STONE, 1); player.collect(ItemType.TORCH, 4)
+P_CraftingService -> P_PlayerRepository : save(world_key, player)
+activate P_PlayerRepository
+P_PlayerRepository --> P_CraftingService : ok
+deactivate P_PlayerRepository
+P_CraftingService --> P_GameWebSocketController : ActionResult(True, '', player)
+deactivate P_CraftingService
+P_GameWebSocketController --> P_GameClient : inventory_update({'wood': 0, 'stone': 0, 'torch': 4})
+deactivate P_GameWebSocketController
+note over P_GameWebSocketController : inventory_update keys are ItemType.value strings ('wood', 'stone', 'torch'), never the enum member names
+end
+@enduml

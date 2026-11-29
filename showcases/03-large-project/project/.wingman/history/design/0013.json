@@ -1,0 +1,3487 @@
+{
+  "system_name": "BlockWorld 2D",
+  "architecture_style": "Layered web app: FastAPI WebSocket server (authoritative) + browser canvas client + SQLite persistence",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "web",
+    "frameworks": [
+      "FastAPI",
+      "uvicorn",
+      "HTML5 Canvas",
+      "vanilla JavaScript"
+    ],
+    "persistence": "SQLite via sqlite3"
+  },
+  "actors": [
+    {
+      "name": "Player",
+      "kind": "human",
+      "description": "A person who joins the shared world with a display name, moves around, mines and places blocks, crafts items and sees other connected players."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Join world",
+      "description": "The game page itself is served by PageController as an HTMLResponse with content-type text/html, so the browser renders the start screen instead of raw markup. A player then enters a display name on the start screen; the server trims and validates the name, rejects duplicates and a full world with distinct messages, loads the world from the configured seed if needed, restores the player's saved inventory and position (or spawn when the saved position is inside a solid block), sends the world_state payload (grid, players, player_state, recipes and the shared time_of_day) to the joining client only, and only then broadcasts the new player to the other connected players.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-22",
+        "REQ-30",
+        "REQ-31",
+        "REQ-36",
+        "REQ-37",
+        "REQ-41",
+        "REQ-48"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Move player",
+      "description": "The browser simulates the local player at 60 updates per second: walking left and right, gravity, jumping only from solid ground, and collision against solid blocks while passing through non-solid ones.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-40"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Report player position",
+      "description": "The client sends its position with a timestamp on a fixed 100 ms timer whether or not the player moves; the server rejects positions that are out of bounds, inside a solid block or too fast for the elapsed time since the last accepted position, and broadcasts accepted positions to the other players.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-14",
+        "REQ-28"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-4",
+      "name": "Mine block",
+      "description": "A player clicks a block within 5 blocks; the server rejects air, bedrock and out-of-reach clicks with distinct messages, otherwise clears the block, commits the change to SQLite, adds the drop to the inventory (grass yields dirt, leaves yield leaves, sand yields sand, glass yields glass, bricks yield bricks), saves the inventory and broadcasts the change to everyone.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-29",
+        "REQ-33",
+        "REQ-38",
+        "REQ-39"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-5",
+      "name": "Place block",
+      "description": "A player clicks an empty cell with the selected hotbar item; the server resolves the slot index through the shared ten-slot Hotbar order and rejects occupied cells, out-of-reach clicks, empty stacks and cells overlapping a player body with distinct messages, otherwise writes the block, commits it, decrements the inventory, saves the inventory and broadcasts the change.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-20",
+        "REQ-21",
+        "REQ-29",
+        "REQ-33",
+        "REQ-40"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-6",
+      "name": "Craft item",
+      "description": "A player opens the inventory and crafting overlay, which is rendered from the recipe list received on join as pictures of each recipe's input and output items with a Craft button that is disabled when the player lacks the ingredients, and crafts one of the five data-defined recipes from anywhere; the server checks the ingredients, consumes them and adds the output.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-33",
+        "REQ-37",
+        "REQ-53"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-7",
+      "name": "View world",
+      "description": "The browser renders the side-view pixel-art world at 60 fps with distinct code-drawn block textures, drawing glass as a light blue see-through block with a white frame so the sky or background shows through, a following camera, torch glow and depth darkening, plus the shared sky. On world_state the client stores time_of_day and the receipt time; every frame it computes the current cycle time as (time_of_day + seconds since receipt) % 270. The sky is drawn with a blended colour that is slightly lighter towards the horizon, derived from DayNightCycle. Exactly one sun is drawn as a yellow (#ffd84a) disc of radius about 1.2 tiles with a soft radial glow, positioned on screen from sun_position (x across the canvas width, y = horizon line minus arc height) and only when above the horizon. At night a pale moon (#f2f2e6, with a darker crater spot) is drawn from moon_position, and about 60 small white stars at fixed pseudo-random screen positions have an alpha that fades in and out with the night. At most six clouds, each a fluffy group of 4-5 overlapping white circles (rgba(255,255,255,0.9)), drift slowly to the right with parallax and wrap around, and are dimmed at night. Night darkening is applied after drawing solid blocks and players above and at the surface: a black overlay with alpha (1 - night_darkening) * 0.9 capped at 0.65, using the larger of the depth darkness and the night darkness per tile (never their sum), so torches still reduce darkness exactly as underground and the surface is at most 65% darker. No per-cell darkening overlay is drawn on air cells above the ground surface, where the ground surface is the first solid terrain block (grass, dirt, sand or stone) from the top ignoring trees (World.ground_surface_y); air below that surface remains depth-darkened and torch-lit. Hotbar slots and inventory overlay items are drawn as small pictures of the real block texture with the count as a badge in the bottom-right corner, the item name as a tooltip and count-0 slots faded. A small round HUD indicator (40 px) in the top-left shows a sun symbol by day, a moon symbol at night, and a half sun at sunset/sunrise. The phase, sun/moon position and colours are derived from the shared time_of_day received in world_state, so all players see the same sky.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-26",
+        "REQ-27",
+        "REQ-35",
+        "REQ-42",
+        "REQ-43",
+        "REQ-44",
+        "REQ-45",
+        "REQ-46",
+        "REQ-47",
+        "REQ-48",
+        "REQ-49",
+        "REQ-51",
+        "REQ-52",
+        "REQ-54"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-8",
+      "name": "Leave world",
+      "description": "When a player closes the browser the server detects the closed connection, saves the position, removes the character from the world and frees the display name.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-32"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "BlockType",
+      "kind": "enum",
+      "description": "Every block type that can appear in the 128x64 grid. On the wire a block type is always sent as its lowercase value ('air', 'grass', 'dirt', 'stone', 'wood', 'leaves', 'planks', 'workbench', 'torch', 'bedrock', 'sand', 'glass', 'bricks'), never as the member name.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "AIR",
+        "GRASS",
+        "DIRT",
+        "STONE",
+        "WOOD",
+        "LEAVES",
+        "PLANKS",
+        "WORKBENCH",
+        "TORCH",
+        "BEDROCK",
+        "SAND",
+        "GLASS",
+        "BRICKS"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-17",
+        "REQ-40",
+        "REQ-50",
+        "REQ-51"
+      ]
+    },
+    {
+      "name": "ItemType",
+      "kind": "enum",
+      "description": "Every item type a player can hold in the hotbar and inventory. On the wire an item type is always sent as its lowercase value ('dirt', 'stone', 'wood', 'planks', 'workbench', 'torch', 'bricks', 'glass', 'sand', 'leaves'), never the member name.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "DIRT",
+        "STONE",
+        "WOOD",
+        "PLANKS",
+        "WORKBENCH",
+        "TORCH",
+        "BRICKS",
+        "GLASS",
+        "SAND",
+        "LEAVES"
+      ],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-21",
+        "REQ-23",
+        "REQ-52"
+      ]
+    },
+    {
+      "name": "DayPhase",
+      "kind": "enum",
+      "description": "The four parts of the shared day/night cycle. On the wire a phase is always sent as its lowercase value ('day', 'sunset', 'night', 'sunrise'), never the member name.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "DAY",
+        "SUNSET",
+        "NIGHT",
+        "SUNRISE"
+      ],
+      "requirement_ids": [
+        "REQ-44",
+        "REQ-49"
+      ]
+    },
+    {
+      "name": "BlockRule",
+      "kind": "service",
+      "description": "Static game rules about block types: solidity, minability and the item a block drops.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "is_solid",
+          "parameters": [
+            {
+              "name": "block_type",
+              "type": "BlockType"
+            }
+          ],
+          "returns": "bool",
+          "description": "True for grass, dirt, sand, stone, wood, planks, glass, bricks and bedrock; False for air, leaves, torch and workbench.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-40"
+          ]
+        },
+        {
+          "name": "is_minable",
+          "parameters": [
+            {
+              "name": "block_type",
+              "type": "BlockType"
+            }
+          ],
+          "returns": "bool",
+          "description": "False for air and bedrock, True for every other block type.",
+          "requirement_ids": [
+            "REQ-17"
+          ]
+        },
+        {
+          "name": "drop_for",
+          "parameters": [
+            {
+              "name": "block_type",
+              "type": "BlockType"
+            }
+          ],
+          "returns": "ItemType | None",
+          "description": "Returns the item a mined block yields; grass yields dirt, leaves yield leaves, sand yields sand, glass yields glass, bricks yield bricks, stone yields stone, wood yields wood, planks yield planks, workbench yields workbench, torch yields torch; air and bedrock yield None.",
+          "requirement_ids": [
+            "REQ-18"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-11",
+        "REQ-17",
+        "REQ-18",
+        "REQ-40"
+      ]
+    },
+    {
+      "name": "Position",
+      "kind": "value",
+      "description": "A point in world block units.",
+      "attributes": [
+        {
+          "name": "x",
+          "type": "float",
+          "visibility": "public"
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "distance_to",
+          "parameters": [
+            {
+              "name": "other",
+              "type": "Position"
+            }
+          ],
+          "returns": "float",
+          "description": "Euclidean distance in block units, used for the 5-block reach check.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-16",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "block_cell",
+          "parameters": [],
+          "returns": "tuple[int, int]",
+          "description": "The grid cell containing this position, used for body-overlap checks.",
+          "requirement_ids": [
+            "REQ-20"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-14",
+        "REQ-15",
+        "REQ-20",
+        "REQ-31"
+      ]
+    },
+    {
+      "name": "World",
+      "kind": "entity",
+      "description": "The single shared 128x64 block grid generated from a seed.",
+      "attributes": [
+        {
+          "name": "width",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "grid",
+          "type": "list[list[BlockType]]",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "block_at",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "returns": "BlockType",
+          "description": "Returns the block type at a cell, air when out of bounds.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-41"
+          ]
+        },
+        {
+          "name": "set_block",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            },
+            {
+              "name": "block_type",
+              "type": "BlockType"
+            }
+          ],
+          "returns": "None",
+          "description": "Writes a block type into the grid.",
+          "requirement_ids": [
+            "REQ-29",
+            "REQ-38"
+          ]
+        },
+        {
+          "name": "in_bounds",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when the cell lies inside the 128x64 grid.",
+          "requirement_ids": [
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "is_solid_at",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when the cell holds a solid block.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-14",
+            "REQ-40"
+          ]
+        },
+        {
+          "name": "spawn_position",
+          "parameters": [],
+          "returns": "Position",
+          "description": "Standing position on the surface at the middle of the world.",
+          "requirement_ids": [
+            "REQ-31"
+          ]
+        },
+        {
+          "name": "ground_surface_y",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "int"
+            }
+          ],
+          "returns": "int",
+          "description": "Row index of the first solid terrain block (grass, dirt, sand or stone) from the top of the column, ignoring trees; used to skip per-cell overlays on air above the ground surface.",
+          "requirement_ids": [
+            "REQ-27",
+            "REQ-54"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15",
+        "REQ-27",
+        "REQ-29",
+        "REQ-31",
+        "REQ-38",
+        "REQ-40",
+        "REQ-41",
+        "REQ-54"
+      ]
+    },
+    {
+      "name": "Inventory",
+      "kind": "entity",
+      "description": "Item counts for one player.",
+      "attributes": [
+        {
+          "name": "items",
+          "type": "dict[ItemType, int]",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "count",
+          "parameters": [
+            {
+              "name": "item",
+              "type": "ItemType"
+            }
+          ],
+          "returns": "int",
+          "description": "Number of items of that type held.",
+          "requirement_ids": [
+            "REQ-21"
+          ]
+        },
+        {
+          "name": "add",
+          "parameters": [
+            {
+              "name": "item",
+              "type": "ItemType"
+            },
+            {
+              "name": "amount",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Adds items to the inventory.",
+          "requirement_ids": [
+            "REQ-18"
+          ]
+        },
+        {
+          "name": "remove",
+          "parameters": [
+            {
+              "name": "item",
+              "type": "ItemType"
+            },
+            {
+              "name": "amount",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "Removes items when enough are held, otherwise returns False and changes nothing.",
+          "requirement_ids": [
+            "REQ-19",
+            "REQ-25"
+          ]
+        },
+        {
+          "name": "has",
+          "parameters": [
+            {
+              "name": "required",
+              "type": "dict[ItemType, int]"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when every required ingredient count is available.",
+          "requirement_ids": [
+            "REQ-25"
+          ]
+        },
+        {
+          "name": "to_dict",
+          "parameters": [],
+          "returns": "dict[str, int]",
+          "description": "Serialisable item counts for persistence and for the client overlay; keys are ItemType.value strings (lowercase, e.g. 'dirt', 'torch'), never the enum member names.",
+          "requirement_ids": [
+            "REQ-22",
+            "REQ-30"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-19",
+        "REQ-21",
+        "REQ-22",
+        "REQ-25",
+        "REQ-30"
+      ]
+    },
+    {
+      "name": "Player",
+      "kind": "entity",
+      "description": "A connected or saved participant of the shared world.",
+      "attributes": [
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "position",
+          "type": "Position",
+          "visibility": "private"
+        },
+        {
+          "name": "inventory",
+          "type": "Inventory",
+          "visibility": "private"
+        },
+        {
+          "name": "connected",
+          "type": "bool",
+          "visibility": "private"
+        },
+        {
+          "name": "last_accepted_at",
+          "type": "float",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "collect",
+          "parameters": [
+            {
+              "name": "item",
+              "type": "ItemType"
+            },
+            {
+              "name": "amount",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Adds mined or crafted items to the player's inventory.",
+          "requirement_ids": [
+            "REQ-18",
+            "REQ-23"
+          ]
+        },
+        {
+          "name": "consume",
+          "parameters": [
+            {
+              "name": "item",
+              "type": "ItemType"
+            },
+            {
+              "name": "amount",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "Removes items for a placement or a craft, returning False when the player has too few.",
+          "requirement_ids": [
+            "REQ-19",
+            "REQ-25"
+          ]
+        },
+        {
+          "name": "has_items",
+          "parameters": [
+            {
+              "name": "required",
+              "type": "dict[ItemType, int]"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when the inventory holds every required ingredient.",
+          "requirement_ids": [
+            "REQ-25"
+          ]
+        },
+        {
+          "name": "snapshot",
+          "parameters": [],
+          "returns": "dict",
+          "description": "Name, position, inventory and connected flag for broadcast and persistence; the same dict is sent as the world_state 'player_state' entry for the joining player. The inventory entry uses ItemType.value strings as keys (lowercase).",
+          "requirement_ids": [
+            "REQ-28",
+            "REQ-30",
+            "REQ-41"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-14",
+        "REQ-18",
+        "REQ-19",
+        "REQ-23",
+        "REQ-25",
+        "REQ-28",
+        "REQ-30",
+        "REQ-31",
+        "REQ-41"
+      ]
+    },
+    {
+      "name": "Recipe",
+      "kind": "value",
+      "description": "One data-defined crafting recipe: inputs, output and output count. When sent to a client, inputs and output are serialised as ItemType.value strings (lowercase), never the enum member names.",
+      "attributes": [
+        {
+          "name": "recipe_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "inputs",
+          "type": "dict[ItemType, int]",
+          "visibility": "public"
+        },
+        {
+          "name": "output",
+          "type": "ItemType",
+          "visibility": "public"
+        },
+        {
+          "name": "output_count",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-23",
+        "REQ-37",
+        "REQ-53"
+      ]
+    },
+    {
+      "name": "Hotbar",
+      "kind": "value",
+      "description": "The fixed ten-slot hotbar order (dirt, stone, wood, planks, workbench, torch, bricks, glass, sand, leaves) shared by client rendering and server placement.",
+      "attributes": [
+        {
+          "name": "slots",
+          "type": "list[ItemType]",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "item_for_slot",
+          "parameters": [
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ],
+          "returns": "ItemType | None",
+          "description": "Resolves a hotbar slot index 0..9 to its item type, or None for an index outside 0..9.",
+          "requirement_ids": [
+            "REQ-19",
+            "REQ-21"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-21"
+      ]
+    },
+    {
+      "name": "ActionResult",
+      "kind": "value",
+      "description": "Outcome of a server-side action: success flag, feedback message and the affected player when relevant.",
+      "attributes": [
+        {
+          "name": "ok",
+          "type": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "message",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "player",
+          "type": "Player | None",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-16",
+        "REQ-20",
+        "REQ-25",
+        "REQ-33"
+      ]
+    },
+    {
+      "name": "DayNightCycle",
+      "kind": "value",
+      "description": "The shared repeating day/night cycle: 150 s day, 30 s sunset, 60 s night and 30 s sunrise, so one full cycle is 270 s (the phase durations from REQ-44's acceptance criteria; REQ-44's '240-second' total is inconsistent with them). Pure functions of the elapsed time within the cycle, used by the server to publish the shared time of day and by the client to derive the phase, sky colour, sun/moon position, stars and night darkening.",
+      "attributes": [
+        {
+          "name": "cycle_seconds",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "day_seconds",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "sunset_seconds",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "night_seconds",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "sunrise_seconds",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "phase_at",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "float"
+            }
+          ],
+          "returns": "DayPhase",
+          "description": "Maps the position within the cycle to DAY (0-150 s), SUNSET (150-180 s), NIGHT (180-240 s) or SUNRISE (240-270 s).",
+          "requirement_ids": [
+            "REQ-44"
+          ]
+        },
+        {
+          "name": "sun_position",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "float"
+            }
+          ],
+          "returns": "tuple[float, float]",
+          "description": "Normalised (x, y) position of the single sun along its arc during day and sunset; y drops below the horizon when the sun has set.",
+          "requirement_ids": [
+            "REQ-45"
+          ]
+        },
+        {
+          "name": "moon_position",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "float"
+            }
+          ],
+          "returns": "tuple[float, float]",
+          "description": "Normalised (x, y) position of the moon along the same arc during the night.",
+          "requirement_ids": [
+            "REQ-45"
+          ]
+        },
+        {
+          "name": "stars_visible",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "float"
+            }
+          ],
+          "returns": "bool",
+          "description": "True during the night phase, when the small static stars are drawn.",
+          "requirement_ids": [
+            "REQ-45"
+          ]
+        },
+        {
+          "name": "sky_color",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "float"
+            }
+          ],
+          "returns": "tuple[int, int, int]",
+          "description": "Sky colour as an RGB triple, blended smoothly between blue by day, orange/pink at sunset and sunrise and dark navy at night.",
+          "requirement_ids": [
+            "REQ-46"
+          ]
+        },
+        {
+          "name": "night_darkening",
+          "parameters": [
+            {
+              "name": "elapsed",
+              "type": "float"
+            }
+          ],
+          "returns": "float",
+          "description": "Brightness multiplier for solid blocks and players on and above the surface: 1.0 by day, at least 0.35 at night (at most 65% darker), blended across sunset and sunrise; underground depth darkening is unaffected and torch light still brightens on top of it.",
+          "requirement_ids": [
+            "REQ-47"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-44",
+        "REQ-45",
+        "REQ-46",
+        "REQ-47"
+      ]
+    },
+    {
+      "name": "WorldGenerator",
+      "kind": "service",
+      "description": "Deterministic seeded terrain generator producing sky, rolling grass or sand surface, dirt, stone, trees, caves, 2-3 sand patches and a bedrock bottom row.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "generate",
+          "parameters": [
+            {
+              "name": "seed",
+              "type": "int"
+            }
+          ],
+          "returns": "World",
+          "description": "Builds the full 128x64 grid from the seed, including 2-3 sand patches of 6-10 columns that replace the grass surface and the top 3 dirt blocks with sand and carry no trees; the same seed always yields the same grid.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-6",
+            "REQ-50"
+          ]
+        },
+        {
+          "name": "surface_height",
+          "parameters": [
+            {
+              "name": "seed",
+              "type": "int"
+            },
+            {
+              "name": "x",
+              "type": "int"
+            }
+          ],
+          "returns": "int",
+          "description": "Rolling surface row for a column (grass or sand), varying by at least 2 blocks across the world.",
+          "requirement_ids": [
+            "REQ-6"
+          ]
+        },
+        {
+          "name": "sand_patches",
+          "parameters": [
+            {
+              "name": "seed",
+              "type": "int"
+            }
+          ],
+          "returns": "list[tuple[int, int]]",
+          "description": "Start column and width of each of the 2-3 sand patches (6-10 columns wide) chosen from the seed; trees are never placed in these columns.",
+          "requirement_ids": [
+            "REQ-50"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-36",
+        "REQ-50"
+      ]
+    },
+    {
+      "name": "WorldService",
+      "kind": "service",
+      "description": "Owns the in-memory world, applies and validates block changes and writes them through to SQLite before acknowledging.",
+      "attributes": [
+        {
+          "name": "world",
+          "type": "World",
+          "visibility": "private"
+        },
+        {
+          "name": "generator",
+          "type": "WorldGenerator",
+          "visibility": "private"
+        },
+        {
+          "name": "repository",
+          "type": "WorldRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "player_repository",
+          "type": "PlayerRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "rules",
+          "type": "BlockRule",
+          "visibility": "private"
+        },
+        {
+          "name": "world_key",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "load_world",
+          "parameters": [
+            {
+              "name": "seed",
+              "type": "int"
+            }
+          ],
+          "returns": "World",
+          "description": "Generates the terrain from the seed, sets world_key from the seed, applies all stored block changes for that world and caches the grid.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-36",
+            "REQ-41"
+          ]
+        },
+        {
+          "name": "current_world_key",
+          "parameters": [],
+          "returns": "str",
+          "description": "Returns the world key derived from the loaded seed, so callers can pass it to PlayerService.join and to the repositories.",
+          "requirement_ids": [
+            "REQ-30"
+          ]
+        },
+        {
+          "name": "mine_block",
+          "parameters": [
+            {
+              "name": "player",
+              "type": "Player"
+            },
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "returns": "ActionResult",
+          "description": "Validates reach, minability and block type with a distinct rejection message per failure, clears the block, persists it, adds the drop to the inventory and saves the inventory through PlayerRepository before acknowledging.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-16",
+            "REQ-17",
+            "REQ-18",
+            "REQ-30",
+            "REQ-33",
+            "REQ-38",
+            "REQ-39"
+          ]
+        },
+        {
+          "name": "place_block",
+          "parameters": [
+            {
+              "name": "player",
+              "type": "Player"
+            },
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            },
+            {
+              "name": "item",
+              "type": "ItemType"
+            },
+            {
+              "name": "players",
+              "type": "list[Player]"
+            }
+          ],
+          "returns": "ActionResult",
+          "description": "Validates reach, occupancy, item count and player-body overlap with a distinct rejection message per failure, writes the block, persists it, decrements the inventory and saves the inventory through PlayerRepository before acknowledging.",
+          "requirement_ids": [
+            "REQ-19",
+            "REQ-20",
+            "REQ-30",
+            "REQ-33",
+            "REQ-38",
+            "REQ-39"
+          ]
+        },
+        {
+          "name": "is_solid",
+          "parameters": [
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "Solidity lookup used by position validation and join spawn checks.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "spawn_position",
+          "parameters": [],
+          "returns": "Position",
+          "description": "Spawn point on the surface at the middle of the world.",
+          "requirement_ids": [
+            "REQ-31"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20",
+        "REQ-30",
+        "REQ-31",
+        "REQ-33",
+        "REQ-36",
+        "REQ-38",
+        "REQ-39",
+        "REQ-41"
+      ]
+    },
+    {
+      "name": "PlayerService",
+      "kind": "service",
+      "description": "Tracks connected players, enforces name uniqueness and the four-player limit, validates reported positions and restores saved state.",
+      "attributes": [
+        {
+          "name": "players",
+          "type": "dict[str, Player]",
+          "visibility": "private"
+        },
+        {
+          "name": "repository",
+          "type": "PlayerRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "world_service",
+          "type": "WorldService",
+          "visibility": "private"
+        },
+        {
+          "name": "world_key",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "validate_name",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Trims the submitted name and returns it when it is 1-16 characters long, otherwise returns None.",
+          "requirement_ids": [
+            "REQ-2"
+          ]
+        },
+        {
+          "name": "join",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "world_key",
+              "type": "str"
+            }
+          ],
+          "returns": "ActionResult",
+          "description": "Trims and validates the name, stores the supplied world_key for repository calls, rejects duplicates and a full world with distinct messages before loading saved state, restores saved inventory and position when the saved position is not inside a solid block, otherwise falls back to spawn; the world is loaded before the position is resolved.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-30",
+            "REQ-31"
+          ]
+        },
+        {
+          "name": "leave",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Saves the position, removes the player from the world and frees the display name.",
+          "requirement_ids": [
+            "REQ-32"
+          ]
+        },
+        {
+          "name": "update_position",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "x",
+              "type": "float"
+            },
+            {
+              "name": "y",
+              "type": "float"
+            },
+            {
+              "name": "timestamp",
+              "type": "float"
+            }
+          ],
+          "returns": "ActionResult",
+          "description": "Accepts a reported position only when it is in bounds, not inside a solid block and within the maximum speed multiplied by the elapsed time since the player's last_accepted_at; on acceptance it stores the timestamp as the new last_accepted_at.",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "list_players",
+          "parameters": [],
+          "returns": "list[Player]",
+          "description": "All currently connected players for broadcast and rendering.",
+          "requirement_ids": [
+            "REQ-28"
+          ]
+        },
+        {
+          "name": "get_player",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "Player | None",
+          "description": "Looks up a connected player by display name.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-19"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-19",
+        "REQ-28",
+        "REQ-30",
+        "REQ-31",
+        "REQ-32"
+      ]
+    },
+    {
+      "name": "CraftingService",
+      "kind": "service",
+      "description": "Holds the data-defined recipe list (five recipes) and performs instant crafting from anywhere.",
+      "attributes": [
+        {
+          "name": "recipes",
+          "type": "list[Recipe]",
+          "visibility": "private"
+        },
+        {
+          "name": "repository",
+          "type": "PlayerRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "world_key",
+          "type": "str",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "list_recipes",
+          "parameters": [],
+          "returns": "list[Recipe]",
+          "description": "All available recipes for the crafting overlay; sent to the client in the join payload with inputs and output serialised as ItemType.value strings (lowercase), never the enum member names.",
+          "requirement_ids": [
+            "REQ-22",
+            "REQ-37",
+            "REQ-53"
+          ]
+        },
+        {
+          "name": "craft",
+          "parameters": [
+            {
+              "name": "player",
+              "type": "Player"
+            },
+            {
+              "name": "recipe_id",
+              "type": "str"
+            }
+          ],
+          "returns": "ActionResult",
+          "description": "Checks the ingredients, consumes them, adds the output and saves the inventory; no workbench proximity is required.",
+          "requirement_ids": [
+            "REQ-23",
+            "REQ-24",
+            "REQ-25"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-37",
+        "REQ-53"
+      ]
+    },
+    {
+      "name": "WorldClock",
+      "kind": "service",
+      "description": "Server-side shared clock that anchors the day/night cycle to the server start time and publishes the current position within the cycle, so every connected player derives the same phase and sun or moon position.",
+      "attributes": [
+        {
+          "name": "started_at",
+          "type": "float",
+          "visibility": "private"
+        },
+        {
+          "name": "cycle",
+          "type": "DayNightCycle",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "time_of_day",
+          "parameters": [],
+          "returns": "float",
+          "description": "Seconds elapsed within the current day/night cycle (0 <= t < cycle_seconds), sent as the world_state 'time_of_day' field; clients interpolate between updates.",
+          "requirement_ids": [
+            "REQ-44",
+            "REQ-48"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-44",
+        "REQ-48"
+      ]
+    },
+    {
+      "name": "WorldRepository",
+      "kind": "repository",
+      "description": "SQLite access for the sparse table of blocks that differ from the generated terrain, keyed by world.",
+      "attributes": [
+        {
+          "name": "connection",
+          "type": "sqlite3.Connection",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "init_schema",
+          "parameters": [],
+          "returns": "None",
+          "description": "Creates the block-change table when it does not exist.",
+          "requirement_ids": [
+            "REQ-38"
+          ]
+        },
+        {
+          "name": "load_changes",
+          "parameters": [
+            {
+              "name": "world_key",
+              "type": "str"
+            }
+          ],
+          "returns": "dict[tuple[int, int], BlockType]",
+          "description": "Loads every stored block change for the given world to overlay on the generated terrain.",
+          "requirement_ids": [
+            "REQ-39",
+            "REQ-41"
+          ]
+        },
+        {
+          "name": "save_change",
+          "parameters": [
+            {
+              "name": "world_key",
+              "type": "str"
+            },
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            },
+            {
+              "name": "block_type",
+              "type": "BlockType"
+            }
+          ],
+          "returns": "None",
+          "description": "Upserts one changed cell for the given world and commits before the change is acknowledged.",
+          "requirement_ids": [
+            "REQ-38",
+            "REQ-39"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-38",
+        "REQ-39",
+        "REQ-41"
+      ]
+    },
+    {
+      "name": "PlayerRepository",
+      "kind": "repository",
+      "description": "SQLite access for per-player inventory and last position keyed by world and display name.",
+      "attributes": [
+        {
+          "name": "connection",
+          "type": "sqlite3.Connection",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "init_schema",
+          "parameters": [],
+          "returns": "None",
+          "description": "Creates the player-state table when it does not exist.",
+          "requirement_ids": [
+            "REQ-30"
+          ]
+        },
+        {
+          "name": "load",
+          "parameters": [
+            {
+              "name": "world_key",
+              "type": "str"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "Player | None",
+          "description": "Restores a saved player's inventory and last position for the given world.",
+          "requirement_ids": [
+            "REQ-30",
+            "REQ-31"
+          ]
+        },
+        {
+          "name": "save",
+          "parameters": [
+            {
+              "name": "world_key",
+              "type": "str"
+            },
+            {
+              "name": "player",
+              "type": "Player"
+            }
+          ],
+          "returns": "None",
+          "description": "Persists inventory counts and last position for the player in the given world; called after every accepted mine, place and craft.",
+          "requirement_ids": [
+            "REQ-30",
+            "REQ-32"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-30",
+        "REQ-31",
+        "REQ-32"
+      ]
+    },
+    {
+      "name": "GameWebSocketController",
+      "kind": "controller",
+      "description": "FastAPI WebSocket endpoint translating JSON messages into service calls and broadcasting results. Wire-format rule: every block or item type sent to a client is the enum VALUE in lowercase (BlockType.value / ItemType.value, e.g. 'air', 'grass', 'dirt', 'stone', 'wood', 'leaves', 'planks', 'workbench', 'torch', 'bedrock', 'sand', 'glass', 'bricks'), never the enum member NAME. This applies to the world_state 'grid', the block_changed 'block', the inventory_update keys and the recipe list; all serialisation uses .value. The optional clock attribute defaults to WorldClock() so the existing controller factory keeps working.",
+      "attributes": [
+        {
+          "name": "player_service",
+          "type": "PlayerService",
+          "visibility": "private"
+        },
+        {
+          "name": "world_service",
+          "type": "WorldService",
+          "visibility": "private"
+        },
+        {
+          "name": "crafting_service",
+          "type": "CraftingService",
+          "visibility": "private"
+        },
+        {
+          "name": "clock",
+          "type": "WorldClock",
+          "visibility": "private"
+        },
+        {
+          "name": "connections",
+          "type": "dict[str, WebSocket]",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "handle_join",
+          "parameters": [
+            {
+              "name": "websocket",
+              "type": "WebSocket"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Loads the world, joins the player with the world key, then sends the world_state message directly to the joining player's websocket only. The world_state payload has exactly five keys: 'grid' (the full 128x64 block grid, serialised cell by cell with BlockType.value, never .name), 'players' (the list of connected player snapshots), 'player_state' (the joining player's own snapshot: name, position and inventory, with ItemType.value keys), 'recipes' (the recipe list, with ItemType.value inputs and output) and 'time_of_day' (the shared clock position within the day/night cycle, from WorldClock.time_of_day()). Only after that does it broadcast player_joined to the other connected players with exclude set to the joining player's name, so the newcomer never receives its own player_joined. On a rejected join it sends an error message to the joining websocket and broadcasts nothing.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-22",
+            "REQ-30",
+            "REQ-37",
+            "REQ-41",
+            "REQ-48"
+          ]
+        },
+        {
+          "name": "handle_move",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "x",
+              "type": "float"
+            },
+            {
+              "name": "y",
+              "type": "float"
+            },
+            {
+              "name": "timestamp",
+              "type": "float"
+            }
+          ],
+          "returns": "None",
+          "description": "Validates a reported position together with its client timestamp and broadcasts it to all players or sends a correction.",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-14",
+            "REQ-28"
+          ]
+        },
+        {
+          "name": "handle_mine",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Applies a mining click and broadcasts the block change to all players or sends feedback; the block_changed message carries the new block type as BlockType.value ('air'), never BlockType.AIR.name.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-16",
+            "REQ-17",
+            "REQ-18",
+            "REQ-29",
+            "REQ-33"
+          ]
+        },
+        {
+          "name": "handle_place",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "x",
+              "type": "int"
+            },
+            {
+              "name": "y",
+              "type": "int"
+            },
+            {
+              "name": "slot",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Resolves the hotbar slot to an item type through Hotbar.item_for_slot, applies the placement and broadcasts the block change to all players or sends feedback; the block_changed message carries the placed block type as BlockType.value ('dirt'), never the enum member name.",
+          "requirement_ids": [
+            "REQ-19",
+            "REQ-20",
+            "REQ-21",
+            "REQ-29",
+            "REQ-33"
+          ]
+        },
+        {
+          "name": "handle_craft",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "recipe_id",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Applies a craft request and returns the new inventory or a rejection message; the inventory_update message uses ItemType.value strings as keys (lowercase), never the enum member names.",
+          "requirement_ids": [
+            "REQ-23",
+            "REQ-24",
+            "REQ-25",
+            "REQ-33"
+          ]
+        },
+        {
+          "name": "handle_disconnect",
+          "parameters": [
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ],
+          "returns": "None",
+          "description": "Removes the player, saves their position and notifies the remaining players.",
+          "requirement_ids": [
+            "REQ-32"
+          ]
+        },
+        {
+          "name": "broadcast",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "dict"
+            },
+            {
+              "name": "exclude",
+              "type": "str | None"
+            }
+          ],
+          "returns": "None",
+          "description": "Sends a JSON message to every connected player except the player named by exclude, when exclude is given; with exclude None it sends to everyone.",
+          "requirement_ids": [
+            "REQ-28",
+            "REQ-29",
+            "REQ-33"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20",
+        "REQ-21",
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-28",
+        "REQ-29",
+        "REQ-30",
+        "REQ-32",
+        "REQ-33",
+        "REQ-37",
+        "REQ-41",
+        "REQ-48"
+      ]
+    },
+    {
+      "name": "PageController",
+      "kind": "controller",
+      "description": "FastAPI HTTP endpoint serving the single-page game client. GET / is declared with response_class=HTMLResponse and returns an HTMLResponse, so the response content-type is text/html (charset utf-8) and the browser renders the game page. It must never return a bare str: FastAPI would JSON-serialise the markup (content-type application/json, body starting with a quoted \"<!DOCTYPE html>\\n...\") and the browser would show raw text instead of the game. The contract is locked by the integration test tests/integration/test_page.py::test_index_content_type, which asserts that the content-type of GET / starts with 'text/html'. The returned HTML embeds the entire browser client script (the only place the client lives; models.py and services.py are untouched). The embedded client implements: (1) Blocks — SOLID includes sand, glass and bricks; drawBlock draws sand as #e3d39a with a few darker #cdb978 grains, bricks as #a5452f with light #d9c3a5 mortar lines (two horizontal lines and offset vertical joints), and glass as a translucent rgba(190,225,255,0.35) fill with a white 2px frame and one diagonal white shine line, drawn without an opaque background so the sky or blocks behind show through. (2) Hotbar — HOTBAR_ORDER and ITEM_ORDER are ['dirt','stone','wood','planks','workbench','torch','bricks','glass','sand','leaves'] (10 slots); key '0' selects slot index 9, keys 1-9 select 0-8, the mouse wheel cycles 0-9, and the place message keeps sending the slot index. (3) Item pictures (DD-16) — drawItemIcon(canvasEl, item) draws the item into a small canvas with the same drawBlock routine (temporarily setting tileSize to the icon size and restoring it), using a checkered/transparent-looking dark background for glass and torch; each hotbar slot holds a 40x40 <canvas class='icon'>, the count as a badge in the bottom-right, the key number top-left and title=item name, and slots with count 0 are drawn with opacity 0.35; icons are drawn once in buildHotbar, not every frame. (4) E overlay — the inventory is a grid of item tiles (48x48 icon canvas, name below, count badge); each recipe is a row of icons '2 x [stone] -> 2 x [bricks]' plus a Craft button that is disabled (greyed) when the player's inventory lacks any input; renderOverlay re-renders after every inventory_update. (5) Darkening (DD-17) — groundSurface[x] is the first row from the top whose block is grass, dirt, sand or stone (trees and leaves ignored), recomputed on world_state and on every block_changed for that column; air cells with y < groundSurface[x] get no per-cell overlay at all (no depth darkness, no night darkness, no torch tint), which removes the light/dark squares around trees and stops the night overlay from covering the moon and stars; depth darkness for solid blocks and for air at or below the ground surface uses depth = y - groundSurface[x]; night darkness applies only to non-air cells and players; torch light keeps reducing both darknesses and the warm torch tint is drawn only on non-air cells or air below the ground surface. Everything else (movement, physics, mining, sky, clouds, sun/moon, HUD, wire format) is unchanged.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "serve_index",
+          "parameters": [],
+          "returns": "HTMLResponse",
+          "description": "Returns the HTML page containing the start screen and the canvas game view as an HTMLResponse, so GET / responds with content-type 'text/html; charset=utf-8'. The returned HTML embeds the entire browser client script described in the class description (block textures, ten-slot hotbar with picture icons, inventory/crafting overlay, groundSurface-based darkening). Declared with response_class=HTMLResponse; returning a plain str would make FastAPI emit application/json.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-7"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-7",
+        "REQ-21",
+        "REQ-51",
+        "REQ-52",
+        "REQ-53",
+        "REQ-54"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "WorldService",
+      "target": "WorldGenerator",
+      "kind": "association",
+      "label": "generates terrain with",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "WorldService",
+      "target": "World",
+      "kind": "association",
+      "label": "manages",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "WorldService",
+      "target": "WorldRepository",
+      "kind": "association",
+      "label": "persists block changes through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "WorldService",
+      "target": "PlayerRepository",
+      "kind": "association",
+      "label": "saves inventories through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "WorldService",
+      "target": "BlockRule",
+      "kind": "dependency",
+      "label": "uses",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "WorldGenerator",
+      "target": "World",
+      "kind": "dependency",
+      "label": "creates",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "PlayerService",
+      "target": "PlayerRepository",
+      "kind": "association",
+      "label": "loads and saves players through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "PlayerService",
+      "target": "Player",
+      "kind": "aggregation",
+      "label": "tracks connected",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "PlayerService",
+      "target": "WorldService",
+      "kind": "association",
+      "label": "resolves spawn and solidity with",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Player",
+      "target": "Inventory",
+      "kind": "composition",
+      "label": "owns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Player",
+      "target": "Position",
+      "kind": "composition",
+      "label": "stands at",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Inventory",
+      "target": "ItemType",
+      "kind": "association",
+      "label": "counts",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "World",
+      "target": "BlockType",
+      "kind": "association",
+      "label": "stores",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1..*"
+    },
+    {
+      "source": "Recipe",
+      "target": "ItemType",
+      "kind": "association",
+      "label": "consumes and produces",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1..*"
+    },
+    {
+      "source": "Hotbar",
+      "target": "ItemType",
+      "kind": "association",
+      "label": "orders",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "CraftingService",
+      "target": "Recipe",
+      "kind": "aggregation",
+      "label": "offers",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "CraftingService",
+      "target": "PlayerRepository",
+      "kind": "association",
+      "label": "saves crafted inventories through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "WorldClock",
+      "target": "DayNightCycle",
+      "kind": "dependency",
+      "label": "derives phase and sky state from",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "DayNightCycle",
+      "target": "DayPhase",
+      "kind": "dependency",
+      "label": "classifies time into",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameWebSocketController",
+      "target": "PlayerService",
+      "kind": "association",
+      "label": "delegates joins and moves to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameWebSocketController",
+      "target": "WorldService",
+      "kind": "association",
+      "label": "delegates mining and placing to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameWebSocketController",
+      "target": "CraftingService",
+      "kind": "association",
+      "label": "delegates crafting to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameWebSocketController",
+      "target": "WorldClock",
+      "kind": "association",
+      "label": "reads the shared time of day from",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameWebSocketController",
+      "target": "Hotbar",
+      "kind": "dependency",
+      "label": "resolves hotbar slots with",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Join world with a display name",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "Player",
+        "GameClient",
+        "GameWebSocketController",
+        "PlayerService",
+        "WorldService",
+        "WorldGenerator",
+        "WorldRepository",
+        "PlayerRepository",
+        "CraftingService",
+        "WorldClock"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameClient",
+          "text": "play('  Alex  ')"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "GameClient",
+          "text": "validate_name('  Alex  ')"
+        },
+        {
+          "kind": "alt",
+          "source": "GameClient",
+          "target": "",
+          "text": "name empty or longer than 16 characters after trimming"
+        },
+        {
+          "kind": "return",
+          "source": "GameClient",
+          "target": "Player",
+          "text": "Enter a name of 1-16 characters."
+        },
+        {
+          "kind": "else",
+          "source": "GameClient",
+          "target": "",
+          "text": "name valid"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "GameWebSocketController",
+          "text": "handle_join(websocket, 'Alex')"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "WorldService",
+          "text": "load_world(seed)"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "WorldRepository",
+          "text": "load_changes(world_key)"
+        },
+        {
+          "kind": "return",
+          "source": "WorldRepository",
+          "target": "WorldService",
+          "text": "changes"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "WorldGenerator",
+          "text": "generate(seed)"
+        },
+        {
+          "kind": "return",
+          "source": "WorldGenerator",
+          "target": "WorldService",
+          "text": "world"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "world"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "WorldService",
+          "text": "current_world_key()"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "'seed-12345'"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "PlayerService",
+          "text": "join('Alex', 'seed-12345')"
+        },
+        {
+          "kind": "call",
+          "source": "PlayerService",
+          "target": "PlayerService",
+          "text": "validate_name('Alex')"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "PlayerService",
+          "text": "'Alex'"
+        },
+        {
+          "kind": "alt",
+          "source": "PlayerService",
+          "target": "",
+          "text": "name invalid after trimming"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'Enter a name of 1-16 characters.', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "error('Enter a name of 1-16 characters.')"
+        },
+        {
+          "kind": "else",
+          "source": "PlayerService",
+          "target": "",
+          "text": "name valid"
+        },
+        {
+          "kind": "alt",
+          "source": "PlayerService",
+          "target": "",
+          "text": "name already connected"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'That name is already in use in this world.', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "error('That name is already in use in this world.')"
+        },
+        {
+          "kind": "else",
+          "source": "PlayerService",
+          "target": "",
+          "text": "name unique"
+        },
+        {
+          "kind": "alt",
+          "source": "PlayerService",
+          "target": "",
+          "text": "4 players already connected"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'This world is full (4 players).', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "error('This world is full (4 players).')"
+        },
+        {
+          "kind": "else",
+          "source": "PlayerService",
+          "target": "",
+          "text": "capacity available"
+        },
+        {
+          "kind": "call",
+          "source": "PlayerService",
+          "target": "PlayerRepository",
+          "text": "load(world_key, 'Alex')"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerRepository",
+          "target": "PlayerService",
+          "text": "saved_player"
+        },
+        {
+          "kind": "alt",
+          "source": "PlayerService",
+          "target": "",
+          "text": "saved_player exists and its saved position is not inside a solid block"
+        },
+        {
+          "kind": "call",
+          "source": "PlayerService",
+          "target": "WorldService",
+          "text": "is_solid(saved_player.position.block_cell()[0], saved_player.position.block_cell()[1])"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "PlayerService",
+          "text": "False"
+        },
+        {
+          "kind": "note",
+          "source": "PlayerService",
+          "target": "",
+          "text": "restore saved_player.position and saved_player.inventory"
+        },
+        {
+          "kind": "else",
+          "source": "PlayerService",
+          "target": "",
+          "text": "no saved player or saved position inside a solid block"
+        },
+        {
+          "kind": "call",
+          "source": "PlayerService",
+          "target": "WorldService",
+          "text": "spawn_position()"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "PlayerService",
+          "text": "Position(64.0, 20.0)"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "call",
+          "source": "PlayerService",
+          "target": "PlayerRepository",
+          "text": "save(world_key, player)"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerRepository",
+          "target": "PlayerService",
+          "text": "ok"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(True, '', player)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "CraftingService",
+          "text": "list_recipes()"
+        },
+        {
+          "kind": "return",
+          "source": "CraftingService",
+          "target": "GameWebSocketController",
+          "text": "recipes"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "WorldClock",
+          "text": "time_of_day()"
+        },
+        {
+          "kind": "return",
+          "source": "WorldClock",
+          "target": "GameWebSocketController",
+          "text": "172.5"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "send(world_state(grid, players, player_state, recipes, time_of_day))"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "world_state payload keys: 'grid', 'players', 'player_state' (the joining player's name, position and inventory), 'recipes' and 'time_of_day' (seconds within the shared day/night cycle)"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "every block type in 'grid' and every item type in 'player_state.inventory' and 'recipes' is a lowercase enum value ('air', 'dirt', 'torch', 'sand', 'glass', 'bricks', ...), never the enum member name"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "world_state is sent only to the joining player's websocket, before any broadcast"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "GameWebSocketController",
+          "text": "broadcast(player_joined(player.snapshot()), exclude='Alex')"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "broadcast to all connected clients except the joining player"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Report and validate player position",
+      "use_case_ids": [
+        "UC-3"
+      ],
+      "participants": [
+        "Player",
+        "GameClient",
+        "GameWebSocketController",
+        "PlayerService",
+        "WorldService"
+      ],
+      "steps": [
+        {
+          "kind": "loop",
+          "source": "GameClient",
+          "target": "",
+          "text": "every 100 ms on a fixed timer, whether or not the player moves"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "GameWebSocketController",
+          "text": "handle_move('Alex', 12.4, 20.0, 1723456789.12)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "PlayerService",
+          "text": "update_position('Alex', 12.4, 20.0, 1723456789.12)"
+        },
+        {
+          "kind": "call",
+          "source": "PlayerService",
+          "target": "WorldService",
+          "text": "is_solid(12, 20)"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "PlayerService",
+          "text": "False"
+        },
+        {
+          "kind": "alt",
+          "source": "PlayerService",
+          "target": "",
+          "text": "position out of bounds, inside a solid block, or distance exceeds max speed x (timestamp - player.last_accepted_at)"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'Invalid position', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "position_correction(11.8, 20.0)"
+        },
+        {
+          "kind": "else",
+          "source": "PlayerService",
+          "target": "",
+          "text": "position accepted"
+        },
+        {
+          "kind": "note",
+          "source": "PlayerService",
+          "target": "",
+          "text": "player.last_accepted_at = timestamp"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(True, '', player)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "GameWebSocketController",
+          "text": "broadcast(player_moved('Alex', 12.4, 20.0))"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "broadcast to all connected clients"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-3",
+      "title": "Mine a block within reach",
+      "use_case_ids": [
+        "UC-4"
+      ],
+      "participants": [
+        "Player",
+        "GameClient",
+        "GameWebSocketController",
+        "WorldService",
+        "World",
+        "WorldRepository",
+        "PlayerRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameClient",
+          "text": "click_block(30, 25)"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "GameWebSocketController",
+          "text": "handle_mine('Alex', 30, 25)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "WorldService",
+          "text": "mine_block(player, 30, 25)"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "World",
+          "text": "block_at(30, 25)"
+        },
+        {
+          "kind": "return",
+          "source": "World",
+          "target": "WorldService",
+          "text": "BlockType.STONE"
+        },
+        {
+          "kind": "alt",
+          "source": "WorldService",
+          "target": "",
+          "text": "block is air"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'Nothing to mine', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('Nothing to mine')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "block is bedrock"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'You cannot mine bedrock', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('You cannot mine bedrock')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "block is further than 5 blocks away"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'Too far away', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('Too far away')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "block is minable and within reach"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "World",
+          "text": "set_block(30, 25, BlockType.AIR)"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "WorldRepository",
+          "text": "save_change(world_key, 30, 25, BlockType.AIR)"
+        },
+        {
+          "kind": "return",
+          "source": "WorldRepository",
+          "target": "WorldService",
+          "text": "ok"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "Player",
+          "text": "collect(ItemType.STONE, 1)"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "PlayerRepository",
+          "text": "save(world_key, player)"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerRepository",
+          "target": "WorldService",
+          "text": "ok"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(True, '', player)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "GameWebSocketController",
+          "text": "broadcast(block_changed(30, 25, 'air'))"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "broadcast to all connected clients"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "block_changed carries BlockType.AIR.value ('air'), never BlockType.AIR.name ('AIR')"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "inventory_update({'stone': 1})"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-4",
+      "title": "Place a block from the hotbar",
+      "use_case_ids": [
+        "UC-5"
+      ],
+      "participants": [
+        "Player",
+        "GameClient",
+        "GameWebSocketController",
+        "Hotbar",
+        "WorldService",
+        "World",
+        "WorldRepository",
+        "PlayerRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameClient",
+          "text": "click_block(31, 25)"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "GameWebSocketController",
+          "text": "handle_place('Alex', 31, 25, 0)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "Hotbar",
+          "text": "item_for_slot(0)"
+        },
+        {
+          "kind": "return",
+          "source": "Hotbar",
+          "target": "GameWebSocketController",
+          "text": "ItemType.DIRT"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "WorldService",
+          "text": "place_block(player, 31, 25, ItemType.DIRT, players)"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "World",
+          "text": "block_at(31, 25)"
+        },
+        {
+          "kind": "return",
+          "source": "World",
+          "target": "WorldService",
+          "text": "BlockType.AIR"
+        },
+        {
+          "kind": "alt",
+          "source": "WorldService",
+          "target": "",
+          "text": "cell is occupied"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'That space is occupied', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('That space is occupied')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "cell is out of reach"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'Too far away', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('Too far away')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "selected item count is zero"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'You have none of that item left', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('You have none of that item left')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "a player body overlaps the cell"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'A player is in the way', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('A player is in the way')"
+        },
+        {
+          "kind": "else",
+          "source": "WorldService",
+          "target": "",
+          "text": "placement valid"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "World",
+          "text": "set_block(31, 25, BlockType.DIRT)"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "WorldRepository",
+          "text": "save_change(world_key, 31, 25, BlockType.DIRT)"
+        },
+        {
+          "kind": "return",
+          "source": "WorldRepository",
+          "target": "WorldService",
+          "text": "ok"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "Player",
+          "text": "consume(ItemType.DIRT, 1)"
+        },
+        {
+          "kind": "return",
+          "source": "Player",
+          "target": "WorldService",
+          "text": "True"
+        },
+        {
+          "kind": "call",
+          "source": "WorldService",
+          "target": "PlayerRepository",
+          "text": "save(world_key, player)"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerRepository",
+          "target": "WorldService",
+          "text": "ok"
+        },
+        {
+          "kind": "return",
+          "source": "WorldService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(True, '', player)"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "GameWebSocketController",
+          "text": "broadcast(block_changed(31, 25, 'dirt'))"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "broadcast to all connected clients"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "block_changed carries BlockType.DIRT.value ('dirt'), never the enum member name"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "inventory_update({'dirt': 2})"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-5",
+      "title": "Craft torches from the overlay",
+      "use_case_ids": [
+        "UC-6"
+      ],
+      "participants": [
+        "Player",
+        "GameClient",
+        "GameWebSocketController",
+        "CraftingService",
+        "PlayerRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameClient",
+          "text": "craft('torches')"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "GameWebSocketController",
+          "text": "handle_craft('Alex', 'torches')"
+        },
+        {
+          "kind": "call",
+          "source": "GameWebSocketController",
+          "target": "CraftingService",
+          "text": "craft(player, 'torches')"
+        },
+        {
+          "kind": "alt",
+          "source": "CraftingService",
+          "target": "",
+          "text": "inventory lacks the required ingredients"
+        },
+        {
+          "kind": "return",
+          "source": "CraftingService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(False, 'Not enough materials', None)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "feedback('Not enough materials')"
+        },
+        {
+          "kind": "else",
+          "source": "CraftingService",
+          "target": "",
+          "text": "ingredients available"
+        },
+        {
+          "kind": "note",
+          "source": "CraftingService",
+          "target": "",
+          "text": "player.consume(ItemType.WOOD, 1); player.consume(ItemType.STONE, 1); player.collect(ItemType.TORCH, 4)"
+        },
+        {
+          "kind": "call",
+          "source": "CraftingService",
+          "target": "PlayerRepository",
+          "text": "save(world_key, player)"
+        },
+        {
+          "kind": "return",
+          "source": "PlayerRepository",
+          "target": "CraftingService",
+          "text": "ok"
+        },
+        {
+          "kind": "return",
+          "source": "CraftingService",
+          "target": "GameWebSocketController",
+          "text": "ActionResult(True, '', player)"
+        },
+        {
+          "kind": "return",
+          "source": "GameWebSocketController",
+          "target": "GameClient",
+          "text": "inventory_update({'wood': 0, 'stone': 0, 'torch': 4})"
+        },
+        {
+          "kind": "note",
+          "source": "GameWebSocketController",
+          "target": "",
+          "text": "inventory_update keys are ItemType.value strings ('wood', 'stone', 'torch'), never the enum member names"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-6",
+      "title": "Load the game page as HTML",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "Player",
+        "GameClient",
+        "PageController"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameClient",
+          "text": "open('/')"
+        },
+        {
+          "kind": "call",
+          "source": "GameClient",
+          "target": "PageController",
+          "text": "serve_index()"
+        },
+        {
+          "kind": "return",
+          "source": "PageController",
+          "target": "GameClient",
+          "text": "HTMLResponse(page_html)"
+        },
+        {
+          "kind": "note",
+          "source": "PageController",
+          "target": "",
+          "text": "response content-type is 'text/html; charset=utf-8' because the route is declared with response_class=HTMLResponse; a bare str return would be JSON-serialised with content-type application/json"
+        },
+        {
+          "kind": "note",
+          "source": "PageController",
+          "target": "",
+          "text": "asserted by tests/integration/test_page.py::test_index_content_type: the content-type of GET / starts with 'text/html'"
+        },
+        {
+          "kind": "return",
+          "source": "GameClient",
+          "target": "Player",
+          "text": "start screen with the name field and the Play button"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "GameClient",
+      "kind": "frontend",
+      "technology": "HTML5 Canvas + vanilla JavaScript",
+      "description": "Start screen, 60 fps canvas renderer, client-side physics, 10-slot hotbar, inventory/crafting overlay, feedback messages and the WebSocket client. The embedded client script is served by PageController and lives in controllers.py; hotbar and inventory icons are drawn once in buildHotbar via drawItemIcon (which reuses drawBlock), and groundSurface is cached per column and recomputed on world_state and on each block_changed for that column. Renders the shared sky from the world_state time_of_day: exactly one round yellow sun with a soft radial glow (radius about 1.2 tiles), at most six clouds each a fluffy group of 4-5 overlapping white circles drifting slowly to the right with parallax and dimmed at night, about 60 small white stars at fixed pseudo-random positions with alpha fading in at night, a pale moon with a darker crater spot at night, a sky colour blended smoothly between day, sunset/sunrise and night and lighter towards the horizon, night darkening of solid blocks and players above the surface via a black overlay with alpha (1 - night_darkening) * 0.9 capped at 0.65 using the maximum of depth and night darkness per tile (never their sum), and a sun/moon/half-sun phase indicator in a 40 px round HUD in the top-left. Glass is drawn light blue and see-through with a white frame so the sky or background shows through. No per-cell overlay is drawn on air cells above the ground surface (the first solid terrain block grass, dirt, sand or stone from the top, ignoring trees); air below it stays depth-darkened and torch-lit. Hotbar slots and inventory items are drawn as pictures of the real block texture with a count badge in the bottom-right corner, the item name as a tooltip and count-0 slots faded; each recipe is shown as pictures of its inputs and output with a Craft button disabled when the ingredients are missing. The client computes the current cycle time as (time_of_day + seconds since receipt) % 270, so all players share the server clock.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-21",
+        "REQ-22",
+        "REQ-26",
+        "REQ-27",
+        "REQ-28",
+        "REQ-33",
+        "REQ-35",
+        "REQ-40",
+        "REQ-42",
+        "REQ-43",
+        "REQ-44",
+        "REQ-45",
+        "REQ-46",
+        "REQ-47",
+        "REQ-48",
+        "REQ-49",
+        "REQ-51",
+        "REQ-52",
+        "REQ-53",
+        "REQ-54"
+      ]
+    },
+    {
+      "name": "GameServer",
+      "kind": "backend",
+      "technology": "Python 3.12 + FastAPI + uvicorn",
+      "description": "Authoritative WebSocket server: join handling, position validation, block mining and placing, crafting, broadcasting and persistence orchestration. Generates the seeded terrain including 2-3 sand patches, serves the game page at GET / as an HTMLResponse with content-type text/html, and publishes the shared day/night clock position in world_state.",
+      "classes": [
+        "BlockType",
+        "ItemType",
+        "DayPhase",
+        "BlockRule",
+        "Position",
+        "World",
+        "Inventory",
+        "Player",
+        "Recipe",
+        "Hotbar",
+        "ActionResult",
+        "DayNightCycle",
+        "WorldGenerator",
+        "WorldService",
+        "PlayerService",
+        "CraftingService",
+        "WorldClock",
+        "WorldRepository",
+        "PlayerRepository",
+        "GameWebSocketController",
+        "PageController"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-11",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20",
+        "REQ-21",
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-28",
+        "REQ-29",
+        "REQ-30",
+        "REQ-31",
+        "REQ-32",
+        "REQ-33",
+        "REQ-34",
+        "REQ-36",
+        "REQ-37",
+        "REQ-38",
+        "REQ-39",
+        "REQ-40",
+        "REQ-41",
+        "REQ-44",
+        "REQ-48",
+        "REQ-50"
+      ]
+    },
+    {
+      "name": "GameDatabase",
+      "kind": "database",
+      "technology": "SQLite via sqlite3",
+      "description": "Sparse block-change table and per-player inventory/position table stored in a single SQLite file, both keyed by world.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-30",
+        "REQ-38",
+        "REQ-39"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "GameClient",
+      "target": "GameServer",
+      "label": "HTTP GET / (text/html) + WebSocket (JSON messages)"
+    },
+    {
+      "source": "GameServer",
+      "target": "GameDatabase",
+      "label": "SQL via sqlite3"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "Player Browser",
+      "kind": "browser",
+      "technology": "Chrome/Firefox with HTML5 Canvas and WebSocket support",
+      "components": [
+        "GameClient"
+      ]
+    },
+    {
+      "name": "Game Container",
+      "kind": "container",
+      "technology": "Docker image python:3.12-slim running uvicorn on port 8000",
+      "components": [
+        "GameServer",
+        "GameDatabase"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "Server-authoritative state with client-side movement prediction",
+      "decision": "The browser simulates the local player's physics at 60 fps and reports its position at least 10 times per second; the server validates every reported position and is the only authority for blocks, inventory and crafting.",
+      "rationale": "Keeps movement smooth at 60 fps without waiting for the network while still preventing cheating on block changes, inventory and crafting, which are the parts that matter for a shared world.",
+      "alternatives": [
+        "Full server-side movement simulation: every key press would need a round trip, making movement feel laggy and breaking the 60 fps requirement.",
+        "Full client authority: simplest to build but lets any client rewrite blocks and inventory, violating the server-authority requirement."
+      ],
+      "requirement_ids": [
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-34",
+        "REQ-35"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Store only blocks that differ from the generated terrain, keyed by world",
+      "decision": "The world grid is regenerated deterministically from the seed on every start and only edited cells are stored in a sparse SQLite table keyed by (world_key, x, y); player inventory and position rows are keyed by (world_key, display name).",
+      "rationale": "A full 128x64 grid is 8192 rows that would be rewritten on every start; the sparse table keeps the database tiny, makes a fresh world cost zero rows and still reconstructs the exact grid by overlaying changes on the generated terrain. Keying by world prevents edits and player state from one seed leaking into a world generated from a different seed.",
+      "alternatives": [
+        "Store the full grid as 8192 rows: simple but wasteful and slow to seed on first start.",
+        "Store the whole grid as one blob: compact but impossible to update a single block without rewriting everything.",
+        "Key only by (x, y) and name: simpler but mixes state across seeds when BLOCKWORLD_SEED changes."
+      ],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-30",
+        "REQ-38",
+        "REQ-39",
+        "REQ-41"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Deterministic generation from a seeded pseudo-random source",
+      "decision": "WorldGenerator derives every terrain decision from a random.Random instance seeded with the configured seed, so the same seed always produces the same grid; the seed comes from BLOCKWORLD_SEED with a logged default.",
+      "rationale": "Determinism is what makes the sparse-diff storage valid and lets the world survive restarts without being stored; a single seeded generator is also trivial to test.",
+      "alternatives": [
+        "Third-party Perlin noise library: extra dependency for a 128x64 world that does not need it.",
+        "Hand-authored static map: fails the requirement that different seeds produce different worlds."
+      ],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-6",
+        "REQ-36"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "One WebSocket connection per player carrying JSON messages",
+      "decision": "The client and server exchange small JSON messages (join, world_state, move, mine, place, craft, block_changed, feedback) over a single WebSocket per player.",
+      "rationale": "Block changes and player movement must reach other players within 200 ms; a persistent bidirectional socket gives push updates without polling, and JSON keeps the protocol debuggable for a small game.",
+      "alternatives": [
+        "HTTP polling every 100 ms: high latency and wasted requests, and it cannot push block changes promptly.",
+        "Binary protocol or WebRTC data channels: faster but far more complex than a four-player sandbox needs."
+      ],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-28",
+        "REQ-29",
+        "REQ-33"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "Recipes as data consumed by a generic crafting service",
+      "decision": "Recipes are a list of Recipe values (inputs, output, output count) loaded at start-up; CraftingService only looks up a recipe, checks ingredients, consumes them and adds the output, and the same list is sent to the client in the join payload.",
+      "rationale": "Adding a recipe becomes a data edit with no change to crafting logic, and the same list feeds the crafting overlay so the client and server can never disagree about what is craftable.",
+      "alternatives": [
+        "Hard-coded if/else branches per recipe: fast to write but every new recipe touches crafting code.",
+        "Recipe table in SQLite: unnecessary indirection for five static recipes."
+      ],
+      "requirement_ids": [
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-37"
+      ]
+    },
+    {
+      "id": "DD-6",
+      "title": "In-memory grid with write-through persistence per accepted change",
+      "decision": "WorldService keeps the full grid in memory and writes each accepted block change to SQLite and commits before the change is broadcast or acknowledged.",
+      "rationale": "Block lookups during mining, placing and position validation must be instant, while durability requires the change to be on disk before anyone sees it; write-through gives both without a cache-invalidation scheme.",
+      "alternatives": [
+        "Read the block from SQLite on every access: correct but far too slow for per-frame position validation.",
+        "Batch writes every few seconds: risks losing accepted changes if the process is killed."
+      ],
+      "requirement_ids": [
+        "REQ-14",
+        "REQ-29",
+        "REQ-38",
+        "REQ-41"
+      ]
+    },
+    {
+      "id": "DD-7",
+      "title": "Persist inventory on every accepted block action",
+      "decision": "WorldService.mine_block and WorldService.place_block call PlayerRepository.save(world_key, player) after the block change is committed and before the action is acknowledged, just like CraftingService.craft.",
+      "rationale": "REQ-30 requires mined and crafted items to survive a restart; saving only on craft loses mined and placed items. Write-through on every accepted action keeps the persisted inventory consistent with the authoritative in-memory state.",
+      "alternatives": [
+        "Save inventory only on disconnect: a crash or kill loses all progress since join.",
+        "Batch inventory saves periodically: risks losing accepted actions and complicates recovery."
+      ],
+      "requirement_ids": [
+        "REQ-30",
+        "REQ-38"
+      ]
+    },
+    {
+      "id": "DD-8",
+      "title": "One shared ten-slot hotbar order resolved on the server",
+      "decision": "The fixed ten-slot order (dirt, stone, wood, planks, workbench, torch, bricks, glass, sand, leaves) lives once in the Hotbar value class; the client renders slots from it and GameWebSocketController.handle_place resolves the received slot index with Hotbar.item_for_slot before calling WorldService.place_block.",
+      "rationale": "A single definition guarantees that the slot the player sees highlighted is the item the server places, and keeps the server authoritative because the client only sends an index, never an item type.",
+      "alternatives": [
+        "Duplicate the order in the client renderer and in a server-side if/else: two places to edit and a silent mismatch when one changes.",
+        "Send the item type instead of the slot index from the client: lets a client claim any item type, weakening server authority over placement."
+      ],
+      "requirement_ids": [
+        "REQ-19",
+        "REQ-21",
+        "REQ-34"
+      ]
+    },
+    {
+      "id": "DD-9",
+      "title": "Fixed 100 ms position reporting with timestamps for the speed check",
+      "decision": "The client sends its position on a fixed 100 ms timer whether or not the player moves, together with a client timestamp; PlayerService.update_position divides the distance from the last accepted position by (timestamp - player.last_accepted_at) and rejects the report when that speed exceeds the configured maximum, storing the timestamp on acceptance.",
+      "rationale": "A fixed cadence satisfies REQ-13 even for idle players and gives the max-speed check a real elapsed interval, so a single teleport report is rejected while normal jittery movement still passes.",
+      "alternatives": [
+        "Report only while moving: idle players would send nothing, and the server would have no recent position to validate against.",
+        "Let the server measure elapsed time from its own clock only: network jitter would make legitimate bursts look like speed hacks.",
+        "Trust a client-supplied speed value: trivially spoofable."
+      ],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-14"
+      ]
+    },
+    {
+      "id": "DD-10",
+      "title": "Send world_state to the joiner before broadcasting player_joined to the others",
+      "decision": "GameWebSocketController.handle_join first sends the world_state message (full grid, player list, the joining player's own state, the recipe list and the shared time of day) directly to the joining player's websocket, and only afterwards calls broadcast(player_joined(player.snapshot()), exclude=name) so the join notification reaches every other connected player but never the newcomer. broadcast therefore takes an exclude parameter naming the player to skip.",
+      "rationale": "The client can only render and act once it has the grid, so world_state must be the first message the joining socket receives; excluding the newcomer from the player_joined broadcast keeps the message order deterministic for every client and avoids sending a redundant self-join notification.",
+      "alternatives": [
+        "Broadcast player_joined to everyone and then send world_state: the newcomer receives its own player_joined first and, because that message carries no grid, the client fails to initialise the world (KeyError 'grid').",
+        "Send world_state to everyone: leaks the joining player's private inventory and position to other clients and wastes bandwidth.",
+        "Have the client ignore its own player_joined: hides the ordering bug in the client instead of fixing the protocol, and still leaves the newcomer without a grid until world_state arrives."
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-28",
+        "REQ-41"
+      ]
+    },
+    {
+      "id": "DD-11",
+      "title": "world_state payload keys: grid, players, player_state, recipes, time_of_day",
+      "decision": "The world_state message sent by GameWebSocketController.handle_join has exactly five keys: 'grid' (the full 128x64 block grid), 'players' (snapshots of all connected players), 'player_state' (the joining player's own snapshot with name, position and inventory, produced by Player.snapshot), 'recipes' (the recipe list from CraftingService.list_recipes) and 'time_of_day' (the shared clock position within the day/night cycle, from WorldClock.time_of_day()). The joining player's own state is never sent under the key 'player'.",
+      "rationale": "The client needs the grid, the other players, its own position and inventory, the recipe list and the shared time of day to start playing, and the integration test tests/integration/test_websocket.py::test_websocket_join asserts the key 'player_state'. Fixing the key names in the contract keeps the server, the client and the test aligned and matches the world_state(grid, players, player_state, recipes, time_of_day) call in SEQ-1.",
+      "alternatives": [
+        "Keep the joining player's snapshot under the key 'player': the client and the integration test look for 'player_state', so the join payload would be missing the player's own state and the join test fails.",
+        "Fold the joining player's state into the 'players' list only: the client would have to search the list for its own name and could not tell its own inventory from the broadcast snapshots.",
+        "Send the player's state in a separate follow-up message: adds a second round of initialisation and a window in which the client has a grid but no position or inventory."
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-30",
+        "REQ-41",
+        "REQ-48"
+      ]
+    },
+    {
+      "id": "DD-12",
+      "title": "Serialise block and item types as lowercase enum values on the wire",
+      "decision": "Every block or item type that crosses the WebSocket boundary is sent as the enum member's .value (lowercase string: 'air', 'grass', 'dirt', 'stone', 'wood', 'leaves', 'planks', 'workbench', 'torch', 'bedrock', 'sand', 'glass', 'bricks' for BlockType and 'dirt', 'stone', 'wood', 'planks', 'workbench', 'torch', 'bricks', 'glass', 'sand', 'leaves' for ItemType), never the member name. This applies to the world_state 'grid', the block_changed 'block', the inventory_update keys and the recipe list; GameWebSocketController serialises with .value at every send site.",
+      "rationale": "The browser client and the integration tests compare against lowercase strings ('air', 'grass'); after the enum members were renamed to UPPER_CASE (CH-1), sending .name produced 'DIRT'/'AIR', so the client drew nothing correctly and test_websocket_mine_broadcast hung. Using .value keeps the wire contract stable across enum renames and matches the client and tests.",
+      "alternatives": [
+        "Send .name and change the client and tests to UPPER_CASE: couples the wire format to Python naming and breaks every existing client and test.",
+        "Add a per-type mapping table: duplicates information the enum already holds and drifts when a type is added.",
+        "Send the enum member's repr: unstable and not JSON-friendly."
+      ],
+      "requirement_ids": [
+        "REQ-22",
+        "REQ-29",
+        "REQ-34",
+        "REQ-41"
+      ]
+    },
+    {
+      "id": "DD-13",
+      "title": "Serve GET / as an HTMLResponse with content-type text/html",
+      "decision": "PageController.serve_index is declared with response_class=HTMLResponse and returns an HTMLResponse wrapping the page markup, so GET / responds with content-type 'text/html; charset=utf-8'. It never returns a bare str, which FastAPI would serialise as a JSON string with content-type application/json. An integration test, tests/integration/test_page.py::test_index_content_type, asserts that the content-type of GET / starts with 'text/html'.",
+      "rationale": "A bare str return type makes FastAPI treat the value as JSON, so the browser receives the markup as a quoted JSON string with application/json and renders raw text instead of the game. Declaring the response class fixes the content-type at the framework level and expresses the intent in the route signature, and the content-type test locks the contract so a future refactor cannot silently regress it.",
+      "alternatives": [
+        "Return a plain str and set the media type through a Response parameter: works but is easy to forget and does not express the intent in the signature.",
+        "Serve the page as a static file through StaticFiles: adds a mount and a file path for a single page that the controller already generates.",
+        "Wrap the markup in a JSONResponse with a manual Content-Type header: fights the framework and still JSON-encodes the body."
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "DD-14",
+      "title": "Shared server clock for the day/night cycle published in world_state",
+      "decision": "A single server-side WorldClock anchors the day/night cycle to the server start time and exposes time_of_day() (seconds within the cycle). GameWebSocketController sends it as the world_state 'time_of_day' field on join, and the client derives phase, sky colour, sun/moon position, stars and night darkening from the pure DayNightCycle functions, interpolating between updates. DayNightCycle is a pure value class so the same phase durations and colour blending are used on both sides.",
+      "rationale": "REQ-48 requires every connected player to see the same phase and sun or moon position within one second; a single authoritative clock plus pure derivation functions guarantees that without per-frame traffic, and keeps the sky rendering testable as plain functions of elapsed time.",
+      "alternatives": [
+        "Let every client run its own timer from page load: clients drift apart and players joining at different times see different phases, violating the shared-clock requirement.",
+        "Broadcast the phase and sun position every frame: wastes bandwidth and still needs interpolation between messages.",
+        "Store the time of day in SQLite: the cycle is cosmetic and a restart may legitimately reset it, so persistence adds cost without benefit."
+      ],
+      "requirement_ids": [
+        "REQ-44",
+        "REQ-45",
+        "REQ-46",
+        "REQ-47",
+        "REQ-48"
+      ]
+    },
+    {
+      "id": "DD-15",
+      "title": "Night darkening as a capped black overlay using max of depth and night darkness",
+      "decision": "After drawing solid blocks and players above and at the surface, the client overlays black with alpha (1 - night_darkening) * 0.9 capped at 0.65. For each tile the darkness used is the maximum of the depth-based darkness and the night darkening, never their sum. Torch light reduces the darkness exactly as it does underground, so torches light up the surface at night. Underground depth darkening is unchanged, and air cells above the ground surface get no per-cell overlay at all (DD-17).",
+      "rationale": "Capping the overlay at 0.65 satisfies REQ-47's at-most-65%-darker requirement and keeps the surface visible at night. Using the maximum rather than the sum prevents double-darkening where a surface tile already has depth darkness and night darkness applies, which would make the surface unreadably dark and reduce torch effectiveness. Keeping torch light consistent with underground ensures torches behave predictably.",
+      "alternatives": [
+        "Add depth and night darkness: double-darkens surface tiles that already have some depth darkness, making them too dark and breaking the at-most-65% constraint.",
+        "Uncapped overlay: violates REQ-47's cap and can make the surface invisible at night.",
+        "Apply night darkening only to surface blocks and not to players: makes players glow in the dark, breaking the requirement that players are also darkened."
+      ],
+      "requirement_ids": [
+        "REQ-47"
+      ]
+    },
+    {
+      "id": "DD-16",
+      "title": "Picture-based item tiles and recipe rows reuse the block texture drawing",
+      "decision": "The client draws hotbar slots and inventory overlay items by calling the same block texture drawing routine used for world blocks, scaled into the tile, with the count as a badge in the bottom-right corner, the item name as a tooltip and count-0 tiles faded. Each recipe row shows its input and output items as the same pictures with their counts and a Craft button that is disabled while the player lacks the ingredients.",
+      "rationale": "REQ-52 and REQ-53 require pictures of the real block texture rather than flat colour squares; reusing the world texture routine guarantees that the tile and the world block look identical and means a new block type only needs one drawing. Deriving the disabled state from the same inventory counts the server uses keeps the button honest.",
+      "alternatives": [
+        "Flat colour squares per item: fails REQ-52's picture requirement and makes items hard to tell apart.",
+        "Separate icon image assets: duplicates the art and drifts from the world textures whenever a block drawing changes.",
+        "Always-enabled Craft button: the server would reject the craft, giving the player a worse feedback loop than a disabled button."
+      ],
+      "requirement_ids": [
+        "REQ-52",
+        "REQ-53"
+      ]
+    },
+    {
+      "id": "DD-17",
+      "title": "No per-cell overlay on air above the ground surface",
+      "decision": "The client computes the ground surface per column as the first solid terrain block (grass, dirt, sand or stone) from the top, ignoring trees, exposed as World.ground_surface_y(x). Air cells above that row get no depth or night per-cell overlay; air cells below it keep depth darkening and torch light exactly as before.",
+      "rationale": "REQ-54: overlays around trees and dug-out areas produced dark rectangles in open sky. Anchoring the rule to the terrain surface rather than to the first solid block keeps the sky clean while caves and tunnels stay dark and torch-lit.",
+      "alternatives": [
+        "Skip the overlay on all air cells: caves and tunnels would lose their depth darkening and torch light would have nothing to brighten.",
+        "Use the first solid block including trees: dark rectangles would appear around canopies, which is exactly the artefact REQ-54 forbids.",
+        "Per-cell flood fill from the sky each frame: correct but far too expensive for 60 fps rendering."
+      ],
+      "requirement_ids": [
+        "REQ-54",
+        "REQ-27"
+      ]
+    },
+    {
+      "id": "DD-18",
+      "title": "Sand patches generated deterministically from the seed",
+      "decision": "WorldGenerator picks 2-3 patch start columns and widths of 6-10 columns from the seeded random source, replaces the grass surface and the top 3 dirt blocks with sand in those columns, and skips tree placement there; the same seed always yields the same patches.",
+      "rationale": "REQ-50 needs sand on the surface and no trees on sand; deriving the patches from the same seeded RNG keeps the world deterministic (REQ-5) and the sparse-diff storage valid, because a fresh world still costs zero rows.",
+      "alternatives": [
+        "Random sand per column: produces speckled sand instead of coherent 6-10 column patches.",
+        "Post-process sand after placing trees: would require removing trees and leaves, complicating generation.",
+        "Store the patches in SQLite: breaks the zero-row fresh world and duplicates what the seed already determines."
+      ],
+      "requirement_ids": [
+        "REQ-50",
+        "REQ-5",
+        "REQ-6"
+      ]
+    },
+    {
+      "id": "DD-19",
+      "title": "Glass drawn as a see-through light blue block with a white frame",
+      "decision": "The client draws glass by filling the cell with a translucent light blue and stroking a white frame, without painting an opaque background, so the sky or the block behind shows through.",
+      "rationale": "REQ-51 and REQ-7 require glass to be visually distinct and see-through; skipping the opaque fill is what lets the sky show through while the white frame keeps the block readable against any background.",
+      "alternatives": [
+        "Opaque light blue fill: fails the see-through requirement.",
+        "Checkerboard transparency pattern: reads as a texture rather than glass and hides the background.",
+        "Skip drawing glass entirely: players could not see the glass they placed."
+      ],
+      "requirement_ids": [
+        "REQ-51",
+        "REQ-7"
+      ]
+    },
+    {
+      "id": "DD-20",
+      "title": "Embedded browser client in PageController with cached hotbar icons and per-column ground surface",
+      "decision": "The browser client is embedded in the HTML served by PageController (controllers.py) rather than in separate static files; hotbar and inventory icons are drawn once in buildHotbar via drawItemIcon, which reuses drawBlock, and groundSurface[x] is cached per column and recomputed only on world_state and on block_changed for that column.",
+      "rationale": "The change request scopes the client implementation to controllers.py and forbids touching models.py and services.py, so keeping the client in the served page avoids a new static-file mount and preserves the single-page contract. Drawing icons once avoids re-rendering ten canvases every frame at 60 fps (REQ-35), and caching groundSurface per column avoids a 128-column scan every frame while staying correct because terrain only changes through block_changed.",
+      "alternatives": [
+        "Separate static JS file served by StaticFiles: adds a mount and a second file for a single page, and the request scopes the change to controllers.py.",
+        "Redraw icons every frame: wastes canvas work and risks dropping below 55 fps.",
+        "Recompute groundSurface every frame: a 128-column scan per frame is unnecessary when block changes are the only mutation."
+      ],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-21",
+        "REQ-35",
+        "REQ-52",
+        "REQ-54"
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ Wingman and continue working.
 |---|---|---|---|---|---|
 | [01 Tic-Tac-Toe](01-tictactoe/README.md) | `showcase-tictactoe-final` | available | Small: 30 requirements, 7 classes, no database | 86/86 tests, deployment verified, 16/16 browser checks* | visible move counter (CH-3, CH-4) |
 | [02 Battleships](02-battleships/README.md) | `showcase-medium-battleships` | available | Medium: 33 requirements, 15 classes, SQLite, REST + JS frontend | 93/93 tests, deployment verified, 13/13 browser checks | persistent player statistics (CH-6, CH-7) |
-| [03 Large project](03-large-project/README.md) | – | **pending** (Kristian) | Large | – | – |
+| [03 BlockWorld 2D](03-large-project/README.md) | `showcase-large-blockworld-2d` | available | Large: 54 requirements, 21 classes, SQLite, WebSocket + canvas client, up to 4 players | 102/102 tests, deployment verified, 9/9 + 4/4 WebSocket E2E, 10/10 browser checks | day/night cycle and one sun (CH-13 to CH-16, CH-35, CH-36) |
 
 \* The 16/16 comes from a copy of the frozen benchmark suite whose counter-label pattern also accepts "Move count: N".
 The frozen suite itself reports 12/12 gameplay and 4 checks not executable

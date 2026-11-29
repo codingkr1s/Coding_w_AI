@@ -1,0 +1,255 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "47c6067f2f389091a67480c13dfa94ae3ae63faea7bddcff6549db13c2c59791",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "04bd582bebf2f6d415844a2e26db9af6dc9636cea40101238797336550a798fd",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "c0efb1b23b85dca53303256d3f37dd6fc667eb08fff3d82ee5da80a40e4b3cd2",
+      "elements": [
+        "class:GameWebSocketController",
+        "class:PageController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "a48e69733016a008b6e942955f172a22c7624588e787561c754ce4f6db5c948b",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "36961830752fc4b480212b5a1c416c2d4794bffd67152b226b3b57d70564d70f",
+      "elements": [
+        "class:ActionResult",
+        "class:BlockType",
+        "class:Hotbar",
+        "class:Inventory",
+        "class:ItemType",
+        "class:Player",
+        "class:Position",
+        "class:Recipe",
+        "class:World"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "6ead8bec0164178e65e40e67f4b05be96f57f7fca12dc2bdffcde56a92838fd3",
+      "elements": [
+        "class:PlayerRepository",
+        "class:WorldRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "bce143982efdf0c913bd1590d19055905465872360e23efa0b98b10f98d55cef",
+      "elements": [
+        "class:BlockRule",
+        "class:CraftingService",
+        "class:PlayerService",
+        "class:WorldGenerator",
+        "class:WorldService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    }
+  ],
+  "deviations": [
+    {
+      "element": "class:World",
+      "severity": "info",
+      "message": "The design marks width, height, seed and grid as private attributes; they are implemented as plain public attributes so that the generator, repositories and services in other layers can read and write them without extra accessors that the design does not list."
+    },
+    {
+      "element": "class:Player",
+      "severity": "info",
+      "message": "The design marks name, position, inventory, connected and last_accepted_at as private attributes; they are implemented as plain public attributes because PlayerService, WorldService and the repositories access them directly and the design lists no accessor methods."
+    },
+    {
+      "element": "class:Inventory",
+      "severity": "info",
+      "message": "The design marks items as a private attribute; it is implemented as a plain public attribute so repositories and services can reconstruct and inspect saved inventories without extra accessors."
+    },
+    {
+      "element": "class:World",
+      "severity": "info",
+      "message": "World.is_solid_at uses a module-level SOLID_BLOCK_TYPES set in the domain layer instead of importing BlockRule from blockworld_2d.services, because the layer rule forbids models from importing upwards. BlockRule in the services layer remains the authoritative rule helper."
+    },
+    {
+      "element": "class:WorldRepository",
+      "severity": "info",
+      "message": "The design lists no constructor; an __init__(connection: sqlite3.Connection | None = None) was added so the repository can either adopt an existing connection or open one from the BLOCKWORLD_DB environment variable (default 'blockworld.db')."
+    },
+    {
+      "element": "class:PlayerRepository",
+      "severity": "info",
+      "message": "The design lists no constructor; an __init__(connection: sqlite3.Connection | None = None) was added so the repository can either adopt an existing connection or open one from the BLOCKWORLD_DB environment variable (default 'blockworld.db')."
+    },
+    {
+      "element": "PlayerRepository.save",
+      "severity": "info",
+      "message": "Player position and inventory are read from Player.snapshot() (the designed persistence accessor) and the snapshot's position/inventory values are accepted as Position/Inventory instances, dicts or 2-element sequences, because the design does not fix the snapshot's serialised shape."
+    },
+    {
+      "element": "class:WorldService",
+      "severity": "info",
+      "message": "Added an __init__(repository, player_repository, generator=None, rules=None) constructor so the service can be wired with its collaborators; the design lists only attributes."
+    },
+    {
+      "element": "class:PlayerService",
+      "severity": "info",
+      "message": "Added an __init__(repository, world_service) constructor so the service can be wired with its collaborators; the design lists only attributes."
+    },
+    {
+      "element": "class:CraftingService",
+      "severity": "info",
+      "message": "Added an __init__(repository, recipes=None, world_key='') constructor and expose world_key as a settable public attribute so the controller can supply the world key used for PlayerRepository.save."
+    },
+    {
+      "element": "class:BlockRule",
+      "severity": "info",
+      "message": "is_solid/is_minable/drop_for are implemented as staticmethods (the contract lists them without self); they remain callable both on the class and on an instance."
+    },
+    {
+      "element": "class:WorldGenerator",
+      "severity": "info",
+      "message": "generate/surface_height are implemented as staticmethods (the contract lists them without self); they remain callable both on the class and on an instance."
+    },
+    {
+      "element": "class:WorldGenerator",
+      "severity": "info",
+      "message": "The World constructor signature is not part of the contract, so a small tolerant helper (_build_world) tries keyword construction, then positional construction, then fills an empty World via set_block."
+    },
+    {
+      "element": "class:PlayerService",
+      "severity": "info",
+      "message": "Player construction and the connected/last_accepted_at/position writes use tolerant attribute helpers (_read_attr/_write_attr) because the models' private attribute naming is not fixed by the contract."
+    },
+    {
+      "element": "class:GameWebSocketController",
+      "severity": "info",
+      "message": "Added a private __init__ taking the three services plus private helpers (_send, _send_to, _send_raw, _item_for_slot, _name_for_websocket) because the design lists the attributes but no constructor and no message-sending helper."
+    },
+    {
+      "element": "class:GameWebSocketController",
+      "severity": "info",
+      "message": "The world seed is read from the BLOCKWORLD_SEED environment variable (REQ-36) inside handle_join, since the design gives the controller no seed attribute but the sequence scenario shows handle_join calling WorldService.load_world(seed)."
+    },
+    {
+      "element": "class:GameWebSocketController",
+      "severity": "info",
+      "message": "Added a module-level create_app(player_service, world_service, crafting_service) factory that mounts the '/' page route and the '/ws' websocket route and dispatches JSON messages to the controller, because the design lists no endpoint wiring element."
+    },
+    {
+      "element": "class:GameWebSocketController",
+      "severity": "info",
+      "message": "The world grid is serialised through World.block_at and World.in_bounds instead of reading the private width/height/grid attributes, so the controller only depends on the public World API."
+    },
+    {
+      "element": "component:GameServer",
+      "severity": "info",
+      "message": "The GET /health route is registered in blockworld_2d/main.py on the application returned by controllers.create_app, because the generated controller factory only mounts the '/' page route and the '/ws' WebSocket endpoint."
+    },
+    {
+      "element": "class:WorldService",
+      "severity": "info",
+      "message": "main.create_app() calls WorldService.load_world(seed) once at startup so that current_world_key() is available for CraftingService wiring; the controller still reloads the world on join as designed."
+    },
+    {
+      "element": "class:WorldRepository",
+      "severity": "info",
+      "message": "A single sqlite3 connection (opened with check_same_thread=False from BLOCKWORLD_DB) is shared by WorldRepository and PlayerRepository instead of letting each repository open its own connection, so that both schemas live in the same database file."
+    },
+    {
+      "element": "smoke",
+      "severity": "error",
+      "message": "The application crashed while starting: AttributeError: type object 'ItemType' has no attribute 'WOOD' (raised in blockworld_2d/services.py)"
+    }
+  ],
+  "module_map": {
+    "BlockType": "blockworld_2d/models.py",
+    "ItemType": "blockworld_2d/models.py",
+    "Position": "blockworld_2d/models.py",
+    "World": "blockworld_2d/models.py",
+    "Inventory": "blockworld_2d/models.py",
+    "Player": "blockworld_2d/models.py",
+    "Recipe": "blockworld_2d/models.py",
+    "Hotbar": "blockworld_2d/models.py",
+    "ActionResult": "blockworld_2d/models.py",
+    "WorldRepository": "blockworld_2d/repositories.py",
+    "PlayerRepository": "blockworld_2d/repositories.py",
+    "BlockRule": "blockworld_2d/services.py",
+    "WorldGenerator": "blockworld_2d/services.py",
+    "WorldService": "blockworld_2d/services.py",
+    "PlayerService": "blockworld_2d/services.py",
+    "CraftingService": "blockworld_2d/services.py",
+    "GameWebSocketController": "blockworld_2d/controllers.py",
+    "PageController": "blockworld_2d/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [],
+  "entrypoint": "blockworld_2d.main:app",
+  "design_version": 4,
+  "requirements_version": 6,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "failed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"blockworld_2d.main\"); getattr(m, \"app\")'",
+    "category": "application",
+    "detail": "The application crashed while starting: AttributeError: type object 'ItemType' has no attribute 'WOOD' (raised in blockworld_2d/services.py)",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795824766.52349
+  }
+}

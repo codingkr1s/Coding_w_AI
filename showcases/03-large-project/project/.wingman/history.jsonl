@@ -1,0 +1,384 @@
+{"ts": 1795823392.791081, "artefact": "clarifications", "version": 1, "agent": "analyst", "summary": "Round 1: 6 questions"}
+{"ts": 1795823409.978455, "artefact": "clarifications", "version": 2, "agent": "developer", "summary": "Answered round 1"}
+{"ts": 1795823417.0452008, "artefact": "clarifications", "version": 3, "agent": "analyst", "summary": "Round 2: 3 questions"}
+{"ts": 1795823427.196039, "artefact": "clarifications", "version": 4, "agent": "developer", "summary": "Answered round 2"}
+{"ts": 1795823462.553639, "artefact": "requirements", "version": 1, "agent": "analyst", "summary": "Initial draft"}
+{"ts": 1795823515.755153, "artefact": "requirements", "version": 2, "agent": "developer", "summary": "Accepted AI suggestion: changed REQ-20"}
+{"ts": 1795823546.305651, "artefact": "requirements", "version": 3, "agent": "developer", "summary": "Accepted AI suggestion: added REQ-40"}
+{"ts": 1795823618.27297, "artefact": "requirements", "version": 4, "agent": "developer", "summary": "Accepted AI review fix: added REQ-41"}
+{"ts": 1795823724.1780128, "artefact": "requirements", "version": 5, "agent": "developer", "summary": "Accepted AI review fix: changed REQ-35"}
+{"ts": 1795823815.11964, "artefact": "requirements", "version": 6, "agent": "developer", "summary": "Accepted AI review fix: changed REQ-7"}
+{"ts": 1795823903.193758, "artefact": "design", "version": 1, "agent": "architect", "summary": "Initial design"}
+{"ts": 1795823983.783094, "artefact": "design", "version": 2, "agent": "architect", "summary": "Review fixes: Fixed three design-review problems. (1) Inventory persistence for mining and placing: WorldService gained a player_repository: PlayerRepository attribute and a new WorldService -> PlayerRepository association; WorldService.mine_block and WorldService.place_block now save the player's inventory through PlayerRepository.save(player) after the block change is committed and before acknowledging, and SEQ-3/SEQ-4 show that call instead of only a note. PlayerRepository.save's description now states it is called after every accepted mine, place and craft. (2) Join ordering and position restore: SEQ-1 now loads the world via WorldService.load_world(seed) before PlayerService.join, then loads the saved player, checks WorldService.is_solid(saved_player.position.block_cell()) and restores the saved position when it is not inside a solid block, otherwise falls back to WorldService.spawn_position(); PlayerService.join's description documents this branch. (3) Distinct rejection messages: SEQ-3 now has separate alt branches for air ('Nothing to mine'), bedrock ('You cannot mine bedrock') and out-of-reach ('Too far away'); SEQ-4 now has separate branches for occupied ('That space is occupied'), out-of-reach ('Too far away'), zero count ('You have none of that item left') and player overlap ('A player is in the way'). WorldService.mine_block and WorldService.place_block descriptions and requirement_ids were updated to cover REQ-17, REQ-20, REQ-30 and REQ-33. Added DD-7 documenting write-through inventory persistence. Note: the air-mining feedback string 'Nothing to mine' is a new message not explicitly named by a requirement; REQ-33 requires a reason message, so the developer may want to confirm or add that wording to the requirements."}
+{"ts": 1795823983.916682, "artefact": "review", "version": 1, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 7 warning(s)."}
+{"ts": 1795824058.420529, "artefact": "design", "version": 3, "agent": "architect", "summary": "Targeted fix: Renamed class BlockRules to BlockRule and updated WorldService.rules, the WorldService dependency relationship and the GameServer component class list. Added world_key to WorldService, PlayerService and CraftingService; WorldRepository.load_changes/save_change and PlayerRepository.load/save now take world_key so block changes and player state are keyed by world (DD-2 updated). SEQ-1 now loads the world before join, validates name length, duplicate name and the 4-player cap with distinct messages, loads saved state only after validation, checks the saved position with WorldService.is_solid and falls back to spawn_position, and broadcasts player_joined to all clients. SEQ-2 now routes solidity through WorldService.is_solid instead of World.is_solid_at and broadcasts player_moved to all clients. SEQ-3 and SEQ-4 now show explicit Player.collect/Player.consume calls followed by PlayerRepository.save(world_key, player) before acknowledging, keep distinct rejection messages per failure, and broadcast block_changed to all clients. SEQ-5 uses the world-keyed PlayerRepository.save. UC-1, UC-4 and UC-5 descriptions updated to match the corrected flows."}
+{"ts": 1795824058.580951, "artefact": "review", "version": 2, "agent": "reviewer", "summary": "Rule-based checks: 1 error(s), 6 warning(s)."}
+{"ts": 1795824143.36017, "artefact": "review", "version": 3, "agent": "reviewer", "summary": "AI re-review of design v3"}
+{"ts": 1795824233.983098, "artefact": "design", "version": 4, "agent": "architect", "summary": "Targeted fix: Added PlayerService.validate_name(name) -> str | None (trimmed name or None) so SEQ-1's call resolves; join now takes world_key and stores it, with WorldService.current_world_key() supplying it in SEQ-1. PlayerService.update_position and GameWebSocketController.handle_move gained a timestamp parameter, Player gained last_accepted_at, and SEQ-2 now reports on a fixed 100 ms timer regardless of movement so the max-speed check divides by a real delta (REQ-13, REQ-14). GameWebSocketController.handle_join now calls CraftingService.list_recipes() and returns recipes in world_state (REQ-22, REQ-37); UC-1 updated accordingly. Added value class Hotbar with the fixed nine-slot order and item_for_slot(slot); GameWebSocketController.handle_place resolves the slot through it, SEQ-4 shows the lookup, and Hotbar is added to the GameServer component with a dependency from GameWebSocketController. Added DD-8 (single shared hotbar order) and DD-9 (fixed 100 ms reporting with timestamps)."}
+{"ts": 1795824234.098529, "artefact": "review", "version": 4, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 6 warning(s)."}
+{"ts": 1795824272.876788, "artefact": "review", "version": 5, "agent": "reviewer", "summary": "AI re-review of design v4"}
+{"ts": 1795824765.587957, "artefact": "code", "version": 1, "agent": "engineer", "summary": "Generated 8 files from design v4"}
+{"ts": 1795824765.623096, "artefact": "drift", "version": 1, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795824766.5665941, "artefact": "drift", "version": 2, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795824824.762919, "artefact": "code", "version": 2, "agent": "maintainer", "summary": "CH-1: In blockworld_2d/models.py rename the members of the enums BlockType and ItemType to UPPER_CASE names while keeping their lowercase string values (e.g. `AIR = \"air\"`, `GRASS = \"grass\"`, `WOOD = "}
+{"ts": 1795824824.7973602, "artefact": "drift", "version": 3, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795824824.881122, "artefact": "drift", "version": 4, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825377.251157, "artefact": "code", "version": 3, "agent": "tester", "summary": "Generated 9 test files"}
+{"ts": 1795825377.2899442, "artefact": "drift", "version": 5, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825383.01294, "artefact": "preflight", "version": 1, "agent": "system", "summary": "ok"}
+{"ts": 1795825384.495483, "artefact": "testrun", "version": 1, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795825417.397268, "artefact": "proposal", "version": 1, "agent": "tester", "summary": "code_defect: In `PlayerRepository.save`, stop passing the already-string keys of `Inventory.to_dict()` through `_item_to_text`; use them directly as the stored item names."}
+{"ts": 1795825417.40199, "artefact": "proposal", "version": 2, "agent": "tester", "summary": "validating"}
+{"ts": 1795825419.031362, "artefact": "proposal", "version": 3, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795825419.498173, "artefact": "code", "version": 4, "agent": "tester", "summary": "Applied: In `PlayerRepository.save`, stop passing the already-string keys of `Inventory.to_dict()` through `_item_to_text`; use them directly as the stored item names."}
+{"ts": 1795825419.5371258, "artefact": "drift", "version": 6, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825419.5421472, "artefact": "proposal", "version": 4, "agent": "tester", "summary": "applied"}
+{"ts": 1795825419.5996952, "artefact": "drift", "version": 7, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825419.861016, "artefact": "preflight", "version": 2, "agent": "system", "summary": "ok"}
+{"ts": 1795825421.267977, "artefact": "testrun", "version": 2, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795825434.5550568, "artefact": "proposal", "version": 5, "agent": "tester", "summary": "test_defect: Construct CraftingService with an explicit non-empty world_key in the three craft unit tests; all assertions about ingredients being consumed and outputs produced are unchanged."}
+{"ts": 1795825434.5588322, "artefact": "proposal", "version": 6, "agent": "tester", "summary": "validating"}
+{"ts": 1795825436.0583968, "artefact": "proposal", "version": 7, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795825438.308938, "artefact": "code", "version": 5, "agent": "tester", "summary": "Applied: Construct CraftingService with an explicit non-empty world_key in the three craft unit tests; all assertions about ingredients being consumed and outputs produced are unchanged."}
+{"ts": 1795825438.347809, "artefact": "drift", "version": 8, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825438.3532748, "artefact": "proposal", "version": 8, "agent": "tester", "summary": "applied"}
+{"ts": 1795825438.44755, "artefact": "drift", "version": 9, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825438.6943738, "artefact": "preflight", "version": 3, "agent": "system", "summary": "ok"}
+{"ts": 1795825440.0722291, "artefact": "testrun", "version": 3, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795825496.3602939, "artefact": "proposal", "version": 9, "agent": "tester", "summary": "multiple_causes: In GameWebSocketController.handle_join, send the world_state message to the joining websocket before broadcasting player_joined, and register the connection after the broadcast so the"}
+{"ts": 1795825496.364025, "artefact": "proposal", "version": 10, "agent": "tester", "summary": "validating"}
+{"ts": 1795825616.651714, "artefact": "proposal", "version": 11, "agent": "tester", "summary": "validation: blocked"}
+{"ts": 1795825656.112968, "artefact": "proposal", "version": 12, "agent": "tester", "summary": "superseded by the repair session"}
+{"ts": 1795825656.116257, "artefact": "proposal", "version": 13, "agent": "tester", "summary": "test_defect: Correct the test coordinates so the player centre is exactly 5 blocks from the centre of block (10, 10), without changing any assertion."}
+{"ts": 1795825656.119811, "artefact": "proposal", "version": 14, "agent": "tester", "summary": "validating"}
+{"ts": 1795825657.746617, "artefact": "proposal", "version": 15, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795825658.446374, "artefact": "code", "version": 6, "agent": "tester", "summary": "Applied: Correct the test coordinates so the player centre is exactly 5 blocks from the centre of block (10, 10), without changing any assertion."}
+{"ts": 1795825658.4847062, "artefact": "drift", "version": 10, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825658.490638, "artefact": "proposal", "version": 16, "agent": "tester", "summary": "applied"}
+{"ts": 1795825658.547116, "artefact": "drift", "version": 11, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825658.845511, "artefact": "preflight", "version": 4, "agent": "system", "summary": "ok"}
+{"ts": 1795825660.241251, "artefact": "testrun", "version": 4, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795825688.198708, "artefact": "proposal", "version": 17, "agent": "tester", "summary": "multiple_causes: In test_mine_block_within_reach, set the target cell to BlockType.STONE before mining so the test actually exercises mining a stone block as REQ-15 criterion 1 requires."}
+{"ts": 1795825688.2030568, "artefact": "proposal", "version": 18, "agent": "tester", "summary": "validating"}
+{"ts": 1795825689.705788, "artefact": "proposal", "version": 19, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795825692.288152, "artefact": "code", "version": 7, "agent": "tester", "summary": "Applied: In test_mine_block_within_reach, set the target cell to BlockType.STONE before mining so the test actually exercises mining a stone block as REQ-15 criterion 1 requires."}
+{"ts": 1795825692.3640409, "artefact": "drift", "version": 12, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825692.3705769, "artefact": "proposal", "version": 20, "agent": "tester", "summary": "applied"}
+{"ts": 1795825692.426358, "artefact": "drift", "version": 13, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825692.680536, "artefact": "preflight", "version": 5, "agent": "system", "summary": "ok"}
+{"ts": 1795825694.0528698, "artefact": "testrun", "version": 5, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795825781.279874, "artefact": "proposal", "version": 21, "agent": "tester", "summary": "test_defect: In test_update_position_accepts_ten_per_second, set the joined player's position to Position(10.0, 9.0) (the coordinates the test already reports) before setting last_accepted_at and runn"}
+{"ts": 1795825781.283373, "artefact": "proposal", "version": 22, "agent": "tester", "summary": "validating"}
+{"ts": 1795825782.807603, "artefact": "proposal", "version": 23, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795825786.566783, "artefact": "code", "version": 8, "agent": "tester", "summary": "Applied: In test_update_position_accepts_ten_per_second, set the joined player's position to Position(10.0, 9.0) (the coordinates the test already reports) before setting last_accepted_at and running "}
+{"ts": 1795825786.607511, "artefact": "drift", "version": 14, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825786.613319, "artefact": "proposal", "version": 24, "agent": "tester", "summary": "applied"}
+{"ts": 1795825786.670964, "artefact": "drift", "version": 15, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795825786.969888, "artefact": "preflight", "version": 6, "agent": "system", "summary": "ok"}
+{"ts": 1795825788.310223, "artefact": "testrun", "version": 6, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795825924.2340832, "artefact": "proposal", "version": 25, "agent": "tester", "summary": "test_defect: Correct the falling test to start the player in an air cell above the surface and move downward by one block, asserting both cells are air and the move is accepted."}
+{"ts": 1795825924.2383401, "artefact": "proposal", "version": 26, "agent": "tester", "summary": "validating"}
+{"ts": 1795825925.83571, "artefact": "proposal", "version": 27, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795825925.837763, "artefact": "proposal", "version": 28, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795826173.5729651, "artefact": "proposal", "version": 29, "agent": "tester", "summary": "test_defect: Set the player's starting position to a known value (64.0, 30.0) before the falling update so the vertical distance to y=15.0 is within the allowed 30 blocks per second."}
+{"ts": 1795826173.577024, "artefact": "proposal", "version": 30, "agent": "tester", "summary": "validating"}
+{"ts": 1795826175.152263, "artefact": "proposal", "version": 31, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795826175.155078, "artefact": "proposal", "version": 32, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795826193.13089, "artefact": "proposal", "version": 33, "agent": "tester", "summary": "test_defect: Rewrite test_update_position_moves_right to move the player one block to the right from its actual spawn position (within the 12 blocks/s speed cap) instead of jumping from the spawn x to"}
+{"ts": 1795826193.135007, "artefact": "proposal", "version": 34, "agent": "tester", "summary": "validating"}
+{"ts": 1795826194.615711, "artefact": "proposal", "version": 35, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795826198.0969632, "artefact": "code", "version": 9, "agent": "tester", "summary": "Applied: Rewrite test_update_position_moves_right to move the player one block to the right from its actual spawn position (within the 12 blocks/s speed cap) instead of jumping from the spawn x to 10."}
+{"ts": 1795826198.1361449, "artefact": "drift", "version": 16, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826198.141899, "artefact": "proposal", "version": 36, "agent": "tester", "summary": "applied"}
+{"ts": 1795826198.19831, "artefact": "drift", "version": 17, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826198.468302, "artefact": "preflight", "version": 7, "agent": "system", "summary": "ok"}
+{"ts": 1795826199.822783, "artefact": "testrun", "version": 7, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826227.160461, "artefact": "proposal", "version": 37, "agent": "tester", "summary": "multiple_causes: Relax test_world_generator_terrain_composition so it verifies grass sits on dirt and that the first non-dirt block below the grass is stone, instead of assuming exactly one dirt block"}
+{"ts": 1795826227.164163, "artefact": "proposal", "version": 38, "agent": "tester", "summary": "validating"}
+{"ts": 1795826228.6451972, "artefact": "proposal", "version": 39, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795826232.0354419, "artefact": "code", "version": 10, "agent": "tester", "summary": "Applied: Relax test_world_generator_terrain_composition so it verifies grass sits on dirt and that the first non-dirt block below the grass is stone, instead of assuming exactly one dirt block. This k"}
+{"ts": 1795826232.0737762, "artefact": "drift", "version": 18, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826232.079307, "artefact": "proposal", "version": 40, "agent": "tester", "summary": "applied"}
+{"ts": 1795826232.1723762, "artefact": "drift", "version": 19, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826232.425598, "artefact": "preflight", "version": 8, "agent": "system", "summary": "ok"}
+{"ts": 1795826233.755533, "artefact": "testrun", "version": 8, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826260.595758, "artefact": "preflight", "version": 9, "agent": "system", "summary": "ok"}
+{"ts": 1795826261.99859, "artefact": "testrun", "version": 9, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826282.62138, "artefact": "proposal", "version": 41, "agent": "tester", "summary": "test_defect: Update test_websocket_craft_not_enough to keep receiving messages after the craft request until the feedback message arrives, so join payload messages do not mask the craft rejection."}
+{"ts": 1795826282.6242921, "artefact": "proposal", "version": 42, "agent": "tester", "summary": "validating"}
+{"ts": 1795826284.107529, "artefact": "proposal", "version": 43, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795826287.649291, "artefact": "code", "version": 11, "agent": "tester", "summary": "Applied: Update test_websocket_craft_not_enough to keep receiving messages after the craft request until the feedback message arrives, so join payload messages do not mask the craft rejection."}
+{"ts": 1795826287.689057, "artefact": "drift", "version": 20, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826287.694263, "artefact": "proposal", "version": 44, "agent": "tester", "summary": "applied"}
+{"ts": 1795826287.750541, "artefact": "drift", "version": 21, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826288.0023239, "artefact": "preflight", "version": 10, "agent": "system", "summary": "ok"}
+{"ts": 1795826289.334722, "artefact": "testrun", "version": 10, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826337.607977, "artefact": "proposal", "version": 45, "agent": "tester", "summary": "test_defect: Update test_websocket_disconnect to expect the actual 'world_state' notification and assert that Alex is no longer present in the broadcast player list."}
+{"ts": 1795826337.611574, "artefact": "proposal", "version": 46, "agent": "tester", "summary": "validating"}
+{"ts": 1795826339.191412, "artefact": "proposal", "version": 47, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795826339.1938791, "artefact": "proposal", "version": 48, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795826384.2026649, "artefact": "proposal", "version": 49, "agent": "tester", "summary": "multiple_causes: Make test_websocket_disconnect tolerate queued join messages by reading until it sees player_left, while still asserting that player_left is eventually received with the correct name."}
+{"ts": 1795826384.206634, "artefact": "proposal", "version": 50, "agent": "tester", "summary": "validating"}
+{"ts": 1795826385.672111, "artefact": "proposal", "version": 51, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795826387.0219169, "artefact": "code", "version": 12, "agent": "tester", "summary": "Applied: Make test_websocket_disconnect tolerate queued join messages by reading until it sees player_left, while still asserting that player_left is eventually received with the correct name. This ad"}
+{"ts": 1795826387.0601542, "artefact": "drift", "version": 22, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826387.065469, "artefact": "proposal", "version": 52, "agent": "tester", "summary": "applied"}
+{"ts": 1795826387.122995, "artefact": "drift", "version": 23, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826387.419749, "artefact": "preflight", "version": 11, "agent": "system", "summary": "ok"}
+{"ts": 1795826388.750177, "artefact": "testrun", "version": 11, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826423.8922791, "artefact": "proposal", "version": 53, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795826451.273976, "artefact": "proposal", "version": 54, "agent": "tester", "summary": "code_defect: no applicable change"}
+{"ts": 1795826499.5636601, "artefact": "proposal", "version": 55, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795826526.937213, "artefact": "proposal", "version": 56, "agent": "tester", "summary": "code_defect: no applicable change"}
+{"ts": 1795826615.6933398, "artefact": "design", "version": 5, "agent": "architect", "summary": "CH-2: Fixed the join ordering in SEQ-1 and GameWebSocketController.handle_join: the server now sends world_state directly to the joining player's websocket first, and only afterwards broadcasts player"}
+{"ts": 1795826615.8573, "artefact": "drift", "version": 24, "agent": "maintainer", "summary": "3 items"}
+{"ts": 1795826615.860181, "artefact": "review", "version": 6, "agent": "reviewer", "summary": "CH-2: Rule-based checks: 0 error(s), 6 warning(s)."}
+{"ts": 1795826654.5594969, "artefact": "code", "version": 13, "agent": "maintainer", "summary": "CH-2: Design fix for the join sequence (SEQ-1, GameWebSocketController.handle_join): the server must first send the world_state message only to the joining player's websocket, and only then broadcast "}
+{"ts": 1795826654.602026, "artefact": "drift", "version": 25, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826654.959074, "artefact": "preflight", "version": 12, "agent": "system", "summary": "ok"}
+{"ts": 1795826775.060929, "artefact": "testrun", "version": 12, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826775.10956, "artefact": "drift", "version": 26, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826916.56731, "artefact": "code", "version": 14, "agent": "maintainer", "summary": "CH-3: In tests/integration/test_websocket.py, test_websocket_move_broadcast hangs the whole suite: it reports Alex at (10.0, 9.0), far from Alex's spawn, so the server (correctly, REQ-14 speed limit) "}
+{"ts": 1795826916.6083379, "artefact": "drift", "version": 27, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826916.938852, "artefact": "preflight", "version": 13, "agent": "system", "summary": "ok"}
+{"ts": 1795826918.2645519, "artefact": "testrun", "version": 13, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795826918.3532128, "artefact": "drift", "version": 28, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826973.5774531, "artefact": "design", "version": 6, "agent": "architect", "summary": "CH-4: Fixed the world_state payload contract so it matches SEQ-1. GameWebSocketController.handle_join's description now states the four payload keys explicitly: 'grid', 'players', 'player_state' (the "}
+{"ts": 1795826973.669573, "artefact": "drift", "version": 29, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795826973.672231, "artefact": "review", "version": 7, "agent": "reviewer", "summary": "CH-4: Rule-based checks: 0 error(s), 6 warning(s)."}
+{"ts": 1795827024.003057, "artefact": "code", "version": 15, "agent": "maintainer", "summary": "CH-4: Make the world_state payload match SEQ-1, which sends world_state(grid, players, player_state, recipes): GameWebSocketController.handle_join currently puts the joining player's snapshot under th"}
+{"ts": 1795827024.0418408, "artefact": "drift", "version": 30, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827024.38682, "artefact": "preflight", "version": 14, "agent": "system", "summary": "ok"}
+{"ts": 1795827144.486898, "artefact": "testrun", "version": 14, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795827144.532779, "artefact": "drift", "version": 31, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827331.3990111, "artefact": "code", "version": 16, "agent": "maintainer", "summary": "CH-6: In blockworld_2d/models.py fix World.spawn_position (REQ-31). Coordinates: y = 0 is the TOP row (sky) and y grows DOWNWARD; grid[y][x]. Evidence: with the default seed column x=64 has WOOD at y="}
+{"ts": 1795827331.4402418, "artefact": "drift", "version": 32, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827331.7500181, "artefact": "preflight", "version": 15, "agent": "system", "summary": "ok"}
+{"ts": 1795827451.8606, "artefact": "testrun", "version": 15, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795827451.910895, "artefact": "drift", "version": 33, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827615.2367308, "artefact": "code", "version": 17, "agent": "maintainer", "summary": "CH-7: In tests/integration/test_websocket.py every move message uses the key \"timestamp\", but the server's message dispatcher (controllers.py: float(message.get(\"t\", time.time()))) and the real browse"}
+{"ts": 1795827615.277178, "artefact": "drift", "version": 34, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827615.579781, "artefact": "preflight", "version": 16, "agent": "system", "summary": "ok"}
+{"ts": 1795827735.649767, "artefact": "testrun", "version": 16, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795827735.6984792, "artefact": "drift", "version": 35, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827882.56384, "artefact": "design", "version": 7, "agent": "architect", "summary": "CH-8: Recorded the wire-format rule for block and item types and applied it to every send site. GameWebSocketController's description now states that every block/item type crossing the WebSocket is th"}
+{"ts": 1795827882.708956, "artefact": "drift", "version": 36, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827882.711721, "artefact": "review", "version": 8, "agent": "reviewer", "summary": "CH-8: Rule-based checks: 0 error(s), 6 warning(s)."}
+{"ts": 1795827957.266495, "artefact": "code", "version": 18, "agent": "maintainer", "summary": "CH-8: Wire format of block and item types (GameWebSocketController): every block or item type sent to clients must be the enum VALUE in lowercase (\"air\", \"grass\", \"dirt\", \"stone\", \"wood\", \"leaves\", \"p"}
+{"ts": 1795827957.306062, "artefact": "drift", "version": 37, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795827957.686624, "artefact": "preflight", "version": 17, "agent": "system", "summary": "ok"}
+{"ts": 1795828077.786848, "artefact": "testrun", "version": 17, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795828077.834534, "artefact": "drift", "version": 38, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828186.472474, "artefact": "code", "version": 19, "agent": "maintainer", "summary": "CH-9: In tests/integration/test_websocket.py, test_websocket_mine_broadcast and test_websocket_place_broadcast pick their target with find_solid_block_near / find_air_block_near using max_dist=5 measu"}
+{"ts": 1795828186.514186, "artefact": "drift", "version": 39, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828186.817802, "artefact": "preflight", "version": 18, "agent": "system", "summary": "ok"}
+{"ts": 1795828188.155961, "artefact": "testrun", "version": 18, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795828188.199616, "artefact": "drift", "version": 40, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828194.687319, "artefact": "preflight", "version": 19, "agent": "system", "summary": "ok"}
+{"ts": 1795828196.001757, "artefact": "testrun", "version": 19, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795828224.53924, "artefact": "proposal", "version": 57, "agent": "tester", "summary": "multiple_causes: Adjust the persistence test to use a valid move timestamp so the move is accepted under the server's speed validation; no source change."}
+{"ts": 1795828224.542815, "artefact": "proposal", "version": 58, "agent": "tester", "summary": "validating"}
+{"ts": 1795828344.78775, "artefact": "proposal", "version": 59, "agent": "tester", "summary": "validation: blocked"}
+{"ts": 1795828400.8621619, "artefact": "proposal", "version": 60, "agent": "tester", "summary": "superseded by the repair session"}
+{"ts": 1795828400.8652859, "artefact": "proposal", "version": 61, "agent": "tester", "summary": "multiple_causes: In test_websocket_place_broadcast, consume and assert ws2's mining block_changed before reading the placement broadcast. No change is proposed for the two undiagnosed failures."}
+{"ts": 1795828400.868118, "artefact": "proposal", "version": 62, "agent": "tester", "summary": "validating"}
+{"ts": 1795828402.371857, "artefact": "proposal", "version": 63, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795828406.859807, "artefact": "code", "version": 20, "agent": "tester", "summary": "Applied: In test_websocket_place_broadcast, consume and assert ws2's mining block_changed before reading the placement broadcast. No change is proposed for the two undiagnosed failures."}
+{"ts": 1795828406.899209, "artefact": "drift", "version": 41, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828406.904345, "artefact": "proposal", "version": 64, "agent": "tester", "summary": "applied"}
+{"ts": 1795828406.962616, "artefact": "drift", "version": 42, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828407.211257, "artefact": "preflight", "version": 20, "agent": "system", "summary": "ok"}
+{"ts": 1795828408.559107, "artefact": "testrun", "version": 20, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795828459.5079198, "artefact": "proposal", "version": 65, "agent": "tester", "summary": "multiple_causes: Adjust test_update_position_falling to place the player in an air position above the spawn and then move downward to another air position, so it tests falling rather than moving into "}
+{"ts": 1795828459.5127301, "artefact": "proposal", "version": 66, "agent": "tester", "summary": "validating"}
+{"ts": 1795828461.065269, "artefact": "proposal", "version": 67, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795828461.068222, "artefact": "proposal", "version": 68, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795828593.28441, "artefact": "proposal", "version": 69, "agent": "tester", "summary": "multiple_causes: Adjust test_update_position_falling to set a known starting position and target an air cell within the vertical speed limit, so it tests acceptance of a falling move without relying o"}
+{"ts": 1795828593.286879, "artefact": "proposal", "version": 70, "agent": "tester", "summary": "validating"}
+{"ts": 1795828594.845137, "artefact": "proposal", "version": 71, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795828597.067541, "artefact": "code", "version": 21, "agent": "tester", "summary": "Applied: Adjust test_update_position_falling to set a known starting position and target an air cell within the vertical speed limit, so it tests acceptance of a falling move without relying on the sp"}
+{"ts": 1795828597.1060731, "artefact": "drift", "version": 43, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828597.1118138, "artefact": "proposal", "version": 72, "agent": "tester", "summary": "applied"}
+{"ts": 1795828597.16816, "artefact": "drift", "version": 44, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828597.47815, "artefact": "preflight", "version": 21, "agent": "system", "summary": "ok"}
+{"ts": 1795828717.567977, "artefact": "testrun", "version": 21, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795828728.546546, "artefact": "preflight", "version": 22, "agent": "system", "summary": "ok"}
+{"ts": 1795828729.903352, "artefact": "testrun", "version": 22, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795828761.334251, "artefact": "code", "version": 22, "agent": "maintainer", "summary": "CH-10: In tests/integration/test_websocket.py, test_websocket_persistence_across_restart reports a move to (20.0, 9.0), far from the player's spawn; the server correctly rejects it (REQ-14 speed limit"}
+{"ts": 1795828761.373648, "artefact": "drift", "version": 45, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828761.721882, "artefact": "preflight", "version": 23, "agent": "system", "summary": "ok"}
+{"ts": 1795828763.04486, "artefact": "testrun", "version": 23, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795828763.0895958, "artefact": "drift", "version": 46, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828774.0222359, "artefact": "code", "version": 23, "agent": "devops", "summary": "Generated 6 deployment files"}
+{"ts": 1795828774.078903, "artefact": "drift", "version": 47, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828774.0825758, "artefact": "deploy", "version": 1, "agent": "devops", "summary": "Generated deployment files"}
+{"ts": 1795828785.7310112, "artefact": "deploy", "version": 2, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795828801.970919, "artefact": "code", "version": 24, "agent": "maintainer", "summary": "CH-11: In requirements.txt replace uvicorn with uvicorn[standard]. Plain uvicorn has no WebSocket implementation: in the BlockWorld showcase the container answered /health but GET /ws returned 404 wit"}
+{"ts": 1795828802.012491, "artefact": "drift", "version": 48, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828802.270092, "artefact": "preflight", "version": 24, "agent": "system", "summary": "ok"}
+{"ts": 1795828803.645944, "artefact": "testrun", "version": 24, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795828803.693334, "artefact": "drift", "version": 49, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828816.974373, "artefact": "deploy", "version": 3, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795828936.026437, "artefact": "design", "version": 8, "agent": "architect", "summary": "CH-12: PageController now serves the game page as HTML: its description records that GET / is declared with response_class=HTMLResponse and returns an HTMLResponse with content-type 'text/html; charse"}
+{"ts": 1795828936.180299, "artefact": "drift", "version": 50, "agent": "maintainer", "summary": "3 items"}
+{"ts": 1795828936.183233, "artefact": "review", "version": 9, "agent": "reviewer", "summary": "CH-12: Rule-based checks: 0 error(s), 6 warning(s)."}
+{"ts": 1795828986.42733, "artefact": "code", "version": 25, "agent": "maintainer", "summary": "CH-12: PageController / route: GET / must return the game page as HTML (FastAPI HTMLResponse, content-type text/html). Today the route at controllers.py:444 is declared as `def index() -> str` without"}
+{"ts": 1795828986.468447, "artefact": "drift", "version": 51, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828986.837961, "artefact": "preflight", "version": 25, "agent": "system", "summary": "ok"}
+{"ts": 1795828988.161912, "artefact": "testrun", "version": 25, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795828988.20844, "artefact": "drift", "version": 52, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795828991.250356, "artefact": "deploy", "version": 4, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795829314.197998, "artefact": "deploy", "version": 5, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795829315.652033, "artefact": "mutation", "version": 1, "agent": "tester", "summary": "started: 20 of 418 mutation sites sampled"}
+{"ts": 1795829518.732024, "artefact": "mutation", "version": 2, "agent": "tester", "summary": "1 of 20 attempted mutants were detected by a failing test, 16 survived; 3 timed out (not counted as detected). Score 6% of 17 evaluated."}
+{"ts": 1795829529.310008, "artefact": "drift", "version": 53, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795829531.590019, "artefact": "drift", "version": 54, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795829531.623049, "artefact": "design", "version": 9, "agent": "maintainer", "summary": "Updated from code: updated the values of enum BlockType; updated the values of enum ItemType"}
+{"ts": 1795829531.743401, "artefact": "drift", "version": 55, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795829531.756456, "artefact": "code", "version": 26, "agent": "maintainer", "summary": "Re-baselined after code-to-design update"}
+{"ts": 1795829531.801492, "artefact": "drift", "version": 56, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795829531.8068402, "artefact": "review", "version": 10, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 6 warning(s)."}
+{"ts": 1795829531.9082181, "artefact": "drift", "version": 57, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795855090.512533, "artefact": "requirements", "version": 7, "agent": "analyst", "summary": "CH-13: Modified REQ-7 so the render requirement no longer fixes a blue sky gradient with clouds (sky, sun and clouds are now covered by dedicated requirements) and added 'developer request' to its sou"}
+{"ts": 1795855090.520223, "artefact": "design", "version": 10, "agent": "architect", "summary": "CH-13: Modified REQ-7 so the render requirement no longer fixes a blue sky gradient with clouds (sky, sun and clouds are now covered by dedicated requirements) and added 'developer request' to its sou"}
+{"ts": 1795855090.695137, "artefact": "drift", "version": 58, "agent": "maintainer", "summary": "3 items"}
+{"ts": 1795855090.69891, "artefact": "review", "version": 11, "agent": "reviewer", "summary": "CH-13: Rule-based checks: 0 error(s), 8 warning(s)."}
+{"ts": 1795855672.4628649, "artefact": "code", "version": 27, "agent": "maintainer", "summary": "CH-14: In blockworld_2d/models.py add the two day/night classes of the approved design v10 (REQ-44..REQ-47), changing nothing else:\n\n1. Enum DayPhase(str, Enum) with members DAY='day', SUNSET='sunset'"}
+{"ts": 1795855672.5081868, "artefact": "drift", "version": 59, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795855672.846185, "artefact": "preflight", "version": 26, "agent": "system", "summary": "ok"}
+{"ts": 1795855674.327381, "artefact": "testrun", "version": 26, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795855674.437419, "artefact": "drift", "version": 60, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795855676.898026, "artefact": "deploy", "version": 6, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795855710.8288, "artefact": "code", "version": 28, "agent": "maintainer", "summary": "CH-15: In blockworld_2d/services.py add the service class WorldClock of the approved design v10 (REQ-44, REQ-48), changing nothing else: WorldClock(cycle: DayNightCycle | None = None, started_at: floa"}
+{"ts": 1795855710.877465, "artefact": "drift", "version": 61, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795855711.276222, "artefact": "preflight", "version": 27, "agent": "system", "summary": "ok"}
+{"ts": 1795855712.6876001, "artefact": "testrun", "version": 27, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795855712.7391748, "artefact": "drift", "version": 62, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795855714.940554, "artefact": "deploy", "version": 7, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795855823.435225, "artefact": "design", "version": 11, "agent": "architect", "summary": "CH-16: Updated UC-7 description and GameClient component description to specify exactly one sun (yellow disc with soft radial glow, radius ~1.2 tiles), pale moon with crater spot, ~60 fixed-position s"}
+{"ts": 1795855823.503079, "artefact": "drift", "version": 63, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795855823.506221, "artefact": "review", "version": 12, "agent": "reviewer", "summary": "CH-16: Rule-based checks: 0 error(s), 8 warning(s)."}
+{"ts": 1795856145.134849, "artefact": "code", "version": 29, "agent": "maintainer", "summary": "CH-16: Implement the approved day/night design (REQ-42..REQ-49, DD-11, DD-14) in blockworld_2d/controllers.py only. DayNightCycle (models.py) and WorldClock (services.py) already exist in the code; do"}
+{"ts": 1795856145.179667, "artefact": "drift", "version": 64, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795856145.584565, "artefact": "preflight", "version": 28, "agent": "system", "summary": "ok"}
+{"ts": 1795856146.942539, "artefact": "testrun", "version": 28, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795856146.994853, "artefact": "drift", "version": 65, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795856150.064267, "artefact": "deploy", "version": 8, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795857181.0421572, "artefact": "requirements", "version": 8, "agent": "analyst", "summary": "CH-17: Added REQ-50 (sand patches), REQ-51 (see-through glass rendering), REQ-52 (picture-based item tiles), REQ-53 (recipe pictures with disabled Craft button) and REQ-54 (no per-cell overlay on air "}
+{"ts": 1795857181.0481238, "artefact": "design", "version": 12, "agent": "architect", "summary": "CH-17: Added REQ-50 (sand patches), REQ-51 (see-through glass rendering), REQ-52 (picture-based item tiles), REQ-53 (recipe pictures with disabled Craft button) and REQ-54 (no per-cell overlay on air "}
+{"ts": 1795857181.2071402, "artefact": "drift", "version": 66, "agent": "maintainer", "summary": "5 items"}
+{"ts": 1795857181.2126489, "artefact": "review", "version": 13, "agent": "reviewer", "summary": "CH-17: Rule-based checks: 1 error(s), 7 warning(s)."}
+{"ts": 1795857254.113423, "artefact": "code", "version": 30, "agent": "maintainer", "summary": "CH-18: In blockworld_2d/models.py implement the model part of the approved design v12 (REQ-6, REQ-21, REQ-40, REQ-50..REQ-54), changing nothing else and keeping every existing class and function (DayP"}
+{"ts": 1795857254.16153, "artefact": "drift", "version": 67, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795857254.527833, "artefact": "preflight", "version": 29, "agent": "system", "summary": "ok"}
+{"ts": 1795857374.63744, "artefact": "testrun", "version": 29, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795857374.694655, "artefact": "drift", "version": 68, "agent": "maintainer", "summary": "2 items"}
+{"ts": 1795857376.96629, "artefact": "deploy", "version": 9, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795857443.965048, "artefact": "code", "version": 31, "agent": "maintainer", "summary": "CH-19: In blockworld_2d/services.py implement the service part of the approved design v12 (REQ-6, REQ-18, REQ-23, REQ-40, REQ-50, DD-18), changing nothing else and keeping every existing class (BlockR"}
+{"ts": 1795857444.02178, "artefact": "drift", "version": 69, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795857444.425975, "artefact": "preflight", "version": 30, "agent": "system", "summary": "ok"}
+{"ts": 1795857564.5319822, "artefact": "testrun", "version": 30, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795857564.587775, "artefact": "drift", "version": 70, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795857566.786329, "artefact": "deploy", "version": 10, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795857949.238792, "artefact": "code", "version": 32, "agent": "maintainer", "summary": "CH-20: Update test_hotbar_item_for_slot in tests/unit/test_models.py to the approved requirement REQ-21 v8 (ten-slot hotbar, keys 1-9 and 0): slots 0..5 stay DIRT, STONE, WOOD, PLANKS, WORKBENCH, TORC"}
+{"ts": 1795857949.368702, "artefact": "drift", "version": 71, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795857949.7408261, "artefact": "preflight", "version": 31, "agent": "system", "summary": "ok"}
+{"ts": 1795858069.816982, "artefact": "testrun", "version": 31, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795858069.928679, "artefact": "drift", "version": 72, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795858071.992576, "artefact": "deploy", "version": 11, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795858081.346633, "artefact": "code", "version": 33, "agent": "maintainer", "summary": "CH-21: Update two tests in tests/unit/test_services.py to the approved requirements v8, changing nothing else in the file: (1) test_block_rule_drop_for: leaves now drop ItemType.LEAVES (REQ-18 v8), an"}
+{"ts": 1795858081.394439, "artefact": "drift", "version": 73, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795858081.70996, "artefact": "preflight", "version": 32, "agent": "system", "summary": "ok"}
+{"ts": 1795858201.816061, "artefact": "testrun", "version": 32, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795858201.8758469, "artefact": "drift", "version": 74, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795858203.922514, "artefact": "deploy", "version": 12, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795858248.759236, "artefact": "preflight", "version": 33, "agent": "system", "summary": "ok"}
+{"ts": 1795858368.860208, "artefact": "testrun", "version": 33, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795858400.564286, "artefact": "preflight", "version": 34, "agent": "system", "summary": "ok"}
+{"ts": 1795858401.8903208, "artefact": "testrun", "version": 34, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795858440.228748, "artefact": "preflight", "version": 35, "agent": "system", "summary": "ok"}
+{"ts": 1795858441.538711, "artefact": "testrun", "version": 35, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795858468.841609, "artefact": "preflight", "version": 36, "agent": "system", "summary": "ok"}
+{"ts": 1795858470.1507149, "artefact": "testrun", "version": 36, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795858927.443826, "artefact": "design", "version": 13, "agent": "architect", "summary": "CH-23: Updated PageController description (and serve_index description) to record the embedded browser client behaviour: SOLID gains sand/glass/bricks with drawBlock textures for sand (#e3d39a grains)"}
+{"ts": 1795858927.7652218, "artefact": "drift", "version": 75, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795858927.768515, "artefact": "review", "version": 14, "agent": "reviewer", "summary": "CH-23: Rule-based checks: 1 error(s), 7 warning(s)."}
+{"ts": 1795859657.6719291, "artefact": "design", "version": 14, "agent": "architect", "summary": "CH-24: Refactoring only, no behaviour change: PageController now assembles INDEX_HTML from four new string-constant modules in the blockworld_2d package \u2014 client_shell.py (CLIENT_SHELL_HTML), client_c"}
+{"ts": 1795859657.7368672, "artefact": "drift", "version": 76, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859657.739681, "artefact": "review", "version": 15, "agent": "reviewer", "summary": "CH-24: Rule-based checks: 1 error(s), 7 warning(s)."}
+{"ts": 1795859821.887743, "artefact": "code", "version": 34, "agent": "maintainer", "summary": "CH-24: Refactoring without any behaviour change (maintainability; needed because Wingman rewrites whole files and controllers.py with the embedded client is now 1,467 lines / 51 KB): move the embedded"}
+{"ts": 1795859821.937928, "artefact": "drift", "version": 77, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859822.354188, "artefact": "preflight", "version": 37, "agent": "system", "summary": "ok"}
+{"ts": 1795859823.7626061, "artefact": "testrun", "version": 37, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795859823.817481, "artefact": "drift", "version": 78, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859826.921647, "artefact": "deploy", "version": 13, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795859932.0087, "artefact": "code", "version": 35, "agent": "maintainer", "summary": "CH-25: In CLIENT_CORE_JS (blockworld_2d/client_core.py), for the approved design v13 (REQ-21, REQ-40, REQ-54), change only these lines: SOLID also contains sand, glass and bricks; HOTBAR_ORDER and ITE"}
+{"ts": 1795859932.060655, "artefact": "drift", "version": 79, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859932.447838, "artefact": "preflight", "version": 38, "agent": "system", "summary": "ok"}
+{"ts": 1795859933.76389, "artefact": "testrun", "version": 38, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795859933.818696, "artefact": "drift", "version": 80, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859935.987703, "artefact": "deploy", "version": 14, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795859937.727231, "artefact": "code", "version": 36, "agent": "maintainer", "summary": "CH-26: In CLIENT_RENDER_JS (blockworld_2d/client_render.py) implement the rendering part of the approved design v13 (REQ-51, REQ-52, REQ-54, DD-16, DD-17, DD-19), keeping all other code unchanged. Var"}
+{"ts": 1795859937.7756789, "artefact": "drift", "version": 81, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859938.0964391, "artefact": "preflight", "version": 39, "agent": "system", "summary": "ok"}
+{"ts": 1795859939.417336, "artefact": "testrun", "version": 39, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795859939.473791, "artefact": "drift", "version": 82, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795859941.472071, "artefact": "deploy", "version": 15, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795860000.203964, "artefact": "code", "version": 37, "agent": "maintainer", "summary": "CH-27: In CLIENT_SHELL_HTML (blockworld_2d/client_shell.py) adjust only the CSS for the picture-based inventory of design v13 (REQ-52, REQ-53, DD-16): .slot .icon becomes a 40x40 canvas without backgr"}
+{"ts": 1795860000.2530491, "artefact": "drift", "version": 83, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860000.568564, "artefact": "preflight", "version": 40, "agent": "system", "summary": "ok"}
+{"ts": 1795860120.663672, "artefact": "testrun", "version": 40, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795860120.771661, "artefact": "drift", "version": 84, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860123.048061, "artefact": "deploy", "version": 16, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795860127.595223, "artefact": "code", "version": 38, "agent": "maintainer", "summary": "CH-28: In CLIENT_UI_JS (blockworld_2d/client_ui.py) implement the UI part of the approved design v13 (REQ-21, REQ-52, REQ-53, REQ-54, DD-16, DD-17). Available from the same script: HOTBAR_ORDER and IT"}
+{"ts": 1795860127.64593, "artefact": "drift", "version": 85, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860127.971673, "artefact": "preflight", "version": 41, "agent": "system", "summary": "ok"}
+{"ts": 1795860129.306176, "artefact": "testrun", "version": 41, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795860129.363607, "artefact": "drift", "version": 86, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860131.356097, "artefact": "deploy", "version": 17, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795860591.432456, "artefact": "design", "version": 15, "agent": "architect", "summary": "Targeted fix: Fixed the unrealized requirement REQ-50 (Generate sand patches). UC-1 (Join world) now lists REQ-50 in requirement_ids and its description states that loading the world generates terrain containing 2-3 sand patches of 6-10 columns, each replacing the grass surface and the top 3 dirt blocks with sand and carrying no trees. No other element changed: WorldGenerator.generate/sand_patches, BlockType.SAND, DD-18 and the GameServer component already covered the behaviour, and SEQ-1 already calls WorldGenerator.generate(seed) during the join, so no sequence, class, relationship, component, connector, deployment node or decision needed editing."}
+{"ts": 1795860591.5133078, "artefact": "drift", "version": 87, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860591.517218, "artefact": "review", "version": 16, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 7 warning(s)."}
+{"ts": 1795860605.6436381, "artefact": "drift", "version": 88, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860635.637834, "artefact": "drift", "version": 89, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860668.27004, "artefact": "drift", "version": 90, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860668.623453, "artefact": "drift", "version": 91, "agent": "maintainer", "summary": "1 items"}
+{"ts": 1795860668.6649442, "artefact": "design", "version": 16, "agent": "maintainer", "summary": "Updated from code: added DayNightCycle.cycle_seconds() to the design"}
+{"ts": 1795860668.8183959, "artefact": "drift", "version": 92, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795860668.833916, "artefact": "code", "version": 39, "agent": "maintainer", "summary": "Re-baselined after code-to-design update"}
+{"ts": 1795860668.8868248, "artefact": "drift", "version": 93, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795860668.8915951, "artefact": "review", "version": 17, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 7 warning(s)."}
+{"ts": 1795860668.965, "artefact": "drift", "version": 94, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795860669.3374422, "artefact": "preflight", "version": 42, "agent": "system", "summary": "ok"}
+{"ts": 1795860670.8065128, "artefact": "testrun", "version": 42, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795860670.86159, "artefact": "drift", "version": 95, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795860673.123074, "artefact": "deploy", "version": 18, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795861060.75147, "artefact": "code", "version": 40, "agent": "maintainer", "summary": "CH-32: Write pytest tests that call the PYTHON classes directly (blockworld_2d.models.DayNightCycle, DayPhase, World, blockworld_2d.services.WorldClock, WorldGenerator, BlockRule, CraftingService) and"}
+{"ts": 1795861060.8007429, "artefact": "drift", "version": 96, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861061.2387772, "artefact": "preflight", "version": 43, "agent": "system", "summary": "ok"}
+{"ts": 1795861062.683449, "artefact": "testrun", "version": 43, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795861062.740139, "artefact": "drift", "version": 97, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861064.830766, "artefact": "deploy", "version": 19, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795861103.599051, "artefact": "proposal", "version": 73, "agent": "tester", "summary": "test_defect: Relax the over-specified assertion in test_hotbar_key_selection to accept any assignment of 9 in the key '0' handler, while still verifying the mapping."}
+{"ts": 1795861103.602837, "artefact": "proposal", "version": 74, "agent": "tester", "summary": "validating"}
+{"ts": 1795861223.9613922, "artefact": "proposal", "version": 75, "agent": "tester", "summary": "validation: blocked"}
+{"ts": 1795861232.302586, "artefact": "preflight", "version": 44, "agent": "system", "summary": "ok"}
+{"ts": 1795861233.904097, "artefact": "testrun", "version": 44, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795861277.699349, "artefact": "code", "version": 41, "agent": "maintainer", "summary": "CH-33: Fix three defective tests in tests/integration/test_ch_32.py (test defects, the application is correct); change nothing else:\n1. test_mine_sand_glass_bricks_yields_matching_item: WorldService h"}
+{"ts": 1795861277.7562912, "artefact": "drift", "version": 98, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861278.161602, "artefact": "preflight", "version": 45, "agent": "system", "summary": "ok"}
+{"ts": 1795861279.652375, "artefact": "testrun", "version": 45, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795861279.7138581, "artefact": "drift", "version": 99, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861281.837147, "artefact": "deploy", "version": 20, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795861635.759309, "artefact": "code", "version": 42, "agent": "maintainer", "summary": "CH-35: Append new unit tests at the end of tests/unit/test_models.py (keep all existing tests unchanged; import DayNightCycle and DayPhase from blockworld_2d.models). Mark each with @pytest.mark.requi"}
+{"ts": 1795861635.812217, "artefact": "drift", "version": 100, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861636.12256, "artefact": "preflight", "version": 46, "agent": "system", "summary": "ok"}
+{"ts": 1795861637.591994, "artefact": "testrun", "version": 46, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795861637.6496599, "artefact": "drift", "version": 101, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861639.743972, "artefact": "deploy", "version": 21, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795861641.6500401, "artefact": "code", "version": 43, "agent": "maintainer", "summary": "CH-36: Append new unit tests at the end of tests/unit/test_services.py (keep all existing tests unchanged; import WorldClock from blockworld_2d.services and DayNightCycle, BlockType from blockworld_2d"}
+{"ts": 1795861641.7040231, "artefact": "drift", "version": 102, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861642.040095, "artefact": "preflight", "version": 47, "agent": "system", "summary": "ok"}
+{"ts": 1795861643.541402, "artefact": "testrun", "version": 47, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795861643.599626, "artefact": "drift", "version": 103, "agent": "maintainer", "summary": "0 items"}
+{"ts": 1795861645.497499, "artefact": "deploy", "version": 22, "agent": "devops", "summary": "validated: Image built, the application started and answered."}

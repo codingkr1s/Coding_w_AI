@@ -1,0 +1,96 @@
+{
+  "spec": {
+    "entrypoint": "blockworld_2d.main:app",
+    "kind": "asgi",
+    "port": 8000,
+    "health_path": "/health",
+    "env_vars": [
+      "BLOCKWORLD_DB",
+      "BLOCKWORLD_SEED"
+    ],
+    "env_defaults": [
+      "BLOCKWORLD_DB=/data/blockworld.db"
+    ],
+    "data_dir": "/data",
+    "smoke_command": ""
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "blockworld_2d/main.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "/health"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "docker build",
+      "status": "passed",
+      "detail": "wingman-showcase-large-blockworld-2d:check"
+    },
+    {
+      "name": "container starts and answers",
+      "status": "passed",
+      "detail": "GET /health -> 200"
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": true,
+  "code_version": 39,
+  "validated": true,
+  "validated_at": 1795860673.114984,
+  "outcome": "Image built, the application started and answered.",
+  "raw": {
+    ".dockerignore": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+    "Dockerfile": "cc18e910b439de4b286d66da7a5cbf3fd8b786481066d6d8069f6ee92df51e3f",
+    "README.md": "47c6067f2f389091a67480c13dfa94ae3ae63faea7bddcff6549db13c2c59791",
+    "blockworld_2d/__init__.py": "04bd582bebf2f6d415844a2e26db9af6dc9636cea40101238797336550a798fd",
+    "blockworld_2d/client_core.py": "e05e9ce8c8d05c35d4cf895be530cb6e5d499d62e48ec029fc1eaf679e99b45c",
+    "blockworld_2d/client_render.py": "8f92d674af0ec31ae6cd3f4a5b06ecd659e74ebe93c96ced2e9b026d820eac86",
+    "blockworld_2d/client_shell.py": "1d64a8c250508a46156ef192b6574b88350f1d14dbab9f0432ec902f99c25f74",
+    "blockworld_2d/client_ui.py": "3801142d303989a12191c7cf0bd1e429f10eb4e6cdf2d57693696740802cfa46",
+    "blockworld_2d/controllers.py": "6ef1d8b60a2dad349e94c7e51bc0760cf0e331ce8dd7394020a472bc955a5ecd",
+    "blockworld_2d/main.py": "a48e69733016a008b6e942955f172a22c7624588e787561c754ce4f6db5c948b",
+    "blockworld_2d/models.py": "161aa66954c14581657d23fba820ec0d4c00d66cfcb53361cbc7547ca65dabee",
+    "blockworld_2d/repositories.py": "5ee3e2305cebee885fe3b23956c223531a88fd474a13c2de975e90c5a62d07a5",
+    "blockworld_2d/services.py": "733bc0740b8143afb7e6ddca5c6018ba67db1aa359e8a2d4dc3d3dd023fd1bbe",
+    "docker-compose.yml": "e702df4cf0d410113b5d541d15a36df93f06d94a5c2d1564da71b5bc120649e4",
+    "requirements.txt": "4d7ec45c114102dc49c0bead0fb6216682cf44597b60412c4143406fb6e42e1f",
+    "run.ps1": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+    "run.sh": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/test_http.py": "4a8c6c0675eaab468df397505b660c3719cea7b6016ea16e2b0bc1eb0f559f5d",
+    "tests/integration/test_websocket.py": "6b16bb558bbc53356f36caa25faad635710cfa4750d55a380a7c9ad3df11fec9",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_models.py": "59cb1958d1d92f3e78b97782e15687127df4ce0f178c4c20a7539ebef214d4e1",
+    "tests/unit/test_repositories.py": "424a1bc52c5bb17db0d65008641e6092afb945c4c58cd404504cf1b9078399b4",
+    "tests/unit/test_services.py": "4ee584617dc203df224ab86bfef52a9107567868842c86f0c3313bde0e7272f5"
+  },
+  "diagnosis": null,
+  "repair_history": []
+}

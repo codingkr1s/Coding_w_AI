@@ -1,0 +1,92 @@
+{
+  "spec": {
+    "entrypoint": "blockworld_2d.main:app",
+    "kind": "asgi",
+    "port": 8000,
+    "health_path": "/health",
+    "env_vars": [
+      "BLOCKWORLD_DB",
+      "BLOCKWORLD_SEED"
+    ],
+    "env_defaults": [
+      "BLOCKWORLD_DB=/data/blockworld.db"
+    ],
+    "data_dir": "/data",
+    "smoke_command": ""
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "blockworld_2d/main.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "/health"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "docker build",
+      "status": "passed",
+      "detail": "wingman-showcase-large-blockworld-2d:check"
+    },
+    {
+      "name": "container starts and answers",
+      "status": "passed",
+      "detail": "GET /health -> 200"
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": true,
+  "code_version": 23,
+  "validated": true,
+  "validated_at": 1795828785.722704,
+  "outcome": "Image built, the application started and answered.",
+  "raw": {
+    ".dockerignore": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+    "Dockerfile": "cc18e910b439de4b286d66da7a5cbf3fd8b786481066d6d8069f6ee92df51e3f",
+    "README.md": "47c6067f2f389091a67480c13dfa94ae3ae63faea7bddcff6549db13c2c59791",
+    "blockworld_2d/__init__.py": "04bd582bebf2f6d415844a2e26db9af6dc9636cea40101238797336550a798fd",
+    "blockworld_2d/controllers.py": "c2821bcf58c070df49f2561c8dd2b1014544af7dba8d0255677c1c17b192eb78",
+    "blockworld_2d/main.py": "a48e69733016a008b6e942955f172a22c7624588e787561c754ce4f6db5c948b",
+    "blockworld_2d/models.py": "c952907723f252f5df64fee0877d4db643bbee6e2f49b42825cefe0455aed5cc",
+    "blockworld_2d/repositories.py": "5ee3e2305cebee885fe3b23956c223531a88fd474a13c2de975e90c5a62d07a5",
+    "blockworld_2d/services.py": "bce143982efdf0c913bd1590d19055905465872360e23efa0b98b10f98d55cef",
+    "docker-compose.yml": "e702df4cf0d410113b5d541d15a36df93f06d94a5c2d1564da71b5bc120649e4",
+    "requirements.txt": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+    "run.ps1": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+    "run.sh": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/test_http.py": "4a8c6c0675eaab468df397505b660c3719cea7b6016ea16e2b0bc1eb0f559f5d",
+    "tests/integration/test_websocket.py": "6b16bb558bbc53356f36caa25faad635710cfa4750d55a380a7c9ad3df11fec9",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_models.py": "e596007718d2faa6ddc0724f2628bbd0269fde5671db732ea1db9b8d55f71bc1",
+    "tests/unit/test_repositories.py": "424a1bc52c5bb17db0d65008641e6092afb945c4c58cd404504cf1b9078399b4",
+    "tests/unit/test_services.py": "2f81f7fe445145043352f16708dea8c3f91917c4688c70b4efb19409bab50054"
+  },
+  "diagnosis": null,
+  "repair_history": []
+}

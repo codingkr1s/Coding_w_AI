@@ -1,0 +1,233 @@
+{
+ "id": "CH-35",
+ "project_id": "showcase-large-blockworld-2d",
+ "kind": "edit",
+ "status": "completed",
+ "request": "Append new unit tests at the end of tests/unit/test_models.py (keep all existing tests unchanged; import DayNightCycle and DayPhase from blockworld_2d.models). Mark each with @pytest.mark.requirement(...) like the existing tests.\n- REQ-44: DayNightCycle().cycle_seconds == 270; phase_at gives DAY at 0 and 149.9, SUNSET at 150 and 179.9, NIGHT at 180 and 239.9, SUNRISE at 240 and 269.9, and DAY again at 270 and 300 (wraps).\n- REQ-45: sun_position(75)[1] > 0 (above the horizon at midday) and sun_position(210)[1] < 0 (below at night); moon_position(210)[1] > 0 and moon_position(75)[1] < 0; stars_visible(210) is True and stars_visible(75) is False.\n- REQ-46: sky_color(75) == (110, 170, 235) and sky_color(210) == (12, 18, 45); across sunset the colour changes gradually: for t in 150..180 in 1-second steps, no channel jumps by more than 40 between consecutive seconds.\n- REQ-47: night_darkening(75) == 1.0, night_darkening(210) == 0.35, 0.35 < night_darkening(165) < 1.0, and night_darkening is never below 0.35 for t in range(0, 270).\n- REQ-54: World.ground_surface_y ignores trees: build a small World(width=3, height=8) whose grid column 1 has LEAVES at row 1, WOOD at rows 2-3, GRASS at row 4 and DIRT/STONE below; ground_surface_y(1) == 4; a column with SAND on top at row 5 returns 5; an all-AIR column returns height - 1; x out of bounds returns height - 1.",
+ "created_at": 1795861559.099391,
+ "updated_at": 1795861639.7453,
+ "base_versions": {
+  "requirements": 8,
+  "design": 16,
+  "code": 41
+ },
+ "understanding": "A direct edit of tests/unit/test_models.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [],
+ "affected_files": [
+  "tests/unit/test_models.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "tests/unit/test_models.py",
+   "content": "import pytest\nfrom blockworld_2d.models import (\n    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult,\n    DayNightCycle, DayPhase\n)\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_position_distance_to():\n    p1 = Position(0.0, 0.0)\n    p2 = Position(3.0, 4.0)\n    assert p1.distance_to(p2) == 5.0\n\n@pytest.mark.requirement(\"REQ-20\")\n@pytest.mark.criterion(\"REQ-20\", 4)\ndef test_position_block_cell():\n    p = Position(3.0, 4.0)\n    assert p.block_cell() == (3, 4)\n\n@pytest.mark.requirement(\"REQ-41\")\n@pytest.mark.criterion(\"REQ-41\", 1)\ndef test_world_block_at_out_of_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.block_at(-1, 0) == BlockType.AIR\n    assert world.block_at(10, 0) == BlockType.AIR\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_world_set_block():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    world.set_block(2, 3, BlockType.STONE)\n    assert world.block_at(2, 3) == BlockType.STONE\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_world_in_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.in_bounds(0, 0) is True\n    assert world.in_bounds(9, 9) is True\n    assert world.in_bounds(-1, 0) is False\n    assert world.in_bounds(10, 0) is False\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_world_is_solid_at():\n    grid = [[BlockType.AIR]*10 for _ in range(10)]\n    grid[5][5] = BlockType.STONE\n    world = World(width=10, height=10, seed=0, grid=grid)\n    assert world.is_solid_at(5, 5) is True\n    assert world.is_solid_at(0, 0) is False\n\n@pytest.mark.requirement(\"REQ-31\")\n@pytest.mark.criterion(\"REQ-31\", 2)\ndef test_world_spawn_position():\n    grid = [[BlockType.AIR]*10 for _ in range(20)]\n    for x in range(10):\n        grid[10][x] = BlockType.GRASS\n        for y in range(11, 20):\n            grid[y][x] = BlockType.STONE\n    world = World(width=10, height=20, seed=0, grid=grid)\n    pos = world.spawn_position()\n    assert pos.x == 5.0\n    assert world.block_at(int(pos.x), int(pos.y)) == BlockType.AIR\n    assert world.is_solid_at(int(pos.x), int(pos.y)+1) is True\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_inventory_count_add_remove():\n    inv = Inventory()\n    assert inv.count(ItemType.DIRT) == 0\n    inv.add(ItemType.DIRT, 5)\n    assert inv.count(ItemType.DIRT) == 5\n    assert inv.remove(ItemType.DIRT, 3) is True\n    assert inv.count(ItemType.DIRT) == 2\n    assert inv.remove(ItemType.DIRT, 3) is False\n    assert inv.count(ItemType.DIRT) == 2\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_inventory_has():\n    inv = Inventory({ItemType.DIRT: 5, ItemType.STONE: 2})\n    assert inv.has({ItemType.DIRT: 3}) is True\n    assert inv.has({ItemType.DIRT: 6}) is False\n    assert inv.has({ItemType.DIRT: 3, ItemType.STONE: 2}) is True\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_inventory_to_dict():\n    inv = Inventory({ItemType.DIRT: 5})\n    assert inv.to_dict() == {\"dirt\": 5}\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_player_collect_consume():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.inventory.count(ItemType.DIRT) == 3\n    assert p.consume(ItemType.DIRT, 2) is True\n    assert p.inventory.count(ItemType.DIRT) == 1\n    assert p.consume(ItemType.DIRT, 2) is False\n    assert p.inventory.count(ItemType.DIRT) == 1\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_player_has_items():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.has_items({ItemType.DIRT: 2}) is True\n    assert p.has_items({ItemType.DIRT: 4}) is False\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_player_snapshot():\n    p = Player(\"Alex\", Position(1.0, 2.0))\n    p.collect(ItemType.DIRT, 3)\n    snap = p.snapshot()\n    assert snap[\"name\"] == \"Alex\"\n    assert snap[\"position\"][\"x\"] == 1.0\n    assert snap[\"position\"][\"y\"] == 2.0\n    assert snap[\"inventory\"] == {\"dirt\": 3}\n    assert snap[\"connected\"] is True\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_hotbar_item_for_slot():\n    hb = Hotbar()\n    assert hb.item_for_slot(0) == ItemType.DIRT\n    assert hb.item_for_slot(1) == ItemType.STONE\n    assert hb.item_for_slot(2) == ItemType.WOOD\n    assert hb.item_for_slot(3) == ItemType.PLANKS\n    assert hb.item_for_slot(4) == ItemType.WORKBENCH\n    assert hb.item_for_slot(5) == ItemType.TORCH\n    assert hb.item_for_slot(6) == ItemType.BRICKS\n    assert hb.item_for_slot(7) == ItemType.GLASS\n    assert hb.item_for_slot(8) == ItemType.SAND\n    assert hb.item_for_slot(9) == ItemType.LEAVES\n    assert hb.item_for_slot(10) is None\n    assert hb.item_for_slot(-1) is None\n\n@pytest.mark.requirement(\"REQ-33\")\n@pytest.mark.criterion(\"REQ-33\", 1)\ndef test_action_result():\n    ar = ActionResult(True, \"ok\", None)\n    assert ar.ok is True\n    assert ar.message == \"ok\"\n    assert ar.player is None\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_recipe():\n    r = Recipe(recipe_id=\"test\", inputs={ItemType.WOOD: 1}, output=ItemType.PLANKS, output_count=4)\n    assert r.recipe_id == \"test\"\n    assert r.inputs == {ItemType.WOOD: 1}\n    assert r.output == ItemType.PLANKS\n    assert r.output_count == 4\n\n@pytest.mark.requirement(\"REQ-44\")\n@pytest.mark.criterion(\"REQ-44\", 1)\ndef test_daynight_cycle_seconds():\n    assert DayNightCycle().cycle_seconds == 270\n\n@pytest.mark.requirement(\"REQ-44\")\n@pytest.mark.criterion(\"REQ-44\", 1)\ndef test_daynight_phase_at():\n    c = DayNightCycle()\n    assert c.phase_at(0) == DayPhase.DAY\n    assert c.phase_at(149.9) == DayPhase.DAY\n    assert c.phase_at(150) == DayPhase.SUNSET\n    assert c.phase_at(179.9) == DayPhase.SUNSET\n    assert c.phase_at(180) == DayPhase.NIGHT\n    assert c.phase_at(239.9) == DayPhase.NIGHT\n    assert c.phase_at(240) == DayPhase.SUNRISE\n    assert c.phase_at(269.9) == DayPhase.SUNRISE\n    assert c.phase_at(270) == DayPhase.DAY\n    assert c.phase_at(300) == DayPhase.DAY\n\n@pytest.mark.requirement(\"REQ-45\")\n@pytest.mark.criterion(\"REQ-45\", 1)\ndef test_daynight_sun_moon_stars():\n    c = DayNightCycle()\n    assert c.sun_position(75)[1] > 0\n    assert c.sun_position(210)[1] < 0\n    assert c.moon_position(210)[1] > 0\n    assert c.moon_position(75)[1] < 0\n    assert c.stars_visible(210) is True\n    assert c.stars_visible(75) is False\n\n@pytest.mark.requirement(\"REQ-46\")\n@pytest.mark.criterion(\"REQ-46\", 1)\ndef test_daynight_sky_color():\n    c = DayNightCycle()\n    assert c.sky_color(75) == (110, 170, 235)\n    assert c.sky_color(210) == (12, 18, 45)\n\n@pytest.mark.requirement(\"REQ-46\")\n@pytest.mark.criterion(\"REQ-46\", 1)\ndef test_daynight_sky_color_gradual_sunset():\n    c = DayNightCycle()\n    prev = c.sky_color(150)\n    for t in range(151, 181):\n        cur = c.sky_color(t)\n        for a, b in zip(prev, cur):\n            assert abs(a - b) <= 40\n        prev = cur\n\n@pytest.mark.requirement(\"REQ-47\")\n@pytest.mark.criterion(\"REQ-47\", 1)\ndef test_daynight_night_darkening():\n    c = DayNightCycle()\n    assert c.night_darkening(75) == 1.0\n    assert c.night_darkening(210) == 0.35\n    assert 0.35 < c.night_darkening(165) < 1.0\n    for t in range(0, 270):\n        assert c.night_darkening(t) >= 0.35\n\n@pytest.mark.requirement(\"REQ-54\")\n@pytest.mark.criterion(\"REQ-54\", 1)\ndef test_world_ground_surface_y_ignores_trees():\n    grid = [[BlockType.AIR] * 3 for _ in range(8)]\n    # column 1: tree on top, ground surface at row 4\n    grid[1][1] = BlockType.LEAVES\n    grid[2][1] = BlockType.WOOD\n    grid[3][1] = BlockType.WOOD\n    grid[4][1] = BlockType.GRASS\n    grid[5][1] = BlockType.DIRT\n    grid[6][1] = BlockType.STONE\n    grid[7][1] = BlockType.STONE\n    # column 0: sand on top at row 5\n    grid[5][0] = BlockType.SAND\n    grid[6][0] = BlockType.DIRT\n    grid[7][0] = BlockType.STONE\n    # column 2: all air\n    world = World(width=3, height=8, seed=0, grid=grid)\n    assert world.ground_surface_y(1) == 4\n    assert world.ground_surface_y(0) == 5\n    assert world.ground_surface_y(2) == 7\n    assert world.ground_surface_y(-1) == 7\n    assert world.ground_surface_y(3) == 7\n",
+   "diff": "--- a/tests/unit/test_models.py\n+++ b/tests/unit/test_models.py\n@@ -1,5 +1,6 @@\n import pytest\n from blockworld_2d.models import (\n-    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult\n+    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult,\n+    DayNightCycle, DayPhase\n )\n \n@@ -153,2 +154,85 @@\n     assert r.output == ItemType.PLANKS\n     assert r.output_count == 4\n+\n+@pytest.mark.requirement(\"REQ-44\")\n+@pytest.mark.criterion(\"REQ-44\", 1)\n+def test_daynight_cycle_seconds():\n+    assert DayNightCycle().cycle_seconds == 270\n+\n+@pytest.mark.requirement(\"REQ-44\")\n+@pytest.mark.criterion(\"REQ-44\", 1)\n+def test_daynight_phase_at():\n+    c = DayNightCycle()\n+    assert c.phase_at(0) == DayPhase.DAY\n+    assert c.phase_at(149.9) == DayPhase.DAY\n+    assert c.phase_at(150) == DayPhase.SUNSET\n+    assert c.phase_at(179.9) == DayPhase.SUNSET\n+    assert c.phase_at(180) == DayPhase.NIGHT\n+    assert c.phase_at(239.9) == DayPhase.NIGHT\n+    assert c.phase_at(240) == DayPhase.SUNRISE\n+    assert c.phase_at(269.9) == DayPhase.SUNRISE\n+    assert c.phase_at(270) == DayPhase.DAY\n+    assert c.phase_at(300) == DayPhase.DAY\n+\n+@pytest.mark.requirement(\"REQ-45\")\n+@pytest.mark.criterion(\"REQ-45\", 1)\n+def test_daynight_sun_moon_stars():\n+    c = DayNightCycle()\n+    assert c.sun_position(75)[1] > 0\n+    assert c.sun_position(210)[1] < 0\n+    assert c.moon_position(210)[1] > 0\n+    assert c.moon_position(75)[1] < 0\n+    assert c.stars_visible(210) is True\n+    assert c.stars_visible(75) is False\n+\n+@pytest.mark.requirement(\"REQ-46\")\n+@pytest.mark.criterion(\"REQ-46\", 1)\n+def test_daynight_sky_color():\n+    c = DayNightCycle()\n+    assert c.sky_color(75) == (110, 170, 235)\n+    assert c.sky_color(210) == (12, 18, 45)\n+\n+@pytest.mark.requirement(\"REQ-46\")\n+@pytest.mark.criterion(\"REQ-46\", 1)\n+def test_daynight_sky_color_gradual_sunset():\n+    c = DayNightCycle()\n+    prev = c.sky_color(150)\n+    for t in range(151, 181):\n+        cur = c.sky_color(t)\n+        for a, b in zip(prev, cur):\n+            assert abs(a - b) <= 40\n+        prev = cur\n+\n+@pytest.mark.requirement(\"REQ-47\")\n+@pytest.mark.criterion(\"REQ-47\", 1)\n+def test_daynight_night_darkening():\n+    c = DayNightCycle()\n+    assert c.night_darkening(75) == 1.0\n+    assert c.night_darkening(210) == 0.35\n+    assert 0.35 < c.night_darkening(165) < 1.0\n+    for t in range(0, 270):\n+        assert c.night_darkening(t) >= 0.35\n+\n+@pytest.mark.requirement(\"REQ-54\")\n+@pytest.mark.criterion(\"REQ-54\", 1)\n+def test_world_ground_surface_y_ignores_trees():\n+    grid = [[BlockType.AIR] * 3 for _ in range(8)]\n+    # column 1: tree on top, ground surface at row 4\n+    grid[1][1] = BlockType.LEAVES\n+    grid[2][1] = BlockType.WOOD\n+    grid[3][1] = BlockType.WOOD\n+    grid[4][1] = BlockType.GRASS\n+    grid[5][1] = BlockType.DIRT\n+    grid[6][1] = BlockType.STONE\n+    grid[7][1] = BlockType.STONE\n+    # column 0: sand on top at row 5\n+    grid[5][0] = BlockType.SAND\n+    grid[6][0] = BlockType.DIRT\n+    grid[7][0] = BlockType.STONE\n+    # column 2: all air\n+    world = World(width=3, height=8, seed=0, grid=grid)\n+    assert world.ground_surface_y(1) == 4\n+    assert world.ground_surface_y(0) == 5\n+    assert world.ground_surface_y(2) == 7\n+    assert world.ground_surface_y(-1) == 7\n+    assert world.ground_surface_y(3) == 7\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "59cb1958d1d92f3e78b97782e15687127df4ce0f178c4c20a7539ebef214d4e1",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "tests/unit/test_models.py",
+   "content": "import pytest\nfrom blockworld_2d.models import (\n    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult,\n    DayNightCycle, DayPhase\n)\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_position_distance_to():\n    p1 = Position(0.0, 0.0)\n    p2 = Position(3.0, 4.0)\n    assert p1.distance_to(p2) == 5.0\n\n@pytest.mark.requirement(\"REQ-20\")\n@pytest.mark.criterion(\"REQ-20\", 4)\ndef test_position_block_cell():\n    p = Position(3.0, 4.0)\n    assert p.block_cell() == (3, 4)\n\n@pytest.mark.requirement(\"REQ-41\")\n@pytest.mark.criterion(\"REQ-41\", 1)\ndef test_world_block_at_out_of_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.block_at(-1, 0) == BlockType.AIR\n    assert world.block_at(10, 0) == BlockType.AIR\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_world_set_block():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    world.set_block(2, 3, BlockType.STONE)\n    assert world.block_at(2, 3) == BlockType.STONE\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_world_in_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.in_bounds(0, 0) is True\n    assert world.in_bounds(9, 9) is True\n    assert world.in_bounds(-1, 0) is False\n    assert world.in_bounds(10, 0) is False\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_world_is_solid_at():\n    grid = [[BlockType.AIR]*10 for _ in range(10)]\n    grid[5][5] = BlockType.STONE\n    world = World(width=10, height=10, seed=0, grid=grid)\n    assert world.is_solid_at(5, 5) is True\n    assert world.is_solid_at(0, 0) is False\n\n@pytest.mark.requirement(\"REQ-31\")\n@pytest.mark.criterion(\"REQ-31\", 2)\ndef test_world_spawn_position():\n    grid = [[BlockType.AIR]*10 for _ in range(20)]\n    for x in range(10):\n        grid[10][x] = BlockType.GRASS\n        for y in range(11, 20):\n            grid[y][x] = BlockType.STONE\n    world = World(width=10, height=20, seed=0, grid=grid)\n    pos = world.spawn_position()\n    assert pos.x == 5.0\n    assert world.block_at(int(pos.x), int(pos.y)) == BlockType.AIR\n    assert world.is_solid_at(int(pos.x), int(pos.y)+1) is True\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_inventory_count_add_remove():\n    inv = Inventory()\n    assert inv.count(ItemType.DIRT) == 0\n    inv.add(ItemType.DIRT, 5)\n    assert inv.count(ItemType.DIRT) == 5\n    assert inv.remove(ItemType.DIRT, 3) is True\n    assert inv.count(ItemType.DIRT) == 2\n    assert inv.remove(ItemType.DIRT, 3) is False\n    assert inv.count(ItemType.DIRT) == 2\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_inventory_has():\n    inv = Inventory({ItemType.DIRT: 5, ItemType.STONE: 2})\n    assert inv.has({ItemType.DIRT: 3}) is True\n    assert inv.has({ItemType.DIRT: 6}) is False\n    assert inv.has({ItemType.DIRT: 3, ItemType.STONE: 2}) is True\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_inventory_to_dict():\n    inv = Inventory({ItemType.DIRT: 5})\n    assert inv.to_dict() == {\"dirt\": 5}\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_player_collect_consume():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.inventory.count(ItemType.DIRT) == 3\n    assert p.consume(ItemType.DIRT, 2) is True\n    assert p.inventory.count(ItemType.DIRT) == 1\n    assert p.consume(ItemType.DIRT, 2) is False\n    assert p.inventory.count(ItemType.DIRT) == 1\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_player_has_items():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.has_items({ItemType.DIRT: 2}) is True\n    assert p.has_items({ItemType.DIRT: 4}) is False\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_player_snapshot():\n    p = Player(\"Alex\", Position(1.0, 2.0))\n    p.collect(ItemType.DIRT, 3)\n    snap = p.snapshot()\n    assert snap[\"name\"] == \"Alex\"\n    assert snap[\"position\"][\"x\"] == 1.0\n    assert snap[\"position\"][\"y\"] == 2.0\n    assert snap[\"inventory\"] == {\"dirt\": 3}\n    assert snap[\"connected\"] is True\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_hotbar_item_for_slot():\n    hb = Hotbar()\n    assert hb.item_for_slot(0) == ItemType.DIRT\n    assert hb.item_for_slot(1) == ItemType.STONE\n    assert hb.item_for_slot(2) == ItemType.WOOD\n    assert hb.item_for_slot(3) == ItemType.PLANKS\n    assert hb.item_for_slot(4) == ItemType.WORKBENCH\n    assert hb.item_for_slot(5) == ItemType.TORCH\n    assert hb.item_for_slot(6) == ItemType.BRICKS\n    assert hb.item_for_slot(7) == ItemType.GLASS\n    assert hb.item_for_slot(8) == ItemType.SAND\n    assert hb.item_for_slot(9) == ItemType.LEAVES\n    assert hb.item_for_slot(10) is None\n    assert hb.item_for_slot(-1) is None\n\n@pytest.mark.requirement(\"REQ-33\")\n@pytest.mark.criterion(\"REQ-33\", 1)\ndef test_action_result():\n    ar = ActionResult(True, \"ok\", None)\n    assert ar.ok is True\n    assert ar.message == \"ok\"\n    assert ar.player is None\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_recipe():\n    r = Recipe(recipe_id=\"test\", inputs={ItemType.WOOD: 1}, output=ItemType.PLANKS, output_count=4)\n    assert r.recipe_id == \"test\"\n    assert r.inputs == {ItemType.WOOD: 1}\n    assert r.output == ItemType.PLANKS\n    assert r.output_count == 4\n\n@pytest.mark.requirement(\"REQ-44\")\n@pytest.mark.criterion(\"REQ-44\", 1)\ndef test_daynight_cycle_seconds():\n    assert DayNightCycle().cycle_seconds == 270\n\n@pytest.mark.requirement(\"REQ-44\")\n@pytest.mark.criterion(\"REQ-44\", 1)\ndef test_daynight_phase_at():\n    c = DayNightCycle()\n    assert c.phase_at(0) == DayPhase.DAY\n    assert c.phase_at(149.9) == DayPhase.DAY\n    assert c.phase_at(150) == DayPhase.SUNSET\n    assert c.phase_at(179.9) == DayPhase.SUNSET\n    assert c.phase_at(180) == DayPhase.NIGHT\n    assert c.phase_at(239.9) == DayPhase.NIGHT\n    assert c.phase_at(240) == DayPhase.SUNRISE\n    assert c.phase_at(269.9) == DayPhase.SUNRISE\n    assert c.phase_at(270) == DayPhase.DAY\n    assert c.phase_at(300) == DayPhase.DAY\n\n@pytest.mark.requirement(\"REQ-45\")\n@pytest.mark.criterion(\"REQ-45\", 1)\ndef test_daynight_sun_moon_stars():\n    c = DayNightCycle()\n    assert c.sun_position(75)[1] > 0\n    assert c.sun_position(210)[1] < 0\n    assert c.moon_position(210)[1] > 0\n    assert c.moon_position(75)[1] < 0\n    assert c.stars_visible(210) is True\n    assert c.stars_visible(75) is False\n\n@pytest.mark.requirement(\"REQ-46\")\n@pytest.mark.criterion(\"REQ-46\", 1)\ndef test_daynight_sky_color():\n    c = DayNightCycle()\n    assert c.sky_color(75) == (110, 170, 235)\n    assert c.sky_color(210) == (12, 18, 45)\n\n@pytest.mark.requirement(\"REQ-46\")\n@pytest.mark.criterion(\"REQ-46\", 1)\ndef test_daynight_sky_color_gradual_sunset():\n    c = DayNightCycle()\n    prev = c.sky_color(150)\n    for t in range(151, 181):\n        cur = c.sky_color(t)\n        for a, b in zip(prev, cur):\n            assert abs(a - b) <= 40\n        prev = cur\n\n@pytest.mark.requirement(\"REQ-47\")\n@pytest.mark.criterion(\"REQ-47\", 1)\ndef test_daynight_night_darkening():\n    c = DayNightCycle()\n    assert c.night_darkening(75) == 1.0\n    assert c.night_darkening(210) == 0.35\n    assert 0.35 < c.night_darkening(165) < 1.0\n    for t in range(0, 270):\n        assert c.night_darkening(t) >= 0.35\n\n@pytest.mark.requirement(\"REQ-54\")\n@pytest.mark.criterion(\"REQ-54\", 1)\ndef test_world_ground_surface_y_ignores_trees():\n    grid = [[BlockType.AIR] * 3 for _ in range(8)]\n    # column 1: tree on top, ground surface at row 4\n    grid[1][1] = BlockType.LEAVES\n    grid[2][1] = BlockType.WOOD\n    grid[3][1] = BlockType.WOOD\n    grid[4][1] = BlockType.GRASS\n    grid[5][1] = BlockType.DIRT\n    grid[6][1] = BlockType.STONE\n    grid[7][1] = BlockType.STONE\n    # column 0: sand on top at row 5\n    grid[5][0] = BlockType.SAND\n    grid[6][0] = BlockType.DIRT\n    grid[7][0] = BlockType.STONE\n    # column 2: all air\n    world = World(width=3, height=8, seed=0, grid=grid)\n    assert world.ground_surface_y(1) == 4\n    assert world.ground_surface_y(0) == 5\n    assert world.ground_surface_y(2) == 7\n    assert world.ground_surface_y(-1) == 7\n    assert world.ground_surface_y(3) == 7\n",
+   "diff": "--- a/tests/unit/test_models.py\n+++ b/tests/unit/test_models.py\n@@ -1,5 +1,6 @@\n import pytest\n from blockworld_2d.models import (\n-    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult\n+    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult,\n+    DayNightCycle, DayPhase\n )\n \n@@ -153,2 +154,85 @@\n     assert r.output == ItemType.PLANKS\n     assert r.output_count == 4\n+\n+@pytest.mark.requirement(\"REQ-44\")\n+@pytest.mark.criterion(\"REQ-44\", 1)\n+def test_daynight_cycle_seconds():\n+    assert DayNightCycle().cycle_seconds == 270\n+\n+@pytest.mark.requirement(\"REQ-44\")\n+@pytest.mark.criterion(\"REQ-44\", 1)\n+def test_daynight_phase_at():\n+    c = DayNightCycle()\n+    assert c.phase_at(0) == DayPhase.DAY\n+    assert c.phase_at(149.9) == DayPhase.DAY\n+    assert c.phase_at(150) == DayPhase.SUNSET\n+    assert c.phase_at(179.9) == DayPhase.SUNSET\n+    assert c.phase_at(180) == DayPhase.NIGHT\n+    assert c.phase_at(239.9) == DayPhase.NIGHT\n+    assert c.phase_at(240) == DayPhase.SUNRISE\n+    assert c.phase_at(269.9) == DayPhase.SUNRISE\n+    assert c.phase_at(270) == DayPhase.DAY\n+    assert c.phase_at(300) == DayPhase.DAY\n+\n+@pytest.mark.requirement(\"REQ-45\")\n+@pytest.mark.criterion(\"REQ-45\", 1)\n+def test_daynight_sun_moon_stars():\n+    c = DayNightCycle()\n+    assert c.sun_position(75)[1] > 0\n+    assert c.sun_position(210)[1] < 0\n+    assert c.moon_position(210)[1] > 0\n+    assert c.moon_position(75)[1] < 0\n+    assert c.stars_visible(210) is True\n+    assert c.stars_visible(75) is False\n+\n+@pytest.mark.requirement(\"REQ-46\")\n+@pytest.mark.criterion(\"REQ-46\", 1)\n+def test_daynight_sky_color():\n+    c = DayNightCycle()\n+    assert c.sky_color(75) == (110, 170, 235)\n+    assert c.sky_color(210) == (12, 18, 45)\n+\n+@pytest.mark.requirement(\"REQ-46\")\n+@pytest.mark.criterion(\"REQ-46\", 1)\n+def test_daynight_sky_color_gradual_sunset():\n+    c = DayNightCycle()\n+    prev = c.sky_color(150)\n+    for t in range(151, 181):\n+        cur = c.sky_color(t)\n+        for a, b in zip(prev, cur):\n+            assert abs(a - b) <= 40\n+        prev = cur\n+\n+@pytest.mark.requirement(\"REQ-47\")\n+@pytest.mark.criterion(\"REQ-47\", 1)\n+def test_daynight_night_darkening():\n+    c = DayNightCycle()\n+    assert c.night_darkening(75) == 1.0\n+    assert c.night_darkening(210) == 0.35\n+    assert 0.35 < c.night_darkening(165) < 1.0\n+    for t in range(0, 270):\n+        assert c.night_darkening(t) >= 0.35\n+\n+@pytest.mark.requirement(\"REQ-54\")\n+@pytest.mark.criterion(\"REQ-54\", 1)\n+def test_world_ground_surface_y_ignores_trees():\n+    grid = [[BlockType.AIR] * 3 for _ in range(8)]\n+    # column 1: tree on top, ground surface at row 4\n+    grid[1][1] = BlockType.LEAVES\n+    grid[2][1] = BlockType.WOOD\n+    grid[3][1] = BlockType.WOOD\n+    grid[4][1] = BlockType.GRASS\n+    grid[5][1] = BlockType.DIRT\n+    grid[6][1] = BlockType.STONE\n+    grid[7][1] = BlockType.STONE\n+    # column 0: sand on top at row 5\n+    grid[5][0] = BlockType.SAND\n+    grid[6][0] = BlockType.DIRT\n+    grid[7][0] = BlockType.STONE\n+    # column 2: all air\n+    world = World(width=3, height=8, seed=0, grid=grid)\n+    assert world.ground_surface_y(1) == 4\n+    assert world.ground_surface_y(0) == 5\n+    assert world.ground_surface_y(2) == 7\n+    assert world.ground_surface_y(-1) == 7\n+    assert world.ground_surface_y(3) == 7\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "59cb1958d1d92f3e78b97782e15687127df4ce0f178c4c20a7539ebef214d4e1",
+   "category": "tests",
+   "summary": "test code changed",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "baseline_failures": [],
+ "tests_written": false,
+ "code_base_version": 41,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795861637.650303,
+  "code_version": 42,
+  "tests_ran": true,
+  "runner": "docker",
+  "passed": 97,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 0,
+  "deployment": "validated",
+  "files_checked": [
+   "tests/unit/test_models.py"
+  ],
+  "files_mismatch": [],
+  "note": "",
+  "evidence": "executed",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795861559.0994391,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "Append new unit tests at the end of tests/unit/test_models.py (keep all existing tests unchanged; import DayNightCycle and DayPhase from blockworld_2d.models). Mark each with @pytest.mark.requirement(...) like the existing tests.\n- REQ-44: DayNightCycle().cycle_seconds == 270; phase_at gives DAY at 0 and 149.9, SUNSET at 150 and 179.9, NIGHT at 180 and 239.9, SUNRISE at 240 and 269.9, and DAY again at 270 and 300 (wraps).\n- REQ-45: sun_position(75)[1] > 0 (above the horizon at midday) and sun_po",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861559.1019719,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861559.105591,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861578.640202,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861578.694604,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 0 direct, 0 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795861578.694782,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861635.738726,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861635.813083,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861635.8138702,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861637.650558,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: tests/unit/test_models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861637.6532412,
+   "actor": "tool:pytest",
+   "action": "Tests: 97 passed, 0 failing",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861637.653246,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861639.744765,
+   "actor": "tool:docker",
+   "action": "Rebuilt and started the container for the new code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795861639.745295,
+   "actor": "system",
+   "action": "File edit applied",
+   "detail": "The changed lines were verified on disk. The tests ran after the edit: 97 passed. The deployment was revalidated.",
+   "status": "ok"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 8,
+   "design": 16,
+   "review": 17,
+   "code": 41,
+   "drift": 99,
+   "preflight": 45,
+   "testrun": 45,
+   "proposal": 75,
+   "deploy": 20,
+   "mutation": 2
+  },
+  "approved_versions": {
+   "requirements": 8,
+   "design": 16,
+   "code": 41,
+   "tests": 45,
+   "deploy": 5
+  },
+  "files": {
+   "tests/unit/test_models.py": "import pytest\nfrom blockworld_2d.models import (\n    BlockType, ItemType, Position, World, Inventory, Player, Recipe, Hotbar, ActionResult\n)\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_position_distance_to():\n    p1 = Position(0.0, 0.0)\n    p2 = Position(3.0, 4.0)\n    assert p1.distance_to(p2) == 5.0\n\n@pytest.mark.requirement(\"REQ-20\")\n@pytest.mark.criterion(\"REQ-20\", 4)\ndef test_position_block_cell():\n    p = Position(3.0, 4.0)\n    assert p.block_cell() == (3, 4)\n\n@pytest.mark.requirement(\"REQ-41\")\n@pytest.mark.criterion(\"REQ-41\", 1)\ndef test_world_block_at_out_of_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.block_at(-1, 0) == BlockType.AIR\n    assert world.block_at(10, 0) == BlockType.AIR\n\n@pytest.mark.requirement(\"REQ-29\")\n@pytest.mark.criterion(\"REQ-29\", 1)\ndef test_world_set_block():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    world.set_block(2, 3, BlockType.STONE)\n    assert world.block_at(2, 3) == BlockType.STONE\n\n@pytest.mark.requirement(\"REQ-14\")\n@pytest.mark.criterion(\"REQ-14\", 2)\ndef test_world_in_bounds():\n    world = World(width=10, height=10, seed=0, grid=[[BlockType.AIR]*10 for _ in range(10)])\n    assert world.in_bounds(0, 0) is True\n    assert world.in_bounds(9, 9) is True\n    assert world.in_bounds(-1, 0) is False\n    assert world.in_bounds(10, 0) is False\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_world_is_solid_at():\n    grid = [[BlockType.AIR]*10 for _ in range(10)]\n    grid[5][5] = BlockType.STONE\n    world = World(width=10, height=10, seed=0, grid=grid)\n    assert world.is_solid_at(5, 5) is True\n    assert world.is_solid_at(0, 0) is False\n\n@pytest.mark.requirement(\"REQ-31\")\n@pytest.mark.criterion(\"REQ-31\", 2)\ndef test_world_spawn_position():\n    grid = [[BlockType.AIR]*10 for _ in range(20)]\n    for x in range(10):\n        grid[10][x] = BlockType.GRASS\n        for y in range(11, 20):\n            grid[y][x] = BlockType.STONE\n    world = World(width=10, height=20, seed=0, grid=grid)\n    pos = world.spawn_position()\n    assert pos.x == 5.0\n    assert world.block_at(int(pos.x), int(pos.y)) == BlockType.AIR\n    assert world.is_solid_at(int(pos.x), int(pos.y)+1) is True\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_inventory_count_add_remove():\n    inv = Inventory()\n    assert inv.count(ItemType.DIRT) == 0\n    inv.add(ItemType.DIRT, 5)\n    assert inv.count(ItemType.DIRT) == 5\n    assert inv.remove(ItemType.DIRT, 3) is True\n    assert inv.count(ItemType.DIRT) == 2\n    assert inv.remove(ItemType.DIRT, 3) is False\n    assert inv.count(ItemType.DIRT) == 2\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_inventory_has():\n    inv = Inventory({ItemType.DIRT: 5, ItemType.STONE: 2})\n    assert inv.has({ItemType.DIRT: 3}) is True\n    assert inv.has({ItemType.DIRT: 6}) is False\n    assert inv.has({ItemType.DIRT: 3, ItemType.STONE: 2}) is True\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_inventory_to_dict():\n    inv = Inventory({ItemType.DIRT: 5})\n    assert inv.to_dict() == {\"dirt\": 5}\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_player_collect_consume():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.inventory.count(ItemType.DIRT) == 3\n    assert p.consume(ItemType.DIRT, 2) is True\n    assert p.inventory.count(ItemType.DIRT) == 1\n    assert p.consume(ItemType.DIRT, 2) is False\n    assert p.inventory.count(ItemType.DIRT) == 1\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_player_has_items():\n    p = Player(\"Alex\", Position(0,0))\n    p.collect(ItemType.DIRT, 3)\n    assert p.has_items({ItemType.DIRT: 2}) is True\n    assert p.has_items({ItemType.DIRT: 4}) is False\n\n@pytest.mark.requirement(\"REQ-28\")\n@pytest.mark.criterion(\"REQ-28\", 1)\ndef test_player_snapshot():\n    p = Player(\"Alex\", Position(1.0, 2.0))\n    p.collect(ItemType.DIRT, 3)\n    snap = p.snapshot()\n    assert snap[\"name\"] == \"Alex\"\n    assert snap[\"position\"][\"x\"] == 1.0\n    assert snap[\"position\"][\"y\"] == 2.0\n    assert snap[\"inventory\"] == {\"dirt\": 3}\n    assert snap[\"connected\"] is True\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_hotbar_item_for_slot():\n    hb = Hotbar()\n    assert hb.item_for_slot(0) == ItemType.DIRT\n    assert hb.item_for_slot(1) == ItemType.STONE\n    assert hb.item_for_slot(2) == ItemType.WOOD\n    assert hb.item_for_slot(3) == ItemType.PLANKS\n    assert hb.item_for_slot(4) == ItemType.WORKBENCH\n    assert hb.item_for_slot(5) == ItemType.TORCH\n    assert hb.item_for_slot(6) == ItemType.BRICKS\n    assert hb.item_for_slot(7) == ItemType.GLASS\n    assert hb.item_for_slot(8) == ItemType.SAND\n    assert hb.item_for_slot(9) == ItemType.LEAVES\n    assert hb.item_for_slot(10) is None\n    assert hb.item_for_slot(-1) is None\n\n@pytest.mark.requirement(\"REQ-33\")\n@pytest.mark.criterion(\"REQ-33\", 1)\ndef test_action_result():\n    ar = ActionResult(True, \"ok\", None)\n    assert ar.ok is True\n    assert ar.message == \"ok\"\n    assert ar.player is None\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_recipe():\n    r = Recipe(recipe_id=\"test\", inputs={ItemType.WOOD: 1}, output=ItemType.PLANKS, output_count=4)\n    assert r.recipe_id == \"test\"\n    assert r.inputs == {ItemType.WOOD: 1}\n    assert r.output == ItemType.PLANKS\n    assert r.output_count == 4\n"
+  },
+  "taken_at": 1795861635.739282
+ },
+ "applied": [
+  "code v42 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 16,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Chosen by you. Wingman's suggestion was “requirement”: the request states a rule the system must enforce; the “import” is part of that behaviour, not a text edit (“more than”).",
+ "file_hint": "tests/unit/test_models.py",
+ "edit_mode": "ai"
+}

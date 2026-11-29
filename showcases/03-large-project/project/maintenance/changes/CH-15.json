@@ -1,0 +1,583 @@
+{
+ "id": "CH-15",
+ "project_id": "showcase-large-blockworld-2d",
+ "kind": "edit",
+ "status": "verification_failed",
+ "request": "In blockworld_2d/services.py add the service class WorldClock of the approved design v10 (REQ-44, REQ-48), changing nothing else: WorldClock(cycle: DayNightCycle | None = None, started_at: float | None = None, now: Callable[[], float] = time.time). It stores private attributes _cycle (default DayNightCycle()) and _started_at (default now() at construction) and has one method time_of_day() -> float returning the seconds elapsed within the current cycle: (now() - started_at) % cycle.cycle_seconds, always 0 <= t < cycle_seconds. The injectable now callable keeps it testable. Import DayNightCycle from blockworld_2d.models. Short docstrings referencing REQ-44 and REQ-48.",
+ "created_at": 1795855685.802453,
+ "updated_at": 1795855714.942055,
+ "base_versions": {
+  "requirements": 7,
+  "design": 10,
+  "code": 27
+ },
+ "understanding": "A direct edit of blockworld_2d/services.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [
+  {
+   "id": "code:BlockRule",
+   "type": "code",
+   "label": "BlockRule (blockworld_2d/services.py:118)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:CraftingService",
+   "type": "code",
+   "label": "CraftingService (blockworld_2d/services.py:590)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:PlayerService",
+   "type": "code",
+   "label": "PlayerService (blockworld_2d/services.py:440)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:WorldGenerator",
+   "type": "code",
+   "label": "WorldGenerator (blockworld_2d/services.py:175)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:WorldService",
+   "type": "code",
+   "label": "WorldService (blockworld_2d/services.py:282)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:blockworld_2d/services.py",
+   "type": "file",
+   "label": "blockworld_2d/services.py",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:BlockRule",
+   "type": "class",
+   "label": "BlockRule",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:CraftingService",
+   "type": "class",
+   "label": "CraftingService",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:GameWebSocketController",
+   "type": "class",
+   "label": "GameWebSocketController",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:Hotbar",
+   "type": "class",
+   "label": "Hotbar",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:Player",
+   "type": "class",
+   "label": "Player",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:PlayerRepository",
+   "type": "class",
+   "label": "PlayerRepository",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:PlayerService",
+   "type": "class",
+   "label": "PlayerService",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:World",
+   "type": "class",
+   "label": "World",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:WorldClock",
+   "type": "class",
+   "label": "WorldClock",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:WorldGenerator",
+   "type": "class",
+   "label": "WorldGenerator",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:WorldRepository",
+   "type": "class",
+   "label": "WorldRepository",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:WorldService",
+   "type": "class",
+   "label": "WorldService",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:BlockRule.drop_for",
+   "type": "code",
+   "label": "BlockRule.drop_for() (blockworld_2d/services.py:167)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:BlockRule.is_minable",
+   "type": "code",
+   "label": "BlockRule.is_minable() (blockworld_2d/services.py:159)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:BlockRule.is_solid",
+   "type": "code",
+   "label": "BlockRule.is_solid() (blockworld_2d/services.py:151)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CraftingService.craft",
+   "type": "code",
+   "label": "CraftingService.craft() (blockworld_2d/services.py:617)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:CraftingService.list_recipes",
+   "type": "code",
+   "label": "CraftingService.list_recipes() (blockworld_2d/services.py:610)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:PlayerService.get_player",
+   "type": "code",
+   "label": "PlayerService.get_player() (blockworld_2d/services.py:558)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:PlayerService.join",
+   "type": "code",
+   "label": "PlayerService.join() (blockworld_2d/services.py:469)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:PlayerService.leave",
+   "type": "code",
+   "label": "PlayerService.leave() (blockworld_2d/services.py:501)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:PlayerService.list_players",
+   "type": "code",
+   "label": "PlayerService.list_players() (blockworld_2d/services.py:551)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:PlayerService.update_position",
+   "type": "code",
+   "label": "PlayerService.update_position() (blockworld_2d/services.py:515)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:PlayerService.validate_name",
+   "type": "code",
+   "label": "PlayerService.validate_name() (blockworld_2d/services.py:457)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldGenerator.generate",
+   "type": "code",
+   "label": "WorldGenerator.generate() (blockworld_2d/services.py:210)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldGenerator.surface_height",
+   "type": "code",
+   "label": "WorldGenerator.surface_height() (blockworld_2d/services.py:189)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldService.current_world_key",
+   "type": "code",
+   "label": "WorldService.current_world_key() (blockworld_2d/services.py:328)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldService.is_solid",
+   "type": "code",
+   "label": "WorldService.is_solid() (blockworld_2d/services.py:394)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldService.load_world",
+   "type": "code",
+   "label": "WorldService.load_world() (blockworld_2d/services.py:306)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldService.mine_block",
+   "type": "code",
+   "label": "WorldService.mine_block() (blockworld_2d/services.py:335)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldService.place_block",
+   "type": "code",
+   "label": "WorldService.place_block() (blockworld_2d/services.py:358)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:WorldService.spawn_position",
+   "type": "code",
+   "label": "WorldService.spawn_position() (blockworld_2d/services.py:401)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "component:GameServer",
+   "type": "component",
+   "label": "GameServer",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-1",
+   "type": "sequence",
+   "label": "Join world with a display name",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-2",
+   "type": "sequence",
+   "label": "Report and validate player position",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-3",
+   "type": "sequence",
+   "label": "Mine a block within reach",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-4",
+   "type": "sequence",
+   "label": "Place a block from the hotbar",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-5",
+   "type": "sequence",
+   "label": "Craft torches from the overlay",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "UC-1",
+   "type": "use-case",
+   "label": "Join world",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-3",
+   "type": "use-case",
+   "label": "Report player position",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-4",
+   "type": "use-case",
+   "label": "Mine block",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-5",
+   "type": "use-case",
+   "label": "Place block",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-6",
+   "type": "use-case",
+   "label": "Craft item",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  }
+ ],
+ "affected_files": [
+  "blockworld_2d/services.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "blockworld_2d/services.py",
+   "content": "\"\"\"Business rules and services for BlockWorld 2D.\n\nThis module owns the authoritative game rules: block solidity/minability/drops,\ndeterministic seeded world generation, block change validation and persistence,\nconnected player tracking and instant crafting.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nimport random\nimport time\nfrom typing import Callable\n\nfrom blockworld_2d.models import (\n    ActionResult,\n    BlockType,\n    DayNightCycle,\n    Inventory,\n    ItemType,\n    Player,\n    Position,\n    Recipe,\n    World,\n)\nfrom blockworld_2d.repositories import PlayerRepository, WorldRepository\n\nWORLD_WIDTH = 128\nWORLD_HEIGHT = 64\nMAX_REACH = 5.0\nMAX_HORIZONTAL_SPEED = 12.0\nMAX_VERTICAL_SPEED = 30.0\nMIN_MOVE_INTERVAL = 0.1\nMAX_PLAYERS = 4\nNAME_MIN_LENGTH = 1\nNAME_MAX_LENGTH = 16\n\n#: Data-defined crafting recipes (REQ-37). Adding an entry here is enough to\n#: make a new recipe appear in the overlay and be craftable.\nRECIPE_DATA: list[dict] = [\n    {\n        \"recipe_id\": \"planks\",\n        \"inputs\": {ItemType.WOOD: 1},\n        \"output\": ItemType.PLANKS,\n        \"output_count\": 4,\n    },\n    {\n        \"recipe_id\": \"workbench\",\n        \"inputs\": {ItemType.PLANKS: 4},\n        \"output\": ItemType.WORKBENCH,\n        \"output_count\": 1,\n    },\n    {\n        \"recipe_id\": \"torches\",\n        \"inputs\": {ItemType.WOOD: 1, ItemType.STONE: 1},\n        \"output\": ItemType.TORCH,\n        \"output_count\": 4,\n    },\n]\n\n\ndef _read_attr(obj: object, name: str):\n    \"\"\"Read a model attribute regardless of its private naming convention.\n\n    [wingman: REQ-30]\n    \"\"\"\n    if hasattr(obj, name):\n        return getattr(obj, name)\n    for candidate in (f\"_{name}\", f\"_{type(obj).__name__}__{name}\"):\n        if hasattr(obj, candidate):\n            return getattr(obj, candidate)\n    raise AttributeError(f\"{type(obj).__name__} has no attribute {name!r}\")\n\n\ndef _write_attr(obj: object, name: str, value: object) -> None:\n    \"\"\"Write a model attribute regardless of its private naming convention.\n\n    [wingman: REQ-30]\n    \"\"\"\n    try:\n        setattr(obj, name, value)\n        return\n    except AttributeError:\n        pass\n    for candidate in (f\"_{name}\", f\"_{type(obj).__name__}__{name}\"):\n        if hasattr(obj, candidate):\n            setattr(obj, candidate, value)\n            return\n    raise AttributeError(f\"{type(obj).__name__} has no writable attribute {name!r}\")\n\n\ndef _build_world(seed: int, width: int, height: int, grid: list[list[BlockType]]) -> World:\n    \"\"\"Create the World entity that holds a freshly generated grid.\n\n    [wingman: REQ-5]\n    \"\"\"\n    try:\n        return World(width=width, height=height, seed=seed, grid=grid)\n    except TypeError:\n        pass\n    try:\n        return World(width, height, seed, grid)\n    except TypeError:\n        pass\n    world = World(width=width, height=height, seed=seed)\n    for y in range(height):\n        for x in range(width):\n            world.set_block(x, y, grid[y][x])\n    return world\n\n\ndef _build_player(name: str, position: Position, inventory: Inventory) -> Player:\n    \"\"\"Create a Player entity for a joining participant.\n\n    [wingman: REQ-1]\n    \"\"\"\n    return Player(name, position, inventory)\n\n\nclass BlockRule:\n    \"\"\"Static game rules about block types: solidity, minability and drops.\n\n    [wingman: class:BlockRule REQ-11 REQ-17 REQ-18 REQ-40]\n    \"\"\"\n\n    SOLID_BLOCKS = frozenset(\n        {\n            BlockType.GRASS,\n            BlockType.DIRT,\n            BlockType.STONE,\n            BlockType.WOOD,\n            BlockType.PLANKS,\n            BlockType.BEDROCK,\n        }\n    )\n\n    UNMINABLE_BLOCKS = frozenset({BlockType.AIR, BlockType.BEDROCK})\n\n    DROPS: dict[BlockType, ItemType | None] = {\n        BlockType.AIR: None,\n        BlockType.GRASS: ItemType.DIRT,\n        BlockType.DIRT: ItemType.DIRT,\n        BlockType.STONE: ItemType.STONE,\n        BlockType.WOOD: ItemType.WOOD,\n        BlockType.LEAVES: None,\n        BlockType.PLANKS: ItemType.PLANKS,\n        BlockType.WORKBENCH: ItemType.WORKBENCH,\n        BlockType.TORCH: ItemType.TORCH,\n        BlockType.BEDROCK: None,\n    }\n\n    @staticmethod\n    def is_solid(block_type: BlockType) -> bool:\n        \"\"\"Return True for grass, dirt, stone, wood, planks and bedrock.\n\n        [wingman: REQ-11 REQ-40]\n        \"\"\"\n        return block_type in BlockRule.SOLID_BLOCKS\n\n    @staticmethod\n    def is_minable(block_type: BlockType) -> bool:\n        \"\"\"Return False for air and bedrock, True for every other block type.\n\n        [wingman: REQ-17]\n        \"\"\"\n        return block_type not in BlockRule.UNMINABLE_BLOCKS\n\n    @staticmethod\n    def drop_for(block_type: BlockType) -> ItemType | None:\n        \"\"\"Return the item a mined block yields; grass yields dirt, leaves yield None.\n\n        [wingman: REQ-18]\n        \"\"\"\n        return BlockRule.DROPS.get(block_type)\n\n\nclass WorldGenerator:\n    \"\"\"Deterministic seeded terrain generator for the 128x64 side-view world.\n\n    [wingman: class:WorldGenerator REQ-36 REQ-5 REQ-6]\n    \"\"\"\n\n    BASE_SURFACE_ROW = 20\n    MIN_SURFACE_ROW = 8\n    MAX_SURFACE_ROW = 40\n    DIRT_DEPTH = 3\n    TREE_COUNT = 4\n    CAVE_COUNT = 6\n\n    @staticmethod\n    def surface_height(seed: int, x: int) -> int:\n        \"\"\"Return the rolling surface row for one column of the world.\n\n        [wingman: REQ-6]\n        \"\"\"\n        if not isinstance(x, int):\n            raise TypeError(\"x must be an int\")\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n        phase_a = (seed % 97) * 0.11\n        phase_b = (seed % 31) * 0.37\n        phase_c = (seed % 13) * 0.71\n        value = (\n            2.0 * math.sin(x * 0.15 + phase_a)\n            + 1.5 * math.sin(x * 0.37 + phase_b)\n            + 2.5 * math.sin(x * 0.07 + phase_c)\n        )\n        row = int(round(WorldGenerator.BASE_SURFACE_ROW + value))\n        return max(WorldGenerator.MIN_SURFACE_ROW, min(WorldGenerator.MAX_SURFACE_ROW, row))\n\n    @staticmethod\n    def generate(seed: int) -> World:\n        \"\"\"Build the full 128x64 grid from the seed; the same seed always yields the same grid.\n\n        [wingman: REQ-5 REQ-6]\n        \"\"\"\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n\n        width = WORLD_WIDTH\n        height = WORLD_HEIGHT\n        grid: list[list[BlockType]] = [\n            [BlockType.AIR for _ in range(width)] for _ in range(height)\n        ]\n        heights = [WorldGenerator.surface_height(seed, x) for x in range(width)]\n\n        for x in range(width):\n            surface = heights[x]\n            for y in range(surface, height):\n                if y == height - 1:\n                    grid[y][x] = BlockType.BEDROCK\n                elif y == surface:\n                    grid[y][x] = BlockType.GRASS\n                elif y <= surface + WorldGenerator.DIRT_DEPTH:\n                    grid[y][x] = BlockType.DIRT\n                else:\n                    grid[y][x] = BlockType.STONE\n\n        cave_rng = random.Random(seed * 2654435761 + 12345)\n        for _ in range(WorldGenerator.CAVE_COUNT):\n            centre_x = cave_rng.randrange(4, width - 4)\n            centre_y = cave_rng.randrange(30, height - 4)\n            radius_x = cave_rng.randrange(3, 7)\n            radius_y = cave_rng.randrange(2, 4)\n            for x in range(centre_x - radius_x, centre_x + radius_x + 1):\n                for y in range(centre_y - radius_y, centre_y + radius_y + 1):\n                    if not (0 <= x < width and 0 <= y < height - 1):\n                        continue\n                    dx = (x - centre_x) / radius_x\n                    dy = (y - centre_y) / radius_y\n                    if dx * dx + dy * dy <= 1.0 and grid[y][x] in (\n                        BlockType.STONE,\n                        BlockType.DIRT,\n                    ):\n                        grid[y][x] = BlockType.AIR\n\n        tree_rng = random.Random(seed * 31 + 7)\n        tree_columns: list[int] = []\n        attempts = 0\n        while len(tree_columns) < WorldGenerator.TREE_COUNT and attempts < 200:\n            attempts += 1\n            candidate = tree_rng.randrange(6, width - 6)\n            if any(abs(candidate - placed) < 5 for placed in tree_columns):\n                continue\n            tree_columns.append(candidate)\n\n        for x in sorted(tree_columns):\n            surface = heights[x]\n            trunk_height = 3 + (x + seed) % 2\n            top = surface - trunk_height\n            if top < 3:\n                continue\n            for y in range(top, surface):\n                grid[y][x] = BlockType.WOOD\n            for leaf_x in range(x - 2, x + 3):\n                for leaf_y in range(top - 2, top + 1):\n                    if 0 <= leaf_x < width and 0 <= leaf_y < height:\n                        if grid[leaf_y][leaf_x] is BlockType.AIR:\n                            grid[leaf_y][leaf_x] = BlockType.LEAVES\n\n        return _build_world(seed, width, height, grid)\n\n\nclass WorldService:\n    \"\"\"Owns the in-memory world and applies validated, persisted block changes.\n\n    [wingman: class:WorldService REQ-11 REQ-14 REQ-15 REQ-16 REQ-17 REQ-18 REQ-19 REQ-20 REQ-30 REQ-31 REQ-33 REQ-36 REQ-38 REQ-39 REQ-41 REQ-5]\n    \"\"\"\n\n    def __init__(\n        self,\n        repository: WorldRepository,\n        player_repository: PlayerRepository,\n        generator: WorldGenerator | None = None,\n        rules: BlockRule | None = None,\n    ) -> None:\n        \"\"\"Wire the world service with its repositories, generator and rules.\n\n        [wingman: REQ-5]\n        \"\"\"\n        self._repository = repository\n        self._player_repository = player_repository\n        self._generator = generator if generator is not None else WorldGenerator()\n        self._rules = rules if rules is not None else BlockRule()\n        self._world: World | None = None\n        self._world_key = \"\"\n\n    def load_world(self, seed: int) -> World:\n        \"\"\"Generate the terrain from the seed and overlay every stored block change.\n\n        [wingman: REQ-5 REQ-36 REQ-41]\n        \"\"\"\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n        world_key = f\"seed-{seed}\"\n        self._world_key = world_key\n\n        for repository in (self._repository, self._player_repository):\n            init_schema = getattr(repository, \"init_schema\", None)\n            if callable(init_schema):\n                init_schema()\n\n        changes = self._repository.load_changes(world_key)\n        world = self._generator.generate(seed)\n        for (x, y), block_type in changes.items():\n            world.set_block(x, y, block_type)\n        self._world = world\n        return world\n\n    def current_world_key(self) -> str:\n        \"\"\"Return the world key derived from the loaded seed.\n\n        [wingman: REQ-30]\n        \"\"\"\n        return self._world_key\n\n    def mine_block(self, player: Player, x: int, y: int) -> ActionResult:\n        \"\"\"Break a minable block within reach, persist it and add its drop.\n\n        [wingman: REQ-15 REQ-16 REQ-17 REQ-18 REQ-30 REQ-33 REQ-38 REQ-39]\n        \"\"\"\n        world = self._require_world()\n        block_type = world.block_at(x, y)\n        if block_type is BlockType.AIR:\n            return ActionResult(ok=False, message=\"Nothing to mine\", player=None)\n        if not self._rules.is_minable(block_type):\n            return ActionResult(ok=False, message=\"You cannot mine bedrock\", player=None)\n        if not self._within_reach(player, x, y):\n            return ActionResult(ok=False, message=\"Too far away\", player=None)\n\n        world.set_block(x, y, BlockType.AIR)\n        self._repository.save_change(self._world_key, x, y, BlockType.AIR)\n\n        drop = self._rules.drop_for(block_type)\n        if drop is not None:\n            player.collect(drop, 1)\n        self._player_repository.save(self._world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def place_block(\n        self,\n        player: Player,\n        x: int,\n        y: int,\n        item: ItemType,\n        players: list[Player],\n    ) -> ActionResult:\n        \"\"\"Place a hotbar item into an empty cell within reach and consume one item.\n\n        [wingman: REQ-19 REQ-20 REQ-30 REQ-33 REQ-38 REQ-39]\n        \"\"\"\n        world = self._require_world()\n        if world.block_at(x, y) is not BlockType.AIR:\n            return ActionResult(ok=False, message=\"That space is occupied\", player=None)\n        if not self._within_reach(player, x, y):\n            return ActionResult(ok=False, message=\"Too far away\", player=None)\n\n        inventory = _read_attr(player, \"inventory\")\n        if inventory.count(item) <= 0:\n            return ActionResult(\n                ok=False, message=\"You have none of that item left\", player=None\n            )\n\n        for other in players:\n            other_position = _read_attr(other, \"position\")\n            if other_position is not None and other_position.block_cell() == (x, y):\n                return ActionResult(ok=False, message=\"A player is in the way\", player=None)\n\n        block_type = self._block_for_item(item)\n        world.set_block(x, y, block_type)\n        self._repository.save_change(self._world_key, x, y, block_type)\n        player.consume(item, 1)\n        self._player_repository.save(self._world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def is_solid(self, x: int, y: int) -> bool:\n        \"\"\"Return True when the cell holds a solid block.\n\n        [wingman: REQ-11 REQ-14]\n        \"\"\"\n        return self._require_world().is_solid_at(x, y)\n\n    def spawn_position(self) -> Position:\n        \"\"\"Return the spawn point on the surface at the middle of the world.\n\n        [wingman: REQ-31]\n        \"\"\"\n        return self._require_world().spawn_position()\n\n    def _require_world(self) -> World:\n        \"\"\"Return the loaded world or raise when no world has been loaded yet.\n\n        [wingman: REQ-5]\n        \"\"\"\n        if self._world is None:\n            raise RuntimeError(\"The world has not been loaded yet\")\n        return self._world\n\n    def _within_reach(self, player: Player, x: int, y: int) -> bool:\n        \"\"\"Return True when the block centre is at most 5 blocks from the player centre.\n\n        [wingman: REQ-15 REQ-16 REQ-20]\n        \"\"\"\n        position = _read_attr(player, \"position\")\n        if position is None:\n            raise ValueError(\"Player has no position\")\n        target = Position(x + 0.5, y + 0.5)\n        return position.distance_to(target) <= MAX_REACH\n\n    @staticmethod\n    def _block_for_item(item: ItemType) -> BlockType:\n        \"\"\"Map a placeable item type to the block type it creates.\n\n        [wingman: REQ-19]\n        \"\"\"\n        try:\n            return BlockType[item.name]\n        except KeyError as exc:\n            raise ValueError(f\"Item {item!r} cannot be placed as a block\") from exc\n\n\nclass PlayerService:\n    \"\"\"Tracks connected players, enforces join rules and validates reported positions.\n\n    [wingman: class:PlayerService REQ-1 REQ-13 REQ-14 REQ-15 REQ-19 REQ-2 REQ-28 REQ-3 REQ-30 REQ-31 REQ-32 REQ-4]\n    \"\"\"\n\n    def __init__(self, repository: PlayerRepository, world_service: WorldService) -> None:\n        \"\"\"Wire the player service with its repository and the world service.\n\n        [wingman: REQ-1]\n        \"\"\"\n        self._players: dict[str, Player] = {}\n        self._repository = repository\n        self._world_service = world_service\n        self._world_key = \"\"\n\n    @staticmethod\n    def validate_name(name: str) -> str | None:\n        \"\"\"Trim the name and return it when it is 1-16 characters long, else None.\n\n        [wingman: REQ-2]\n        \"\"\"\n        if not isinstance(name, str):\n            return None\n        trimmed = name.strip()\n        if NAME_MIN_LENGTH <= len(trimmed) <= NAME_MAX_LENGTH:\n            return trimmed\n        return None\n\n    def join(self, name: str, world_key: str) -> ActionResult:\n        \"\"\"Join a player to the world, restoring saved state when it is still valid.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-4 REQ-30 REQ-31]\n        \"\"\"\n        if not isinstance(world_key, str) or not world_key:\n            raise ValueError(\"world_key must be a non-empty string\")\n        self._world_key = world_key\n\n        trimmed = self.validate_name(name)\n        if trimmed is None:\n            return ActionResult(\n                ok=False, message=\"Enter a name of 1-16 characters.\", player=None\n            )\n\n        key = trimmed.lower()\n        if key in self._players:\n            return ActionResult(\n                ok=False,\n                message=\"That name is already in use in this world.\",\n                player=None,\n            )\n        if len(self._players) >= MAX_PLAYERS:\n            return ActionResult(\n                ok=False, message=\"This world is full (4 players).\", player=None\n            )\n\n        player = self._restore_or_spawn(trimmed, world_key)\n        self._players[key] = player\n        self._repository.save(world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def leave(self, name: str) -> None:\n        \"\"\"Save the player's position, remove them from the world and free the name.\n\n        [wingman: REQ-32]\n        \"\"\"\n        if not isinstance(name, str):\n            return\n        key = name.strip().lower()\n        player = self._players.pop(key, None)\n        if player is None:\n            return\n        _write_attr(player, \"connected\", False)\n        self._repository.save(self._world_key, player)\n\n    def update_position(\n        self, name: str, x: float, y: float, timestamp: float\n    ) -> ActionResult:\n        \"\"\"Accept a reported position only when it is in bounds, free and reachable.\n\n        [wingman: REQ-13 REQ-14]\n        \"\"\"\n        player = self.get_player(name)\n        if player is None:\n            return ActionResult(ok=False, message=\"Unknown player\", player=None)\n\n        world = self._world_service._require_world()\n        cell_x = int(math.floor(x))\n        cell_y = int(math.floor(y))\n        if not world.in_bounds(cell_x, cell_y):\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n        if self._world_service.is_solid(cell_x, cell_y):\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n\n        current = _read_attr(player, \"position\")\n        if current is None:\n            raise ValueError(\"Player has no position\")\n        last_accepted_at = float(_read_attr(player, \"last_accepted_at\"))\n        elapsed = float(timestamp) - last_accepted_at\n        if elapsed <= 0.0:\n            elapsed = MIN_MOVE_INTERVAL\n\n        if abs(x - current.x) > MAX_HORIZONTAL_SPEED * elapsed:\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n        if abs(y - current.y) > MAX_VERTICAL_SPEED * elapsed:\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n\n        _write_attr(player, \"position\", Position(x, y))\n        _write_attr(player, \"last_accepted_at\", float(timestamp))\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def list_players(self) -> list[Player]:\n        \"\"\"Return every currently connected player.\n\n        [wingman: REQ-28]\n        \"\"\"\n        return list(self._players.values())\n\n    def get_player(self, name: str) -> Player | None:\n        \"\"\"Look up a connected player by display name (case-insensitive).\n\n        [wingman: REQ-15 REQ-19]\n        \"\"\"\n        if not isinstance(name, str):\n            return None\n        return self._players.get(name.strip().lower())\n\n    def _restore_or_spawn(self, name: str, world_key: str) -> Player:\n        \"\"\"Restore a saved player when their position is free, else spawn them.\n\n        [wingman: REQ-30 REQ-31]\n        \"\"\"\n        saved = self._repository.load(world_key, name)\n        if saved is not None:\n            saved_position = _read_attr(saved, \"position\")\n            if saved_position is not None:\n                cell = saved_position.block_cell()\n                if not self._world_service.is_solid(cell[0], cell[1]):\n                    _write_attr(saved, \"name\", name)\n                    _write_attr(saved, \"connected\", True)\n                    _write_attr(saved, \"last_accepted_at\", time.time())\n                    return saved\n\n        position = self._world_service.spawn_position()\n        player = _build_player(name, position, Inventory())\n        _write_attr(player, \"connected\", True)\n        _write_attr(player, \"last_accepted_at\", time.time())\n        return player\n\n\nclass CraftingService:\n    \"\"\"Holds the data-defined recipe list and performs instant crafting from anywhere.\n\n    [wingman: class:CraftingService REQ-22 REQ-23 REQ-24 REQ-25 REQ-37]\n    \"\"\"\n\n    def __init__(\n        self,\n        repository: PlayerRepository,\n        recipes: list[Recipe] | None = None,\n        world_key: str = \"\",\n    ) -> None:\n        \"\"\"Wire the crafting service with its repository and the recipe data.\n\n        [wingman: REQ-37]\n        \"\"\"\n        self._repository = repository\n        self._recipes = list(recipes) if recipes is not None else self._build_recipes()\n        self.world_key = world_key\n\n    def list_recipes(self) -> list[Recipe]:\n        \"\"\"Return all available recipes for the crafting overlay.\n\n        [wingman: REQ-22 REQ-37]\n        \"\"\"\n        return list(self._recipes)\n\n    def craft(self, player: Player, recipe_id: str) -> ActionResult:\n        \"\"\"Consume the ingredients, add the output and save the inventory.\n\n        [wingman: REQ-23 REQ-24 REQ-25]\n        \"\"\"\n        recipe = self._find_recipe(recipe_id)\n        if recipe is None:\n            return ActionResult(ok=False, message=\"Unknown recipe\", player=None)\n        if not player.has_items(recipe.inputs):\n            return ActionResult(ok=False, message=\"Not enough materials\", player=None)\n\n        for item, amount in recipe.inputs.items():\n            if not player.consume(item, amount):\n                raise RuntimeError(\n                    f\"Inventory changed while crafting {recipe.recipe_id!r}\"\n                )\n        player.collect(recipe.output, recipe.output_count)\n        self._repository.save(self.world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def _find_recipe(self, recipe_id: str) -> Recipe | None:\n        \"\"\"Return the recipe with the given id, or None when it does not exist.\n\n        [wingman: REQ-23]\n        \"\"\"\n        for recipe in self._recipes:\n            if recipe.recipe_id == recipe_id:\n                return recipe\n        return None\n\n    @staticmethod\n    def _build_recipes() -> list[Recipe]:\n        \"\"\"Build the Recipe entities from the structured recipe data.\n\n        [wingman: REQ-37]\n        \"\"\"\n        recipes: list[Recipe] = []\n        for entry in RECIPE_DATA:\n            recipes.append(\n                Recipe(\n                    recipe_id=entry[\"recipe_id\"],\n                    inputs=dict(entry[\"inputs\"]),\n                    output=entry[\"output\"],\n                    output_count=entry[\"output_count\"],\n                )\n            )\n        return recipes\n\n\nclass WorldClock:\n    \"\"\"Tracks the seconds elapsed within the recurring day/night cycle.\n\n    [wingman: class:WorldClock REQ-44 REQ-48]\n    \"\"\"\n\n    def __init__(\n        self,\n        cycle: DayNightCycle | None = None,\n        started_at: float | None = None,\n        now: Callable[[], float] = time.time,\n    ) -> None:\n        \"\"\"Store the cycle, the start timestamp and the injectable clock.\n\n        [wingman: REQ-44 REQ-48]\n        \"\"\"\n        self._cycle = cycle if cycle is not None else DayNightCycle()\n        self._started_at = started_at if started_at is not None else now()\n        self._now = now\n\n    def time_of_day(self) -> float:\n        \"\"\"Return the seconds elapsed within the cycle, always 0 <= t < cycle_seconds.\n\n        [wingman: REQ-44 REQ-48]\n        \"\"\"\n        return (self._now() - self._started_at) % self._cycle.cycle_seconds\n",
+   "diff": "--- a/blockworld_2d/services.py\n+++ b/blockworld_2d/services.py\n@@ -11,8 +11,10 @@\n import random\n import time\n+from typing import Callable\n \n from blockworld_2d.models import (\n     ActionResult,\n     BlockType,\n+    DayNightCycle,\n     Inventory,\n     ItemType,\n@@ -662,2 +664,30 @@\n             )\n         return recipes\n+\n+\n+class WorldClock:\n+    \"\"\"Tracks the seconds elapsed within the recurring day/night cycle.\n+\n+    [wingman: class:WorldClock REQ-44 REQ-48]\n+    \"\"\"\n+\n+    def __init__(\n+        self,\n+        cycle: DayNightCycle | None = None,\n+        started_at: float | None = None,\n+        now: Callable[[], float] = time.time,\n+    ) -> None:\n+        \"\"\"Store the cycle, the start timestamp and the injectable clock.\n+\n+        [wingman: REQ-44 REQ-48]\n+        \"\"\"\n+        self._cycle = cycle if cycle is not None else DayNightCycle()\n+        self._started_at = started_at if started_at is not None else now()\n+        self._now = now\n+\n+    def time_of_day(self) -> float:\n+        \"\"\"Return the seconds elapsed within the cycle, always 0 <= t < cycle_seconds.\n+\n+        [wingman: REQ-44 REQ-48]\n+        \"\"\"\n+        return (self._now() - self._started_at) % self._cycle.cycle_seconds\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "bce143982efdf0c913bd1590d19055905465872360e23efa0b98b10f98d55cef",
+   "category": "structure",
+   "summary": "added WorldClock, WorldClock.__init__, WorldClock.time_of_day; traceability: REQ-44, REQ-48 added",
+   "flags": [
+    "structure",
+    "metadata"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "blockworld_2d/services.py",
+   "content": "\"\"\"Business rules and services for BlockWorld 2D.\n\nThis module owns the authoritative game rules: block solidity/minability/drops,\ndeterministic seeded world generation, block change validation and persistence,\nconnected player tracking and instant crafting.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nimport random\nimport time\nfrom typing import Callable\n\nfrom blockworld_2d.models import (\n    ActionResult,\n    BlockType,\n    DayNightCycle,\n    Inventory,\n    ItemType,\n    Player,\n    Position,\n    Recipe,\n    World,\n)\nfrom blockworld_2d.repositories import PlayerRepository, WorldRepository\n\nWORLD_WIDTH = 128\nWORLD_HEIGHT = 64\nMAX_REACH = 5.0\nMAX_HORIZONTAL_SPEED = 12.0\nMAX_VERTICAL_SPEED = 30.0\nMIN_MOVE_INTERVAL = 0.1\nMAX_PLAYERS = 4\nNAME_MIN_LENGTH = 1\nNAME_MAX_LENGTH = 16\n\n#: Data-defined crafting recipes (REQ-37). Adding an entry here is enough to\n#: make a new recipe appear in the overlay and be craftable.\nRECIPE_DATA: list[dict] = [\n    {\n        \"recipe_id\": \"planks\",\n        \"inputs\": {ItemType.WOOD: 1},\n        \"output\": ItemType.PLANKS,\n        \"output_count\": 4,\n    },\n    {\n        \"recipe_id\": \"workbench\",\n        \"inputs\": {ItemType.PLANKS: 4},\n        \"output\": ItemType.WORKBENCH,\n        \"output_count\": 1,\n    },\n    {\n        \"recipe_id\": \"torches\",\n        \"inputs\": {ItemType.WOOD: 1, ItemType.STONE: 1},\n        \"output\": ItemType.TORCH,\n        \"output_count\": 4,\n    },\n]\n\n\ndef _read_attr(obj: object, name: str):\n    \"\"\"Read a model attribute regardless of its private naming convention.\n\n    [wingman: REQ-30]\n    \"\"\"\n    if hasattr(obj, name):\n        return getattr(obj, name)\n    for candidate in (f\"_{name}\", f\"_{type(obj).__name__}__{name}\"):\n        if hasattr(obj, candidate):\n            return getattr(obj, candidate)\n    raise AttributeError(f\"{type(obj).__name__} has no attribute {name!r}\")\n\n\ndef _write_attr(obj: object, name: str, value: object) -> None:\n    \"\"\"Write a model attribute regardless of its private naming convention.\n\n    [wingman: REQ-30]\n    \"\"\"\n    try:\n        setattr(obj, name, value)\n        return\n    except AttributeError:\n        pass\n    for candidate in (f\"_{name}\", f\"_{type(obj).__name__}__{name}\"):\n        if hasattr(obj, candidate):\n            setattr(obj, candidate, value)\n            return\n    raise AttributeError(f\"{type(obj).__name__} has no writable attribute {name!r}\")\n\n\ndef _build_world(seed: int, width: int, height: int, grid: list[list[BlockType]]) -> World:\n    \"\"\"Create the World entity that holds a freshly generated grid.\n\n    [wingman: REQ-5]\n    \"\"\"\n    try:\n        return World(width=width, height=height, seed=seed, grid=grid)\n    except TypeError:\n        pass\n    try:\n        return World(width, height, seed, grid)\n    except TypeError:\n        pass\n    world = World(width=width, height=height, seed=seed)\n    for y in range(height):\n        for x in range(width):\n            world.set_block(x, y, grid[y][x])\n    return world\n\n\ndef _build_player(name: str, position: Position, inventory: Inventory) -> Player:\n    \"\"\"Create a Player entity for a joining participant.\n\n    [wingman: REQ-1]\n    \"\"\"\n    return Player(name, position, inventory)\n\n\nclass BlockRule:\n    \"\"\"Static game rules about block types: solidity, minability and drops.\n\n    [wingman: class:BlockRule REQ-11 REQ-17 REQ-18 REQ-40]\n    \"\"\"\n\n    SOLID_BLOCKS = frozenset(\n        {\n            BlockType.GRASS,\n            BlockType.DIRT,\n            BlockType.STONE,\n            BlockType.WOOD,\n            BlockType.PLANKS,\n            BlockType.BEDROCK,\n        }\n    )\n\n    UNMINABLE_BLOCKS = frozenset({BlockType.AIR, BlockType.BEDROCK})\n\n    DROPS: dict[BlockType, ItemType | None] = {\n        BlockType.AIR: None,\n        BlockType.GRASS: ItemType.DIRT,\n        BlockType.DIRT: ItemType.DIRT,\n        BlockType.STONE: ItemType.STONE,\n        BlockType.WOOD: ItemType.WOOD,\n        BlockType.LEAVES: None,\n        BlockType.PLANKS: ItemType.PLANKS,\n        BlockType.WORKBENCH: ItemType.WORKBENCH,\n        BlockType.TORCH: ItemType.TORCH,\n        BlockType.BEDROCK: None,\n    }\n\n    @staticmethod\n    def is_solid(block_type: BlockType) -> bool:\n        \"\"\"Return True for grass, dirt, stone, wood, planks and bedrock.\n\n        [wingman: REQ-11 REQ-40]\n        \"\"\"\n        return block_type in BlockRule.SOLID_BLOCKS\n\n    @staticmethod\n    def is_minable(block_type: BlockType) -> bool:\n        \"\"\"Return False for air and bedrock, True for every other block type.\n\n        [wingman: REQ-17]\n        \"\"\"\n        return block_type not in BlockRule.UNMINABLE_BLOCKS\n\n    @staticmethod\n    def drop_for(block_type: BlockType) -> ItemType | None:\n        \"\"\"Return the item a mined block yields; grass yields dirt, leaves yield None.\n\n        [wingman: REQ-18]\n        \"\"\"\n        return BlockRule.DROPS.get(block_type)\n\n\nclass WorldGenerator:\n    \"\"\"Deterministic seeded terrain generator for the 128x64 side-view world.\n\n    [wingman: class:WorldGenerator REQ-36 REQ-5 REQ-6]\n    \"\"\"\n\n    BASE_SURFACE_ROW = 20\n    MIN_SURFACE_ROW = 8\n    MAX_SURFACE_ROW = 40\n    DIRT_DEPTH = 3\n    TREE_COUNT = 4\n    CAVE_COUNT = 6\n\n    @staticmethod\n    def surface_height(seed: int, x: int) -> int:\n        \"\"\"Return the rolling surface row for one column of the world.\n\n        [wingman: REQ-6]\n        \"\"\"\n        if not isinstance(x, int):\n            raise TypeError(\"x must be an int\")\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n        phase_a = (seed % 97) * 0.11\n        phase_b = (seed % 31) * 0.37\n        phase_c = (seed % 13) * 0.71\n        value = (\n            2.0 * math.sin(x * 0.15 + phase_a)\n            + 1.5 * math.sin(x * 0.37 + phase_b)\n            + 2.5 * math.sin(x * 0.07 + phase_c)\n        )\n        row = int(round(WorldGenerator.BASE_SURFACE_ROW + value))\n        return max(WorldGenerator.MIN_SURFACE_ROW, min(WorldGenerator.MAX_SURFACE_ROW, row))\n\n    @staticmethod\n    def generate(seed: int) -> World:\n        \"\"\"Build the full 128x64 grid from the seed; the same seed always yields the same grid.\n\n        [wingman: REQ-5 REQ-6]\n        \"\"\"\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n\n        width = WORLD_WIDTH\n        height = WORLD_HEIGHT\n        grid: list[list[BlockType]] = [\n            [BlockType.AIR for _ in range(width)] for _ in range(height)\n        ]\n        heights = [WorldGenerator.surface_height(seed, x) for x in range(width)]\n\n        for x in range(width):\n            surface = heights[x]\n            for y in range(surface, height):\n                if y == height - 1:\n                    grid[y][x] = BlockType.BEDROCK\n                elif y == surface:\n                    grid[y][x] = BlockType.GRASS\n                elif y <= surface + WorldGenerator.DIRT_DEPTH:\n                    grid[y][x] = BlockType.DIRT\n                else:\n                    grid[y][x] = BlockType.STONE\n\n        cave_rng = random.Random(seed * 2654435761 + 12345)\n        for _ in range(WorldGenerator.CAVE_COUNT):\n            centre_x = cave_rng.randrange(4, width - 4)\n            centre_y = cave_rng.randrange(30, height - 4)\n            radius_x = cave_rng.randrange(3, 7)\n            radius_y = cave_rng.randrange(2, 4)\n            for x in range(centre_x - radius_x, centre_x + radius_x + 1):\n                for y in range(centre_y - radius_y, centre_y + radius_y + 1):\n                    if not (0 <= x < width and 0 <= y < height - 1):\n                        continue\n                    dx = (x - centre_x) / radius_x\n                    dy = (y - centre_y) / radius_y\n                    if dx * dx + dy * dy <= 1.0 and grid[y][x] in (\n                        BlockType.STONE,\n                        BlockType.DIRT,\n                    ):\n                        grid[y][x] = BlockType.AIR\n\n        tree_rng = random.Random(seed * 31 + 7)\n        tree_columns: list[int] = []\n        attempts = 0\n        while len(tree_columns) < WorldGenerator.TREE_COUNT and attempts < 200:\n            attempts += 1\n            candidate = tree_rng.randrange(6, width - 6)\n            if any(abs(candidate - placed) < 5 for placed in tree_columns):\n                continue\n            tree_columns.append(candidate)\n\n        for x in sorted(tree_columns):\n            surface = heights[x]\n            trunk_height = 3 + (x + seed) % 2\n            top = surface - trunk_height\n            if top < 3:\n                continue\n            for y in range(top, surface):\n                grid[y][x] = BlockType.WOOD\n            for leaf_x in range(x - 2, x + 3):\n                for leaf_y in range(top - 2, top + 1):\n                    if 0 <= leaf_x < width and 0 <= leaf_y < height:\n                        if grid[leaf_y][leaf_x] is BlockType.AIR:\n                            grid[leaf_y][leaf_x] = BlockType.LEAVES\n\n        return _build_world(seed, width, height, grid)\n\n\nclass WorldService:\n    \"\"\"Owns the in-memory world and applies validated, persisted block changes.\n\n    [wingman: class:WorldService REQ-11 REQ-14 REQ-15 REQ-16 REQ-17 REQ-18 REQ-19 REQ-20 REQ-30 REQ-31 REQ-33 REQ-36 REQ-38 REQ-39 REQ-41 REQ-5]\n    \"\"\"\n\n    def __init__(\n        self,\n        repository: WorldRepository,\n        player_repository: PlayerRepository,\n        generator: WorldGenerator | None = None,\n        rules: BlockRule | None = None,\n    ) -> None:\n        \"\"\"Wire the world service with its repositories, generator and rules.\n\n        [wingman: REQ-5]\n        \"\"\"\n        self._repository = repository\n        self._player_repository = player_repository\n        self._generator = generator if generator is not None else WorldGenerator()\n        self._rules = rules if rules is not None else BlockRule()\n        self._world: World | None = None\n        self._world_key = \"\"\n\n    def load_world(self, seed: int) -> World:\n        \"\"\"Generate the terrain from the seed and overlay every stored block change.\n\n        [wingman: REQ-5 REQ-36 REQ-41]\n        \"\"\"\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n        world_key = f\"seed-{seed}\"\n        self._world_key = world_key\n\n        for repository in (self._repository, self._player_repository):\n            init_schema = getattr(repository, \"init_schema\", None)\n            if callable(init_schema):\n                init_schema()\n\n        changes = self._repository.load_changes(world_key)\n        world = self._generator.generate(seed)\n        for (x, y), block_type in changes.items():\n            world.set_block(x, y, block_type)\n        self._world = world\n        return world\n\n    def current_world_key(self) -> str:\n        \"\"\"Return the world key derived from the loaded seed.\n\n        [wingman: REQ-30]\n        \"\"\"\n        return self._world_key\n\n    def mine_block(self, player: Player, x: int, y: int) -> ActionResult:\n        \"\"\"Break a minable block within reach, persist it and add its drop.\n\n        [wingman: REQ-15 REQ-16 REQ-17 REQ-18 REQ-30 REQ-33 REQ-38 REQ-39]\n        \"\"\"\n        world = self._require_world()\n        block_type = world.block_at(x, y)\n        if block_type is BlockType.AIR:\n            return ActionResult(ok=False, message=\"Nothing to mine\", player=None)\n        if not self._rules.is_minable(block_type):\n            return ActionResult(ok=False, message=\"You cannot mine bedrock\", player=None)\n        if not self._within_reach(player, x, y):\n            return ActionResult(ok=False, message=\"Too far away\", player=None)\n\n        world.set_block(x, y, BlockType.AIR)\n        self._repository.save_change(self._world_key, x, y, BlockType.AIR)\n\n        drop = self._rules.drop_for(block_type)\n        if drop is not None:\n            player.collect(drop, 1)\n        self._player_repository.save(self._world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def place_block(\n        self,\n        player: Player,\n        x: int,\n        y: int,\n        item: ItemType,\n        players: list[Player],\n    ) -> ActionResult:\n        \"\"\"Place a hotbar item into an empty cell within reach and consume one item.\n\n        [wingman: REQ-19 REQ-20 REQ-30 REQ-33 REQ-38 REQ-39]\n        \"\"\"\n        world = self._require_world()\n        if world.block_at(x, y) is not BlockType.AIR:\n            return ActionResult(ok=False, message=\"That space is occupied\", player=None)\n        if not self._within_reach(player, x, y):\n            return ActionResult(ok=False, message=\"Too far away\", player=None)\n\n        inventory = _read_attr(player, \"inventory\")\n        if inventory.count(item) <= 0:\n            return ActionResult(\n                ok=False, message=\"You have none of that item left\", player=None\n            )\n\n        for other in players:\n            other_position = _read_attr(other, \"position\")\n            if other_position is not None and other_position.block_cell() == (x, y):\n                return ActionResult(ok=False, message=\"A player is in the way\", player=None)\n\n        block_type = self._block_for_item(item)\n        world.set_block(x, y, block_type)\n        self._repository.save_change(self._world_key, x, y, block_type)\n        player.consume(item, 1)\n        self._player_repository.save(self._world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def is_solid(self, x: int, y: int) -> bool:\n        \"\"\"Return True when the cell holds a solid block.\n\n        [wingman: REQ-11 REQ-14]\n        \"\"\"\n        return self._require_world().is_solid_at(x, y)\n\n    def spawn_position(self) -> Position:\n        \"\"\"Return the spawn point on the surface at the middle of the world.\n\n        [wingman: REQ-31]\n        \"\"\"\n        return self._require_world().spawn_position()\n\n    def _require_world(self) -> World:\n        \"\"\"Return the loaded world or raise when no world has been loaded yet.\n\n        [wingman: REQ-5]\n        \"\"\"\n        if self._world is None:\n            raise RuntimeError(\"The world has not been loaded yet\")\n        return self._world\n\n    def _within_reach(self, player: Player, x: int, y: int) -> bool:\n        \"\"\"Return True when the block centre is at most 5 blocks from the player centre.\n\n        [wingman: REQ-15 REQ-16 REQ-20]\n        \"\"\"\n        position = _read_attr(player, \"position\")\n        if position is None:\n            raise ValueError(\"Player has no position\")\n        target = Position(x + 0.5, y + 0.5)\n        return position.distance_to(target) <= MAX_REACH\n\n    @staticmethod\n    def _block_for_item(item: ItemType) -> BlockType:\n        \"\"\"Map a placeable item type to the block type it creates.\n\n        [wingman: REQ-19]\n        \"\"\"\n        try:\n            return BlockType[item.name]\n        except KeyError as exc:\n            raise ValueError(f\"Item {item!r} cannot be placed as a block\") from exc\n\n\nclass PlayerService:\n    \"\"\"Tracks connected players, enforces join rules and validates reported positions.\n\n    [wingman: class:PlayerService REQ-1 REQ-13 REQ-14 REQ-15 REQ-19 REQ-2 REQ-28 REQ-3 REQ-30 REQ-31 REQ-32 REQ-4]\n    \"\"\"\n\n    def __init__(self, repository: PlayerRepository, world_service: WorldService) -> None:\n        \"\"\"Wire the player service with its repository and the world service.\n\n        [wingman: REQ-1]\n        \"\"\"\n        self._players: dict[str, Player] = {}\n        self._repository = repository\n        self._world_service = world_service\n        self._world_key = \"\"\n\n    @staticmethod\n    def validate_name(name: str) -> str | None:\n        \"\"\"Trim the name and return it when it is 1-16 characters long, else None.\n\n        [wingman: REQ-2]\n        \"\"\"\n        if not isinstance(name, str):\n            return None\n        trimmed = name.strip()\n        if NAME_MIN_LENGTH <= len(trimmed) <= NAME_MAX_LENGTH:\n            return trimmed\n        return None\n\n    def join(self, name: str, world_key: str) -> ActionResult:\n        \"\"\"Join a player to the world, restoring saved state when it is still valid.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-4 REQ-30 REQ-31]\n        \"\"\"\n        if not isinstance(world_key, str) or not world_key:\n            raise ValueError(\"world_key must be a non-empty string\")\n        self._world_key = world_key\n\n        trimmed = self.validate_name(name)\n        if trimmed is None:\n            return ActionResult(\n                ok=False, message=\"Enter a name of 1-16 characters.\", player=None\n            )\n\n        key = trimmed.lower()\n        if key in self._players:\n            return ActionResult(\n                ok=False,\n                message=\"That name is already in use in this world.\",\n                player=None,\n            )\n        if len(self._players) >= MAX_PLAYERS:\n            return ActionResult(\n                ok=False, message=\"This world is full (4 players).\", player=None\n            )\n\n        player = self._restore_or_spawn(trimmed, world_key)\n        self._players[key] = player\n        self._repository.save(world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def leave(self, name: str) -> None:\n        \"\"\"Save the player's position, remove them from the world and free the name.\n\n        [wingman: REQ-32]\n        \"\"\"\n        if not isinstance(name, str):\n            return\n        key = name.strip().lower()\n        player = self._players.pop(key, None)\n        if player is None:\n            return\n        _write_attr(player, \"connected\", False)\n        self._repository.save(self._world_key, player)\n\n    def update_position(\n        self, name: str, x: float, y: float, timestamp: float\n    ) -> ActionResult:\n        \"\"\"Accept a reported position only when it is in bounds, free and reachable.\n\n        [wingman: REQ-13 REQ-14]\n        \"\"\"\n        player = self.get_player(name)\n        if player is None:\n            return ActionResult(ok=False, message=\"Unknown player\", player=None)\n\n        world = self._world_service._require_world()\n        cell_x = int(math.floor(x))\n        cell_y = int(math.floor(y))\n        if not world.in_bounds(cell_x, cell_y):\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n        if self._world_service.is_solid(cell_x, cell_y):\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n\n        current = _read_attr(player, \"position\")\n        if current is None:\n            raise ValueError(\"Player has no position\")\n        last_accepted_at = float(_read_attr(player, \"last_accepted_at\"))\n        elapsed = float(timestamp) - last_accepted_at\n        if elapsed <= 0.0:\n            elapsed = MIN_MOVE_INTERVAL\n\n        if abs(x - current.x) > MAX_HORIZONTAL_SPEED * elapsed:\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n        if abs(y - current.y) > MAX_VERTICAL_SPEED * elapsed:\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n\n        _write_attr(player, \"position\", Position(x, y))\n        _write_attr(player, \"last_accepted_at\", float(timestamp))\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def list_players(self) -> list[Player]:\n        \"\"\"Return every currently connected player.\n\n        [wingman: REQ-28]\n        \"\"\"\n        return list(self._players.values())\n\n    def get_player(self, name: str) -> Player | None:\n        \"\"\"Look up a connected player by display name (case-insensitive).\n\n        [wingman: REQ-15 REQ-19]\n        \"\"\"\n        if not isinstance(name, str):\n            return None\n        return self._players.get(name.strip().lower())\n\n    def _restore_or_spawn(self, name: str, world_key: str) -> Player:\n        \"\"\"Restore a saved player when their position is free, else spawn them.\n\n        [wingman: REQ-30 REQ-31]\n        \"\"\"\n        saved = self._repository.load(world_key, name)\n        if saved is not None:\n            saved_position = _read_attr(saved, \"position\")\n            if saved_position is not None:\n                cell = saved_position.block_cell()\n                if not self._world_service.is_solid(cell[0], cell[1]):\n                    _write_attr(saved, \"name\", name)\n                    _write_attr(saved, \"connected\", True)\n                    _write_attr(saved, \"last_accepted_at\", time.time())\n                    return saved\n\n        position = self._world_service.spawn_position()\n        player = _build_player(name, position, Inventory())\n        _write_attr(player, \"connected\", True)\n        _write_attr(player, \"last_accepted_at\", time.time())\n        return player\n\n\nclass CraftingService:\n    \"\"\"Holds the data-defined recipe list and performs instant crafting from anywhere.\n\n    [wingman: class:CraftingService REQ-22 REQ-23 REQ-24 REQ-25 REQ-37]\n    \"\"\"\n\n    def __init__(\n        self,\n        repository: PlayerRepository,\n        recipes: list[Recipe] | None = None,\n        world_key: str = \"\",\n    ) -> None:\n        \"\"\"Wire the crafting service with its repository and the recipe data.\n\n        [wingman: REQ-37]\n        \"\"\"\n        self._repository = repository\n        self._recipes = list(recipes) if recipes is not None else self._build_recipes()\n        self.world_key = world_key\n\n    def list_recipes(self) -> list[Recipe]:\n        \"\"\"Return all available recipes for the crafting overlay.\n\n        [wingman: REQ-22 REQ-37]\n        \"\"\"\n        return list(self._recipes)\n\n    def craft(self, player: Player, recipe_id: str) -> ActionResult:\n        \"\"\"Consume the ingredients, add the output and save the inventory.\n\n        [wingman: REQ-23 REQ-24 REQ-25]\n        \"\"\"\n        recipe = self._find_recipe(recipe_id)\n        if recipe is None:\n            return ActionResult(ok=False, message=\"Unknown recipe\", player=None)\n        if not player.has_items(recipe.inputs):\n            return ActionResult(ok=False, message=\"Not enough materials\", player=None)\n\n        for item, amount in recipe.inputs.items():\n            if not player.consume(item, amount):\n                raise RuntimeError(\n                    f\"Inventory changed while crafting {recipe.recipe_id!r}\"\n                )\n        player.collect(recipe.output, recipe.output_count)\n        self._repository.save(self.world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def _find_recipe(self, recipe_id: str) -> Recipe | None:\n        \"\"\"Return the recipe with the given id, or None when it does not exist.\n\n        [wingman: REQ-23]\n        \"\"\"\n        for recipe in self._recipes:\n            if recipe.recipe_id == recipe_id:\n                return recipe\n        return None\n\n    @staticmethod\n    def _build_recipes() -> list[Recipe]:\n        \"\"\"Build the Recipe entities from the structured recipe data.\n\n        [wingman: REQ-37]\n        \"\"\"\n        recipes: list[Recipe] = []\n        for entry in RECIPE_DATA:\n            recipes.append(\n                Recipe(\n                    recipe_id=entry[\"recipe_id\"],\n                    inputs=dict(entry[\"inputs\"]),\n                    output=entry[\"output\"],\n                    output_count=entry[\"output_count\"],\n                )\n            )\n        return recipes\n\n\nclass WorldClock:\n    \"\"\"Tracks the seconds elapsed within the recurring day/night cycle.\n\n    [wingman: class:WorldClock REQ-44 REQ-48]\n    \"\"\"\n\n    def __init__(\n        self,\n        cycle: DayNightCycle | None = None,\n        started_at: float | None = None,\n        now: Callable[[], float] = time.time,\n    ) -> None:\n        \"\"\"Store the cycle, the start timestamp and the injectable clock.\n\n        [wingman: REQ-44 REQ-48]\n        \"\"\"\n        self._cycle = cycle if cycle is not None else DayNightCycle()\n        self._started_at = started_at if started_at is not None else now()\n        self._now = now\n\n    def time_of_day(self) -> float:\n        \"\"\"Return the seconds elapsed within the cycle, always 0 <= t < cycle_seconds.\n\n        [wingman: REQ-44 REQ-48]\n        \"\"\"\n        return (self._now() - self._started_at) % self._cycle.cycle_seconds\n",
+   "diff": "--- a/blockworld_2d/services.py\n+++ b/blockworld_2d/services.py\n@@ -11,8 +11,10 @@\n import random\n import time\n+from typing import Callable\n \n from blockworld_2d.models import (\n     ActionResult,\n     BlockType,\n+    DayNightCycle,\n     Inventory,\n     ItemType,\n@@ -662,2 +664,30 @@\n             )\n         return recipes\n+\n+\n+class WorldClock:\n+    \"\"\"Tracks the seconds elapsed within the recurring day/night cycle.\n+\n+    [wingman: class:WorldClock REQ-44 REQ-48]\n+    \"\"\"\n+\n+    def __init__(\n+        self,\n+        cycle: DayNightCycle | None = None,\n+        started_at: float | None = None,\n+        now: Callable[[], float] = time.time,\n+    ) -> None:\n+        \"\"\"Store the cycle, the start timestamp and the injectable clock.\n+\n+        [wingman: REQ-44 REQ-48]\n+        \"\"\"\n+        self._cycle = cycle if cycle is not None else DayNightCycle()\n+        self._started_at = started_at if started_at is not None else now()\n+        self._now = now\n+\n+    def time_of_day(self) -> float:\n+        \"\"\"Return the seconds elapsed within the cycle, always 0 <= t < cycle_seconds.\n+\n+        [wingman: REQ-44 REQ-48]\n+        \"\"\"\n+        return (self._now() - self._started_at) % self._cycle.cycle_seconds\n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "bce143982efdf0c913bd1590d19055905465872360e23efa0b98b10f98d55cef",
+   "category": "structure",
+   "summary": "added WorldClock, WorldClock.__init__, WorldClock.time_of_day; traceability: REQ-44, REQ-48 added",
+   "flags": [
+    "structure",
+    "metadata"
+   ]
+  }
+ ],
+ "baseline_failures": [],
+ "tests_written": false,
+ "code_base_version": 27,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795855712.740373,
+  "code_version": 28,
+  "tests_ran": true,
+  "runner": "docker",
+  "passed": 78,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 1,
+  "deployment": "validated",
+  "files_checked": [
+   "blockworld_2d/services.py"
+  ],
+  "files_mismatch": [],
+  "note": "",
+  "evidence": "executed",
+  "evidence_note": "",
+  "new_symbols": [
+   "WorldClock"
+  ],
+  "untested_symbols": [
+   "WorldClock"
+  ],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795855685.802509,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "In blockworld_2d/services.py add the service class WorldClock of the approved design v10 (REQ-44, REQ-48), changing nothing else: WorldClock(cycle: DayNightCycle | None = None, started_at: float | None = None, now: Callable[[], float] = time.time). It stores private attributes _cycle (default DayNightCycle()) and _started_at (default now() at construction) and has one method time_of_day() -> float returning the seconds elapsed within the current cycle: (now() - started_at) % cycle.cycle_seconds,",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855685.805376,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855685.8080661,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "blockworld_2d/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855704.896466,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "blockworld_2d/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855704.9881458,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 6 direct, 42 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795855704.988352,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855710.808077,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "blockworld_2d/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855710.8783722,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "blockworld_2d/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855710.8802078,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855712.751213,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: blockworld_2d/services.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855712.753006,
+   "actor": "tool:pytest",
+   "action": "Tests: 78 passed, 0 failing",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855712.7530088,
+   "actor": "tool:drift",
+   "action": "Structure: 1 difference(s) between design and code",
+   "detail": "",
+   "status": "warning"
+  },
+  {
+   "ts": 1795855712.753011,
+   "actor": "tool:tests",
+   "action": "New behaviour without a test",
+   "detail": "No test refers to WorldClock. The regression suite passing does not show that it works; add a requirement (P1) or a test for it.",
+   "status": "warning"
+  },
+  {
+   "ts": 1795855714.941637,
+   "actor": "tool:docker",
+   "action": "Rebuilt and started the container for the new code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795855714.94205,
+   "actor": "system",
+   "action": "Verification failed",
+   "detail": "1 structural difference(s) remain. Repair it (the Tester diagnoses the failures), or restore the previous state.",
+   "status": "warning"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 7,
+   "design": 10,
+   "review": 11,
+   "code": 27,
+   "drift": 60,
+   "preflight": 26,
+   "testrun": 26,
+   "proposal": 72,
+   "deploy": 6,
+   "mutation": 2
+  },
+  "approved_versions": {
+   "requirements": 7,
+   "design": 10,
+   "code": 26,
+   "tests": 26,
+   "deploy": 5
+  },
+  "files": {
+   "blockworld_2d/services.py": "\"\"\"Business rules and services for BlockWorld 2D.\n\nThis module owns the authoritative game rules: block solidity/minability/drops,\ndeterministic seeded world generation, block change validation and persistence,\nconnected player tracking and instant crafting.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nimport random\nimport time\n\nfrom blockworld_2d.models import (\n    ActionResult,\n    BlockType,\n    Inventory,\n    ItemType,\n    Player,\n    Position,\n    Recipe,\n    World,\n)\nfrom blockworld_2d.repositories import PlayerRepository, WorldRepository\n\nWORLD_WIDTH = 128\nWORLD_HEIGHT = 64\nMAX_REACH = 5.0\nMAX_HORIZONTAL_SPEED = 12.0\nMAX_VERTICAL_SPEED = 30.0\nMIN_MOVE_INTERVAL = 0.1\nMAX_PLAYERS = 4\nNAME_MIN_LENGTH = 1\nNAME_MAX_LENGTH = 16\n\n#: Data-defined crafting recipes (REQ-37). Adding an entry here is enough to\n#: make a new recipe appear in the overlay and be craftable.\nRECIPE_DATA: list[dict] = [\n    {\n        \"recipe_id\": \"planks\",\n        \"inputs\": {ItemType.WOOD: 1},\n        \"output\": ItemType.PLANKS,\n        \"output_count\": 4,\n    },\n    {\n        \"recipe_id\": \"workbench\",\n        \"inputs\": {ItemType.PLANKS: 4},\n        \"output\": ItemType.WORKBENCH,\n        \"output_count\": 1,\n    },\n    {\n        \"recipe_id\": \"torches\",\n        \"inputs\": {ItemType.WOOD: 1, ItemType.STONE: 1},\n        \"output\": ItemType.TORCH,\n        \"output_count\": 4,\n    },\n]\n\n\ndef _read_attr(obj: object, name: str):\n    \"\"\"Read a model attribute regardless of its private naming convention.\n\n    [wingman: REQ-30]\n    \"\"\"\n    if hasattr(obj, name):\n        return getattr(obj, name)\n    for candidate in (f\"_{name}\", f\"_{type(obj).__name__}__{name}\"):\n        if hasattr(obj, candidate):\n            return getattr(obj, candidate)\n    raise AttributeError(f\"{type(obj).__name__} has no attribute {name!r}\")\n\n\ndef _write_attr(obj: object, name: str, value: object) -> None:\n    \"\"\"Write a model attribute regardless of its private naming convention.\n\n    [wingman: REQ-30]\n    \"\"\"\n    try:\n        setattr(obj, name, value)\n        return\n    except AttributeError:\n        pass\n    for candidate in (f\"_{name}\", f\"_{type(obj).__name__}__{name}\"):\n        if hasattr(obj, candidate):\n            setattr(obj, candidate, value)\n            return\n    raise AttributeError(f\"{type(obj).__name__} has no writable attribute {name!r}\")\n\n\ndef _build_world(seed: int, width: int, height: int, grid: list[list[BlockType]]) -> World:\n    \"\"\"Create the World entity that holds a freshly generated grid.\n\n    [wingman: REQ-5]\n    \"\"\"\n    try:\n        return World(width=width, height=height, seed=seed, grid=grid)\n    except TypeError:\n        pass\n    try:\n        return World(width, height, seed, grid)\n    except TypeError:\n        pass\n    world = World(width=width, height=height, seed=seed)\n    for y in range(height):\n        for x in range(width):\n            world.set_block(x, y, grid[y][x])\n    return world\n\n\ndef _build_player(name: str, position: Position, inventory: Inventory) -> Player:\n    \"\"\"Create a Player entity for a joining participant.\n\n    [wingman: REQ-1]\n    \"\"\"\n    return Player(name, position, inventory)\n\n\nclass BlockRule:\n    \"\"\"Static game rules about block types: solidity, minability and drops.\n\n    [wingman: class:BlockRule REQ-11 REQ-17 REQ-18 REQ-40]\n    \"\"\"\n\n    SOLID_BLOCKS = frozenset(\n        {\n            BlockType.GRASS,\n            BlockType.DIRT,\n            BlockType.STONE,\n            BlockType.WOOD,\n            BlockType.PLANKS,\n            BlockType.BEDROCK,\n        }\n    )\n\n    UNMINABLE_BLOCKS = frozenset({BlockType.AIR, BlockType.BEDROCK})\n\n    DROPS: dict[BlockType, ItemType | None] = {\n        BlockType.AIR: None,\n        BlockType.GRASS: ItemType.DIRT,\n        BlockType.DIRT: ItemType.DIRT,\n        BlockType.STONE: ItemType.STONE,\n        BlockType.WOOD: ItemType.WOOD,\n        BlockType.LEAVES: None,\n        BlockType.PLANKS: ItemType.PLANKS,\n        BlockType.WORKBENCH: ItemType.WORKBENCH,\n        BlockType.TORCH: ItemType.TORCH,\n        BlockType.BEDROCK: None,\n    }\n\n    @staticmethod\n    def is_solid(block_type: BlockType) -> bool:\n        \"\"\"Return True for grass, dirt, stone, wood, planks and bedrock.\n\n        [wingman: REQ-11 REQ-40]\n        \"\"\"\n        return block_type in BlockRule.SOLID_BLOCKS\n\n    @staticmethod\n    def is_minable(block_type: BlockType) -> bool:\n        \"\"\"Return False for air and bedrock, True for every other block type.\n\n        [wingman: REQ-17]\n        \"\"\"\n        return block_type not in BlockRule.UNMINABLE_BLOCKS\n\n    @staticmethod\n    def drop_for(block_type: BlockType) -> ItemType | None:\n        \"\"\"Return the item a mined block yields; grass yields dirt, leaves yield None.\n\n        [wingman: REQ-18]\n        \"\"\"\n        return BlockRule.DROPS.get(block_type)\n\n\nclass WorldGenerator:\n    \"\"\"Deterministic seeded terrain generator for the 128x64 side-view world.\n\n    [wingman: class:WorldGenerator REQ-36 REQ-5 REQ-6]\n    \"\"\"\n\n    BASE_SURFACE_ROW = 20\n    MIN_SURFACE_ROW = 8\n    MAX_SURFACE_ROW = 40\n    DIRT_DEPTH = 3\n    TREE_COUNT = 4\n    CAVE_COUNT = 6\n\n    @staticmethod\n    def surface_height(seed: int, x: int) -> int:\n        \"\"\"Return the rolling surface row for one column of the world.\n\n        [wingman: REQ-6]\n        \"\"\"\n        if not isinstance(x, int):\n            raise TypeError(\"x must be an int\")\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n        phase_a = (seed % 97) * 0.11\n        phase_b = (seed % 31) * 0.37\n        phase_c = (seed % 13) * 0.71\n        value = (\n            2.0 * math.sin(x * 0.15 + phase_a)\n            + 1.5 * math.sin(x * 0.37 + phase_b)\n            + 2.5 * math.sin(x * 0.07 + phase_c)\n        )\n        row = int(round(WorldGenerator.BASE_SURFACE_ROW + value))\n        return max(WorldGenerator.MIN_SURFACE_ROW, min(WorldGenerator.MAX_SURFACE_ROW, row))\n\n    @staticmethod\n    def generate(seed: int) -> World:\n        \"\"\"Build the full 128x64 grid from the seed; the same seed always yields the same grid.\n\n        [wingman: REQ-5 REQ-6]\n        \"\"\"\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n\n        width = WORLD_WIDTH\n        height = WORLD_HEIGHT\n        grid: list[list[BlockType]] = [\n            [BlockType.AIR for _ in range(width)] for _ in range(height)\n        ]\n        heights = [WorldGenerator.surface_height(seed, x) for x in range(width)]\n\n        for x in range(width):\n            surface = heights[x]\n            for y in range(surface, height):\n                if y == height - 1:\n                    grid[y][x] = BlockType.BEDROCK\n                elif y == surface:\n                    grid[y][x] = BlockType.GRASS\n                elif y <= surface + WorldGenerator.DIRT_DEPTH:\n                    grid[y][x] = BlockType.DIRT\n                else:\n                    grid[y][x] = BlockType.STONE\n\n        cave_rng = random.Random(seed * 2654435761 + 12345)\n        for _ in range(WorldGenerator.CAVE_COUNT):\n            centre_x = cave_rng.randrange(4, width - 4)\n            centre_y = cave_rng.randrange(30, height - 4)\n            radius_x = cave_rng.randrange(3, 7)\n            radius_y = cave_rng.randrange(2, 4)\n            for x in range(centre_x - radius_x, centre_x + radius_x + 1):\n                for y in range(centre_y - radius_y, centre_y + radius_y + 1):\n                    if not (0 <= x < width and 0 <= y < height - 1):\n                        continue\n                    dx = (x - centre_x) / radius_x\n                    dy = (y - centre_y) / radius_y\n                    if dx * dx + dy * dy <= 1.0 and grid[y][x] in (\n                        BlockType.STONE,\n                        BlockType.DIRT,\n                    ):\n                        grid[y][x] = BlockType.AIR\n\n        tree_rng = random.Random(seed * 31 + 7)\n        tree_columns: list[int] = []\n        attempts = 0\n        while len(tree_columns) < WorldGenerator.TREE_COUNT and attempts < 200:\n            attempts += 1\n            candidate = tree_rng.randrange(6, width - 6)\n            if any(abs(candidate - placed) < 5 for placed in tree_columns):\n                continue\n            tree_columns.append(candidate)\n\n        for x in sorted(tree_columns):\n            surface = heights[x]\n            trunk_height = 3 + (x + seed) % 2\n            top = surface - trunk_height\n            if top < 3:\n                continue\n            for y in range(top, surface):\n                grid[y][x] = BlockType.WOOD\n            for leaf_x in range(x - 2, x + 3):\n                for leaf_y in range(top - 2, top + 1):\n                    if 0 <= leaf_x < width and 0 <= leaf_y < height:\n                        if grid[leaf_y][leaf_x] is BlockType.AIR:\n                            grid[leaf_y][leaf_x] = BlockType.LEAVES\n\n        return _build_world(seed, width, height, grid)\n\n\nclass WorldService:\n    \"\"\"Owns the in-memory world and applies validated, persisted block changes.\n\n    [wingman: class:WorldService REQ-11 REQ-14 REQ-15 REQ-16 REQ-17 REQ-18 REQ-19 REQ-20 REQ-30 REQ-31 REQ-33 REQ-36 REQ-38 REQ-39 REQ-41 REQ-5]\n    \"\"\"\n\n    def __init__(\n        self,\n        repository: WorldRepository,\n        player_repository: PlayerRepository,\n        generator: WorldGenerator | None = None,\n        rules: BlockRule | None = None,\n    ) -> None:\n        \"\"\"Wire the world service with its repositories, generator and rules.\n\n        [wingman: REQ-5]\n        \"\"\"\n        self._repository = repository\n        self._player_repository = player_repository\n        self._generator = generator if generator is not None else WorldGenerator()\n        self._rules = rules if rules is not None else BlockRule()\n        self._world: World | None = None\n        self._world_key = \"\"\n\n    def load_world(self, seed: int) -> World:\n        \"\"\"Generate the terrain from the seed and overlay every stored block change.\n\n        [wingman: REQ-5 REQ-36 REQ-41]\n        \"\"\"\n        if not isinstance(seed, int):\n            raise TypeError(\"seed must be an int\")\n        world_key = f\"seed-{seed}\"\n        self._world_key = world_key\n\n        for repository in (self._repository, self._player_repository):\n            init_schema = getattr(repository, \"init_schema\", None)\n            if callable(init_schema):\n                init_schema()\n\n        changes = self._repository.load_changes(world_key)\n        world = self._generator.generate(seed)\n        for (x, y), block_type in changes.items():\n            world.set_block(x, y, block_type)\n        self._world = world\n        return world\n\n    def current_world_key(self) -> str:\n        \"\"\"Return the world key derived from the loaded seed.\n\n        [wingman: REQ-30]\n        \"\"\"\n        return self._world_key\n\n    def mine_block(self, player: Player, x: int, y: int) -> ActionResult:\n        \"\"\"Break a minable block within reach, persist it and add its drop.\n\n        [wingman: REQ-15 REQ-16 REQ-17 REQ-18 REQ-30 REQ-33 REQ-38 REQ-39]\n        \"\"\"\n        world = self._require_world()\n        block_type = world.block_at(x, y)\n        if block_type is BlockType.AIR:\n            return ActionResult(ok=False, message=\"Nothing to mine\", player=None)\n        if not self._rules.is_minable(block_type):\n            return ActionResult(ok=False, message=\"You cannot mine bedrock\", player=None)\n        if not self._within_reach(player, x, y):\n            return ActionResult(ok=False, message=\"Too far away\", player=None)\n\n        world.set_block(x, y, BlockType.AIR)\n        self._repository.save_change(self._world_key, x, y, BlockType.AIR)\n\n        drop = self._rules.drop_for(block_type)\n        if drop is not None:\n            player.collect(drop, 1)\n        self._player_repository.save(self._world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def place_block(\n        self,\n        player: Player,\n        x: int,\n        y: int,\n        item: ItemType,\n        players: list[Player],\n    ) -> ActionResult:\n        \"\"\"Place a hotbar item into an empty cell within reach and consume one item.\n\n        [wingman: REQ-19 REQ-20 REQ-30 REQ-33 REQ-38 REQ-39]\n        \"\"\"\n        world = self._require_world()\n        if world.block_at(x, y) is not BlockType.AIR:\n            return ActionResult(ok=False, message=\"That space is occupied\", player=None)\n        if not self._within_reach(player, x, y):\n            return ActionResult(ok=False, message=\"Too far away\", player=None)\n\n        inventory = _read_attr(player, \"inventory\")\n        if inventory.count(item) <= 0:\n            return ActionResult(\n                ok=False, message=\"You have none of that item left\", player=None\n            )\n\n        for other in players:\n            other_position = _read_attr(other, \"position\")\n            if other_position is not None and other_position.block_cell() == (x, y):\n                return ActionResult(ok=False, message=\"A player is in the way\", player=None)\n\n        block_type = self._block_for_item(item)\n        world.set_block(x, y, block_type)\n        self._repository.save_change(self._world_key, x, y, block_type)\n        player.consume(item, 1)\n        self._player_repository.save(self._world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def is_solid(self, x: int, y: int) -> bool:\n        \"\"\"Return True when the cell holds a solid block.\n\n        [wingman: REQ-11 REQ-14]\n        \"\"\"\n        return self._require_world().is_solid_at(x, y)\n\n    def spawn_position(self) -> Position:\n        \"\"\"Return the spawn point on the surface at the middle of the world.\n\n        [wingman: REQ-31]\n        \"\"\"\n        return self._require_world().spawn_position()\n\n    def _require_world(self) -> World:\n        \"\"\"Return the loaded world or raise when no world has been loaded yet.\n\n        [wingman: REQ-5]\n        \"\"\"\n        if self._world is None:\n            raise RuntimeError(\"The world has not been loaded yet\")\n        return self._world\n\n    def _within_reach(self, player: Player, x: int, y: int) -> bool:\n        \"\"\"Return True when the block centre is at most 5 blocks from the player centre.\n\n        [wingman: REQ-15 REQ-16 REQ-20]\n        \"\"\"\n        position = _read_attr(player, \"position\")\n        if position is None:\n            raise ValueError(\"Player has no position\")\n        target = Position(x + 0.5, y + 0.5)\n        return position.distance_to(target) <= MAX_REACH\n\n    @staticmethod\n    def _block_for_item(item: ItemType) -> BlockType:\n        \"\"\"Map a placeable item type to the block type it creates.\n\n        [wingman: REQ-19]\n        \"\"\"\n        try:\n            return BlockType[item.name]\n        except KeyError as exc:\n            raise ValueError(f\"Item {item!r} cannot be placed as a block\") from exc\n\n\nclass PlayerService:\n    \"\"\"Tracks connected players, enforces join rules and validates reported positions.\n\n    [wingman: class:PlayerService REQ-1 REQ-13 REQ-14 REQ-15 REQ-19 REQ-2 REQ-28 REQ-3 REQ-30 REQ-31 REQ-32 REQ-4]\n    \"\"\"\n\n    def __init__(self, repository: PlayerRepository, world_service: WorldService) -> None:\n        \"\"\"Wire the player service with its repository and the world service.\n\n        [wingman: REQ-1]\n        \"\"\"\n        self._players: dict[str, Player] = {}\n        self._repository = repository\n        self._world_service = world_service\n        self._world_key = \"\"\n\n    @staticmethod\n    def validate_name(name: str) -> str | None:\n        \"\"\"Trim the name and return it when it is 1-16 characters long, else None.\n\n        [wingman: REQ-2]\n        \"\"\"\n        if not isinstance(name, str):\n            return None\n        trimmed = name.strip()\n        if NAME_MIN_LENGTH <= len(trimmed) <= NAME_MAX_LENGTH:\n            return trimmed\n        return None\n\n    def join(self, name: str, world_key: str) -> ActionResult:\n        \"\"\"Join a player to the world, restoring saved state when it is still valid.\n\n        [wingman: REQ-1 REQ-2 REQ-3 REQ-4 REQ-30 REQ-31]\n        \"\"\"\n        if not isinstance(world_key, str) or not world_key:\n            raise ValueError(\"world_key must be a non-empty string\")\n        self._world_key = world_key\n\n        trimmed = self.validate_name(name)\n        if trimmed is None:\n            return ActionResult(\n                ok=False, message=\"Enter a name of 1-16 characters.\", player=None\n            )\n\n        key = trimmed.lower()\n        if key in self._players:\n            return ActionResult(\n                ok=False,\n                message=\"That name is already in use in this world.\",\n                player=None,\n            )\n        if len(self._players) >= MAX_PLAYERS:\n            return ActionResult(\n                ok=False, message=\"This world is full (4 players).\", player=None\n            )\n\n        player = self._restore_or_spawn(trimmed, world_key)\n        self._players[key] = player\n        self._repository.save(world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def leave(self, name: str) -> None:\n        \"\"\"Save the player's position, remove them from the world and free the name.\n\n        [wingman: REQ-32]\n        \"\"\"\n        if not isinstance(name, str):\n            return\n        key = name.strip().lower()\n        player = self._players.pop(key, None)\n        if player is None:\n            return\n        _write_attr(player, \"connected\", False)\n        self._repository.save(self._world_key, player)\n\n    def update_position(\n        self, name: str, x: float, y: float, timestamp: float\n    ) -> ActionResult:\n        \"\"\"Accept a reported position only when it is in bounds, free and reachable.\n\n        [wingman: REQ-13 REQ-14]\n        \"\"\"\n        player = self.get_player(name)\n        if player is None:\n            return ActionResult(ok=False, message=\"Unknown player\", player=None)\n\n        world = self._world_service._require_world()\n        cell_x = int(math.floor(x))\n        cell_y = int(math.floor(y))\n        if not world.in_bounds(cell_x, cell_y):\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n        if self._world_service.is_solid(cell_x, cell_y):\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n\n        current = _read_attr(player, \"position\")\n        if current is None:\n            raise ValueError(\"Player has no position\")\n        last_accepted_at = float(_read_attr(player, \"last_accepted_at\"))\n        elapsed = float(timestamp) - last_accepted_at\n        if elapsed <= 0.0:\n            elapsed = MIN_MOVE_INTERVAL\n\n        if abs(x - current.x) > MAX_HORIZONTAL_SPEED * elapsed:\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n        if abs(y - current.y) > MAX_VERTICAL_SPEED * elapsed:\n            return ActionResult(ok=False, message=\"Invalid position\", player=None)\n\n        _write_attr(player, \"position\", Position(x, y))\n        _write_attr(player, \"last_accepted_at\", float(timestamp))\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def list_players(self) -> list[Player]:\n        \"\"\"Return every currently connected player.\n\n        [wingman: REQ-28]\n        \"\"\"\n        return list(self._players.values())\n\n    def get_player(self, name: str) -> Player | None:\n        \"\"\"Look up a connected player by display name (case-insensitive).\n\n        [wingman: REQ-15 REQ-19]\n        \"\"\"\n        if not isinstance(name, str):\n            return None\n        return self._players.get(name.strip().lower())\n\n    def _restore_or_spawn(self, name: str, world_key: str) -> Player:\n        \"\"\"Restore a saved player when their position is free, else spawn them.\n\n        [wingman: REQ-30 REQ-31]\n        \"\"\"\n        saved = self._repository.load(world_key, name)\n        if saved is not None:\n            saved_position = _read_attr(saved, \"position\")\n            if saved_position is not None:\n                cell = saved_position.block_cell()\n                if not self._world_service.is_solid(cell[0], cell[1]):\n                    _write_attr(saved, \"name\", name)\n                    _write_attr(saved, \"connected\", True)\n                    _write_attr(saved, \"last_accepted_at\", time.time())\n                    return saved\n\n        position = self._world_service.spawn_position()\n        player = _build_player(name, position, Inventory())\n        _write_attr(player, \"connected\", True)\n        _write_attr(player, \"last_accepted_at\", time.time())\n        return player\n\n\nclass CraftingService:\n    \"\"\"Holds the data-defined recipe list and performs instant crafting from anywhere.\n\n    [wingman: class:CraftingService REQ-22 REQ-23 REQ-24 REQ-25 REQ-37]\n    \"\"\"\n\n    def __init__(\n        self,\n        repository: PlayerRepository,\n        recipes: list[Recipe] | None = None,\n        world_key: str = \"\",\n    ) -> None:\n        \"\"\"Wire the crafting service with its repository and the recipe data.\n\n        [wingman: REQ-37]\n        \"\"\"\n        self._repository = repository\n        self._recipes = list(recipes) if recipes is not None else self._build_recipes()\n        self.world_key = world_key\n\n    def list_recipes(self) -> list[Recipe]:\n        \"\"\"Return all available recipes for the crafting overlay.\n\n        [wingman: REQ-22 REQ-37]\n        \"\"\"\n        return list(self._recipes)\n\n    def craft(self, player: Player, recipe_id: str) -> ActionResult:\n        \"\"\"Consume the ingredients, add the output and save the inventory.\n\n        [wingman: REQ-23 REQ-24 REQ-25]\n        \"\"\"\n        recipe = self._find_recipe(recipe_id)\n        if recipe is None:\n            return ActionResult(ok=False, message=\"Unknown recipe\", player=None)\n        if not player.has_items(recipe.inputs):\n            return ActionResult(ok=False, message=\"Not enough materials\", player=None)\n\n        for item, amount in recipe.inputs.items():\n            if not player.consume(item, amount):\n                raise RuntimeError(\n                    f\"Inventory changed while crafting {recipe.recipe_id!r}\"\n                )\n        player.collect(recipe.output, recipe.output_count)\n        self._repository.save(self.world_key, player)\n        return ActionResult(ok=True, message=\"\", player=player)\n\n    def _find_recipe(self, recipe_id: str) -> Recipe | None:\n        \"\"\"Return the recipe with the given id, or None when it does not exist.\n\n        [wingman: REQ-23]\n        \"\"\"\n        for recipe in self._recipes:\n            if recipe.recipe_id == recipe_id:\n                return recipe\n        return None\n\n    @staticmethod\n    def _build_recipes() -> list[Recipe]:\n        \"\"\"Build the Recipe entities from the structured recipe data.\n\n        [wingman: REQ-37]\n        \"\"\"\n        recipes: list[Recipe] = []\n        for entry in RECIPE_DATA:\n            recipes.append(\n                Recipe(\n                    recipe_id=entry[\"recipe_id\"],\n                    inputs=dict(entry[\"inputs\"]),\n                    output=entry[\"output\"],\n                    output_count=entry[\"output_count\"],\n                )\n            )\n        return recipes\n"
+  },
+  "taken_at": 1795855710.809386
+ },
+ "applied": [
+  "code v28 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 10,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Suggested by Wingman: the request is a local edit of source text, not a change of behaviour or structure (“Import”).",
+ "file_hint": "blockworld_2d/services.py",
+ "edit_mode": "ai"
+}

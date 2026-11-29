@@ -1,0 +1,221 @@
+{
+ "torch": [
+  66,
+  19
+ ],
+ "mined": [
+  68,
+  20
+ ],
+ "alice_inv": {
+  "torch": 3
+ },
+ "alice_x": 67.5,
+ "play": [
+  {
+   "check": "both players join; Alice is told about Bob",
+   "result": "PASS",
+   "detail": {
+    "alice_spawn": {
+     "x": 67.0,
+     "y": 20.0
+    },
+    "bob_spawn": {
+     "x": 67.0,
+     "y": 20.0
+    }
+   }
+  },
+  {
+   "check": "Alice's reported step is accepted and Bob sees it",
+   "result": "PASS",
+   "detail": {
+    "bob_got": [
+     {
+      "type": "player_moved",
+      "name": "AliceR2",
+      "x": 67.5,
+      "y": 20.0
+     }
+    ],
+    "alice_got": [
+     {
+      "type": "player_moved",
+      "name": "AliceR2",
+      "x": 67.5,
+      "y": 20.0
+     }
+    ]
+   }
+  },
+  {
+   "check": "teleport (30 blocks in 0.2 s) is rejected with a correction",
+   "result": "PASS",
+   "detail": [
+    {
+     "type": "position_correction",
+     "x": 67.5,
+     "y": 20.0,
+     "message": "Invalid position"
+    }
+   ]
+  },
+  {
+   "check": "mining: Bob sees the block turn to air; Alice gets exactly one item",
+   "result": "PASS",
+   "detail": {
+    "target": [
+     68,
+     20
+    ],
+    "was": "stone",
+    "bob_got": [
+     {
+      "type": "block_changed",
+      "x": 68,
+      "y": 20,
+      "block": "air"
+     }
+    ],
+    "inv": [
+     {},
+     {
+      "stone": 1
+     }
+    ]
+   }
+  },
+  {
+   "check": "mining out of reach is rejected with feedback",
+   "result": "PASS",
+   "detail": [
+    {
+     "type": "feedback",
+     "message": "Too far away"
+    }
+   ]
+  },
+  {
+   "check": "bedrock / far bottom cannot be mined",
+   "result": "PASS",
+   "detail": [
+    {
+     "type": "feedback",
+     "message": "You cannot mine bedrock"
+    }
+   ]
+  },
+  {
+   "check": "craft torch: 1 wood + 1 stone -> 4 torches",
+   "result": "PASS",
+   "detail": {
+    "recipe": "torches",
+    "recipes": [
+     "planks",
+     "workbench",
+     "torches",
+     "bricks",
+     "glass"
+    ],
+    "before": {
+     "stone": 1,
+     "wood": 1
+    },
+    "after": {
+     "torch": 4
+    },
+    "got": [
+     {
+      "type": "inventory_update",
+      "inventory": {
+       "torch": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "check": "place torch: Bob sees it; one torch consumed",
+   "result": "PASS",
+   "detail": {
+    "spot": [
+     66,
+     19
+    ],
+    "bob_got": [
+     {
+      "type": "block_changed",
+      "x": 66,
+      "y": 19,
+      "block": "torch"
+     }
+    ],
+    "got": [
+     {
+      "type": "block_changed",
+      "x": 66,
+      "y": 19,
+      "block": "torch"
+     },
+     {
+      "type": "inventory_update",
+      "inventory": {
+       "torch": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "check": "placing into a cell occupied by a player is rejected (Bob holds dirt)",
+   "result": "PASS",
+   "detail": [
+    {
+     "type": "feedback",
+     "message": "A player is in the way"
+    }
+   ]
+  }
+ ],
+ "after": [
+  {
+   "check": "after container restart: torch still placed",
+   "result": "PASS",
+   "detail": [
+    66,
+    19
+   ]
+  },
+  {
+   "check": "after restart: mined block still air",
+   "result": "PASS",
+   "detail": [
+    68,
+    20
+   ]
+  },
+  {
+   "check": "after restart: Alice's inventory restored",
+   "result": "PASS",
+   "detail": {
+    "expected": {
+     "torch": 3
+    },
+    "got": {
+     "torch": 3
+    }
+   }
+  },
+  {
+   "check": "after restart: Alice's position restored",
+   "result": "PASS",
+   "detail": {
+    "expected_x": 67.5,
+    "got": {
+     "x": 67.5,
+     "y": 20.0
+    }
+   }
+  }
+ ]
+}

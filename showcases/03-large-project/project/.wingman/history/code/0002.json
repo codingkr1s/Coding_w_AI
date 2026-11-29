@@ -1,0 +1,155 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "47c6067f2f389091a67480c13dfa94ae3ae63faea7bddcff6549db13c2c59791",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "04bd582bebf2f6d415844a2e26db9af6dc9636cea40101238797336550a798fd",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "c0efb1b23b85dca53303256d3f37dd6fc667eb08fff3d82ee5da80a40e4b3cd2",
+      "elements": [
+        "class:GameWebSocketController",
+        "class:PageController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "a48e69733016a008b6e942955f172a22c7624588e787561c754ce4f6db5c948b",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "236a76fc0f947ab467aa5ef36ee3e6a664d33116bc38ca6325122c71c2e6f98d",
+      "elements": [
+        "class:ActionResult",
+        "class:BlockType",
+        "class:Hotbar",
+        "class:Inventory",
+        "class:ItemType",
+        "class:Player",
+        "class:Position",
+        "class:Recipe",
+        "class:World"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "6ead8bec0164178e65e40e67f4b05be96f57f7fca12dc2bdffcde56a92838fd3",
+      "elements": [
+        "class:PlayerRepository",
+        "class:WorldRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "bce143982efdf0c913bd1590d19055905465872360e23efa0b98b10f98d55cef",
+      "elements": [
+        "class:BlockRule",
+        "class:CraftingService",
+        "class:PlayerService",
+        "class:WorldGenerator",
+        "class:WorldService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    }
+  ],
+  "deviations": [
+    {
+      "element": "class:BlockType",
+      "severity": "warning",
+      "message": "Enum BlockType differs: missing ['air', 'grass', 'dirt', 'stone', 'wood', 'leaves', 'planks', 'workbench', 'torch', 'bedrock'], extra ['AIR', 'GRASS', 'DIRT', 'STONE', 'WOOD', 'LEAVES', 'PLANKS', 'WORKBENCH', 'TORCH', 'BEDROCK']."
+    },
+    {
+      "element": "class:ItemType",
+      "severity": "warning",
+      "message": "Enum ItemType differs: missing ['dirt', 'stone', 'wood', 'planks', 'workbench', 'torch'], extra ['DIRT', 'STONE', 'WOOD', 'PLANKS', 'WORKBENCH', 'TORCH']."
+    }
+  ],
+  "module_map": {
+    "BlockType": "blockworld_2d/models.py",
+    "ItemType": "blockworld_2d/models.py",
+    "Position": "blockworld_2d/models.py",
+    "World": "blockworld_2d/models.py",
+    "Inventory": "blockworld_2d/models.py",
+    "Player": "blockworld_2d/models.py",
+    "Recipe": "blockworld_2d/models.py",
+    "Hotbar": "blockworld_2d/models.py",
+    "ActionResult": "blockworld_2d/models.py",
+    "WorldRepository": "blockworld_2d/repositories.py",
+    "PlayerRepository": "blockworld_2d/repositories.py",
+    "BlockRule": "blockworld_2d/services.py",
+    "WorldGenerator": "blockworld_2d/services.py",
+    "WorldService": "blockworld_2d/services.py",
+    "PlayerService": "blockworld_2d/services.py",
+    "CraftingService": "blockworld_2d/services.py",
+    "GameWebSocketController": "blockworld_2d/controllers.py",
+    "PageController": "blockworld_2d/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [],
+  "entrypoint": "blockworld_2d.main:app",
+  "design_version": 4,
+  "requirements_version": 6,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "failed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"blockworld_2d.main\"); getattr(m, \"app\")'",
+    "category": "application",
+    "detail": "The application crashed while starting: AttributeError: type object 'ItemType' has no attribute 'WOOD' (raised in blockworld_2d/services.py)",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795824766.52349
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "47c6067f2f389091a67480c13dfa94ae3ae63faea7bddcff6549db13c2c59791",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "04bd582bebf2f6d415844a2e26db9af6dc9636cea40101238797336550a798fd",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "c0efb1b23b85dca53303256d3f37dd6fc667eb08fff3d82ee5da80a40e4b3cd2",
+      "elements": [
+        "class:GameWebSocketController",
+        "class:PageController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "a48e69733016a008b6e942955f172a22c7624588e787561c754ce4f6db5c948b",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "blockworld_2d/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "236a76fc0f947ab467aa5ef36ee3e6a664d33116bc38ca6325122c71c2e6f98d",
+      "elements": [
+        "class:ActionResult",
+        "class:BlockType",
+        "class:Hotbar",
+        "class:Inventory",
+        "class:ItemType",
+        "class:Player",
+        "class:Position",
+        "class:Recipe",
+        "class:World"
+      ],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "5ee3e2305cebee885fe3b23956c223531a88fd474a13c2de975e90c5a62d07a5",
+      "elements": [
+        "class:PlayerRepository",
+        "class:WorldRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 2
+    },
+    {
+      "path": "blockworld_2d/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "bce143982efdf0c913bd1590d19055905465872360e23efa0b98b10f98d55cef",
+      "elements": [
+        "class:BlockRule",
+        "class:CraftingService",
+        "class:PlayerService",
+        "class:WorldGenerator",
+        "class:WorldService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_http.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "4a8c6c0675eaab468df397505b660c3719cea7b6016ea16e2b0bc1eb0f559f5d",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-12",
+        "REQ-26",
+        "REQ-27",
+        "REQ-7"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_websocket.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "cc4be9cc4a4cb12ea407fbe073636a87424fd78c3ae90fb29869d2b6a7a999c1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-25",
+        "REQ-28",
+        "REQ-29",
+        "REQ-3",
+        "REQ-30",
+        "REQ-32",
+        "REQ-4"
+      ],
+      "origin": "tester",
+      "generation": 2
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_models.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e596007718d2faa6ddc0724f2628bbd0269fde5671db732ea1db9b8d55f71bc1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-11",
+        "REQ-14",
+        "REQ-15",
+        "REQ-18",
+        "REQ-20",
+        "REQ-21",
+        "REQ-22",
+        "REQ-23",
+        "REQ-25",
+        "REQ-28",
+        "REQ-29",
+        "REQ-31",
+        "REQ-33",
+        "REQ-41"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_repositories.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "424a1bc52c5bb17db0d65008641e6092afb945c4c58cd404504cf1b9078399b4",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-30",
+        "REQ-38",
+        "REQ-39"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_services.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "1c9100df944856289234d97375fb810ee18651b852a92dce4c1a5fa394b00ed1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-2",
+        "REQ-20",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25",
+        "REQ-3",
+        "REQ-30",
+        "REQ-31",
+        "REQ-32",
+        "REQ-37",
+        "REQ-4",
+        "REQ-40",
+        "REQ-41",
+        "REQ-5",
+        "REQ-6",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 7
+    }
+  ],
+  "deviations": [
+    {
+      "element": "class:BlockType",
+      "severity": "warning",
+      "message": "Enum BlockType differs: missing ['air', 'grass', 'dirt', 'stone', 'wood', 'leaves', 'planks', 'workbench', 'torch', 'bedrock'], extra ['AIR', 'GRASS', 'DIRT', 'STONE', 'WOOD', 'LEAVES', 'PLANKS', 'WORKBENCH', 'TORCH', 'BEDROCK']."
+    },
+    {
+      "element": "class:ItemType",
+      "severity": "warning",
+      "message": "Enum ItemType differs: missing ['dirt', 'stone', 'wood', 'planks', 'workbench', 'torch'], extra ['DIRT', 'STONE', 'WOOD', 'PLANKS', 'WORKBENCH', 'TORCH']."
+    }
+  ],
+  "module_map": {
+    "BlockType": "blockworld_2d/models.py",
+    "ItemType": "blockworld_2d/models.py",
+    "Position": "blockworld_2d/models.py",
+    "World": "blockworld_2d/models.py",
+    "Inventory": "blockworld_2d/models.py",
+    "Player": "blockworld_2d/models.py",
+    "Recipe": "blockworld_2d/models.py",
+    "Hotbar": "blockworld_2d/models.py",
+    "ActionResult": "blockworld_2d/models.py",
+    "WorldRepository": "blockworld_2d/repositories.py",
+    "PlayerRepository": "blockworld_2d/repositories.py",
+    "BlockRule": "blockworld_2d/services.py",
+    "WorldGenerator": "blockworld_2d/services.py",
+    "WorldService": "blockworld_2d/services.py",
+    "PlayerService": "blockworld_2d/services.py",
+    "CraftingService": "blockworld_2d/services.py",
+    "GameWebSocketController": "blockworld_2d/controllers.py",
+    "PageController": "blockworld_2d/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [],
+  "entrypoint": "blockworld_2d.main:app",
+  "design_version": 4,
+  "requirements_version": 6,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "failed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"blockworld_2d.main\"); getattr(m, \"app\")'",
+    "category": "application",
+    "detail": "The application crashed while starting: AttributeError: type object 'ItemType' has no attribute 'WOOD' (raised in blockworld_2d/services.py)",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795824766.52349
+  }
+}

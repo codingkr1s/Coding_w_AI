@@ -1,0 +1,13 @@
+services:
+  showcase-large-blockworld-2d:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - app-data:/data
+    restart: unless-stopped
+volumes:
+  app-data:

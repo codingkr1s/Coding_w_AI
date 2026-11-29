@@ -1,0 +1,31 @@
+{
+  "checked_at": 1795828802.118577,
+  "image": "wingman-sandbox:1",
+  "environment": "base",
+  "python": "3.12.16",
+  "declared": [
+    "fastapi",
+    "uvicorn[standard]"
+  ],
+  "third_party": {
+    "fastapi": [
+      "blockworld_2d/controllers.py",
+      "blockworld_2d/main.py",
+      "tests/integration/test_http.py",
+      "tests/integration/test_websocket.py"
+    ],
+    "pytest": [
+      "tests/integration/test_http.py",
+      "tests/integration/test_websocket.py",
+      "tests/unit/test_models.py",
+      "tests/unit/test_repositories.py",
+      "tests/unit/test_services.py"
+    ]
+  },
+  "issues": [],
+  "installable": [
+    "fastapi",
+    "uvicorn[standard]"
+  ],
+  "ok": true
+}

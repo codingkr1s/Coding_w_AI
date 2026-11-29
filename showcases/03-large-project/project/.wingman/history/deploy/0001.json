@@ -1,0 +1,59 @@
+{
+  "spec": {
+    "entrypoint": "blockworld_2d.main:app",
+    "kind": "asgi",
+    "port": 8000,
+    "health_path": "/health",
+    "env_vars": [
+      "BLOCKWORLD_DB",
+      "BLOCKWORLD_SEED"
+    ],
+    "env_defaults": [
+      "BLOCKWORLD_DB=/data/blockworld.db"
+    ],
+    "data_dir": "/data",
+    "smoke_command": ""
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "blockworld_2d/main.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "/health"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": false,
+  "code_version": 23,
+  "validated": false,
+  "validated_at": 0.0,
+  "outcome": "",
+  "raw": {},
+  "diagnosis": null,
+  "repair_history": []
+}

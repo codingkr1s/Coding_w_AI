@@ -1,0 +1,683 @@
+{
+ "id": "CH-30",
+ "project_id": "showcase-large-blockworld-2d",
+ "kind": "code",
+ "status": "completed",
+ "request": "Reconcile design and code: DayNightCycle.cycle_seconds is implemented as a read-only property computed from the four phase durations (code), the design lists it as an attribute. Record the code structure in the design.",
+ "created_at": 1795860668.2099462,
+ "updated_at": 1795860673.124484,
+ "base_versions": {
+  "requirements": 8,
+  "design": 15,
+  "code": 38
+ },
+ "understanding": "1 structural difference(s) between the design and the code, 0 file(s) edited by hand. Structure only: behaviour inside methods is checked by the tests, not by this comparison.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [
+  {
+   "id": "class:DayNightCycle",
+   "type": "class",
+   "label": "DayNightCycle",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "code:ActionResult",
+   "type": "code",
+   "label": "ActionResult (blockworld_2d/models.py:453)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:BlockType",
+   "type": "code",
+   "label": "BlockType (blockworld_2d/models.py:16)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:DayNightCycle",
+   "type": "code",
+   "label": "DayNightCycle (blockworld_2d/models.py:491)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:DayPhase",
+   "type": "code",
+   "label": "DayPhase (blockworld_2d/models.py:55)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Hotbar",
+   "type": "code",
+   "label": "Hotbar (blockworld_2d/models.py:410)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Inventory",
+   "type": "code",
+   "label": "Inventory (blockworld_2d/models.py:237)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:ItemType",
+   "type": "code",
+   "label": "ItemType (blockworld_2d/models.py:37)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Player",
+   "type": "code",
+   "label": "Player (blockworld_2d/models.py:318)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Position",
+   "type": "code",
+   "label": "Position (blockworld_2d/models.py:96)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Recipe",
+   "type": "code",
+   "label": "Recipe (blockworld_2d/models.py:381)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:World",
+   "type": "code",
+   "label": "World (blockworld_2d/models.py:122)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "component:GameServer",
+   "type": "component",
+   "label": "GameServer",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:blockworld_2d/models.py",
+   "type": "file",
+   "label": "blockworld_2d/models.py",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:ActionResult",
+   "type": "class",
+   "label": "ActionResult",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:BlockType",
+   "type": "class",
+   "label": "BlockType",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:CraftingService",
+   "type": "class",
+   "label": "CraftingService",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:DayPhase",
+   "type": "class",
+   "label": "DayPhase",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:GameWebSocketController",
+   "type": "class",
+   "label": "GameWebSocketController",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:Hotbar",
+   "type": "class",
+   "label": "Hotbar",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Inventory",
+   "type": "class",
+   "label": "Inventory",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:ItemType",
+   "type": "class",
+   "label": "ItemType",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:PageController",
+   "type": "class",
+   "label": "PageController",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:Player",
+   "type": "class",
+   "label": "Player",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:PlayerRepository",
+   "type": "class",
+   "label": "PlayerRepository",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:PlayerService",
+   "type": "class",
+   "label": "PlayerService",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:Position",
+   "type": "class",
+   "label": "Position",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Recipe",
+   "type": "class",
+   "label": "Recipe",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:World",
+   "type": "class",
+   "label": "World",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:WorldClock",
+   "type": "class",
+   "label": "WorldClock",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:WorldGenerator",
+   "type": "class",
+   "label": "WorldGenerator",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:WorldRepository",
+   "type": "class",
+   "label": "WorldRepository",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:WorldService",
+   "type": "class",
+   "label": "WorldService",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "code:DayNightCycle.moon_position",
+   "type": "code",
+   "label": "DayNightCycle.moon_position() (blockworld_2d/models.py:554)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:DayNightCycle.night_darkening",
+   "type": "code",
+   "label": "DayNightCycle.night_darkening() (blockworld_2d/models.py:607)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:DayNightCycle.phase_at",
+   "type": "code",
+   "label": "DayNightCycle.phase_at() (blockworld_2d/models.py:527)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:DayNightCycle.sky_color",
+   "type": "code",
+   "label": "DayNightCycle.sky_color() (blockworld_2d/models.py:581)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:DayNightCycle.stars_visible",
+   "type": "code",
+   "label": "DayNightCycle.stars_visible() (blockworld_2d/models.py:574)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:DayNightCycle.sun_position",
+   "type": "code",
+   "label": "DayNightCycle.sun_position() (blockworld_2d/models.py:541)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Hotbar.item_for_slot",
+   "type": "code",
+   "label": "Hotbar.item_for_slot() (blockworld_2d/models.py:441)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Inventory.add",
+   "type": "code",
+   "label": "Inventory.add() (blockworld_2d/models.py:266)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Inventory.count",
+   "type": "code",
+   "label": "Inventory.count() (blockworld_2d/models.py:257)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Inventory.has",
+   "type": "code",
+   "label": "Inventory.has() (blockworld_2d/models.py:292)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Inventory.remove",
+   "type": "code",
+   "label": "Inventory.remove() (blockworld_2d/models.py:277)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Inventory.to_dict",
+   "type": "code",
+   "label": "Inventory.to_dict() (blockworld_2d/models.py:306)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Player.collect",
+   "type": "code",
+   "label": "Player.collect() (blockworld_2d/models.py:346)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Player.consume",
+   "type": "code",
+   "label": "Player.consume() (blockworld_2d/models.py:353)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Player.has_items",
+   "type": "code",
+   "label": "Player.has_items() (blockworld_2d/models.py:360)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Player.snapshot",
+   "type": "code",
+   "label": "Player.snapshot() (blockworld_2d/models.py:367)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Position.block_cell",
+   "type": "code",
+   "label": "Position.block_cell() (blockworld_2d/models.py:114)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Position.distance_to",
+   "type": "code",
+   "label": "Position.distance_to() (blockworld_2d/models.py:105)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:World.block_at",
+   "type": "code",
+   "label": "World.block_at() (blockworld_2d/models.py:156)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:World.ground_surface_y",
+   "type": "code",
+   "label": "World.ground_surface_y() (blockworld_2d/models.py:190)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:World.in_bounds",
+   "type": "code",
+   "label": "World.in_bounds() (blockworld_2d/models.py:176)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:World.is_solid_at",
+   "type": "code",
+   "label": "World.is_solid_at() (blockworld_2d/models.py:183)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:World.set_block",
+   "type": "code",
+   "label": "World.set_block() (blockworld_2d/models.py:165)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:World.spawn_position",
+   "type": "code",
+   "label": "World.spawn_position() (blockworld_2d/models.py:213)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "SEQ-1",
+   "type": "sequence",
+   "label": "Join world with a display name",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-2",
+   "type": "sequence",
+   "label": "Report and validate player position",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-3",
+   "type": "sequence",
+   "label": "Mine a block within reach",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-4",
+   "type": "sequence",
+   "label": "Place a block from the hotbar",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-5",
+   "type": "sequence",
+   "label": "Craft torches from the overlay",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-6",
+   "type": "sequence",
+   "label": "Load the game page as HTML",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "UC-1",
+   "type": "use-case",
+   "label": "Join world",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-3",
+   "type": "use-case",
+   "label": "Report player position",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-4",
+   "type": "use-case",
+   "label": "Mine block",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-5",
+   "type": "use-case",
+   "label": "Place block",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-6",
+   "type": "use-case",
+   "label": "Craft item",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  }
+ ],
+ "affected_files": [
+  "blockworld_2d/models.py"
+ ],
+ "affected_classes": [
+  "DayNightCycle"
+ ],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [
+  {
+   "id": "D-1",
+   "kind": "extra_method",
+   "element": "DayNightCycle.cycle_seconds",
+   "path": "blockworld_2d/models.py",
+   "severity": "warning",
+   "detail": "DayNightCycle.cycle_seconds() exists in the code but not in the design.",
+   "design": "",
+   "code": "cycle_seconds() -> int"
+  }
+ ],
+ "risks": [],
+ "resolution_options": [
+  "code_to_design",
+  "design_to_code",
+  "defer"
+ ],
+ "resolution": "code_to_design",
+ "code_changes": [],
+ "written_changes": [],
+ "baseline_failures": [],
+ "tests_written": false,
+ "code_base_version": 0,
+ "code_note": "",
+ "verification": {
+  "ran_at": 1795860670.862261,
+  "code_version": 39,
+  "tests_ran": true,
+  "runner": "docker",
+  "passed": 78,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 0,
+  "deployment": "validated",
+  "files_checked": [],
+  "files_mismatch": [],
+  "note": "",
+  "evidence": "executed",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795860668.210042,
+   "actor": "developer",
+   "action": "Asked to reconcile code and design",
+   "detail": "Reconcile design and code: DayNightCycle.cycle_seconds is implemented as a read-only property computed from the four phase durations (code), the design lists it as an attribute. Record the code structure in the design.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860668.21354,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860668.2710242,
+   "actor": "tool:drift",
+   "action": "Compared design and code (AST)",
+   "detail": "1 structural difference(s) between the design and the code, 0 file(s) edited by hand. Structure only: behaviour inside methods is checked by the tests, not by this comparison.",
+   "status": "warning"
+  },
+  {
+   "ts": 1795860668.3003058,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 14 direct, 54 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795860668.3004448,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Nothing has been applied yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860668.523044,
+   "actor": "developer",
+   "action": "Approved the plan",
+   "detail": "resolution: code_to_design",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860668.966021,
+   "actor": "tool:drift",
+   "action": "Updated the design from the code (deterministic, no AI)",
+   "detail": "Design v16 waits for your review and approval in Architecture; nothing was approved.",
+   "status": "info"
+  },
+  {
+   "ts": 1795860668.966617,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860670.865012,
+   "actor": "tool:pytest",
+   "action": "Tests: 78 passed, 0 failing",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860670.865016,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860673.1240408,
+   "actor": "tool:docker",
+   "action": "Rebuilt and started the container for the new code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795860673.1244748,
+   "actor": "system",
+   "action": "Completed",
+   "detail": "The tests ran after the change: 78 passed (regression suite), and the code matches the design (structure).",
+   "status": "ok"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 8,
+   "design": 15,
+   "review": 16,
+   "code": 38,
+   "drift": 90,
+   "preflight": 41,
+   "testrun": 41,
+   "proposal": 72,
+   "deploy": 17,
+   "mutation": 2
+  },
+  "approved_versions": {
+   "requirements": 8,
+   "design": 15,
+   "code": 38,
+   "tests": 41,
+   "deploy": 5
+  },
+  "files": {
+   "blockworld_2d/models.py": "\"\"\"Domain models for BlockWorld 2D.\n\nThis module contains the pure domain types used by every other layer: block and\nitem enumerations, the world grid, player state, inventories, recipes, the\nhotbar layout and the generic action result.  It imports nothing from the other\nlayers of the application.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nfrom dataclasses import dataclass, field\nfrom enum import Enum\n\n\nclass BlockType(Enum):\n    \"\"\"Every block type that can appear in the 128x64 grid.\n\n    [wingman: class:BlockType REQ-17 REQ-40 REQ-6]\n    \"\"\"\n\n    AIR = \"air\"\n    GRASS = \"grass\"\n    DIRT = \"dirt\"\n    STONE = \"stone\"\n    WOOD = \"wood\"\n    LEAVES = \"leaves\"\n    PLANKS = \"planks\"\n    WORKBENCH = \"workbench\"\n    TORCH = \"torch\"\n    BEDROCK = \"bedrock\"\n    SAND = \"sand\"\n    GLASS = \"glass\"\n    BRICKS = \"bricks\"\n\n\nclass ItemType(Enum):\n    \"\"\"Every item type a player can hold in the hotbar and inventory.\n\n    [wingman: class:ItemType REQ-18 REQ-21 REQ-23]\n    \"\"\"\n\n    DIRT = \"dirt\"\n    STONE = \"stone\"\n    WOOD = \"wood\"\n    PLANKS = \"planks\"\n    WORKBENCH = \"workbench\"\n    TORCH = \"torch\"\n    BRICKS = \"bricks\"\n    GLASS = \"glass\"\n    SAND = \"sand\"\n    LEAVES = \"leaves\"\n\n\nclass DayPhase(str, Enum):\n    \"\"\"The four phases of the shared day/night cycle.\n\n    [wingman: class:DayPhase REQ-44]\n    \"\"\"\n\n    DAY = \"day\"\n    SUNSET = \"sunset\"\n    NIGHT = \"night\"\n    SUNRISE = \"sunrise\"\n\n\n#: Block types that stop player movement (REQ-40).  Kept in the domain layer so\n#: that the world grid can answer solidity questions without importing services.\nSOLID_BLOCK_TYPES: frozenset[BlockType] = frozenset(\n    {\n        BlockType.GRASS,\n        BlockType.DIRT,\n        BlockType.STONE,\n        BlockType.WOOD,\n        BlockType.PLANKS,\n        BlockType.BEDROCK,\n        BlockType.SAND,\n        BlockType.GLASS,\n        BlockType.BRICKS,\n    }\n)\n\n#: Block types that form the natural surface used when resolving a spawn point.\nSURFACE_BLOCK_TYPES: frozenset[BlockType] = frozenset(\n    {\n        BlockType.GRASS,\n        BlockType.DIRT,\n        BlockType.STONE,\n        BlockType.BEDROCK,\n        BlockType.SAND,\n    }\n)\n\n\n@dataclass\nclass Position:\n    \"\"\"A point in world block units.\n\n    [wingman: class:Position REQ-14 REQ-15 REQ-16 REQ-20 REQ-31]\n    \"\"\"\n\n    x: float\n    y: float\n\n    def distance_to(self, other: Position) -> float:\n        \"\"\"Return the Euclidean distance in block units to ``other``.\n\n        [wingman: REQ-15 REQ-16 REQ-20]\n        \"\"\"\n        if not isinstance(other, Position):\n            raise TypeError(\"other must be a Position\")\n        return math.hypot(self.x - other.x, self.y - other.y)\n\n    def block_cell(self) -> tuple[int, int]:\n        \"\"\"Return the grid cell containing this position.\n\n        [wingman: REQ-20]\n        \"\"\"\n        return (math.floor(self.x), math.floor(self.y))\n\n\nclass World:\n    \"\"\"The single shared 128x64 block grid generated from a seed.\n\n    [wingman: class:World REQ-11 REQ-14 REQ-15 REQ-29 REQ-31 REQ-38 REQ-40 REQ-41 REQ-5 REQ-6]\n    \"\"\"\n\n    def __init__(\n        self,\n        width: int = 128,\n        height: int = 64,\n        seed: int = 0,\n        grid: list[list[BlockType]] | None = None,\n    ) -> None:\n        \"\"\"Create a world grid, defaulting to an empty air grid.\n\n        [wingman: REQ-5 REQ-6]\n        \"\"\"\n        if width <= 0 or height <= 0:\n            raise ValueError(\"world dimensions must be positive\")\n        self.width = width\n        self.height = height\n        self.seed = seed\n        if grid is None:\n            self.grid = [\n                [BlockType.AIR for _ in range(width)] for _ in range(height)\n            ]\n        else:\n            if len(grid) != height:\n                raise ValueError(\"grid height does not match world height\")\n            for row in grid:\n                if len(row) != width:\n                    raise ValueError(\"grid width does not match world width\")\n            self.grid = grid\n\n    def block_at(self, x: int, y: int) -> BlockType:\n        \"\"\"Return the block type at a cell, air when out of bounds.\n\n        [wingman: REQ-15 REQ-41]\n        \"\"\"\n        if not self.in_bounds(x, y):\n            return BlockType.AIR\n        return self.grid[y][x]\n\n    def set_block(self, x: int, y: int, block_type: BlockType) -> None:\n        \"\"\"Write a block type into the grid.\n\n        [wingman: REQ-29 REQ-38]\n        \"\"\"\n        if not isinstance(block_type, BlockType):\n            raise TypeError(\"block_type must be a BlockType\")\n        if not self.in_bounds(x, y):\n            raise ValueError(f\"cell ({x}, {y}) is outside the world\")\n        self.grid[y][x] = block_type\n\n    def in_bounds(self, x: int, y: int) -> bool:\n        \"\"\"Return True when the cell lies inside the grid.\n\n        [wingman: REQ-14]\n        \"\"\"\n        return 0 <= x < self.width and 0 <= y < self.height\n\n    def is_solid_at(self, x: int, y: int) -> bool:\n        \"\"\"Return True when the cell holds a solid block.\n\n        [wingman: REQ-11 REQ-14 REQ-40]\n        \"\"\"\n        return self.block_at(x, y) in SOLID_BLOCK_TYPES\n\n    def ground_surface_y(self, x: int) -> int:\n        \"\"\"Return the row of the first natural ground block in column ``x``.\n\n        Scans from the top of the column and returns the row of the first\n        GRASS, DIRT, SAND or STONE block.  Trees, leaves and player-placed\n        blocks are ignored.  Returns ``self.height - 1`` when the column holds\n        no ground block or ``x`` is out of bounds.\n\n        [wingman: REQ-54 DD-17]\n        \"\"\"\n        if x < 0 or x >= self.width:\n            return self.height - 1\n        ground_types = (\n            BlockType.GRASS,\n            BlockType.DIRT,\n            BlockType.SAND,\n            BlockType.STONE,\n        )\n        for y in range(self.height):\n            if self.grid[y][x] in ground_types:\n                return y\n        return self.height - 1\n\n    def spawn_position(self) -> Position:\n        \"\"\"Return the standing position on the surface at the middle of the world.\n\n        [wingman: REQ-31]\n        \"\"\"\n        middle = self.width // 2\n        for offset in range(self.width):\n            if offset == 0:\n                columns = (middle,)\n            else:\n                columns = (middle + offset, middle - offset)\n            for x in columns:\n                if x < 0 or x >= self.width:\n                    continue\n                for y in range(self.height):\n                    block = self.grid[y][x]\n                    if block is BlockType.AIR:\n                        continue\n                    if block is BlockType.GRASS or block is BlockType.DIRT:\n                        return Position(float(x), float(max(y - 1, 0)))\n                    break\n        return Position(float(middle), float(self.height - 1))\n\n\nclass Inventory:\n    \"\"\"Item counts for one player.\n\n    [wingman: class:Inventory REQ-18 REQ-19 REQ-21 REQ-22 REQ-25 REQ-30]\n    \"\"\"\n\n    def __init__(self, items: dict[ItemType, int] | None = None) -> None:\n        \"\"\"Create an inventory, optionally seeded with item counts.\n\n        [wingman: REQ-18 REQ-30]\n        \"\"\"\n        self.items: dict[ItemType, int] = {}\n        if items:\n            for item, amount in items.items():\n                if not isinstance(item, ItemType):\n                    raise TypeError(\"inventory keys must be ItemType values\")\n                if not isinstance(amount, int) or amount < 0:\n                    raise ValueError(\"inventory counts must be non-negative integers\")\n                self.items[item] = amount\n\n    def count(self, item: ItemType) -> int:\n        \"\"\"Return the number of items of that type held.\n\n        [wingman: REQ-21]\n        \"\"\"\n        if not isinstance(item, ItemType):\n            raise TypeError(\"item must be an ItemType\")\n        return self.items.get(item, 0)\n\n    def add(self, item: ItemType, amount: int) -> None:\n        \"\"\"Add items to the inventory.\n\n        [wingman: REQ-18]\n        \"\"\"\n        if not isinstance(item, ItemType):\n            raise TypeError(\"item must be an ItemType\")\n        if not isinstance(amount, int) or amount <= 0:\n            raise ValueError(\"amount must be a positive integer\")\n        self.items[item] = self.items.get(item, 0) + amount\n\n    def remove(self, item: ItemType, amount: int) -> bool:\n        \"\"\"Remove items when enough are held, otherwise return False unchanged.\n\n        [wingman: REQ-19 REQ-25]\n        \"\"\"\n        if not isinstance(item, ItemType):\n            raise TypeError(\"item must be an ItemType\")\n        if not isinstance(amount, int) or amount <= 0:\n            raise ValueError(\"amount must be a positive integer\")\n        current = self.items.get(item, 0)\n        if current < amount:\n            return False\n        self.items[item] = current - amount\n        return True\n\n    def has(self, required: dict[ItemType, int]) -> bool:\n        \"\"\"Return True when every required ingredient count is available.\n\n        [wingman: REQ-25]\n        \"\"\"\n        for item, amount in required.items():\n            if not isinstance(item, ItemType):\n                raise TypeError(\"required keys must be ItemType values\")\n            if not isinstance(amount, int) or amount < 0:\n                raise ValueError(\"required counts must be non-negative integers\")\n            if self.items.get(item, 0) < amount:\n                return False\n        return True\n\n    def to_dict(self) -> dict[str, int]:\n        \"\"\"Return serialisable item counts for persistence and the client overlay.\n\n        [wingman: REQ-22 REQ-30]\n        \"\"\"\n        return {\n            item.value: amount\n            for item, amount in self.items.items()\n            if amount > 0\n        }\n\n\nclass Player:\n    \"\"\"A connected or saved participant of the shared world.\n\n    [wingman: class:Player REQ-1 REQ-14 REQ-18 REQ-19 REQ-23 REQ-25 REQ-28 REQ-30 REQ-31]\n    \"\"\"\n\n    def __init__(\n        self,\n        name: str,\n        position: Position,\n        inventory: Inventory | None = None,\n        connected: bool = True,\n        last_accepted_at: float = 0.0,\n    ) -> None:\n        \"\"\"Create a player with a name, position and optional saved state.\n\n        [wingman: REQ-1 REQ-30 REQ-31]\n        \"\"\"\n        if not isinstance(name, str) or not name:\n            raise ValueError(\"name must be a non-empty string\")\n        if not isinstance(position, Position):\n            raise TypeError(\"position must be a Position\")\n        self.name = name\n        self.position = position\n        self.inventory = inventory if inventory is not None else Inventory()\n        self.connected = connected\n        self.last_accepted_at = last_accepted_at\n\n    def collect(self, item: ItemType, amount: int) -> None:\n        \"\"\"Add mined or crafted items to the player's inventory.\n\n        [wingman: REQ-18 REQ-23]\n        \"\"\"\n        self.inventory.add(item, amount)\n\n    def consume(self, item: ItemType, amount: int) -> bool:\n        \"\"\"Remove items for a placement or craft, False when too few are held.\n\n        [wingman: REQ-19 REQ-25]\n        \"\"\"\n        return self.inventory.remove(item, amount)\n\n    def has_items(self, required: dict[ItemType, int]) -> bool:\n        \"\"\"Return True when the inventory holds every required ingredient.\n\n        [wingman: REQ-25]\n        \"\"\"\n        return self.inventory.has(required)\n\n    def snapshot(self) -> dict:\n        \"\"\"Return name, position, inventory and connected flag for broadcast.\n\n        [wingman: REQ-28 REQ-30]\n        \"\"\"\n        return {\n            \"name\": self.name,\n            \"position\": {\"x\": self.position.x, \"y\": self.position.y},\n            \"inventory\": self.inventory.to_dict(),\n            \"connected\": self.connected,\n        }\n\n\n@dataclass\nclass Recipe:\n    \"\"\"One data-defined crafting recipe: inputs, output and output count.\n\n    [wingman: class:Recipe REQ-23 REQ-37]\n    \"\"\"\n\n    recipe_id: str\n    inputs: dict[ItemType, int]\n    output: ItemType\n    output_count: int\n\n    def __post_init__(self) -> None:\n        \"\"\"Validate the recipe definition.\n\n        [wingman: REQ-23 REQ-37]\n        \"\"\"\n        if not isinstance(self.recipe_id, str) or not self.recipe_id:\n            raise ValueError(\"recipe_id must be a non-empty string\")\n        if not isinstance(self.output, ItemType):\n            raise TypeError(\"output must be an ItemType\")\n        if not isinstance(self.output_count, int) or self.output_count <= 0:\n            raise ValueError(\"output_count must be a positive integer\")\n        for item, amount in self.inputs.items():\n            if not isinstance(item, ItemType):\n                raise TypeError(\"recipe inputs must be ItemType values\")\n            if not isinstance(amount, int) or amount <= 0:\n                raise ValueError(\"recipe input counts must be positive integers\")\n\n\nclass Hotbar:\n    \"\"\"The fixed ten-slot hotbar order shared by client and server.\n\n    [wingman: class:Hotbar REQ-19 REQ-21]\n    \"\"\"\n\n    def __init__(self, slots: list[ItemType | None] | None = None) -> None:\n        \"\"\"Create the hotbar with the fixed default order.\n\n        [wingman: REQ-21]\n        \"\"\"\n        if slots is None:\n            slots = [\n                ItemType.DIRT,\n                ItemType.STONE,\n                ItemType.WOOD,\n                ItemType.PLANKS,\n                ItemType.WORKBENCH,\n                ItemType.TORCH,\n                ItemType.BRICKS,\n                ItemType.GLASS,\n                ItemType.SAND,\n                ItemType.LEAVES,\n            ]\n        if len(slots) != 10:\n            raise ValueError(\"the hotbar must have exactly ten slots\")\n        for slot in slots:\n            if slot is not None and not isinstance(slot, ItemType):\n                raise TypeError(\"hotbar slots must be ItemType values or None\")\n        self.slots = slots\n\n    def item_for_slot(self, slot: int) -> ItemType | None:\n        \"\"\"Resolve a hotbar slot index to its item type, or None.\n\n        [wingman: REQ-19 REQ-21]\n        \"\"\"\n        if not isinstance(slot, int) or isinstance(slot, bool):\n            return None\n        if slot < 0 or slot >= len(self.slots):\n            return None\n        return self.slots[slot]\n\n\nclass ActionResult:\n    \"\"\"Outcome of a server-side action: success flag, message and player.\n\n    [wingman: class:ActionResult REQ-16 REQ-20 REQ-25 REQ-33]\n    \"\"\"\n\n    def __init__(\n        self,\n        ok: bool,\n        message: str = \"\",\n        player: Player | None = None,\n    ) -> None:\n        \"\"\"Create an action result.\n\n        [wingman: REQ-16 REQ-20 REQ-25 REQ-33]\n        \"\"\"\n        self.ok = ok\n        self.message = message\n        self.player = player\n\n\ndef _blend_color(\n    start: tuple[int, int, int],\n    end: tuple[int, int, int],\n    factor: float,\n) -> tuple[int, int, int]:\n    \"\"\"Linearly blend two RGB colours by ``factor`` in ``[0, 1]``.\n\n    [wingman: REQ-46]\n    \"\"\"\n    return (\n        round(start[0] + (end[0] - start[0]) * factor),\n        round(start[1] + (end[1] - start[1]) * factor),\n        round(start[2] + (end[2] - start[2]) * factor),\n    )\n\n\n@dataclass\nclass DayNightCycle:\n    \"\"\"The shared repeating day/night cycle of the world.\n\n    One full cycle lasts 270 seconds: 150 s day, 30 s sunset, 60 s night and\n    30 s sunrise.  Every method is a pure function of the elapsed time within\n    the cycle, so the server and the client derive the same phase, sky colour,\n    sun/moon position, stars and night darkening from the shared time of day.\n\n    [wingman: class:DayNightCycle REQ-44 REQ-45 REQ-46 REQ-47]\n    \"\"\"\n\n    day_seconds: int = 150\n    sunset_seconds: int = 30\n    night_seconds: int = 60\n    sunrise_seconds: int = 30\n\n    @property\n    def cycle_seconds(self) -> int:\n        \"\"\"Return the total length of one full cycle in seconds.\n\n        [wingman: REQ-44]\n        \"\"\"\n        return (\n            self.day_seconds\n            + self.sunset_seconds\n            + self.night_seconds\n            + self.sunrise_seconds\n        )\n\n    def _wrap(self, elapsed: float) -> float:\n        \"\"\"Return the elapsed time wrapped into ``[0, cycle_seconds)``.\n\n        [wingman: REQ-44]\n        \"\"\"\n        return elapsed % self.cycle_seconds\n\n    def phase_at(self, elapsed: float) -> DayPhase:\n        \"\"\"Return the day phase at ``elapsed`` seconds into the cycle.\n\n        [wingman: REQ-44]\n        \"\"\"\n        t = self._wrap(elapsed)\n        if t < self.day_seconds:\n            return DayPhase.DAY\n        if t < self.day_seconds + self.sunset_seconds:\n            return DayPhase.SUNSET\n        if t < self.day_seconds + self.sunset_seconds + self.night_seconds:\n            return DayPhase.NIGHT\n        return DayPhase.SUNRISE\n\n    def sun_position(self, elapsed: float) -> tuple[float, float]:\n        \"\"\"Return the normalised sun position along its arc.\n\n        The sun crosses the sky during day and sunset (0..180 s) and drops\n        below the horizon afterwards.\n\n        [wingman: REQ-45]\n        \"\"\"\n        t = self._wrap(elapsed)\n        arc = self.day_seconds + self.sunset_seconds\n        progress = t / arc\n        return (progress, math.sin(math.pi * progress))\n\n    def moon_position(self, elapsed: float) -> tuple[float, float]:\n        \"\"\"Return the normalised moon position along the same arc.\n\n        The moon crosses the sky during the night and is below the horizon\n        during the day.\n\n        [wingman: REQ-45]\n        \"\"\"\n        t = self._wrap(elapsed)\n        night_start = self.day_seconds + self.sunset_seconds\n        night_end = night_start + self.night_seconds\n        if night_start <= t < night_end:\n            progress = (t - night_start) / self.night_seconds\n            return (progress, math.sin(math.pi * progress))\n        if t < night_start:\n            progress = t / night_start\n            return (progress, -math.sin(math.pi * progress))\n        progress = (t - night_end) / self.sunrise_seconds\n        return (1.0 - progress, -math.sin(math.pi * progress))\n\n    def stars_visible(self, elapsed: float) -> bool:\n        \"\"\"Return True only during the night phase.\n\n        [wingman: REQ-45]\n        \"\"\"\n        return self.phase_at(elapsed) is DayPhase.NIGHT\n\n    def sky_color(self, elapsed: float) -> tuple[int, int, int]:\n        \"\"\"Return the sky colour as an RGB triple, blended smoothly.\n\n        [wingman: REQ-46]\n        \"\"\"\n        day = (110, 170, 235)\n        sunset = (240, 140, 90)\n        night = (12, 18, 45)\n        t = self._wrap(elapsed)\n        sunset_start = self.day_seconds\n        sunset_end = sunset_start + self.sunset_seconds\n        night_end = sunset_end + self.night_seconds\n        if t < sunset_start:\n            return day\n        if t < sunset_end:\n            half = self.sunset_seconds / 2\n            if t < sunset_start + half:\n                return _blend_color(day, sunset, (t - sunset_start) / half)\n            return _blend_color(sunset, night, (t - sunset_start - half) / half)\n        if t < night_end:\n            return night\n        half = self.sunrise_seconds / 2\n        if t < night_end + half:\n            return _blend_color(night, sunset, (t - night_end) / half)\n        return _blend_color(sunset, day, (t - night_end - half) / half)\n\n    def night_darkening(self, elapsed: float) -> float:\n        \"\"\"Return the brightness multiplier for the surface at ``elapsed``.\n\n        [wingman: REQ-47]\n        \"\"\"\n        t = self._wrap(elapsed)\n        sunset_start = self.day_seconds\n        sunset_end = sunset_start + self.sunset_seconds\n        night_end = sunset_end + self.night_seconds\n        if t < sunset_start:\n            return 1.0\n        if t < sunset_end:\n            progress = (t - sunset_start) / self.sunset_seconds\n            return 1.0 + (0.35 - 1.0) * progress\n        if t < night_end:\n            return 0.35\n        progress = (t - night_end) / self.sunrise_seconds\n        return 0.35 + (1.0 - 0.35) * progress\n"
+  },
+  "taken_at": 1795860668.523652
+ },
+ "applied": [
+  "design v16 (from code)"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 0,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 0,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Suggested by Wingman: the request mentions hand edits or differences between code and design (“Reconcile”).",
+ "file_hint": "",
+ "edit_mode": ""
+}

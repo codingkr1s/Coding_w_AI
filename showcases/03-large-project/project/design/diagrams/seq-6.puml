@@ -1,0 +1,51 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+boundary "GameClient" as P_GameClient [[#wm:component:GameClient]]
+control "PageController" as P_PageController [[#wm:class:PageController]]
+P_Player -> P_GameClient : open('/')
+activate P_GameClient
+P_GameClient -> P_PageController : serve_index()
+activate P_PageController
+P_PageController --> P_GameClient : HTMLResponse(page_html)
+deactivate P_PageController
+note over P_PageController : response content-type is 'text/html; charset=utf-8' because the route is declared with response_class=HTMLResponse; a bare str return would be JSON-serialised with content-type application/json
+note over P_PageController : asserted by tests/integration/test_page.py::test_index_content_type: the content-type of GET / starts with 'text/html'
+P_GameClient --> P_Player : start screen with the name field and the Play button
+deactivate P_GameClient
+@enduml

@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "extra_method",
+      "element": "DayNightCycle.cycle_seconds",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "DayNightCycle.cycle_seconds() exists in the code but not in the design.",
+      "design": "",
+      "code": "cycle_seconds() -> int"
+    },
+    {
+      "id": "D-2",
+      "kind": "missing_class",
+      "element": "class:WorldClock",
+      "path": "",
+      "severity": "error",
+      "detail": "The design has class WorldClock; no such class exists in the code.",
+      "design": "WorldClock",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795855674.347949,
+  "design_version": 10,
+  "code_version": 27,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

@@ -1,0 +1,8 @@
+{
+  "items": [],
+  "edited_files": [],
+  "scanned_at": 1795861279.677759,
+  "design_version": 16,
+  "code_version": 41,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

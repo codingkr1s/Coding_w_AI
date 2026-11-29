@@ -1,0 +1,155 @@
+{
+ "at": "2026-11-28 11:32:09",
+ "app": "http://127.0.0.1:18766/",
+ "steps": [
+  {
+   "step": "hotbar has 10 picture slots (keys 1-9, 0)",
+   "result": "PASS",
+   "detail": [
+    [
+     "1",
+     "dirt",
+     "canvas"
+    ],
+    [
+     "2",
+     "stone",
+     "canvas"
+    ],
+    [
+     "3",
+     "wood",
+     "canvas"
+    ],
+    [
+     "4",
+     "planks",
+     "canvas"
+    ],
+    [
+     "5",
+     "workbench",
+     "canvas"
+    ],
+    [
+     "6",
+     "torch",
+     "canvas"
+    ],
+    [
+     "7",
+     "bricks",
+     "canvas"
+    ],
+    [
+     "8",
+     "glass",
+     "canvas"
+    ],
+    [
+     "9",
+     "sand",
+     "canvas"
+    ],
+    [
+     "0",
+     "leaves",
+     "canvas"
+    ]
+   ]
+  },
+  {
+   "step": "day view",
+   "result": "PASS",
+   "detail": "evidence/screenshots/final-01-day.png"
+  },
+  {
+   "step": "mining fills hotbar counts; empty slots faded",
+   "result": "PASS",
+   "detail": [
+    "dirt:6",
+    "stone:1",
+    "wood:0(faded)",
+    "planks:0(faded)",
+    "workbench:0(faded)",
+    "torch:0(faded)",
+    "bricks:0(faded)",
+    "glass:0(faded)",
+    "sand:0(faded)",
+    "leaves:0(faded)"
+   ]
+  },
+  {
+   "step": "key 0 selects the tenth slot (leaves)",
+   "result": "PASS",
+   "detail": {
+    "active_index": 9
+   }
+  },
+  {
+   "step": "after mining and placing",
+   "result": "PASS",
+   "detail": "evidence/screenshots/final-02-mined-placed.png"
+  },
+  {
+   "step": "E overlay: 10 picture tiles and 5 picture recipes with enable/disable",
+   "result": "PASS",
+   "detail": {
+    "tiles": [
+     "6 dirt",
+     "1 stone",
+     "0 wood",
+     "0 planks",
+     "0 workbench",
+     "0 torch",
+     "0 bricks",
+     "0 glass",
+     "0 sand",
+     "0 leaves"
+    ],
+    "recipes": [
+     [
+      2,
+      true
+     ],
+     [
+      2,
+      true
+     ],
+     [
+      3,
+      true
+     ],
+     [
+      2,
+      true
+     ],
+     [
+      2,
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "step": "inventory overlay",
+   "result": "PASS",
+   "detail": "evidence/screenshots/final-03-inventory.png"
+  },
+  {
+   "step": "sunset",
+   "result": "PASS",
+   "detail": "evidence/screenshots/final-04-sunset.png"
+  },
+  {
+   "step": "night",
+   "result": "PASS",
+   "detail": "evidence/screenshots/final-05-night.png"
+  },
+  {
+   "step": "no JavaScript errors on the page",
+   "result": "PASS",
+   "detail": []
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "b415341d",
+  "kind": "test_fix",
+  "summary": "No edit proposed: the implementation source for GameWebSocketController.handle_join was not provided. The required change is to send world_state only to the joining websocket first, then broadcast player_joined only to the other connected players.",
+  "explanation": "The failing assertion in tests/integration/test_websocket.py::test_websocket_move_broadcast is caused by GameWebSocketController.handle_join sending 'player_joined' to the joining player before 'world_state'. The design contract says handle_join sends the full grid, player list, own state and recipes to the joining player, then broadcasts the join to the other players. Because the implementation broadcasts player_joined to everyone including the joiner first, the joiner's first message is 'player_joined' (failing test_websocket_join) and an already-connected player receives the joiner's delayed 'world_state' when it expects 'player_joined' (failing test_websocket_move_broadcast). The same ordering bug likely explains the KeyError 'grid' failures in test_websocket_mine_broadcast and test_websocket_place_broadcast, because those tests read the first message as world_state and then access data1['grid']. No edit is proposed because the implementation source for GameWebSocketController.handle_join was not included in the evidence, so an exact, safe edit cannot be constructed.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795826526.935447,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_websocket.py::test_websocket_move_broadcast"
+  ],
+  "code_version": 12,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_websocket.py::test_websocket_move_broadcast",
+        "tests/integration/test_websocket.py::test_websocket_join"
+      ],
+      "expected": "test_websocket_move_broadcast expects ws1 (an already-connected player) to receive a 'player_joined' message after ws2 joins. test_websocket_join expects the joining player's first message to be 'world_state'.",
+      "actual": "test_websocket_move_broadcast received 'world_state' where it expected 'player_joined'; test_websocket_join received 'player_joined' where it expected 'world_state'. This shows the server sends 'player_joined' to the joining player before 'world_state', so an already-connected player's queue is offset by its own join broadcast.",
+      "requirement_says": "REQ-28 requires other players' movement to be visible in real time. The design contract for GameWebSocketController.handle_join says it sends the full grid, player list, own state and recipes (world_state) and broadcasts the join to the other players.",
+      "reasoning": "The test follows the design contract: the joining player receives world_state first, and the join is broadcast only to the other players. The implementation instead broadcasts player_joined to all players including the joiner before sending world_state, so the joiner receives player_joined first and other players receive the joiner's world_state when they expect player_joined. This is a code defect in GameWebSocketController.handle_join, not a test defect.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "97c13c1f",
+  "strategy": "narrower",
+  "rejected_reason": "No applicable change: code_defect",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

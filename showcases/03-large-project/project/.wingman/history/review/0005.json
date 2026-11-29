@@ -1,0 +1,686 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-8 (Walk left and right) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-8",
+        "UC-2"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-2",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-9 (Gravity and falling) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-9",
+        "UC-2"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-3",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-10 (Jump from ground) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-10",
+        "UC-2"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-4",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-12 (Client-side physics at 60 fps) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-12",
+        "UC-2"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-5",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-26 (Torch radial glow) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-26",
+        "UC-7"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-6",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-27 (Depth darkening) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-27",
+        "UC-7"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-7",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-2 (Move player) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-2"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-8",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-7 (View world) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-7"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-9",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-8 (Leave world) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-8"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-4",
+      "severity": "info",
+      "category": "quality",
+      "message": "SEQ-1 still calls WorldService.load_world(seed) on every join, regenerating terrain and re-applying all stored changes per player instead of loading once at startup.",
+      "elements": [
+        "SEQ-1",
+        "WorldService.load_world"
+      ],
+      "suggestion": "Load the world once at server startup and have handle_join reuse the cached world.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Still reported by the AI review of design v4 (first reported for v3).",
+      "reconciliation": "still_open",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-5",
+      "severity": "info",
+      "category": "quality",
+      "message": "WorldService.mine_block/place_block still save player inventory through PlayerRepository, duplicating PlayerService's persistence responsibility and mixing world and player concerns.",
+      "elements": [
+        "WorldService",
+        "PlayerRepository",
+        "PlayerService"
+      ],
+      "suggestion": "Route inventory persistence through PlayerService (or a dedicated method) so player-state ownership stays in one place.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Still reported by the AI review of design v4 (first reported for v3).",
+      "reconciliation": "still_open",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "No class reads BLOCKWORLD_SEED: WorldService.load_world(seed) and WorldGenerator.generate(seed) take the seed as a parameter, but nothing sources it from the environment or logs the default, so REQ-36 cannot be implemented as designed.",
+      "elements": [
+        "WorldService.load_world",
+        "WorldGenerator.generate",
+        "REQ-36"
+      ],
+      "suggestion": "Add a startup/config step (e.g. in WorldService or an app factory) that reads BLOCKWORLD_SEED, falls back to a default, logs the chosen seed, and passes it to load_world.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v4.",
+      "reconciliation": "new",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-2",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Last position is only persisted on disconnect and after mine/place/craft; PlayerService.update_position never saves, so a server restart after mere movement loses the last position, violating REQ-30's restart acceptance criterion.",
+      "elements": [
+        "PlayerService.update_position",
+        "PlayerRepository.save",
+        "REQ-30"
+      ],
+      "suggestion": "Persist the position periodically (e.g. throttled on accepted moves) or on graceful shutdown for all connected players.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v4.",
+      "reconciliation": "new",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "Duplicate-name rejection is not case-insensitive: PlayerService.players is keyed by the exact name and join compares exact strings, so 'alex' can join while 'Alex' is connected, contradicting the stated assumption for REQ-3.",
+      "elements": [
+        "PlayerService.join",
+        "REQ-3"
+      ],
+      "suggestion": "Normalize names (e.g. lower-case) for the uniqueness/capacity check and the players dict key while preserving the display casing.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v4.",
+      "reconciliation": "new",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-6",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Client-side collision (REQ-11, REQ-40) has no design representation: GameClient has no classes and no solidity mapping, so the browser cannot know which block types are solid to stop the player or let them pass through non-solid blocks.",
+      "elements": [
+        "GameClient",
+        "BlockRule",
+        "REQ-11",
+        "REQ-40"
+      ],
+      "suggestion": "Define a client-side physics/collision module and a shared solidity table (or send solidity with the grid) so the browser applies the same solid/non-solid rules.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v4.",
+      "reconciliation": "new",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-7",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "On a rejected move, PlayerService.update_position returns ActionResult(False, 'Invalid position', None) with no last-accepted position, yet SEQ-2 sends position_correction(11.8, 20.0); the controller has no defined source for the correction coordinates.",
+      "elements": [
+        "PlayerService.update_position",
+        "ActionResult",
+        "SEQ-2",
+        "REQ-14"
+      ],
+      "suggestion": "Return the last accepted position in the failure ActionResult (or have handle_move read it from the player) so the correction can be sent.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v4.",
+      "reconciliation": "new",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-8",
+      "severity": "info",
+      "category": "completeness",
+      "message": "WorldRepository.save_change only upserts; it never deletes a row when a block is placed back to its generated value, so the table can hold rows that no longer differ from terrain, weakening REQ-39's 'only changed blocks' guarantee.",
+      "elements": [
+        "WorldRepository.save_change",
+        "REQ-39"
+      ],
+      "suggestion": "When a written block equals the generated terrain value, delete the row instead of upserting.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v4.",
+      "reconciliation": "new",
+      "first_design_version": 4
+    }
+  ],
+  "summary": "The design is largely coherent and most earlier gaps are fixed, but seed sourcing, last-position persistence, case-insensitive name uniqueness and client-side collision/solidity remain unaddressed, plus a few quality items.",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-1"
+    ],
+    "REQ-3": [
+      "UC-1"
+    ],
+    "REQ-4": [
+      "UC-1"
+    ],
+    "REQ-5": [
+      "UC-1"
+    ],
+    "REQ-6": [
+      "UC-1"
+    ],
+    "REQ-7": [
+      "UC-7"
+    ],
+    "REQ-8": [
+      "UC-2"
+    ],
+    "REQ-9": [
+      "UC-2"
+    ],
+    "REQ-10": [
+      "UC-2"
+    ],
+    "REQ-11": [
+      "UC-2"
+    ],
+    "REQ-12": [
+      "UC-2"
+    ],
+    "REQ-13": [
+      "UC-3"
+    ],
+    "REQ-14": [
+      "UC-3"
+    ],
+    "REQ-15": [
+      "UC-4"
+    ],
+    "REQ-16": [
+      "UC-4"
+    ],
+    "REQ-17": [
+      "UC-4"
+    ],
+    "REQ-18": [
+      "UC-4"
+    ],
+    "REQ-19": [
+      "UC-5"
+    ],
+    "REQ-20": [
+      "UC-5"
+    ],
+    "REQ-21": [
+      "UC-5"
+    ],
+    "REQ-22": [
+      "UC-1",
+      "UC-6"
+    ],
+    "REQ-23": [
+      "UC-6"
+    ],
+    "REQ-24": [
+      "UC-6"
+    ],
+    "REQ-25": [
+      "UC-6"
+    ],
+    "REQ-26": [
+      "UC-7"
+    ],
+    "REQ-27": [
+      "UC-7"
+    ],
+    "REQ-28": [
+      "UC-3"
+    ],
+    "REQ-29": [
+      "UC-4",
+      "UC-5"
+    ],
+    "REQ-30": [
+      "UC-1"
+    ],
+    "REQ-31": [
+      "UC-1"
+    ],
+    "REQ-32": [
+      "UC-8"
+    ],
+    "REQ-33": [
+      "UC-4",
+      "UC-5",
+      "UC-6"
+    ],
+    "REQ-34": [],
+    "REQ-35": [
+      "UC-7"
+    ],
+    "REQ-36": [
+      "UC-1"
+    ],
+    "REQ-37": [
+      "UC-1",
+      "UC-6"
+    ],
+    "REQ-38": [
+      "UC-4"
+    ],
+    "REQ-39": [
+      "UC-4"
+    ],
+    "REQ-40": [
+      "UC-2",
+      "UC-5"
+    ],
+    "REQ-41": [
+      "UC-1"
+    ]
+  },
+  "unchanged_fixes": {},
+  "ai_design_version": 4,
+  "ai_reviewed_at": 1795824272.874649,
+  "closed": [
+    {
+      "id": "L-8",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-2 reports positions only 'every 100 ms while the player moves' (exactly the REQ-13 minimum of 10/s, nothing while idle), and PlayerService.update_position takes no timestamp, so the 'maximum speed since the last accepted position' check in REQ-14 has no elapsed interval to divide by.",
+      "elements": [
+        "SEQ-2",
+        "PlayerService.update_position",
+        "REQ-13",
+        "REQ-14"
+      ],
+      "suggestion": "Send positions on a fixed 100 ms timer regardless of movement (or faster, e.g. 50 ms), and pass a timestamp or server-side last-accepted time into update_position so the max-speed check uses a real delta.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v4: SEQ-2 now reports on a fixed 100 ms timer whether or not the player moves, and update_position takes a timestamp with last_accepted_at. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "The recipe list never reaches the client: CraftingService.list_recipes exists but no controller method sends it, and handle_join sends only grid, players and player_state. The REQ-22 overlay must list every recipe, and REQ-37 requires data-defined recipes to appear without code changes.",
+      "elements": [
+        "CraftingService.list_recipes",
+        "GameWebSocketController.handle_join",
+        "REQ-22",
+        "REQ-37"
+      ],
+      "suggestion": "Include the recipe list in the join payload (or add a get_recipes message/handler) and have the client render the overlay from it.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v4: handle_join now calls CraftingService.list_recipes() and sends recipes in world_state. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-2",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "The hotbar slot-to-ItemType mapping is undefined: handle_place takes a slot index but no class or constant defines the fixed order (dirt, stone, wood, planks, workbench, torch, three empty), so client rendering and server placement can disagree.",
+      "elements": [
+        "GameWebSocketController.handle_place",
+        "REQ-21",
+        "REQ-19"
+      ],
+      "suggestion": "Define the fixed hotbar order once (e.g. a shared constant or Hotbar value) and use it both to render slots and to resolve the slot index to an ItemType on the server.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v4: A Hotbar class with item_for_slot defines the fixed order and handle_place resolves slots through it. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "PlayerService.world_key is never assigned: join(name) does not receive it, yet PlayerRepository.load/save require it, so the join flow in SEQ-1 has no defined source for the world key.",
+      "elements": [
+        "PlayerService",
+        "PlayerService.join",
+        "PlayerRepository",
+        "SEQ-1"
+      ],
+      "suggestion": "Pass world_key into join (or have PlayerService read it from WorldService after load_world) and document the wiring.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v4: PlayerService.join now takes world_key and stores it for repository calls. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Mined and placed items are never written to PlayerRepository: SEQ-3 and SEQ-4 only show a 'note' for player.collect/player.consume, and only CraftingService.craft saves the inventory. A player who mines stone and then restarts loses it, so REQ-30's acceptance criterion (mine + craft, restart, counts restored) cannot pass.",
+      "elements": [
+        "SEQ-3",
+        "SEQ-4",
+        "WorldService.mine_block",
+        "WorldService.place_block",
+        "PlayerRepository.save",
+        "REQ-30"
+      ],
+      "suggestion": "Have WorldService.mine_block and place_block call PlayerRepository.save(player) (or a dedicated save_inventory) after the block change is committed and before acknowledging, and show it as a call in SEQ-3/SEQ-4.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: SEQ-3 and SEQ-4 now show PlayerRepository.save after collect/consume, and mine_block/place_block descriptions state the inventory is saved before acknowledging. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-2",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-1 calls WorldService.spawn_position() before WorldService.load_world(seed), so the world is not generated yet when spawn is resolved. The sequence also ignores the loaded saved player's position entirely (always returns Position(64.0, 20.0)) and never checks whether a saved position is inside a solid block, so REQ-30 position restore and the REQ-31 spawn fallback are not implemented.",
+      "elements": [
+        "SEQ-1",
+        "PlayerService.join",
+        "WorldService.load_world",
+        "WorldService.spawn_position",
+        "REQ-30",
+        "REQ-31"
+      ],
+      "suggestion": "Load the world first (at startup or at the top of join), then in join: if a saved player exists and world_service.is_solid at its block cell is false, use the saved position; otherwise use spawn_position(). Show this branch in SEQ-1.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: SEQ-1 now calls load_world before join, loads the saved player, checks is_solid on the saved position and restores it or falls back to spawn_position. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Rejection reasons are collapsed into a single message per action: SEQ-3 returns 'Too far away' for air, bedrock and out-of-reach alike (REQ-17 requires 'You cannot mine bedrock'), and SEQ-4 returns 'That space is occupied' for occupied, out-of-reach, zero-count and player-overlap (REQ-20 requires 'Too far away', 'You have none of that item left', 'A player is in the way').",
+      "elements": [
+        "SEQ-3",
+        "SEQ-4",
+        "WorldService.mine_block",
+        "WorldService.place_block",
+        "REQ-17",
+        "REQ-20",
+        "REQ-33"
+      ],
+      "suggestion": "Split the alt branches in SEQ-3/SEQ-4 so each validation failure returns its own ActionResult message, and state that the controller forwards that message as feedback.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: SEQ-3 and SEQ-4 now return distinct messages ('You cannot mine bedrock', 'Too far away', 'You have none of that item left', 'A player is in the way'). (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-4",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "Persistence is not keyed by world: PlayerRepository.load/save take only a name, and WorldRepository stores changes keyed by (x, y) with no seed/world id. Changing BLOCKWORLD_SEED would overlay edits from the old terrain onto a new world and restore inventories/positions from a different world, contradicting REQ-30 ('keyed by world and display name') and DD-2.",
+      "elements": [
+        "PlayerRepository",
+        "WorldRepository",
+        "REQ-30",
+        "REQ-39",
+        "DD-2"
+      ],
+      "suggestion": "Add a world key (e.g. the seed or a world_id) to both tables and to PlayerRepository.load/save and WorldRepository.load_changes/save_change.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: PlayerRepository.load/save and WorldRepository.load_changes/save_change now all take world_key. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-5",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-2 has PlayerService call World.is_solid_at directly, but the class model gives PlayerService only a WorldService association (WorldService.is_solid is the intended entry point). The sequence contradicts the class model.",
+      "elements": [
+        "SEQ-2",
+        "PlayerService",
+        "WorldService.is_solid",
+        "World"
+      ],
+      "suggestion": "Route the solidity check through WorldService.is_solid(x, y) in SEQ-2, or add the PlayerService→World association to the class model.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: SEQ-2 now has PlayerService call WorldService.is_solid rather than World.is_solid_at. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-6",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Broadcasts are shown going only to the acting client: SEQ-1 never notifies existing players that someone joined, and SEQ-2/SEQ-3/SEQ-4 send player_moved/block_changed to the sender's GameClient rather than to all connections. REQ-28 and REQ-29 require the *other* players to see movement and block changes within 200 ms.",
+      "elements": [
+        "SEQ-1",
+        "SEQ-2",
+        "SEQ-3",
+        "SEQ-4",
+        "GameWebSocketController.broadcast",
+        "REQ-28",
+        "REQ-29"
+      ],
+      "suggestion": "Show GameWebSocketController.broadcast(message) to all connections (excluding or including the sender as appropriate) for player_joined, player_moved, block_changed and player_left.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: SEQ-1/2/3/4 now show broadcast(...) with 'broadcast to all connected clients' notes for player_joined, player_moved and block_changed. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-7",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "SEQ-1's rejection branch lumps duplicate name and full world into one message and only ever returns 'That name is already in use in this world.'; the required 'This world is full (4 players).' (REQ-4) is never produced. The check also runs after the saved player is loaded and spawn computed, which is wasted work and hides the ordering.",
+      "elements": [
+        "SEQ-1",
+        "PlayerService.join",
+        "REQ-3",
+        "REQ-4"
+      ],
+      "suggestion": "Validate name length, then duplicate name, then the 4-player cap at the start of join, each with its own ActionResult message, before loading saved state or resolving spawn.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "Resolved according to the AI re-review of design v3: SEQ-1 now has separate branches returning 'That name is already in use in this world.' and 'This world is full (4 players).'. (an AI judgement, not a proof)",
+      "reconciliation": "resolved",
+      "first_design_version": 3
+    }
+  ],
+  "reconciled": {
+    "still_open": 2,
+    "new": 6,
+    "uncertain": 0,
+    "resolved": 4,
+    "superseded": 0
+  }
+}

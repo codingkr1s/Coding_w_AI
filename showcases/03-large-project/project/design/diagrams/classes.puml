@@ -1,0 +1,238 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+skinparam classAttributeIconSize 0
+hide empty members
+enum "BlockType" as C_BlockType [[#wm:class:BlockType]] {
+  AIR
+  GRASS
+  DIRT
+  STONE
+  WOOD
+  LEAVES
+  PLANKS
+  WORKBENCH
+  TORCH
+  BEDROCK
+  SAND
+  GLASS
+  BRICKS
+}
+enum "ItemType" as C_ItemType [[#wm:class:ItemType]] {
+  DIRT
+  STONE
+  WOOD
+  PLANKS
+  WORKBENCH
+  TORCH
+  BRICKS
+  GLASS
+  SAND
+  LEAVES
+}
+enum "DayPhase" as C_DayPhase [[#wm:class:DayPhase]] {
+  DAY
+  SUNSET
+  NIGHT
+  SUNRISE
+}
+class "BlockRule" as C_BlockRule <<service>> [[#wm:class:BlockRule]] {
+  + is_solid(block_type: BlockType): bool
+  + is_minable(block_type: BlockType): bool
+  + drop_for(block_type: BlockType): ItemType | None
+}
+class "Position" as C_Position <<value>> [[#wm:class:Position]] {
+  + x: float
+  + y: float
+  + distance_to(other: Position): float
+  + block_cell(): tuple[int, int]
+}
+class "World" as C_World <<entity>> [[#wm:class:World]] {
+  - width: int
+  - height: int
+  - seed: int
+  - grid: list[list[BlockType]]
+  + block_at(x: int, y: int): BlockType
+  + set_block(x: int, y: int, block_type: BlockType): None
+  + in_bounds(x: int, y: int): bool
+  + is_solid_at(x: int, y: int): bool
+  + spawn_position(): Position
+  + ground_surface_y(x: int): int
+}
+class "Inventory" as C_Inventory <<entity>> [[#wm:class:Inventory]] {
+  - items: dict[ItemType, int]
+  + count(item: ItemType): int
+  + add(item: ItemType, amount: int): None
+  + remove(item: ItemType, amount: int): bool
+  + has(required: dict[ItemType, int]): bool
+  + to_dict(): dict[str, int]
+}
+class "Player" as C_Player <<entity>> [[#wm:class:Player]] {
+  - name: str
+  - position: Position
+  - inventory: Inventory
+  - connected: bool
+  - last_accepted_at: float
+  + collect(item: ItemType, amount: int): None
+  + consume(item: ItemType, amount: int): bool
+  + has_items(required: dict[ItemType, int]): bool
+  + snapshot(): dict
+}
+class "Recipe" as C_Recipe <<value>> [[#wm:class:Recipe]] {
+  + recipe_id: str
+  + inputs: dict[ItemType, int]
+  + output: ItemType
+  + output_count: int
+}
+class "Hotbar" as C_Hotbar <<value>> [[#wm:class:Hotbar]] {
+  + slots: list[ItemType]
+  + item_for_slot(slot: int): ItemType | None
+}
+class "ActionResult" as C_ActionResult <<value>> [[#wm:class:ActionResult]] {
+  + ok: bool
+  + message: str
+  + player: Player | None
+}
+class "DayNightCycle" as C_DayNightCycle <<value>> [[#wm:class:DayNightCycle]] {
+  + cycle_seconds: int
+  + day_seconds: int
+  + sunset_seconds: int
+  + night_seconds: int
+  + sunrise_seconds: int
+  + phase_at(elapsed: float): DayPhase
+  + sun_position(elapsed: float): tuple[float, float]
+  + moon_position(elapsed: float): tuple[float, float]
+  + stars_visible(elapsed: float): bool
+  + sky_color(elapsed: float): tuple[int, int, int]
+  + night_darkening(elapsed: float): float
+  + cycle_seconds(): int
+}
+class "WorldGenerator" as C_WorldGenerator <<service>> [[#wm:class:WorldGenerator]] {
+  + generate(seed: int): World
+  + surface_height(seed: int, x: int): int
+  + sand_patches(seed: int): list[tuple[int, int]]
+}
+class "WorldService" as C_WorldService <<service>> [[#wm:class:WorldService]] {
+  - world: World
+  - generator: WorldGenerator
+  - repository: WorldRepository
+  - player_repository: PlayerRepository
+  - rules: BlockRule
+  - world_key: str
+  + load_world(seed: int): World
+  + current_world_key(): str
+  + mine_block(player: Player, x: int, y: int): ActionResult
+  + place_block(player: Player, x: int, y: int, item: ItemType, players: list[Player]): ActionResult
+  + is_solid(x: int, y: int): bool
+  + spawn_position(): Position
+}
+class "PlayerService" as C_PlayerService <<service>> [[#wm:class:PlayerService]] {
+  - players: dict[str, Player]
+  - repository: PlayerRepository
+  - world_service: WorldService
+  - world_key: str
+  + validate_name(name: str): str | None
+  + join(name: str, world_key: str): ActionResult
+  + leave(name: str): None
+  + update_position(name: str, x: float, y: float, timestamp: float): ActionResult
+  + list_players(): list[Player]
+  + get_player(name: str): Player | None
+}
+class "CraftingService" as C_CraftingService <<service>> [[#wm:class:CraftingService]] {
+  - recipes: list[Recipe]
+  - repository: PlayerRepository
+  - world_key: str
+  + list_recipes(): list[Recipe]
+  + craft(player: Player, recipe_id: str): ActionResult
+}
+class "WorldClock" as C_WorldClock <<service>> [[#wm:class:WorldClock]] {
+  - started_at: float
+  - cycle: DayNightCycle
+  + time_of_day(): float
+}
+class "WorldRepository" as C_WorldRepository <<repository>> [[#wm:class:WorldRepository]] {
+  - connection: sqlite3.Connection
+  + init_schema(): None
+  + load_changes(world_key: str): dict[tuple[int, int], BlockType]
+  + save_change(world_key: str, x: int, y: int, block_type: BlockType): None
+}
+class "PlayerRepository" as C_PlayerRepository <<repository>> [[#wm:class:PlayerRepository]] {
+  - connection: sqlite3.Connection
+  + init_schema(): None
+  + load(world_key: str, name: str): Player | None
+  + save(world_key: str, player: Player): None
+}
+class "GameWebSocketController" as C_GameWebSocketController <<controller>> [[#wm:class:GameWebSocketController]] {
+  - player_service: PlayerService
+  - world_service: WorldService
+  - crafting_service: CraftingService
+  - clock: WorldClock
+  - connections: dict[str, WebSocket]
+  + handle_join(websocket: WebSocket, name: str): None
+  + handle_move(name: str, x: float, y: float, timestamp: float): None
+  + handle_mine(name: str, x: int, y: int): None
+  + handle_place(name: str, x: int, y: int, slot: int): None
+  + handle_craft(name: str, recipe_id: str): None
+  + handle_disconnect(name: str): None
+  + broadcast(message: dict, exclude: str | None): None
+}
+class "PageController" as C_PageController <<controller>> [[#wm:class:PageController]] {
+  + serve_index(): HTMLResponse
+}
+C_WorldService "1" --> "1" C_WorldGenerator : generates terrain with
+C_WorldService "1" --> "1" C_World : manages
+C_WorldService "1" --> "1" C_WorldRepository : persists block changes through
+C_WorldService "1" --> "1" C_PlayerRepository : saves inventories through
+C_WorldService "1" ..> "1" C_BlockRule : uses
+C_WorldGenerator "1" ..> "1" C_World : creates
+C_PlayerService "1" --> "1" C_PlayerRepository : loads and saves players through
+C_PlayerService "1" o-- "0..*" C_Player : tracks connected
+C_PlayerService "1" --> "1" C_WorldService : resolves spawn and solidity with
+C_Player "1" *-- "1" C_Inventory : owns
+C_Player "1" *-- "1" C_Position : stands at
+C_Inventory "1" --> "0..*" C_ItemType : counts
+C_World "1" --> "1..*" C_BlockType : stores
+C_Recipe "1" --> "1..*" C_ItemType : consumes and produces
+C_Hotbar "1" --> "0..*" C_ItemType : orders
+C_CraftingService "1" o-- "0..*" C_Recipe : offers
+C_CraftingService "1" --> "1" C_PlayerRepository : saves crafted inventories through
+C_WorldClock "1" ..> "1" C_DayNightCycle : derives phase and sky state from
+C_DayNightCycle "1" ..> "1" C_DayPhase : classifies time into
+C_GameWebSocketController "1" --> "1" C_PlayerService : delegates joins and moves to
+C_GameWebSocketController "1" --> "1" C_WorldService : delegates mining and placing to
+C_GameWebSocketController "1" --> "1" C_CraftingService : delegates crafting to
+C_GameWebSocketController "1" --> "1" C_WorldClock : reads the shared time of day from
+C_GameWebSocketController "1" ..> "1" C_Hotbar : resolves hotbar slots with
+@enduml

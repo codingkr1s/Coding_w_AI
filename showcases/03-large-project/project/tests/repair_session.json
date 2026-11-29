@@ -1,0 +1,111 @@
+{
+  "id": "8986a3a7",
+  "status": "blocked",
+  "step": "blocked",
+  "detail": "The candidate's test run did not finish: Timed out after 120s and was killed.",
+  "started_at": 1795861075.8073778,
+  "updated_at": 1795861223.963705,
+  "code_version": 40,
+  "only_groups": [],
+  "before": {
+    "passed": 87,
+    "failed": 3,
+    "total": 90
+  },
+  "after": {
+    "passed": 87,
+    "failed": 3,
+    "total": 90
+  },
+  "groups": [
+    {
+      "key": "test-contract:AttributeError:'WorldService' object has no attribute 'world'. Did you mean: '_world'?",
+      "title": "Possible test/contract mismatch: AttributeError",
+      "category": "test_quality",
+      "tests": [
+        "tests/integration/test_ch_32.py::test_mine_sand_glass_bricks_yields_matching_item"
+      ],
+      "status": "pending",
+      "reason": "",
+      "question": "",
+      "attempts": []
+    },
+    {
+      "key": "assertion:tests/integration/test_ch_32.py::test_hotbar_key_selection",
+      "title": "Expectation not met: test_hotbar_key_selection",
+      "category": "assertion",
+      "tests": [
+        "tests/integration/test_ch_32.py::test_hotbar_key_selection"
+      ],
+      "status": "blocked",
+      "reason": "The candidate's test run did not finish: Timed out after 120s and was killed.",
+      "question": "",
+      "attempts": [
+        {
+          "strategy": "first",
+          "classification": "test_defect",
+          "scope": "tests",
+          "files": [
+            "tests/integration/test_ch_32.py"
+          ],
+          "outcome": "blocked",
+          "summary": "The candidate's test run did not finish: Timed out after 120s and was killed.",
+          "regressed": [],
+          "fixed": [],
+          "proposal_id": "1b3ad640",
+          "candidate_hash": "80fe3466f1a51726"
+        }
+      ]
+    },
+    {
+      "key": "assertion:tests/integration/test_ch_32.py::test_no_double_jump",
+      "title": "Expectation not met: test_no_double_jump",
+      "category": "assertion",
+      "tests": [
+        "tests/integration/test_ch_32.py::test_no_double_jump"
+      ],
+      "status": "pending",
+      "reason": "",
+      "question": "",
+      "attempts": []
+    }
+  ],
+  "diagnoses": 1,
+  "applied": 0,
+  "pending_proposal": "",
+  "log": [
+    {
+      "ts": 1795861075.807492,
+      "step": "analyzing",
+      "group": "",
+      "detail": "Checking that the test results belong to the current code"
+    },
+    {
+      "ts": 1795861076.016868,
+      "step": "investigating",
+      "group": "assertion:tests/integration/test_ch_32.py::test_hotbar_key_selection",
+      "detail": "Expectation not met: test_hotbar_key_selection (1 test)"
+    },
+    {
+      "ts": 1795861103.594968,
+      "step": "generating",
+      "group": "assertion:tests/integration/test_ch_32.py::test_hotbar_key_selection",
+      "detail": "Expectation not met: test_hotbar_key_selection: test defect"
+    },
+    {
+      "ts": 1795861103.599586,
+      "step": "validating",
+      "group": "assertion:tests/integration/test_ch_32.py::test_hotbar_key_selection",
+      "detail": "Expectation not met: test_hotbar_key_selection: running the suite with the candidate (tests/integration/test_ch_32.py)"
+    },
+    {
+      "ts": 1795861223.963705,
+      "step": "blocked",
+      "group": "",
+      "detail": "The candidate's test run did not finish: Timed out after 120s and was killed."
+    }
+  ],
+  "blockers": [
+    "Expectation not met: test_hotbar_key_selection: blocked. The candidate's test run did not finish: Timed out after 120s and was killed."
+  ]
+}

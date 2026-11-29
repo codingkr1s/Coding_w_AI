@@ -1,0 +1,46 @@
+{
+  "id": "1358a222",
+  "kind": "test_fix",
+  "summary": "In GameWebSocketController.handle_join, send the world_state payload to the joining player first and broadcast player_joined only to the other connected players. No edit is proposed because the implementation source for handle_join was not included in the provided excerpts.",
+  "explanation": "tests/integration/test_websocket.py::test_websocket_join expects the first message received by the joining player to be type 'world_state', but the application sends 'player_joined' first. The design contract for GameWebSocketController.handle_join says it sends the full grid, player list, player's own state and recipe list to the joining player, and broadcasts the join to the other players. Sending 'player_joined' to the joining player before 'world_state' violates that contract. The test's expectation is consistent with the design, so the defect is in the join handling order/recipient logic.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795826451.271208,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_websocket.py::test_websocket_join"
+  ],
+  "code_version": 12,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_websocket.py::test_websocket_join"
+      ],
+      "expected": "The first message received by the joining player has type 'world_state'.",
+      "actual": "The first message received by the joining player has type 'player_joined' (assert 'player_joined' == 'world_state').",
+      "requirement_says": "REQ-1 says the player enters the world from the start screen by submitting a display name. The design contract for GameWebSocketController.handle_join says it sends the full grid, the player list, the player's own state and the recipe list, and broadcasts the join to the other players.",
+      "reasoning": "The design contract specifies that the joining player receives the world state payload and that the join broadcast goes to the other players. The implementation sends 'player_joined' to the joining player before 'world_state', so the join handling order/recipient logic violates the design. The test's assertion is aligned with the design and is not merely asserting an unspecified layout.",
+      "confidence": "medium"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "97c13c1f",
+  "strategy": "narrower",
+  "rejected_reason": "No applicable change: code_defect",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

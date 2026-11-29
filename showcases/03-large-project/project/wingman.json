@@ -1,0 +1,98 @@
+{
+  "id": "showcase-large-blockworld-2d",
+  "name": "Showcase Large — BlockWorld 2D",
+  "description": "Build BlockWorld 2D, a simple Minecraft-style sandbox game in the browser, seen from the side like a classic 2D platformer.\n\nThe world is a side-view grid of blocks with sky on top, grass and dirt below, stone deeper down, a few trees and caves. The player character walks left and right, jumps, falls with gravity and cannot walk through solid blocks. Players mine blocks with the mouse, collect them, place them again from a hotbar, and craft a few simple items such as planks, a workbench and torches. Torches light up dark caves.\n\nTwo players can join the same world from separate browser windows and see each other move, mine and build in real time. The world and each player's inventory are saved, so nothing is lost after a refresh or a server restart.\n\nThe game must look good: smooth 60 fps movement, a colourful pixel-art style drawn in code (blue sky gradient, clouds, textured blocks, an animated player character), a clean start screen, a hotbar at the bottom of the screen, an inventory and crafting overlay, and clear feedback when something is not allowed.",
+  "created_at": 1795823384.466976,
+  "phases": {
+    "requirements": {
+      "status": "approved",
+      "updated_at": 1795857181.0445561,
+      "note": "Version 8 approved with CH-17"
+    },
+    "design": {
+      "status": "approved",
+      "updated_at": 1795860682.488514,
+      "note": "Version 16 approved"
+    },
+    "refinement": {
+      "status": "approved",
+      "updated_at": 1795860682.488849,
+      "note": "Design approved"
+    },
+    "code": {
+      "status": "approved",
+      "updated_at": 1795861641.706003,
+      "note": "Updated by CH-36"
+    },
+    "tests": {
+      "status": "approved",
+      "updated_at": 1795861643.603559,
+      "note": "102 passed after CH-36"
+    },
+    "deploy": {
+      "status": "approved",
+      "updated_at": 1795861753.886781,
+      "note": "Configuration approved; deployment verified for the current code"
+    },
+    "maintenance": {
+      "status": "approved",
+      "updated_at": 1795861643.599883,
+      "note": "Code and design are in sync (structure)"
+    }
+  },
+  "cost": {
+    "usd": 1.31374,
+    "input_tokens": 2143972,
+    "output_tokens": 1922918,
+    "calls": 223,
+    "cached": 22,
+    "uncertain": false
+  },
+  "versions": {
+    "clarifications": 4,
+    "requirements": 8,
+    "design": 16,
+    "review": 17,
+    "code": 43,
+    "drift": 103,
+    "preflight": 47,
+    "testrun": 47,
+    "proposal": 75,
+    "deploy": 22,
+    "mutation": 2
+  },
+  "approved_versions": {
+    "requirements": 8,
+    "design": 16,
+    "code": 43,
+    "tests": 47,
+    "deploy": 22
+  },
+  "basis": {
+    "design": 8,
+    "code": 16,
+    "tests": 3
+  },
+  "job": null,
+  "last_failure": {
+    "label": "applying change CH-23",
+    "phase": "",
+    "at": 1795859414.011296,
+    "detail": "No model could complete this step. openrouter:deepseek/deepseek-v4.1-flash-1017: no valid ModuleOutput after 3 attempts (no JSON object found in the model reply). Configure a provider in .env (see .env.example) or set WINGMAN_LLM=mock.",
+    "resets_at": null,
+    "category": "invalid_output",
+    "title": "The model's answer never matched the expected structure",
+    "recovery": "Run the step again without cached answers. If it keeps failing, the step is too large for this model: split the request or simplify the input.",
+    "retry": true,
+    "resumable": true
+  },
+  "repair_attempts": 0,
+  "budget": {
+    "max_calls_per_operation": 60,
+    "max_calls_per_project": 450,
+    "max_tokens_per_project": 15000000,
+    "max_usd_per_project": 3.0
+  },
+  "fallback_policy": "disabled",
+  "fallback_consent": null
+}

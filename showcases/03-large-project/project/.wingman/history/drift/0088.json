@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "extra_method",
+      "element": "DayNightCycle.cycle_seconds",
+      "path": "blockworld_2d/models.py",
+      "severity": "warning",
+      "detail": "DayNightCycle.cycle_seconds() exists in the code but not in the design.",
+      "design": "",
+      "code": "cycle_seconds() -> int"
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795860605.609458,
+  "design_version": 15,
+  "code_version": 38,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

@@ -1,0 +1,64 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+boundary "GameClient" as P_GameClient [[#wm:component:GameClient]]
+control "GameWebSocketController" as P_GameWebSocketController [[#wm:class:GameWebSocketController]]
+participant "PlayerService" as P_PlayerService [[#wm:class:PlayerService]]
+participant "WorldService" as P_WorldService [[#wm:class:WorldService]]
+loop every 100 ms on a fixed timer, whether or not the player moves
+P_GameClient -> P_GameWebSocketController : handle_move('Alex', 12.4, 20.0, 1723456789.12)
+activate P_GameWebSocketController
+P_GameWebSocketController -> P_PlayerService : update_position('Alex', 12.4, 20.0, 1723456789.12)
+activate P_PlayerService
+P_PlayerService -> P_WorldService : is_solid(12, 20)
+activate P_WorldService
+P_WorldService --> P_PlayerService : False
+deactivate P_WorldService
+alt position out of bounds, inside a solid block, or distance exceeds max speed x (timestamp - player.last_accepted_at)
+P_PlayerService --> P_GameWebSocketController : ActionResult(False, 'Invalid position', None)
+P_GameWebSocketController --> P_GameClient : position_correction(11.8, 20.0)
+else position accepted
+note over P_PlayerService : player.last_accepted_at = timestamp
+P_PlayerService --> P_GameWebSocketController : ActionResult(True, '', player)
+deactivate P_PlayerService
+P_GameWebSocketController -> P_GameWebSocketController : broadcast(player_moved('Alex', 12.4, 20.0))
+activate P_GameWebSocketController
+note over P_GameWebSocketController : broadcast to all connected clients
+end
+end
+@enduml

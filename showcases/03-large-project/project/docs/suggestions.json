@@ -1,0 +1,1239 @@
+{
+  "items": [
+    {
+      "id": "S1",
+      "ts": 1795823512.908471,
+      "source": "chat",
+      "requirement_id": null,
+      "title": "Requested change",
+      "rationale": "Revised REQ-20 (reject invalid block placement) so placement is also rejected when the target cell overlaps the body of the local player or any other connected player, with the feedback message 'A player is in the way'; added a matching acceptance criterion and 'developer request' to its source. Added an assumption defining a player's body as the single block cell containing their centre for overlap checks. No other requirements changed.",
+      "base_version": 1,
+      "document": {
+        "summary": "BlockWorld 2D is a browser-based, side-view sandbox game in a Minecraft-like pixel-art style. A single shared 128x64 world is generated from a configured seed and stored in SQLite; up to four players join by display name, walk, jump, mine, place blocks, craft simple items and light caves with torches. A Python WebSocket server is authoritative over blocks, inventory and crafting while each browser simulates its own movement for smooth 60 fps play, and world state plus per-player inventory and position survive refreshes and restarts.",
+        "user_roles": [
+          {
+            "name": "Player",
+            "description": "A person who joins the shared world with a display name, moves around, mines and places blocks, crafts items and sees other connected players."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-1",
+            "title": "Join world from start screen",
+            "statement": "The system shall let a player enter the world from a start screen by submitting a display name.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the game page is loaded, when the player types 'Alex' and presses Play, then the start screen is replaced by the world view and the player appears at the spawn point or their saved position.",
+              "Given the world view is shown, when the player presses E, then the inventory and crafting overlay opens."
+            ],
+            "source": [
+              "description",
+              "Q1",
+              "Q7"
+            ]
+          },
+          {
+            "id": "REQ-2",
+            "title": "Validate display name",
+            "statement": "The system shall accept only display names of 1 to 16 characters after trimming surrounding whitespace.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the name field contains only spaces, when Play is pressed, then the message 'Enter a name of 1-16 characters.' is shown and no connection is opened.",
+              "Given the name field contains 17 characters, when Play is pressed, then the message 'Enter a name of 1-16 characters.' is shown and no connection is opened.",
+              "Given the name field contains '  Alex  ', when Play is pressed, then the name is trimmed to 'Alex' and the player joins."
+            ],
+            "source": [
+              "Q1",
+              "assumption"
+            ]
+          },
+          {
+            "id": "REQ-3",
+            "title": "Reject duplicate connected name",
+            "statement": "The system shall reject a join when the submitted display name is already connected to the world.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given player 'Alex' is connected, when a second browser submits 'Alex', then the join is rejected and the message 'That name is already in use in this world.' is shown on the start screen.",
+              "Given 'Alex' disconnects, when a new browser submits 'Alex', then the join succeeds."
+            ],
+            "source": [
+              "Q1"
+            ]
+          },
+          {
+            "id": "REQ-4",
+            "title": "Limit world to four players",
+            "statement": "The system shall allow at most 4 players connected to the world at the same time.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given 4 players are connected, when a fifth player submits a name, then the join is rejected with the message 'This world is full (4 players).'",
+              "Given 3 players are connected, when a fourth player joins, then the join succeeds."
+            ],
+            "source": [
+              "Q1"
+            ]
+          },
+          {
+            "id": "REQ-5",
+            "title": "Deterministic seeded world generation",
+            "statement": "The system shall generate the world from a seed so that the same seed always produces the same block grid.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the seed is 12345 and no blocks are stored, when the server starts, then the generated 128x64 grid is identical to the grid generated from seed 12345 on a previous run.",
+              "Given two servers are started with different seeds, when both generate the world, then the resulting block grids differ."
+            ],
+            "source": [
+              "Q3"
+            ]
+          },
+          {
+            "id": "REQ-6",
+            "title": "Terrain composition",
+            "statement": "The system shall generate a 128x64 side-view world containing sky, a rolling grass surface, a dirt layer, stone below, trees, caves and an unminable bedrock bottom row.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a freshly generated world, when the grid is inspected, then the top rows are air, grass sits on dirt, dirt sits on stone, at least one tree and one cave exist, and the bottom row is bedrock.",
+              "Given a freshly generated world, when the surface height of all 128 columns is measured, then the height varies by at least 2 blocks."
+            ],
+            "source": [
+              "Q3"
+            ]
+          },
+          {
+            "id": "REQ-7",
+            "title": "Render pixel-art world view",
+            "statement": "The system shall render the world in a side view with a blue sky gradient, clouds and a distinct code-drawn texture for each block type.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the world is loaded, when a frame is rendered, then the sky is drawn as a vertical blue gradient with clouds and every visible block type is visually distinguishable.",
+              "Given the player walks to the right edge of the view, when the camera updates, then the view scrolls so the player stays within the central third of the screen."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-8",
+            "title": "Walk left and right",
+            "statement": "The system shall move the player horizontally while the left or right movement key is held.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player stands on solid ground, when the player holds D or the right arrow key, then the player moves right at a constant speed until the key is released.",
+              "Given the player holds left and right at the same time, when a frame is simulated, then the player's horizontal position does not change."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-9",
+            "title": "Gravity and falling",
+            "statement": "The system shall apply downward gravity to the player whenever no solid block supports them.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player is in the air with no block below, when frames are simulated, then the player's downward velocity increases and the player's vertical position decreases."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-10",
+            "title": "Jump from ground",
+            "statement": "The system shall let the player jump upward only while standing on a solid block.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player stands on a solid block, when the player presses Space or W, then the player leaves the ground and moves upward.",
+              "Given the player is in the air, when the player presses Space or W again, then no additional jump is applied."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-11",
+            "title": "Block collision",
+            "statement": "The system shall prevent the player from moving through solid blocks.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a solid block is directly to the player's right, when the player holds right, then the player stops at the block's edge and does not pass through it.",
+              "Given the player falls onto a solid block, when the player lands, then the player rests on top of the block and vertical velocity becomes zero."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-12",
+            "title": "Client-side physics at 60 fps",
+            "statement": "The system shall simulate the local player's physics in the browser at 60 updates per second.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the game is running, when 1 second of play elapses, then approximately 60 physics updates have been applied to the local player."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-13",
+            "title": "Report position to server",
+            "statement": "The system shall send the local player's position to the server at least 10 times per second.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a connected player, when 1 second of play elapses, then the server has received at least 10 position messages from that player."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-14",
+            "title": "Validate reported positions",
+            "statement": "The system shall reject a reported position that is outside the world, inside a solid block, or further from the last accepted position than the maximum speed allows.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a client reports a position inside a solid block, when the server receives it, then the server rejects it and sends the last accepted position back to that client.",
+              "Given a client reports a position outside the 128x64 grid, when the server receives it, then the server rejects it and sends the last accepted position back.",
+              "Given a client reports a position 20 blocks away from the last accepted position within one message interval, when the server receives it, then the server rejects it and the client snaps back to the last accepted position."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-15",
+            "title": "Mine block within reach",
+            "statement": "The system shall break a clicked minable block instantly when the block is within 5 blocks of the player.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player clicks a stone block whose centre is 3 blocks from the player's centre, when the click is processed, then the block becomes air for all players in the world.",
+              "Given a player clicks a block whose centre is exactly 5 blocks away, when the click is processed, then the block is broken."
+            ],
+            "source": [
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-16",
+            "title": "Reject mining out of reach",
+            "statement": "The system shall reject a mining click on a block further than 5 blocks from the player.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player clicks a block 8 blocks away, when the click is processed, then the block is unchanged and the message 'Too far away' is shown to that player."
+            ],
+            "source": [
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-17",
+            "title": "Reject mining bedrock and air",
+            "statement": "The system shall reject mining clicks on air and on bedrock blocks.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player clicks a bedrock block within reach, when the click is processed, then the block is unchanged and the message 'You cannot mine bedrock' is shown.",
+              "Given a player clicks an air cell within reach, when the click is processed, then no block change occurs and no item is added."
+            ],
+            "source": [
+              "Q3",
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-18",
+            "title": "Mined block yields one item",
+            "statement": "The system shall add exactly one item of the mined block's type to the player's inventory, with grass yielding dirt and leaves yielding nothing.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player mines a grass block, when the block breaks, then the player's dirt count increases by 1.",
+              "Given a player mines a leaves block, when the block breaks, then no item is added to the inventory.",
+              "Given a player mines a stone block, when the block breaks, then the player's stone count increases by 1."
+            ],
+            "source": [
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-19",
+            "title": "Place block from hotbar",
+            "statement": "The system shall place the selected hotbar item into a clicked empty cell within reach and decrease its inventory count by one.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has selected dirt with count 3 and clicks an empty cell 2 blocks away, when the click is processed, then the cell becomes dirt for all players and the dirt count becomes 2."
+            ],
+            "source": [
+              "description",
+              "Q8"
+            ]
+          },
+          {
+            "id": "REQ-20",
+            "title": "Reject invalid block placement",
+            "statement": "The system shall reject a placement into an occupied cell, out of reach, with a zero item count, or into a cell that overlaps the body of any player.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player clicks a cell that already contains a block, when the click is processed, then the world is unchanged and the message 'That space is occupied' is shown.",
+              "Given the player clicks a cell 9 blocks away, when the click is processed, then the world is unchanged and the message 'Too far away' is shown.",
+              "Given the selected hotbar item has count 0, when the player clicks an empty cell, then the world is unchanged and the message 'You have none of that item left' is shown.",
+              "Given the target cell overlaps the body of the local player or of another connected player, when the player clicks that cell with a placeable item selected, then the world is unchanged and the message 'A player is in the way' is shown."
+            ],
+            "source": [
+              "description",
+              "Q4",
+              "developer request"
+            ]
+          },
+          {
+            "id": "REQ-21",
+            "title": "Nine-slot hotbar",
+            "statement": "The system shall show a 9-slot hotbar at the bottom of the screen listing placeable item types in a fixed order with their counts.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has 5 dirt and 2 torches, when the hotbar is rendered, then the dirt slot shows 5 and the torch slot shows 2 in their fixed positions.",
+              "Given the player presses key 3, when the key press is handled, then slot 3 becomes the active slot and is visually highlighted.",
+              "Given the player scrolls the mouse wheel down, when the scroll is handled, then the active slot moves to the next slot in the hotbar."
+            ],
+            "source": [
+              "Q8"
+            ]
+          },
+          {
+            "id": "REQ-22",
+            "title": "Inventory and crafting overlay",
+            "statement": "The system shall open an overlay on key E that lists every item type with its count and every available recipe.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has 4 planks and 1 wood, when the player presses E, then the overlay lists planks 4 and wood 1 together with all three recipes.",
+              "Given the overlay is open, when the player presses E again, then the overlay closes and the world view is interactive again."
+            ],
+            "source": [
+              "Q8"
+            ]
+          },
+          {
+            "id": "REQ-23",
+            "title": "Define crafting recipes",
+            "statement": "The system shall provide the recipes 1 wood to 4 planks, 4 planks to 1 workbench, and 1 wood plus 1 stone to 4 torches.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the crafting overlay is open, when it is rendered, then it shows the three recipes with their exact inputs and outputs.",
+              "Given the player has 1 wood and 1 stone, when the player crafts torches, then the wood count decreases by 1, the stone count decreases by 1 and the torch count increases by 4."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-24",
+            "title": "Craft items from anywhere",
+            "statement": "The system shall allow any recipe to be crafted from the overlay without requiring proximity to a workbench.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player stands 40 blocks away from every placed workbench, when the player crafts a workbench from 4 planks, then the craft succeeds and the workbench count becomes 1."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-25",
+            "title": "Reject crafting without materials",
+            "statement": "The system shall reject a craft when the player's inventory does not contain the required ingredients.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has 3 planks, when the player attempts to craft a workbench, then the inventory is unchanged and the message 'Not enough materials' is shown."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-26",
+            "title": "Torch radial glow",
+            "statement": "The system shall brighten blocks within a radius of 5 blocks of a placed torch with a soft warm overlay.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a torch is placed in a dark cave, when the area is rendered, then blocks within 5 blocks of the torch are visibly brighter with a warm tint and blocks beyond 5 blocks are not."
+            ],
+            "source": [
+              "Q6"
+            ]
+          },
+          {
+            "id": "REQ-27",
+            "title": "Depth darkening",
+            "statement": "The system shall darken blocks progressively with their depth below the surface when no torch light reaches them.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given no torches are placed, when a surface block and a block 20 blocks below the surface are rendered, then the deeper block is drawn visibly darker than the surface block."
+            ],
+            "source": [
+              "Q6"
+            ]
+          },
+          {
+            "id": "REQ-28",
+            "title": "See other players move",
+            "statement": "The system shall show every other connected player in the world as an animated character whose movement is visible in real time.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given two players are connected, when one player walks 5 blocks, then the other player sees the movement within 200 ms.",
+              "Given another player is standing still, when the local player looks at them, then the remote character is drawn with an idle animation."
+            ],
+            "source": [
+              "description",
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-29",
+            "title": "Broadcast block changes",
+            "statement": "The system shall broadcast every accepted block change to all players connected to the world.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given two players are connected, when one player mines a block, then the other player sees the block disappear within 200 ms.",
+              "Given two players are connected, when one player places a block, then the other player sees the new block within 200 ms."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-30",
+            "title": "Persist inventory and position",
+            "statement": "The system shall save each player's inventory and last position keyed by world and display name.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player mines blocks and crafts items, when the server is restarted and the player rejoins with the same name, then the inventory counts and last position are restored."
+            ],
+            "source": [
+              "Q1",
+              "Q9"
+            ]
+          },
+          {
+            "id": "REQ-31",
+            "title": "Fallback to spawn on rejoin",
+            "statement": "The system shall place a rejoining player at the world spawn point when their saved position is inside a solid block.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player's saved position is now inside a solid block, when the player rejoins, then they appear standing on the surface at the middle of the world.",
+              "Given a player joins for the first time, when they enter the world, then they appear standing on the surface at the middle of the world."
+            ],
+            "source": [
+              "Q9"
+            ]
+          },
+          {
+            "id": "REQ-32",
+            "title": "Handle player disconnect",
+            "statement": "The system shall remove a disconnected player from the world, free their display name and save their position.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player closes the browser, when the server detects the closed connection, then the other players no longer see that character.",
+              "Given a player disconnects, when they rejoin with the same name, then the join succeeds and their saved position is restored."
+            ],
+            "source": [
+              "Q1",
+              "Q9"
+            ]
+          },
+          {
+            "id": "REQ-33",
+            "title": "Show feedback for rejected actions",
+            "statement": "The system shall display a text message naming the reason whenever a player action is rejected.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player action is rejected, when the rejection is received, then a message describing the reason is displayed on screen for at least 2 seconds.",
+              "Given a rejection message is displayed, when the player performs a valid action, then the message is replaced by the new feedback."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-34",
+            "title": "Server-authoritative game state",
+            "statement": "The system shall treat the server as the sole authority for block state, inventory contents and crafting results.",
+            "type": "non-functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a client sends a craft request without the required ingredients, when the server processes it, then the inventory is unchanged and an error is returned to that client.",
+              "Given a client sends a block change for a bedrock block, when the server processes it, then the change is rejected and the block stays bedrock for all players."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-35",
+            "title": "Smooth 60 fps rendering",
+            "statement": "The system shall render the game at 55 frames per second or higher on a mid-range laptop with two players connected.",
+            "type": "non-functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the world is loaded with two players connected, when the frame rate is measured over 10 seconds of continuous movement, then the average frame rate is at least 55 fps."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-36",
+            "title": "Configure seed by environment variable",
+            "statement": "The system shall read the world seed from an environment variable and fall back to a default seed when it is unset.",
+            "type": "non-functional",
+            "priority": "should",
+            "acceptance_criteria": [
+              "Given BLOCKWORLD_SEED is set to 42, when the server starts, then the world is generated from seed 42.",
+              "Given BLOCKWORLD_SEED is unset, when the server starts, then the default seed is used and the chosen seed is written to the server log."
+            ],
+            "source": [
+              "Q7"
+            ]
+          },
+          {
+            "id": "REQ-37",
+            "title": "Recipes defined as data",
+            "statement": "The system shall define crafting recipes as structured data separate from the crafting logic.",
+            "type": "non-functional",
+            "priority": "should",
+            "acceptance_criteria": [
+              "Given a new recipe is added to the recipe data, when the server restarts, then the recipe appears in the crafting overlay and can be crafted without changing crafting code."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-38",
+            "title": "Durable world storage",
+            "statement": "The system shall commit each accepted block change to SQLite before acknowledging it to the client.",
+            "type": "non-functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player mines a block, when the server process is killed immediately afterwards, then after restart the mined block is still air."
+            ],
+            "source": [
+              "Q3",
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-39",
+            "title": "Store only changed blocks",
+            "statement": "The system shall store only blocks that differ from the generated terrain in the database.",
+            "type": "non-functional",
+            "priority": "should",
+            "acceptance_criteria": [
+              "Given a freshly generated world with no player edits, when the block table is counted, then it contains zero rows.",
+              "Given a player mines one block, when the block table is counted, then it contains exactly one row for that position."
+            ],
+            "source": [
+              "Q3"
+            ]
+          }
+        ],
+        "assumptions": [
+          "Display names are 1-16 characters after trimming and uniqueness is compared case-insensitively.",
+          "The maximum speed used for position validation is 12 blocks per second horizontally and 30 blocks per second vertically.",
+          "Reach of 5 blocks is measured as the Euclidean distance between the player's centre and the block's centre, in block units.",
+          "The hotbar's fixed order is dirt, stone, wood, planks, workbench, torch, followed by three empty slots.",
+          "Item types are dirt, stone, wood, planks, workbench and torch; leaves produce no item.",
+          "The camera follows the player and shows roughly 40x22 blocks at a time.",
+          "Torch light is purely visual and does not affect mining, placement or any game rule.",
+          "Crafting is instant with no crafting time or queue.",
+          "The server is written in Python, uses one WebSocket connection per player and stores data in SQLite.",
+          "There is exactly one shared world per server instance; no world selection or creation exists.",
+          "The start screen shows only a name field and a Play button.",
+          "For placement overlap checks, a player's body occupies exactly the single block cell containing that player's centre position."
+        ],
+        "out_of_scope": [
+          "User accounts, passwords and authentication.",
+          "Multiple named worlds or player-created worlds.",
+          "Infinite or horizontally scrolling world generation.",
+          "Mobs, combat, health, hunger and damage.",
+          "Day/night cycle and dynamic weather.",
+          "Sound and music.",
+          "Touch and mobile controls.",
+          "In-game text chat between players.",
+          "Per-block mining time and block hardness.",
+          "Item stacking limits and a slot-based inventory grid.",
+          "Water, lava and fluid simulation.",
+          "Redstone-like mechanisms and electricity.",
+          "Administrator tools, moderation and ban lists.",
+          "Anti-cheat beyond server-side position validation.",
+          "World export, import or sharing of saves."
+        ]
+      },
+      "diff": {
+        "added": [],
+        "removed": [],
+        "changed": [
+          "REQ-20"
+        ]
+      },
+      "status": "accepted"
+    },
+    {
+      "id": "S2",
+      "ts": 1795823545.824348,
+      "source": "chat",
+      "requirement_id": null,
+      "title": "Requested change",
+      "rationale": "Added REQ-40 (solid vs non-solid block types: grass, dirt, stone, wood, planks and bedrock are solid; torches, leaves and workbenches are non-solid and players pass through them), with acceptance criteria covering horizontal pass-through, falling through leaves, blocking by solid blocks and lack of jump support from non-solid blocks. Also added an assumption clarifying that non-solid blocks still occupy their cell for mining and placement, so REQ-15/REQ-19/REQ-20 remain unchanged. No existing requirements were modified or removed.",
+      "base_version": 2,
+      "document": {
+        "summary": "BlockWorld 2D is a browser-based, side-view sandbox game in a Minecraft-like pixel-art style. A single shared 128x64 world is generated from a configured seed and stored in SQLite; up to four players join by display name, walk, jump, mine, place blocks, craft simple items and light caves with torches. A Python WebSocket server is authoritative over blocks, inventory and crafting while each browser simulates its own movement for smooth 60 fps play, and world state plus per-player inventory and position survive refreshes and restarts.",
+        "user_roles": [
+          {
+            "name": "Player",
+            "description": "A person who joins the shared world with a display name, moves around, mines and places blocks, crafts items and sees other connected players."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-1",
+            "title": "Join world from start screen",
+            "statement": "The system shall let a player enter the world from a start screen by submitting a display name.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the game page is loaded, when the player types 'Alex' and presses Play, then the start screen is replaced by the world view and the player appears at the spawn point or their saved position.",
+              "Given the world view is shown, when the player presses E, then the inventory and crafting overlay opens."
+            ],
+            "source": [
+              "description",
+              "Q1",
+              "Q7"
+            ]
+          },
+          {
+            "id": "REQ-2",
+            "title": "Validate display name",
+            "statement": "The system shall accept only display names of 1 to 16 characters after trimming surrounding whitespace.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the name field contains only spaces, when Play is pressed, then the message 'Enter a name of 1-16 characters.' is shown and no connection is opened.",
+              "Given the name field contains 17 characters, when Play is pressed, then the message 'Enter a name of 1-16 characters.' is shown and no connection is opened.",
+              "Given the name field contains '  Alex  ', when Play is pressed, then the name is trimmed to 'Alex' and the player joins."
+            ],
+            "source": [
+              "Q1",
+              "assumption"
+            ]
+          },
+          {
+            "id": "REQ-3",
+            "title": "Reject duplicate connected name",
+            "statement": "The system shall reject a join when the submitted display name is already connected to the world.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given player 'Alex' is connected, when a second browser submits 'Alex', then the join is rejected and the message 'That name is already in use in this world.' is shown on the start screen.",
+              "Given 'Alex' disconnects, when a new browser submits 'Alex', then the join succeeds."
+            ],
+            "source": [
+              "Q1"
+            ]
+          },
+          {
+            "id": "REQ-4",
+            "title": "Limit world to four players",
+            "statement": "The system shall allow at most 4 players connected to the world at the same time.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given 4 players are connected, when a fifth player submits a name, then the join is rejected with the message 'This world is full (4 players).'",
+              "Given 3 players are connected, when a fourth player joins, then the join succeeds."
+            ],
+            "source": [
+              "Q1"
+            ]
+          },
+          {
+            "id": "REQ-5",
+            "title": "Deterministic seeded world generation",
+            "statement": "The system shall generate the world from a seed so that the same seed always produces the same block grid.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the seed is 12345 and no blocks are stored, when the server starts, then the generated 128x64 grid is identical to the grid generated from seed 12345 on a previous run.",
+              "Given two servers are started with different seeds, when both generate the world, then the resulting block grids differ."
+            ],
+            "source": [
+              "Q3"
+            ]
+          },
+          {
+            "id": "REQ-6",
+            "title": "Terrain composition",
+            "statement": "The system shall generate a 128x64 side-view world containing sky, a rolling grass surface, a dirt layer, stone below, trees, caves and an unminable bedrock bottom row.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a freshly generated world, when the grid is inspected, then the top rows are air, grass sits on dirt, dirt sits on stone, at least one tree and one cave exist, and the bottom row is bedrock.",
+              "Given a freshly generated world, when the surface height of all 128 columns is measured, then the height varies by at least 2 blocks."
+            ],
+            "source": [
+              "Q3"
+            ]
+          },
+          {
+            "id": "REQ-7",
+            "title": "Render pixel-art world view",
+            "statement": "The system shall render the world in a side view with a blue sky gradient, clouds and a distinct code-drawn texture for each block type.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the world is loaded, when a frame is rendered, then the sky is drawn as a vertical blue gradient with clouds and every visible block type is visually distinguishable.",
+              "Given the player walks to the right edge of the view, when the camera updates, then the view scrolls so the player stays within the central third of the screen."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-8",
+            "title": "Walk left and right",
+            "statement": "The system shall move the player horizontally while the left or right movement key is held.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player stands on solid ground, when the player holds D or the right arrow key, then the player moves right at a constant speed until the key is released.",
+              "Given the player holds left and right at the same time, when a frame is simulated, then the player's horizontal position does not change."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-9",
+            "title": "Gravity and falling",
+            "statement": "The system shall apply downward gravity to the player whenever no solid block supports them.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player is in the air with no block below, when frames are simulated, then the player's downward velocity increases and the player's vertical position decreases."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-10",
+            "title": "Jump from ground",
+            "statement": "The system shall let the player jump upward only while standing on a solid block.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player stands on a solid block, when the player presses Space or W, then the player leaves the ground and moves upward.",
+              "Given the player is in the air, when the player presses Space or W again, then no additional jump is applied."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-11",
+            "title": "Block collision",
+            "statement": "The system shall prevent the player from moving through solid blocks.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a solid block is directly to the player's right, when the player holds right, then the player stops at the block's edge and does not pass through it.",
+              "Given the player falls onto a solid block, when the player lands, then the player rests on top of the block and vertical velocity becomes zero."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-12",
+            "title": "Client-side physics at 60 fps",
+            "statement": "The system shall simulate the local player's physics in the browser at 60 updates per second.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the game is running, when 1 second of play elapses, then approximately 60 physics updates have been applied to the local player."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-13",
+            "title": "Report position to server",
+            "statement": "The system shall send the local player's position to the server at least 10 times per second.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a connected player, when 1 second of play elapses, then the server has received at least 10 position messages from that player."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-14",
+            "title": "Validate reported positions",
+            "statement": "The system shall reject a reported position that is outside the world, inside a solid block, or further from the last accepted position than the maximum speed allows.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a client reports a position inside a solid block, when the server receives it, then the server rejects it and sends the last accepted position back to that client.",
+              "Given a client reports a position outside the 128x64 grid, when the server receives it, then the server rejects it and sends the last accepted position back.",
+              "Given a client reports a position 20 blocks away from the last accepted position within one message interval, when the server receives it, then the server rejects it and the client snaps back to the last accepted position."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-15",
+            "title": "Mine block within reach",
+            "statement": "The system shall break a clicked minable block instantly when the block is within 5 blocks of the player.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player clicks a stone block whose centre is 3 blocks from the player's centre, when the click is processed, then the block becomes air for all players in the world.",
+              "Given a player clicks a block whose centre is exactly 5 blocks away, when the click is processed, then the block is broken."
+            ],
+            "source": [
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-16",
+            "title": "Reject mining out of reach",
+            "statement": "The system shall reject a mining click on a block further than 5 blocks from the player.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player clicks a block 8 blocks away, when the click is processed, then the block is unchanged and the message 'Too far away' is shown to that player."
+            ],
+            "source": [
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-17",
+            "title": "Reject mining bedrock and air",
+            "statement": "The system shall reject mining clicks on air and on bedrock blocks.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player clicks a bedrock block within reach, when the click is processed, then the block is unchanged and the message 'You cannot mine bedrock' is shown.",
+              "Given a player clicks an air cell within reach, when the click is processed, then no block change occurs and no item is added."
+            ],
+            "source": [
+              "Q3",
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-18",
+            "title": "Mined block yields one item",
+            "statement": "The system shall add exactly one item of the mined block's type to the player's inventory, with grass yielding dirt and leaves yielding nothing.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player mines a grass block, when the block breaks, then the player's dirt count increases by 1.",
+              "Given a player mines a leaves block, when the block breaks, then no item is added to the inventory.",
+              "Given a player mines a stone block, when the block breaks, then the player's stone count increases by 1."
+            ],
+            "source": [
+              "Q4"
+            ]
+          },
+          {
+            "id": "REQ-19",
+            "title": "Place block from hotbar",
+            "statement": "The system shall place the selected hotbar item into a clicked empty cell within reach and decrease its inventory count by one.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has selected dirt with count 3 and clicks an empty cell 2 blocks away, when the click is processed, then the cell becomes dirt for all players and the dirt count becomes 2."
+            ],
+            "source": [
+              "description",
+              "Q8"
+            ]
+          },
+          {
+            "id": "REQ-20",
+            "title": "Reject invalid block placement",
+            "statement": "The system shall reject a placement into an occupied cell, out of reach, with a zero item count, or into a cell that overlaps the body of any player.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player clicks a cell that already contains a block, when the click is processed, then the world is unchanged and the message 'That space is occupied' is shown.",
+              "Given the player clicks a cell 9 blocks away, when the click is processed, then the world is unchanged and the message 'Too far away' is shown.",
+              "Given the selected hotbar item has count 0, when the player clicks an empty cell, then the world is unchanged and the message 'You have none of that item left' is shown.",
+              "Given the target cell overlaps the body of the local player or of another connected player, when the player clicks that cell with a placeable item selected, then the world is unchanged and the message 'A player is in the way' is shown."
+            ],
+            "source": [
+              "description",
+              "Q4",
+              "developer request"
+            ]
+          },
+          {
+            "id": "REQ-21",
+            "title": "Nine-slot hotbar",
+            "statement": "The system shall show a 9-slot hotbar at the bottom of the screen listing placeable item types in a fixed order with their counts.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has 5 dirt and 2 torches, when the hotbar is rendered, then the dirt slot shows 5 and the torch slot shows 2 in their fixed positions.",
+              "Given the player presses key 3, when the key press is handled, then slot 3 becomes the active slot and is visually highlighted.",
+              "Given the player scrolls the mouse wheel down, when the scroll is handled, then the active slot moves to the next slot in the hotbar."
+            ],
+            "source": [
+              "Q8"
+            ]
+          },
+          {
+            "id": "REQ-22",
+            "title": "Inventory and crafting overlay",
+            "statement": "The system shall open an overlay on key E that lists every item type with its count and every available recipe.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has 4 planks and 1 wood, when the player presses E, then the overlay lists planks 4 and wood 1 together with all three recipes.",
+              "Given the overlay is open, when the player presses E again, then the overlay closes and the world view is interactive again."
+            ],
+            "source": [
+              "Q8"
+            ]
+          },
+          {
+            "id": "REQ-23",
+            "title": "Define crafting recipes",
+            "statement": "The system shall provide the recipes 1 wood to 4 planks, 4 planks to 1 workbench, and 1 wood plus 1 stone to 4 torches.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the crafting overlay is open, when it is rendered, then it shows the three recipes with their exact inputs and outputs.",
+              "Given the player has 1 wood and 1 stone, when the player crafts torches, then the wood count decreases by 1, the stone count decreases by 1 and the torch count increases by 4."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-24",
+            "title": "Craft items from anywhere",
+            "statement": "The system shall allow any recipe to be crafted from the overlay without requiring proximity to a workbench.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player stands 40 blocks away from every placed workbench, when the player crafts a workbench from 4 planks, then the craft succeeds and the workbench count becomes 1."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-25",
+            "title": "Reject crafting without materials",
+            "statement": "The system shall reject a craft when the player's inventory does not contain the required ingredients.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the player has 3 planks, when the player attempts to craft a workbench, then the inventory is unchanged and the message 'Not enough materials' is shown."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-26",
+            "title": "Torch radial glow",
+            "statement": "The system shall brighten blocks within a radius of 5 blocks of a placed torch with a soft warm overlay.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a torch is placed in a dark cave, when the area is rendered, then blocks within 5 blocks of the torch are visibly brighter with a warm tint and blocks beyond 5 blocks are not."
+            ],
+            "source": [
+              "Q6"
+            ]
+          },
+          {
+            "id": "REQ-27",
+            "title": "Depth darkening",
+            "statement": "The system shall darken blocks progressively with their depth below the surface when no torch light reaches them.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given no torches are placed, when a surface block and a block 20 blocks below the surface are rendered, then the deeper block is drawn visibly darker than the surface block."
+            ],
+            "source": [
+              "Q6"
+            ]
+          },
+          {
+            "id": "REQ-28",
+            "title": "See other players move",
+            "statement": "The system shall show every other connected player in the world as an animated character whose movement is visible in real time.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given two players are connected, when one player walks 5 blocks, then the other player sees the movement within 200 ms.",
+              "Given another player is standing still, when the local player looks at them, then the remote character is drawn with an idle animation."
+            ],
+            "source": [
+              "description",
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-29",
+            "title": "Broadcast block changes",
+            "statement": "The system shall broadcast every accepted block change to all players connected to the world.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given two players are connected, when one player mines a block, then the other player sees the block disappear within 200 ms.",
+              "Given two players are connected, when one player places a block, then the other player sees the new block within 200 ms."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-30",
+            "title": "Persist inventory and position",
+            "statement": "The system shall save each player's inventory and last position keyed by world and display name.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player mines blocks and crafts items, when the server is restarted and the player rejoins with the same name, then the inventory counts and last position are restored."
+            ],
+            "source": [
+              "Q1",
+              "Q9"
+            ]
+          },
+          {
+            "id": "REQ-31",
+            "title": "Fallback to spawn on rejoin",
+            "statement": "The system shall place a rejoining player at the world spawn point when their saved position is inside a solid block.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player's saved position is now inside a solid block, when the player rejoins, then they appear standing on the surface at the middle of the world.",
+              "Given a player joins for the first time, when they enter the world, then they appear standing on the surface at the middle of the world."
+            ],
+            "source": [
+              "Q9"
+            ]
+          },
+          {
+            "id": "REQ-32",
+            "title": "Handle player disconnect",
+            "statement": "The system shall remove a disconnected player from the world, free their display name and save their position.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player closes the browser, when the server detects the closed connection, then the other players no longer see that character.",
+              "Given a player disconnects, when they rejoin with the same name, then the join succeeds and their saved position is restored."
+            ],
+            "source": [
+              "Q1",
+              "Q9"
+            ]
+          },
+          {
+            "id": "REQ-33",
+            "title": "Show feedback for rejected actions",
+            "statement": "The system shall display a text message naming the reason whenever a player action is rejected.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player action is rejected, when the rejection is received, then a message describing the reason is displayed on screen for at least 2 seconds.",
+              "Given a rejection message is displayed, when the player performs a valid action, then the message is replaced by the new feedback."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-34",
+            "title": "Server-authoritative game state",
+            "statement": "The system shall treat the server as the sole authority for block state, inventory contents and crafting results.",
+            "type": "non-functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a client sends a craft request without the required ingredients, when the server processes it, then the inventory is unchanged and an error is returned to that client.",
+              "Given a client sends a block change for a bedrock block, when the server processes it, then the change is rejected and the block stays bedrock for all players."
+            ],
+            "source": [
+              "Q2"
+            ]
+          },
+          {
+            "id": "REQ-35",
+            "title": "Smooth 60 fps rendering",
+            "statement": "The system shall render the game at 55 frames per second or higher on a mid-range laptop with two players connected.",
+            "type": "non-functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given the world is loaded with two players connected, when the frame rate is measured over 10 seconds of continuous movement, then the average frame rate is at least 55 fps."
+            ],
+            "source": [
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-36",
+            "title": "Configure seed by environment variable",
+            "statement": "The system shall read the world seed from an environment variable and fall back to a default seed when it is unset.",
+            "type": "non-functional",
+            "priority": "should",
+            "acceptance_criteria": [
+              "Given BLOCKWORLD_SEED is set to 42, when the server starts, then the world is generated from seed 42.",
+              "Given BLOCKWORLD_SEED is unset, when the server starts, then the default seed is used and the chosen seed is written to the server log."
+            ],
+            "source": [
+              "Q7"
+            ]
+          },
+          {
+            "id": "REQ-37",
+            "title": "Recipes defined as data",
+            "statement": "The system shall define crafting recipes as structured data separate from the crafting logic.",
+            "type": "non-functional",
+            "priority": "should",
+            "acceptance_criteria": [
+              "Given a new recipe is added to the recipe data, when the server restarts, then the recipe appears in the crafting overlay and can be crafted without changing crafting code."
+            ],
+            "source": [
+              "Q5"
+            ]
+          },
+          {
+            "id": "REQ-38",
+            "title": "Durable world storage",
+            "statement": "The system shall commit each accepted block change to SQLite before acknowledging it to the client.",
+            "type": "non-functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a player mines a block, when the server process is killed immediately afterwards, then after restart the mined block is still air."
+            ],
+            "source": [
+              "Q3",
+              "description"
+            ]
+          },
+          {
+            "id": "REQ-39",
+            "title": "Store only changed blocks",
+            "statement": "The system shall store only blocks that differ from the generated terrain in the database.",
+            "type": "non-functional",
+            "priority": "should",
+            "acceptance_criteria": [
+              "Given a freshly generated world with no player edits, when the block table is counted, then it contains zero rows.",
+              "Given a player mines one block, when the block table is counted, then it contains exactly one row for that position."
+            ],
+            "source": [
+              "Q3"
+            ]
+          },
+          {
+            "id": "REQ-40",
+            "title": "Solid and non-solid block types",
+            "statement": "The system shall treat grass, dirt, stone, wood, planks and bedrock as solid blocks that block player movement, and torches, leaves and workbenches as non-solid blocks that players pass through.",
+            "type": "functional",
+            "priority": "must",
+            "acceptance_criteria": [
+              "Given a torch, leaves or workbench block is directly to the player's right, when the player holds right, then the player moves through the block without stopping.",
+              "Given a player falls onto a leaves block, when frames are simulated, then the player continues falling through it and does not rest on top of it.",
+              "Given a grass, dirt, stone, wood, planks or bedrock block is directly to the player's right, when the player holds right, then the player stops at the block's edge and does not pass through it.",
+              "Given a player stands on a workbench, torch or leaves block, when the player presses Space or W, then no jump is applied because the block does not support the player."
+            ],
+            "source": [
+              "developer request"
+            ]
+          }
+        ],
+        "assumptions": [
+          "Display names are 1-16 characters after trimming and uniqueness is compared case-insensitively.",
+          "The maximum speed used for position validation is 12 blocks per second horizontally and 30 blocks per second vertically.",
+          "Reach of 5 blocks is measured as the Euclidean distance between the player's centre and the block's centre, in block units.",
+          "The hotbar's fixed order is dirt, stone, wood, planks, workbench, torch, followed by three empty slots.",
+          "Item types are dirt, stone, wood, planks, workbench and torch; leaves produce no item.",
+          "The camera follows the player and shows roughly 40x22 blocks at a time.",
+          "Torch light is purely visual and does not affect mining, placement or any game rule.",
+          "Crafting is instant with no crafting time or queue.",
+          "The server is written in Python, uses one WebSocket connection per player and stores data in SQLite.",
+          "There is exactly one shared world per server instance; no world selection or creation exists.",
+          "The start screen shows only a name field and a Play button.",
+          "For placement overlap checks, a player's body occupies exactly the single block cell containing that player's centre position.",
+          "Non-solid blocks still occupy their cell for mining and placement purposes: they can be mined and their cell counts as occupied when placing a block."
+        ],
+        "out_of_scope": [
+          "User accounts, passwords and authentication.",
+          "Multiple named worlds or player-created worlds.",
+          "Infinite or horizontally scrolling world generation.",
+          "Mobs, combat, health, hunger and damage.",
+          "Day/night cycle and dynamic weather.",
+          "Sound and music.",
+          "Touch and mobile controls.",
+          "In-game text chat between players.",
+          "Per-block mining time and block hardness.",
+          "Item stacking limits and a slot-based inventory grid.",
+          "Water, lava and fluid simulation.",
+          "Redstone-like mechanisms and electricity.",
+          "Administrator tools, moderation and ban lists.",
+          "Anti-cheat beyond server-side position validation.",
+          "World export, import or sharing of saves."
+        ]
+      },
+      "diff": {
+        "added": [
+          "REQ-40"
+        ],
+        "removed": [],
+        "changed": []
+      },
+      "status": "accepted"
+    }
+  ]
+}
