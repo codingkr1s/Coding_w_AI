@@ -5,60 +5,80 @@ Maintenance). Every showcase contains the **complete Wingman project**, not only
 UML, code, tests, deployment, maintenance changes, version history and chat. Any team member can open it in their own
 Wingman and continue working.
 
-| Showcase | Complexity | Main functionality | Wingman phases | Verification | Maintenance |
+| Showcase | Project in Wingman | Status | Complexity | Verification | Maintenance |
 |---|---|---|---|---|---|
-| [01 Tic-Tac-Toe](01-tictactoe/README.md) | Small: 30 requirements, 7 classes, no database | two-player game, server-rendered | P1–P7 completed | 86/86 tests, deployment verified, 16/16 browser checks* | visible move counter (CH-3, CH-4) |
-| [02 Battleships](02-battleships/README.md) | Medium: 33 requirements, 15 classes, SQLite, REST + JS frontend | hot-seat naval game with hidden boards and statistics | P1–P7 completed | 93/93 tests, deployment verified, 13/13 browser checks | persistent player statistics (CH-6, CH-7) |
-| [03 Large project](03-large-project/README.md) | Large | **pending**: Kristian's project, not imported yet | – | – | – |
+| [01 Tic-Tac-Toe](01-tictactoe/README.md) | `showcase-tictactoe-final` | available | Small: 30 requirements, 7 classes, no database | 86/86 tests, deployment verified, 16/16 browser checks* | visible move counter (CH-3, CH-4) |
+| [02 Battleships](02-battleships/README.md) | `showcase-medium-battleships` | available | Medium: 33 requirements, 15 classes, SQLite, REST + JS frontend | 93/93 tests, deployment verified, 13/13 browser checks | persistent player statistics (CH-6, CH-7) |
+| [03 Large project](03-large-project/README.md) | – | **pending** (Kristian) | Large | – | – |
 
 \* The 16/16 comes from a copy of the frozen benchmark suite whose counter-label pattern also accepts "Move count: N".
 The frozen suite itself reports 12/12 gameplay and 4 checks not executable
 ([details](01-tictactoe/README.md#verification)).
 
-Showcase 3 is a template until Kristian adds his project ([`03-large-project/IMPORT-GUIDE.md`](03-large-project/IMPORT-GUIDE.md)).
+Commands are run from the repository root. On macOS or Linux use `backend/.venv/bin/python` and `./start.sh`.
+`workspace` is Wingman's default workspace; use the folder of your `WINGMAN_WORKSPACE` if you set one.
 
-## Get the projects into your Wingman
+## Importing all showcases
 
-From the repository root, after `git pull`:
+After `git pull`:
 
 ```powershell
-backend\.venv\Scripts\python.exe showcases\tools\showcase.py import showcases\01-tictactoe workspace
-backend\.venv\Scripts\python.exe showcases\tools\showcase.py import showcases\02-battleships workspace
-.\start.ps1        # macOS/Linux: ./start.sh (and backend/.venv/bin/python above); open http://localhost:8000
+backend\.venv\Scripts\python.exe showcases\tools\showcase.py import-all workspace
+.\start.ps1        # then open http://localhost:8000: every showcase is in the project list
 ```
 
-`workspace` is Wingman's default workspace. Use the folder of your `WINGMAN_WORKSPACE` if you set one. The import
-verifies the snapshot first. It never touches other projects, and it stops if a project with the same id already
-exists. `--replace` moves your existing copy to `workspace-import-backups/` first.
+`import-all` checks every snapshot against its file hashes, then imports each available showcase. It is safe to run
+again after every `git pull`:
+- a project you already have is never replaced; it is reported as identical or as changed locally;
+- a showcase without a snapshot is reported as pending.
 
-## Share an updated project
+To replace your local copy with the latest snapshot on purpose, run
+`showcase.py import showcases\<folder> workspace --replace`. Your old copy is moved to `workspace-import-backups/`.
 
-1. Agree in the team who updates which showcase. GitHub holds versioned snapshots, not a live shared database. Two
-   people editing the same project at the same time cannot be merged automatically: the second export would replace
-   the first.
-2. Export your local project:
-   `showcase.py export <workspace> <project-id> showcases\<folder> --replace`
-3. Check it with `showcase.py verify showcases\<folder>`, then commit and push. The previous snapshot stays in the
-   Git history.
+## Creating a demo copy
+
+Use a copy for live demos and experiments. The original stays untouched.
+
+```powershell
+backend\.venv\Scripts\python.exe showcases\tools\showcase.py clone showcases\01-tictactoe workspace --name "Tic-Tac-Toe Live Demo"
+```
+
+The copy gets its own id (here `tic-tac-toe-live-demo`), its own folder and its own name in Wingman's project list.
+It keeps the complete history. You can change it, run tests, deploy and preview it like any project, and its preview
+runs in its own container.
+
+For a fresh rehearsal, clone again: the next copy becomes `tic-tac-toe-live-demo-2`. Old copies are never deleted
+automatically. Delete the folder in the workspace yourself when you no longer need it.
+
+## Contributing a showcase
+
+For Kristian and the Large project, step by step in [`03-large-project/IMPORT-GUIDE.md`](03-large-project/IMPORT-GUIDE.md):
+
+1. `git pull`
+2. `showcase.py export <your-workspace> <project-id> showcases\03-large-project`. This prints what is left to do.
+3. Fill in `03-large-project/README.md`, add evidence, and update the table above.
+4. `git add showcases/03-large-project showcases/README.md`, commit, `git push` (on rejection: `git pull --rebase`;
+   never force-push).
+
+Afterwards, Nevio runs `git pull` and `import-all` as above, and the Large project appears in his Wingman.
+
+To update an existing showcase, export it again with `--replace`. Agree first who updates which showcase. GitHub
+holds versioned snapshots, not a live database, so two people changing the same project in parallel cannot be merged
+automatically.
 
 ## The tool
 
-[`tools/showcase.py`](tools/showcase.py) has four commands: `export`, `import`, `verify` and `inspect`. It needs no
-AI calls and no server. A Wingman project is one folder in the workspace with a `wingman.json`, and Wingman lists every
-such folder.
+[`tools/showcase.py`](tools/showcase.py) needs no AI calls and no server. Its commands are `import-all`, `clone`,
+`export`, `import`, `verify` and `inspect`. Tests: `backend\.venv\Scripts\python.exe -m pytest showcases\tools`.
 
-**What a snapshot contains:** the whole project, plus `snapshot.json`, which records the SHA-256 of every file.
+**What a snapshot contains:** the whole project folder, plus `snapshot.json` with the SHA-256 of every file.
 
-**What it leaves out:**
-- the LLM answer cache (`.wingman/llm-cache`), which is rebuilt on demand;
-- the run log of Run & Preview (`.wingman/runtime.jsonl`);
-- `__pycache__` and `.pytest_cache`;
-- `.env`.
+**What it leaves out:** the LLM answer cache, the Run & Preview log, `__pycache__`, `.pytest_cache` and `.env`.
 
 **Safety checks:**
 - Export refuses a busy project, a project that contains something that looks like a key, and a folder that holds
   another project.
-- Import and verify refuse a snapshot whose files do not match `snapshot.json`.
+- Import refuses a snapshot whose files, project id or paths do not match `snapshot.json`.
 
 ## Other material in this folder
 
