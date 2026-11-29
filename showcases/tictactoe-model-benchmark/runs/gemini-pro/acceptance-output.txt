@@ -7,12 +7,12 @@ PASS A6 an invalid move does not switch players :: next valid move placed O (exp
 PASS A7 horizontal win detected :: ["03142->X wins"]
 PASS A8 vertical win detected :: ["01326->X wins"]
 PASS A9 both diagonal wins detected :: ["01428->X wins","20416->X wins"]
-PASS A10 a full board without a winner is a draw :: Tic-Tac-Toe Draw! Restart Game
+PASS A10 a full board without a winner is a draw :: Tic-Tac-Toe Draw! Moves: 9 Restart Game
 PASS A11 no moves accepted after the game ended :: square 9 after the win: empty
 PASS A12 restart clears the board and X starts again :: after restart: ["","","","","","","","",""], first mark=X
-N/A  A13  :: no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)
-N/A  A14  :: no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)
-N/A  A15  :: no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)
-N/A  A16  :: no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)
+PASS A13 the move counter starts at zero :: counter=0
+PASS A14 every valid move increases the counter by one :: after 1 move=1, after 2=2
+PASS A15 an invalid move does not increase the counter :: after clicking an occupied square=2
+PASS A16 restart resets the counter to zero :: after restart=0
 
-12/16 passed (4 not executed)
+16/16 passed (0 not executed)

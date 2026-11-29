@@ -1,8 +1,0 @@
-{"id": "5f2e1ef296", "ts": 1795899226.0609112, "type": "runtime", "action": "launch_requested", "session": "feee745930db488eadc21266ccb02e36", "kind": "asgi", "code_version": 7}
-{"id": "c83fa352ba", "ts": 1795899226.256786, "type": "runtime", "action": "building", "session": "feee745930db488eadc21266ccb02e36", "image": "wingman-preview-benchmark-tictactoe-gemini-pro:35c43351ac02"}
-{"id": "ef09ecb00f", "ts": 1795899230.9243295, "type": "runtime", "action": "ready", "session": "feee745930db488eadc21266ccb02e36", "kind": "asgi", "port": 53359, "image": "wingman-preview-benchmark-tictactoe-gemini-pro:35c43351ac02", "reused": false}
-{"id": "df813cbf30", "ts": 1795899292.0164077, "type": "runtime", "action": "stopped", "session": "feee745930db488eadc21266ccb02e36"}
-{"id": "ba8d221a0b", "ts": 1795908445.118384, "type": "runtime", "action": "launch_requested", "session": "216d0bdf9c02497bbbb50f94780b6d66", "kind": "asgi", "code_version": 9}
-{"id": "1d86d87b01", "ts": 1795908445.3250504, "type": "runtime", "action": "building", "session": "216d0bdf9c02497bbbb50f94780b6d66", "image": "wingman-preview-benchmark-tictactoe-gemini-pro:876fe5b9b539"}
-{"id": "ff5cef6ed6", "ts": 1795908450.2116628, "type": "runtime", "action": "ready", "session": "216d0bdf9c02497bbbb50f94780b6d66", "kind": "asgi", "port": 59632, "image": "wingman-preview-benchmark-tictactoe-gemini-pro:876fe5b9b539", "reused": false}
-{"id": "ebb54d1846", "ts": 1795908513.9119496, "type": "runtime", "action": "stopped", "session": "216d0bdf9c02497bbbb50f94780b6d66"}

@@ -1,5 +1,0 @@
-Add a visible move counter to the Tic-Tac-Toe game.
-
-The counter starts at zero, increments after every valid move, does not increment after invalid moves, and resets when starting a new game.
-
-Preserve existing gameplay and ensure that requirements, UML, code, frontend, and tests remain consistent.

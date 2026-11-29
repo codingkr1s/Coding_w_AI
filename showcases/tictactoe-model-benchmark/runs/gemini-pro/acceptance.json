@@ -1,8 +1,8 @@
 {
- "base": "http://127.0.0.1:52540/",
+ "base": "http://127.0.0.1:53359/",
  "adapter": {},
  "phase": "all",
- "ran_at": "2026-11-28T12:14:10.400Z",
+ "ran_at": "2026-11-28T20:54:46.066Z",
  "results": [
   {
    "id": "A1",
@@ -62,7 +62,7 @@
    "id": "A10",
    "title": "a full board without a winner is a draw",
    "result": "PASS",
-   "detail": "Tic-Tac-Toe Draw! Restart Game"
+   "detail": "Tic-Tac-Toe Draw! Moves: 9 Restart Game"
   },
   {
    "id": "A11",
@@ -78,27 +78,27 @@
   },
   {
    "id": "A13",
-   "title": "",
-   "result": "NOT_EXECUTED",
-   "detail": "no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)"
+   "title": "the move counter starts at zero",
+   "result": "PASS",
+   "detail": "counter=0"
   },
   {
    "id": "A14",
-   "title": "",
-   "result": "NOT_EXECUTED",
-   "detail": "no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)"
+   "title": "every valid move increases the counter by one",
+   "result": "PASS",
+   "detail": "after 1 move=1, after 2=2"
   },
   {
    "id": "A15",
-   "title": "",
-   "result": "NOT_EXECUTED",
-   "detail": "no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)"
+   "title": "an invalid move does not increase the counter",
+   "result": "PASS",
+   "detail": "after clicking an occupied square=2"
   },
   {
    "id": "A16",
-   "title": "",
-   "result": "NOT_EXECUTED",
-   "detail": "no move counter visible (page text: Tic-Tac-Toe Current Turn: X Restart Game)"
+   "title": "restart resets the counter to zero",
+   "result": "PASS",
+   "detail": "after restart=0"
   }
  ]
 }

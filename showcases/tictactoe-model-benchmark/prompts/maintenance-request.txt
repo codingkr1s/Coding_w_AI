@@ -1,11 +1,5 @@
-Add a move counter to the existing Tic-Tac-Toe game.
+Add a visible move counter to the Tic-Tac-Toe game.
 
-Display the number of valid moves played in the current game.
+The counter starts at zero, increments after every valid move, does not increment after invalid moves, and resets when starting a new game.
 
-The counter must start at zero, increase by one after each valid move, remain unchanged after invalid moves, and reset to zero when starting a new game.
-
-Keep the existing architecture and functionality.
-
-Analyze the impact on requirements, UML design, code, and tests before applying the change.
-
-After approval, update the affected artifacts and verify that existing gameplay still works.
+Preserve existing gameplay and ensure that requirements, UML, code, frontend, and tests remain consistent.
