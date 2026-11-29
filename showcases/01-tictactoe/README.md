@@ -2,71 +2,80 @@
 
 ## Overview
 
-A two-player Tic-Tac-Toe web game for one device. It was built interactively through Wingman's web interface, as the
-demo project for our presentation. It is **Small** because it has one screen, no database, three classes and 18
-requirements. That makes it the shortest path through the complete Wingman workflow.
+A two-player Tic-Tac-Toe web game for one device. Wingman's agents built it through the complete workflow, from P1
+Requirements to P7 Maintenance; the operator only answered, reviewed and approved. It is **Small**: one page, no
+database, no JavaScript, 7 classes and 30 requirements.
 
-Wingman project id: `tic-tac-toe`. Model: DeepSeek V4.1 Flash (all agents). AI usage: 22 calls, about 0.07 USD.
+Wingman project id: `showcase-tictactoe-final`, on Wingman `5253013`. Model: DeepSeek V4.1 Flash (all agents). AI
+usage: 78 calls, 0.29 USD; P1–P6 took 34 min, P7 18 min.
 
 ## Requirements
 
-Eighteen requirements (12 functional, 6 non-functional), approved as version 1
-([`project/docs/requirements.json`](project/docs/requirements.json)):
-- a 3×3 board where X moves first and turns alternate;
-- occupied squares, invalid square ids and moves after the game ends are rejected;
-- win and draw detection, and a restart;
-- the game state lives in a server-side session, and an unknown session starts a new game;
-- non-functional: playable without JavaScript, self-contained assets, a minimal class structure, container
-  deployment, response time.
+Version 4 (27 requirements) was approved after 2 clarification rounds and 3 AI review rounds. It covers:
+- a 3×3 board, X starts, turns alternate;
+- invalid moves (occupied, out of range, missing, after the end) are rejected with an inline message;
+- all win lines, draw, locked board, restart;
+- a signed cookie session, keyboard access.
+
+Maintenance added REQ-28 to REQ-30, giving v5 ([`project/docs/requirements.json`](project/docs/requirements.json)).
 
 ## Wingman Workflow
 
 | Phase | Result |
 |---|---|
-| P1 Requirements | 2 rounds of clarifying questions answered in the UI; requirements v1 approved |
-| P2–P3 Design | design v1, then a refinement requested in the chat: `place_mark()` and `switch_player()` became one `play_move()`. A blocking review finding (a session gap) was fixed by the Architect. Design v3 approved |
-| P4 Code | 7 files generated from design v3, 0 blocking deviations |
-| P5 Tests | 7 test files; the test environment was prepared (Jinja2), then 58/58 passed |
-| P6 Deployment | Dockerfile, compose and run scripts generated; container verified |
-| P7 Maintenance | active; no change applied (see Maintenance) |
+| P1 Requirements | 2 clarification rounds, 3 review rounds; v4 approved |
+| P2–P3 Design | v1 had 8 classes. Four refinements through the Architect: pass-through `GameService` removed, duplicate state removed, SEQ-2 completed, form contract defined. One blocking review finding was fixed. v7 approved with 7 classes |
+| P4 Code | 8 files from design v7, 0 blocking deviations |
+| P5 Tests | 77 tests; repaired from 27 passing to 77/77 |
+| P6 Deployment | Docker, gunicorn; verified on the first validation |
+| P7 Maintenance | visible move counter (CH-3, CH-4) |
 
 ## Architecture
 
-Server-rendered layered web app: FastAPI and Jinja2 templates with HTML form posts, and no JavaScript. Three classes:
-- `Game` (entity: board, turn, status, `play_move`, win/draw);
-- `GameService` (orchestration);
-- `GameController` (routes and an in-memory session store keyed by an opaque cookie).
+Flask and Jinja2 with server-rendered HTML forms; every cell is its own form posting `row` and `col`. The classes:
+- `Board`, `Game`, `GameStatus` and `MoveResult`: the rules, in pure Python;
+- `GameSessionRepository`: the signed cookie session;
+- `PageRenderer`: the HTML page;
+- `GameController`: the routes.
 
-Python 3.12, Uvicorn, pytest, Docker. UML (use cases, classes, three sequences, components, deployment):
-[`project/design/diagrams/`](project/design/diagrams/), model in [`project/design/model.json`](project/design/model.json).
+UML: [`project/design/diagrams/`](project/design/diagrams/); design before and after refinement:
+[`evidence/design/`](evidence/design/).
 
 ## Verification
 
-- **Generated tests:** 58 tests, run in Wingman's Docker sandbox: 58 passed. Re-run after importing the snapshot into
-  a fresh workspace: 58 passed ([`evidence/import-check.json`](evidence/import-check.json)).
-- **Deployment:** image built, container started, health check answered (deploy v3).
-- **Not done for this project:** no independent browser acceptance suite and no mutation testing. Those exist for
-  Battleships and for the separate model benchmark.
+- **Generated tests:** 86/86 in Wingman's Docker sandbox (two runs). The first run was 27 passed, 50 failing. Four
+  reviewed repairs fixed one real code defect (the page read a non-existent `game.board`) and three test defects.
+- **Mutation testing:** 6 of 10 injected defects detected (score 0.6).
+- **Deployment:** image built, container started, `/health` answered, before and after maintenance.
+- **Independent browser checks** ([`evidence/acceptance/`](evidence/acceptance/)):
+  - the initial version passed 12/12;
+  - the final version passed 12/12 gameplay with the frozen benchmark suite, whose 4 counter checks did not execute
+    because it does not recognise the label "Move count: N";
+  - a copy accepting that label, with every expectation unchanged, passed 16/16.
 
 ## Maintenance
 
-No maintenance change was applied. One change was started in the Change Studio (CH-1, "close verification gaps"). The
-Tester proposed extra tests for REQ-15. The proposal was reviewed and rejected, so nothing was written. For a
-completed maintenance change, see Battleships.
+The request was a visible move counter.
+- **Plan:** Wingman suggested a design change because of the word "interface". That plan (CH-2) was rejected before
+  anything was written. The request was resubmitted as a requirement change (CH-3).
+- **Changes:** REQ-28 to REQ-30, design v8 (`Game.move_count`), 4 code files including the page, and 9 new tests.
+- **Test fix:** six of the new tests used 0-based coordinates and failed. An AI candidate that loosened the assertion
+  was rejected. CH-4 corrected the coordinates.
+- **Result:** 86/86 tests, deployment re-validated, 4/4 counter checks in the browser.
 
 ## Limitations
 
-- In Wingman's Run & Preview, the embedded game first lost its session cookie, so turns did not alternate. This was a
-  Wingman preview issue, fixed in Wingman (commit `e9ba763`). The application was not changed.
-- Only Wingman's own tests verify the game. No independent acceptance checks were run.
+- CH-3 stays marked `verification_failed` in the history; its test defect was corrected by CH-4.
+- The four surviving mutants are in page rendering, so the HTML output is weakly tested.
+- Two test defects needed a written operator diagnosis; Wingman's Developer produced both diffs.
+- The original demo project is kept in the Git history (before this commit).
 
 ## How to Run and Import
 
 From the repository root:
 ```powershell
 backend\.venv\Scripts\python.exe showcases\tools\showcase.py import showcases\01-tictactoe workspace
-.\start.ps1        # macOS/Linux: ./start.sh ; then open http://localhost:8000 and choose "Tic Tac Toe"
+.\start.ps1        # macOS/Linux: ./start.sh ; then open http://localhost:8000 and choose "showcase-tictactoe-final"
 ```
-`workspace` is Wingman's default workspace. If you use another one, pass the folder you set in `WINGMAN_WORKSPACE`. In
-Wingman, Run & Preview starts the game. Without Wingman, run `docker compose up --build` in `project/app` while
-Wingman is stopped (both use port 8000).
+In Wingman, Run & Preview starts the game. Without Wingman, run `docker compose up --build` in `project/app`, then
+open http://localhost:5000.

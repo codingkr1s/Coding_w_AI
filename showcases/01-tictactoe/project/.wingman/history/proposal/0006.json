@@ -1,0 +1,52 @@
+{
+  "id": "b0ab08a2",
+  "kind": "test_fix",
+  "summary": "Rewrite test_models_source_has_no_web_references to strip docstrings (via ast) before scanning the source for web-framework tokens, so the module's prose disclaimer of independence no longer trips the check while actual code references still would.",
+  "explanation": "tests/integration/test_app.py::test_models_source_has_no_web_references fails because it scans the entire lowercased source of tic_tac_toe/models.py for the substrings 'flask', 'request', 'response', 'session', 'route'. The only hits are in the module docstring, which says the module 'has no dependency on Flask, on HTTP request objects or on any other layer of the application (REQ-24).' That is a prose disclaimer of independence, not a code reference to a request/response/session/routing object. REQ-24 criterion 2 requires that the source contain no references to such objects, which the implementation satisfies; the test's naive substring scan is stricter than the criterion and therefore a test defect. The proposed edit parses the module with ast, strips docstrings, and then checks the remaining code for the tokens, preserving the requirement's intent.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_app.py": "import subprocess\nimport sys\nimport time\nfrom pathlib import Path\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[2]\n\n\n@pytest.fixture\ndef app(monkeypatch):\n    monkeypatch.setenv(\"SECRET_KEY\", \"test-secret-key\")\n    monkeypatch.setenv(\"PORT\", \"5000\")\n    from tic_tac_toe.main import create_app\n\n    application = create_app()\n    application.config[\"TESTING\"] = True\n    return application\n\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 1)\ndef test_p95_response_time_under_200ms(app):\n    client = app.test_client()\n    durations = []\n    for _ in range(100):\n        start = time.perf_counter()\n        response = client.get(\"/\")\n        durations.append(time.perf_counter() - start)\n        assert response.status_code == 200\n    durations.sort()\n    p95 = durations[int(0.95 * len(durations)) - 1]\n    assert p95 <= 0.2\n\n\n@pytest.mark.requirement(\"REQ-23\")\n@pytest.mark.criterion(\"REQ-23\", 2)\ndef test_single_move_under_500ms(app):\n    client = app.test_client()\n    start = time.perf_counter()\n    response = client.post(\"/move\", data={\"row\": \"1\", \"col\": \"1\"})\n    elapsed = time.perf_counter() - start\n    assert response.status_code == 200\n    assert elapsed <= 0.5\n\n\n@pytest.mark.requirement(\"REQ-24\")\n@pytest.mark.criterion(\"REQ-24\", 1)\ndef test_models_import_without_flask():\n    code = \"import sys; import tic_tac_toe.models; assert 'flask' not in sys.modules\"\n    result = subprocess.run(\n        [sys.executable, \"-c\", code],\n        cwd=str(ROOT),\n        capture_output=True,\n        text=True,\n        timeout=20,\n    )\n    assert result.returncode == 0, result.stderr\n\n\n@pytest.mark.requirement(\"REQ-24\")\n@pytest.mark.criterion(\"REQ-24\", 2)\ndef test_models_source_has_no_web_references():\n    import ast\n    import inspect\n\n    import tic_tac_toe.models as models\n\n    tree = ast.parse(inspect.getsource(models))\n    # Ignore docstrings: prose that merely states the module has no framework\n    # dependency is not a reference to a request/response/session/routing object.\n    for node in ast.walk(tree):\n        if isinstance(\n            node,\n            (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef),\n        ):\n            body = node.body\n            if (\n                body\n                and isinstance(body[0], ast.Expr)\n                and isinstance(body[0].value, ast.Constant)\n                and isinstance(body[0].value.value, str)\n            ):\n                node.body = body[1:] or [ast.Pass()]\n    source = ast.unparse(tree).lower()\n    for token in [\"flask\", \"request\", \"response\", \"session\", \"route\"]:\n        assert token not in source\n\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 1)\ndef test_app_serves_board(app):\n    client = app.test_client()\n    response = client.get(\"/\")\n    assert response.status_code == 200\n\n\n@pytest.mark.requirement(\"REQ-25\")\n@pytest.mark.criterion(\"REQ-25\", 2)\ndef test_no_database_configuration_required(app):\n    assert app.config.get(\"SQLALCHEMY_DATABASE_URI\") is None\n    assert app.config.get(\"DATABASE_URL\") is None\n\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 1)\ndef test_unit_suite_passes():\n    result = subprocess.run(\n        [sys.executable, \"-m\", \"pytest\", \"tests/unit\", \"-q\"],\n        cwd=str(ROOT),\n        capture_output=True,\n        text=True,\n        timeout=20,\n    )\n    assert result.returncode == 0, result.stdout + result.stderr\n\n\n@pytest.mark.requirement(\"REQ-21\")\n@pytest.mark.criterion(\"REQ-21\", 2)\ndef test_unit_suite_covers_required_cases():\n    unit_dir = ROOT / \"tests\" / \"unit\"\n    text = \"\".join(path.read_text() for path in unit_dir.glob(\"test_*.py\")).lower()\n    for keyword in [\"horizontal\", \"vertical\", \"diagonal\", \"draw\", \"occupied\", \"over\"]:\n        assert keyword in text\n\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 1)\ndef test_route_tests_exist():\n    integration_dir = ROOT / \"tests\" / \"integration\"\n    text = \"\".join(path.read_text() for path in integration_dir.glob(\"test_*.py\"))\n    assert \"/move\" in text\n    assert \"/restart\" in text\n    assert 'get(\"/\")' in text\n\n\n@pytest.mark.requirement(\"REQ-22\")\n@pytest.mark.criterion(\"REQ-22\", 2)\ndef test_route_suite_asserts_occupied_cell_error():\n    integration_dir = ROOT / \"tests\" / \"integration\"\n    text = \"\".join(path.read_text() for path in integration_dir.glob(\"test_*.py\"))\n    assert \"That cell is already taken.\" in text\n"
+  },
+  "diffs": {
+    "tests/integration/test_app.py": "--- a/tests/integration/test_app.py\n+++ b/tests/integration/test_app.py\n@@ -63,9 +63,26 @@\n @pytest.mark.criterion(\"REQ-24\", 2)\n def test_models_source_has_no_web_references():\n+    import ast\n     import inspect\n \n     import tic_tac_toe.models as models\n \n-    source = inspect.getsource(models).lower()\n+    tree = ast.parse(inspect.getsource(models))\n+    # Ignore docstrings: prose that merely states the module has no framework\n+    # dependency is not a reference to a request/response/session/routing object.\n+    for node in ast.walk(tree):\n+        if isinstance(\n+            node,\n+            (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef),\n+        ):\n+            body = node.body\n+            if (\n+                body\n+                and isinstance(body[0], ast.Expr)\n+                and isinstance(body[0].value, ast.Constant)\n+                and isinstance(body[0].value.value, str)\n+            ):\n+                node.body = body[1:] or [ast.Pass()]\n+    source = ast.unparse(tree).lower()\n     for token in [\"flask\", \"request\", \"response\", \"session\", \"route\"]:\n         assert token not in source\n"
+  },
+  "deviations": [],
+  "created_at": 1795948316.5787706,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_app.py::test_models_source_has_no_web_references"
+  ],
+  "code_version": 3,
+  "base_hashes": {
+    "tests/integration/test_app.py": "bf7e440ef5c290b76bc3c2c5e2fe3f19d6749eb2ace33493e9a3055bc3119418"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_app.py::test_models_source_has_no_web_references"
+      ],
+      "expected": "The test expects the lowercased source of tic_tac_toe.models to contain none of the substrings 'flask', 'request', 'response', 'session', 'route' anywhere, including in the module docstring.",
+      "actual": "The assertion failed because the module docstring of tic_tac_toe/models.py contains the words 'Flask' and 'HTTP request objects': 'ndency on flask, on\\n?           +++++\\n    http request objects or on any other layer of the application (req-24).' The only occurrences of the forbidden tokens are in that prose disclaimer, not in any import or code reference.",
+      "requirement_says": "REQ-24: the game rules live in a pure Python module with no dependency on the web framework or HTTP request objects; criterion 2: 'when its source is inspected, then it contains no references to request, response, session, or routing objects.'",
+      "reasoning": "REQ-24 criterion 2 says the source 'contains no references to request, response, session, or routing objects' — i.e. no actual code references/imports to those objects. The docstring merely states that the module has no dependency on Flask or HTTP request objects; that is documentation of independence, not a reference to a request object. The test's naive whole-source substring scan is stricter than the acceptance criterion prescribes, so the test is at fault. The fix keeps the test checking the requirement (no code references) while ignoring docstring prose.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "6edb2c3d",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "validating",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

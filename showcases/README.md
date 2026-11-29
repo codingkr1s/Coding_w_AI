@@ -7,9 +7,13 @@ Wingman and continue working.
 
 | Showcase | Complexity | Main functionality | Wingman phases | Verification | Maintenance |
 |---|---|---|---|---|---|
-| [01 Tic-Tac-Toe](01-tictactoe/README.md) | Small: 18 requirements, 3 classes, no database | two-player game, server-rendered | P1–P6 approved, P7 active | 58/58 generated tests, deployment verified | none applied (one test-gap plan rejected) |
+| [01 Tic-Tac-Toe](01-tictactoe/README.md) | Small: 30 requirements, 7 classes, no database | two-player game, server-rendered | P1–P7 completed | 86/86 tests, deployment verified, 16/16 browser checks* | visible move counter (CH-3, CH-4) |
 | [02 Battleships](02-battleships/README.md) | Medium: 33 requirements, 15 classes, SQLite, REST + JS frontend | hot-seat naval game with hidden boards and statistics | P1–P7 completed | 93/93 tests, deployment verified, 13/13 browser checks | persistent player statistics (CH-6, CH-7) |
 | [03 Large project](03-large-project/README.md) | Large | **pending**: Kristian's project, not imported yet | – | – | – |
+
+\* The 16/16 comes from a copy of the frozen benchmark suite whose counter-label pattern also accepts "Move count: N".
+The frozen suite itself reports 12/12 gameplay and 4 checks not executable
+([details](01-tictactoe/README.md#verification)).
 
 Showcase 3 is a template until Kristian adds his project ([`03-large-project/IMPORT-GUIDE.md`](03-large-project/IMPORT-GUIDE.md)).
 

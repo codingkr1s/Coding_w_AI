@@ -1,4 +1,3 @@
-fastapi
-uvicorn
+flask
 jinja2
 pytest

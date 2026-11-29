@@ -1,469 +1,846 @@
 {
   "runner": "docker",
-  "ok": true,
-  "started_at": 1795788304.0474539,
-  "duration": 6.34,
+  "ok": false,
+  "started_at": 1795948192.1458697,
+  "duration": 7.17,
   "cases": [
     {
-      "id": "tests/integration/test_web.py::test_initial_page_has_nine_empty_squares_and_one_restart",
-      "name": "test_initial_page_has_nine_empty_squares_and_one_restart",
-      "outcome": "passed",
-      "duration": 0.082,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_app.py::test_p95_response_time_under_200ms",
+      "name": "test_p95_response_time_under_200ms",
+      "outcome": "failed",
+      "duration": 0.316,
+      "message": "AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?",
+      "traceback": "tests/integration/test_app.py:29: in test_p95_response_time_under_200ms\n    response = client.get(\"/\")\n               ^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1166: in get\n    return self.open(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/testing.py:235: in open\n    response = super().open(\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1120: in open\n    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:992: in run_wsgi_app\n    rv = run_wsgi_app(self.application, environ, buffered=buffered)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1268: in run_wsgi_app\n    app_rv = app(environ, start_response)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1536: in __call__\n    return self.wsgi_app(environ, start_response)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1514: in wsgi_app\n    response = self.handle_exception(e)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1511: in wsgi_app\n    response = self.full_dispatch_request()\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:919: in full_dispatch_request\n    rv = self.handle_user_exception(e)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:917: in full_dispatch_request\n    rv = self.dispatch_request()\n         ^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:902: in dispatch_request\n    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntic_tac_toe/main.py:27: in index\n    return controller.index()\n           ^^^^^^^^^^^^^^^^^^\ntic_tac_toe/controllers.py:33: in index\n    return self._renderer.render_page(game, None)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntic_tac_toe/services.py:208: in render_page\n    mark = game.board.cell_at(row, col)\n           ^^^^^^^^^^\nE   AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?",
       "requirement_ids": [
-        "REQ-1"
+        "REQ-23"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_squares_are_labelled_one_to_nine",
-      "name": "test_squares_are_labelled_one_to_nine",
-      "outcome": "passed",
-      "duration": 0.015,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_app.py::test_single_move_under_500ms",
+      "name": "test_single_move_under_500ms",
+      "outcome": "failed",
+      "duration": 0.004,
+      "message": "AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?",
+      "traceback": "tests/integration/test_app.py:42: in test_single_move_under_500ms\n    response = client.post(\"/move\", data={\"row\": \"1\", \"col\": \"1\"})\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1171: in post\n    return self.open(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/testing.py:235: in open\n    response = super().open(\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1120: in open\n    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:992: in run_wsgi_app\n    rv = run_wsgi_app(self.application, environ, buffered=buffered)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1268: in run_wsgi_app\n    app_rv = app(environ, start_response)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1536: in __call__\n    return self.wsgi_app(environ, start_response)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1514: in wsgi_app\n    response = self.handle_exception(e)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1511: in wsgi_app\n    response = self.full_dispatch_request()\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:919: in full_dispatch_request\n    rv = self.handle_user_exception(e)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:917: in full_dispatch_request\n    rv = self.dispatch_request()\n         ^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:902: in dispatch_request\n    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntic_tac_toe/main.py:31: in submit_move\n    return controller.submit_move(\ntic_tac_toe/controllers.py:46: in submit_move\n    return self._renderer.render_page(game, result.error_message)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntic_tac_toe/services.py:208: in render_page\n    mark = game.board.cell_at(row, col)\n           ^^^^^^^^^^\nE   AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?",
       "requirement_ids": [
-        "REQ-1"
+        "REQ-23"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_new_game_page_shows_x_turn",
-      "name": "test_new_game_page_shows_x_turn",
+      "id": "tests/integration/test_app.py::test_models_import_without_flask",
+      "name": "test_models_import_without_flask",
       "outcome": "passed",
-      "duration": 0.015,
+      "duration": 0.205,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-2"
+        "REQ-24"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_first_submitted_move_is_x",
-      "name": "test_first_submitted_move_is_x",
+      "id": "tests/integration/test_app.py::test_models_source_has_no_web_references",
+      "name": "test_models_source_has_no_web_references",
+      "outcome": "failed",
+      "duration": 0.008,
+      "message": "assert 'flask' not in '\"\"\"pure dom...}\\'s turn\"\\n'\n  \n  'flask' is contained here:\n    ndency on flask, on\n  ?           +++++\n    http request objects or on any other layer of the application (req-24).\n    \"\"\"\n    ...\n  \n  ...Full output truncated, use '-vv' to show",
+      "traceback": "tests/integration/test_app.py:71: in test_models_source_has_no_web_references\n    assert token not in source\nE   assert 'flask' not in '\"\"\"pure dom...}\\'s turn\"\\n'\nE     \nE     'flask' is contained here:\nE       ndency on flask, on\nE     ?           +++++\nE       http request objects or on any other layer of the application (req-24).\nE       \"\"\"\nE       ...\nE     \nE     ...Full output truncated, use '-vv' to show",
+      "requirement_ids": [
+        "REQ-24"
+      ],
+      "file": "tests/integration/test_app.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_app.py::test_app_serves_board",
+      "name": "test_app_serves_board",
+      "outcome": "failed",
+      "duration": 0.004,
+      "message": "AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?",
+      "traceback": "tests/integration/test_app.py:78: in test_app_serves_board\n    response = client.get(\"/\")\n               ^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1166: in get\n    return self.open(*args, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/testing.py:235: in open\n    response = super().open(\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1120: in open\n    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:992: in run_wsgi_app\n    rv = run_wsgi_app(self.application, environ, buffered=buffered)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/werkzeug/test.py:1268: in run_wsgi_app\n    app_rv = app(environ, start_response)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1536: in __call__\n    return self.wsgi_app(environ, start_response)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1514: in wsgi_app\n    response = self.handle_exception(e)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:1511: in wsgi_app\n    response = self.full_dispatch_request()\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:919: in full_dispatch_request\n    rv = self.handle_user_exception(e)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:917: in full_dispatch_request\n    rv = self.dispatch_request()\n         ^^^^^^^^^^^^^^^^^^^^^^^\n/usr/local/lib/python3.12/site-packages/flask/app.py:902: in dispatch_request\n    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntic_tac_toe/main.py:27: in index\n    return controller.index()\n           ^^^^^^^^^^^^^^^^^^\ntic_tac_toe/controllers.py:33: in index\n    return self._renderer.render_page(game, None)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntic_tac_toe/services.py:208: in render_page\n    mark = game.board.cell_at(row, col)\n           ^^^^^^^^^^\nE   AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?",
+      "requirement_ids": [
+        "REQ-25"
+      ],
+      "file": "tests/integration/test_app.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_app.py::test_no_database_configuration_required",
+      "name": "test_no_database_configuration_required",
       "outcome": "passed",
-      "duration": 0.026,
+      "duration": 0.002,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-2"
+        "REQ-25"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_move_for_square_five_shows_x_in_square_five",
-      "name": "test_move_for_square_five_shows_x_in_square_five",
+      "id": "tests/integration/test_app.py::test_unit_suite_passes",
+      "name": "test_unit_suite_passes",
       "outcome": "passed",
-      "duration": 0.014,
+      "duration": 1.506,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-3"
+        "REQ-21"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_accepted_move_is_stored_in_the_session",
-      "name": "test_accepted_move_is_stored_in_the_session",
-      "outcome": "passed",
-      "duration": 0.02,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-3"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_status_reads_o_turn_after_x_moves",
-      "name": "test_status_reads_o_turn_after_x_moves",
-      "outcome": "passed",
-      "duration": 0.013,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-4"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_status_reads_x_turn_after_o_moves",
-      "name": "test_status_reads_x_turn_after_o_moves",
-      "outcome": "passed",
-      "duration": 0.018,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-4"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_occupied_square_returns_400_and_keeps_board",
-      "name": "test_occupied_square_returns_400_and_keeps_board",
+      "id": "tests/integration/test_app.py::test_unit_suite_covers_required_cases",
+      "name": "test_unit_suite_covers_required_cases",
       "outcome": "passed",
       "duration": 0.019,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-5"
+        "REQ-21"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_occupied_square_shows_inline_notice",
-      "name": "test_occupied_square_shows_inline_notice",
-      "outcome": "passed",
-      "duration": 0.018,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-5"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_rejected_occupied_move_keeps_player_to_move",
-      "name": "test_rejected_occupied_move_keeps_player_to_move",
-      "outcome": "passed",
-      "duration": 0.018,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-5"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_move_after_win_returns_400_and_keeps_board",
-      "name": "test_move_after_win_returns_400_and_keeps_board",
-      "outcome": "passed",
-      "duration": 0.04,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-6"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_move_after_end_shows_over_notice",
-      "name": "test_move_after_end_shows_over_notice",
-      "outcome": "passed",
-      "duration": 0.037,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-6"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_square_zero_returns_400_and_keeps_board",
-      "name": "test_square_zero_returns_400_and_keeps_board",
+      "id": "tests/integration/test_app.py::test_route_tests_exist",
+      "name": "test_route_tests_exist",
       "outcome": "passed",
       "duration": 0.014,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-7"
+        "REQ-22"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_app.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_missing_square_returns_400_with_invalid_notice",
-      "name": "test_missing_square_returns_400_with_invalid_notice",
+      "id": "tests/integration/test_app.py::test_route_suite_asserts_occupied_cell_error",
+      "name": "test_route_suite_asserts_occupied_cell_error",
       "outcome": "passed",
-      "duration": 0.012,
+      "duration": 0.014,
       "message": "",
       "traceback": "",
+      "requirement_ids": [
+        "REQ-22"
+      ],
+      "file": "tests/integration/test_app.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_root_renders_nine_cells",
+      "name": "test_root_renders_nine_cells",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 36\n  @pytest.mark.requirement(\"REQ-1\")\n  @pytest.mark.criterion(\"REQ-1\", 1)\n  def test_root_renders_nine_cells(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 36\n  @pytest.mark.requirement(\"REQ-1\")\n  @pytest.mark.criterion(\"REQ-1\", 1)\n  def test_root_renders_nine_cells(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:36",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_new_board_has_no_marks",
+      "name": "test_new_board_has_no_marks",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 47\n  @pytest.mark.requirement(\"REQ-1\")\n  @pytest.mark.criterion(\"REQ-1\", 2)\n  def test_new_board_has_no_marks(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 47\n  @pytest.mark.requirement(\"REQ-1\")\n  @pytest.mark.criterion(\"REQ-1\", 2)\n  def test_new_board_has_no_marks(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:47",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_first_move_places_x",
+      "name": "test_first_move_places_x",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 55\n  @pytest.mark.requirement(\"REQ-2\")\n  @pytest.mark.criterion(\"REQ-2\", 1)\n  def test_first_move_places_x(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 55\n  @pytest.mark.requirement(\"REQ-2\")\n  @pytest.mark.criterion(\"REQ-2\", 1)\n  def test_first_move_places_x(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:55",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_new_game_status_reads_x_turn",
+      "name": "test_new_game_status_reads_x_turn",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 63\n  @pytest.mark.requirement(\"REQ-2\")\n  @pytest.mark.criterion(\"REQ-2\", 2)\n  def test_new_game_status_reads_x_turn(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 63\n  @pytest.mark.requirement(\"REQ-2\")\n  @pytest.mark.criterion(\"REQ-2\", 2)\n  def test_new_game_status_reads_x_turn(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:63",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_move_places_mark_in_selected_cell",
+      "name": "test_move_places_mark_in_selected_cell",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 71\n  @pytest.mark.requirement(\"REQ-3\")\n  @pytest.mark.criterion(\"REQ-3\", 1)\n  def test_move_places_mark_in_selected_cell(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 71\n  @pytest.mark.requirement(\"REQ-3\")\n  @pytest.mark.criterion(\"REQ-3\", 1)\n  def test_move_places_mark_in_selected_cell(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:71",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_second_move_places_o_and_keeps_x",
+      "name": "test_second_move_places_o_and_keeps_x",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 79\n  @pytest.mark.requirement(\"REQ-3\")\n  @pytest.mark.criterion(\"REQ-3\", 2)\n  def test_second_move_places_o_and_keeps_x(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 79\n  @pytest.mark.requirement(\"REQ-3\")\n  @pytest.mark.criterion(\"REQ-3\", 2)\n  def test_second_move_places_o_and_keeps_x(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:79",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_after_x_move_status_is_o_turn",
+      "name": "test_after_x_move_status_is_o_turn",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 89\n  @pytest.mark.requirement(\"REQ-4\")\n  @pytest.mark.criterion(\"REQ-4\", 1)\n  def test_after_x_move_status_is_o_turn(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 89\n  @pytest.mark.requirement(\"REQ-4\")\n  @pytest.mark.criterion(\"REQ-4\", 1)\n  def test_after_x_move_status_is_o_turn(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:89",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_after_o_move_status_is_x_turn",
+      "name": "test_after_o_move_status_is_x_turn",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 97\n  @pytest.mark.requirement(\"REQ-4\")\n  @pytest.mark.criterion(\"REQ-4\", 2)\n  def test_after_o_move_status_is_x_turn(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 97\n  @pytest.mark.requirement(\"REQ-4\")\n  @pytest.mark.criterion(\"REQ-4\", 2)\n  def test_after_o_move_status_is_x_turn(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:97",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_occupied_cell_leaves_board_and_turn_unchanged",
+      "name": "test_occupied_cell_leaves_board_and_turn_unchanged",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 106\n  @pytest.mark.requirement(\"REQ-5\")\n  @pytest.mark.criterion(\"REQ-5\", 1)\n  def test_occupied_cell_leaves_board_and_turn_unchanged(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 106\n  @pytest.mark.requirement(\"REQ-5\")\n  @pytest.mark.criterion(\"REQ-5\", 1)\n  def test_occupied_cell_leaves_board_and_turn_unchanged(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:106",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_occupied_cell_shows_error_message",
+      "name": "test_occupied_cell_shows_error_message",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 117\n  @pytest.mark.requirement(\"REQ-5\")\n  @pytest.mark.criterion(\"REQ-5\", 2)\n  def test_occupied_cell_shows_error_message(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 117\n  @pytest.mark.requirement(\"REQ-5\")\n  @pytest.mark.criterion(\"REQ-5\", 2)\n  def test_occupied_cell_shows_error_message(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:117",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_horizontal_win_for_x",
+      "name": "test_horizontal_win_for_x",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 126\n  @pytest.mark.requirement(\"REQ-6\")\n  @pytest.mark.criterion(\"REQ-6\", 1)\n  def test_horizontal_win_for_x(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 126\n  @pytest.mark.requirement(\"REQ-6\")\n  @pytest.mark.criterion(\"REQ-6\", 1)\n  def test_horizontal_win_for_x(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:126",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_horizontal_win_for_o",
+      "name": "test_horizontal_win_for_o",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 134\n  @pytest.mark.requirement(\"REQ-6\")\n  @pytest.mark.criterion(\"REQ-6\", 2)\n  def test_horizontal_win_for_o(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 134\n  @pytest.mark.requirement(\"REQ-6\")\n  @pytest.mark.criterion(\"REQ-6\", 2)\n  def test_horizontal_win_for_o(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:134",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_vertical_win_for_x",
+      "name": "test_vertical_win_for_x",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 142\n  @pytest.mark.requirement(\"REQ-7\")\n  @pytest.mark.criterion(\"REQ-7\", 1)\n  def test_vertical_win_for_x(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 142\n  @pytest.mark.requirement(\"REQ-7\")\n  @pytest.mark.criterion(\"REQ-7\", 1)\n  def test_vertical_win_for_x(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:142",
       "requirement_ids": [
         "REQ-7"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_non_numeric_square_returns_400_and_keeps_board",
-      "name": "test_non_numeric_square_returns_400_and_keeps_board",
-      "outcome": "passed",
-      "duration": 0.012,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_vertical_win_for_o",
+      "name": "test_vertical_win_for_o",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 150\n  @pytest.mark.requirement(\"REQ-7\")\n  @pytest.mark.criterion(\"REQ-7\", 2)\n  def test_vertical_win_for_o(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 150\n  @pytest.mark.requirement(\"REQ-7\")\n  @pytest.mark.criterion(\"REQ-7\", 2)\n  def test_vertical_win_for_o(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:150",
       "requirement_ids": [
         "REQ-7"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_row_win_reports_x_wins",
-      "name": "test_row_win_reports_x_wins",
-      "outcome": "passed",
-      "duration": 0.031,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_diagonal_win_for_x",
+      "name": "test_diagonal_win_for_x",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 158\n  @pytest.mark.requirement(\"REQ-8\")\n  @pytest.mark.criterion(\"REQ-8\", 1)\n  def test_diagonal_win_for_x(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 158\n  @pytest.mark.requirement(\"REQ-8\")\n  @pytest.mark.criterion(\"REQ-8\", 1)\n  def test_diagonal_win_for_x(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:158",
       "requirement_ids": [
         "REQ-8"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_diagonal_win_reports_o_wins",
-      "name": "test_diagonal_win_reports_o_wins",
-      "outcome": "passed",
-      "duration": 0.035,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_diagonal_win_for_o",
+      "name": "test_diagonal_win_for_o",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 166\n  @pytest.mark.requirement(\"REQ-8\")\n  @pytest.mark.criterion(\"REQ-8\", 2)\n  def test_diagonal_win_for_o(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 166\n  @pytest.mark.requirement(\"REQ-8\")\n  @pytest.mark.criterion(\"REQ-8\", 2)\n  def test_diagonal_win_for_o(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:166",
       "requirement_ids": [
         "REQ-8"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_no_further_move_accepted_after_win",
-      "name": "test_no_further_move_accepted_after_win",
-      "outcome": "passed",
-      "duration": 0.037,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-8"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_full_board_without_winner_reports_draw",
-      "name": "test_full_board_without_winner_reports_draw",
-      "outcome": "passed",
-      "duration": 0.045,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_draw_status",
+      "name": "test_draw_status",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 174\n  @pytest.mark.requirement(\"REQ-9\")\n  @pytest.mark.criterion(\"REQ-9\", 1)\n  def test_draw_status(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 174\n  @pytest.mark.requirement(\"REQ-9\")\n  @pytest.mark.criterion(\"REQ-9\", 1)\n  def test_draw_status(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:174",
       "requirement_ids": [
         "REQ-9"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_move_after_draw_returns_400_and_keeps_board",
-      "name": "test_move_after_draw_returns_400_and_keeps_board",
-      "outcome": "passed",
-      "duration": 0.055,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_drawn_board_full_and_no_winner",
+      "name": "test_drawn_board_full_and_no_winner",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 182\n  @pytest.mark.requirement(\"REQ-9\")\n  @pytest.mark.criterion(\"REQ-9\", 2)\n  def test_drawn_board_full_and_no_winner(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 182\n  @pytest.mark.requirement(\"REQ-9\")\n  @pytest.mark.criterion(\"REQ-9\", 2)\n  def test_drawn_board_full_and_no_winner(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:182",
       "requirement_ids": [
         "REQ-9"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_restart_clears_board_in_progress",
+      "id": "tests/integration/test_routes.py::test_board_locked_after_win",
+      "name": "test_board_locked_after_win",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 192\n  @pytest.mark.requirement(\"REQ-10\")\n  @pytest.mark.criterion(\"REQ-10\", 1)\n  def test_board_locked_after_win(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 192\n  @pytest.mark.requirement(\"REQ-10\")\n  @pytest.mark.criterion(\"REQ-10\", 1)\n  def test_board_locked_after_win(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:192",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_board_locked_after_draw",
+      "name": "test_board_locked_after_draw",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 202\n  @pytest.mark.requirement(\"REQ-10\")\n  @pytest.mark.criterion(\"REQ-10\", 2)\n  def test_board_locked_after_draw(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 202\n  @pytest.mark.requirement(\"REQ-10\")\n  @pytest.mark.criterion(\"REQ-10\", 2)\n  def test_board_locked_after_draw(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:202",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_move_after_game_over_shows_error",
+      "name": "test_move_after_game_over_shows_error",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 212\n  @pytest.mark.requirement(\"REQ-11\")\n  @pytest.mark.criterion(\"REQ-11\", 1)\n  def test_move_after_game_over_shows_error(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 212\n  @pytest.mark.requirement(\"REQ-11\")\n  @pytest.mark.criterion(\"REQ-11\", 1)\n  def test_move_after_game_over_shows_error(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:212",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_move_after_game_over_leaves_state_unchanged",
+      "name": "test_move_after_game_over_leaves_state_unchanged",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 221\n  @pytest.mark.requirement(\"REQ-11\")\n  @pytest.mark.criterion(\"REQ-11\", 2)\n  def test_move_after_game_over_leaves_state_unchanged(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 221\n  @pytest.mark.requirement(\"REQ-11\")\n  @pytest.mark.criterion(\"REQ-11\", 2)\n  def test_move_after_game_over_leaves_state_unchanged(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:221",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_restart_clears_board_in_progress",
       "name": "test_restart_clears_board_in_progress",
-      "outcome": "passed",
-      "duration": 0.031,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_restart_after_finished_game_shows_x_turn",
-      "name": "test_restart_after_finished_game_shows_x_turn",
-      "outcome": "passed",
-      "duration": 0.037,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_first_move_after_restart_is_x",
-      "name": "test_first_move_after_restart_is_x",
-      "outcome": "passed",
-      "duration": 0.045,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_board_is_kept_across_requests_with_same_cookie",
-      "name": "test_board_is_kept_across_requests_with_same_cookie",
-      "outcome": "passed",
-      "duration": 0.019,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-11"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_no_database_or_persistent_store_is_configured",
-      "name": "test_no_database_or_persistent_store_is_configured",
-      "outcome": "passed",
-      "duration": 0.034,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-11"
-      ],
-      "file": "tests/integration/test_web.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/integration/test_web.py::test_request_without_cookie_gets_fresh_game",
-      "name": "test_request_without_cookie_gets_fresh_game",
-      "outcome": "passed",
-      "duration": 0.015,
-      "message": "",
-      "traceback": "",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 233\n  @pytest.mark.requirement(\"REQ-12\")\n  @pytest.mark.criterion(\"REQ-12\", 1)\n  def test_restart_clears_board_in_progress(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 233\n  @pytest.mark.requirement(\"REQ-12\")\n  @pytest.mark.criterion(\"REQ-12\", 1)\n  def test_restart_clears_board_in_progress(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:233",
       "requirement_ids": [
         "REQ-12"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_tampered_cookie_gets_fresh_game",
-      "name": "test_tampered_cookie_gets_fresh_game",
-      "outcome": "passed",
-      "duration": 0.018,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_restart_after_win_clears_board_and_errors",
+      "name": "test_restart_after_win_clears_board_and_errors",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 244\n  @pytest.mark.requirement(\"REQ-12\")\n  @pytest.mark.criterion(\"REQ-12\", 2)\n  def test_restart_after_win_clears_board_and_errors(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 244\n  @pytest.mark.requirement(\"REQ-12\")\n  @pytest.mark.criterion(\"REQ-12\", 2)\n  def test_restart_after_win_clears_board_and_errors(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:244",
       "requirement_ids": [
         "REQ-12"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_plain_form_post_updates_board_and_turn",
-      "name": "test_plain_form_post_updates_board_and_turn",
-      "outcome": "passed",
-      "duration": 0.012,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_status_shows_x_turn_on_new_game",
+      "name": "test_status_shows_x_turn_on_new_game",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 256\n  @pytest.mark.requirement(\"REQ-13\")\n  @pytest.mark.criterion(\"REQ-13\", 1)\n  def test_status_shows_x_turn_on_new_game(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 256\n  @pytest.mark.requirement(\"REQ-13\")\n  @pytest.mark.criterion(\"REQ-13\", 1)\n  def test_status_shows_x_turn_on_new_game(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:256",
       "requirement_ids": [
         "REQ-13"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_page_requires_no_script_tag",
-      "name": "test_page_requires_no_script_tag",
-      "outcome": "passed",
-      "duration": 0.014,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_status_shows_o_turn_after_x_move",
+      "name": "test_status_shows_o_turn_after_x_move",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 264\n  @pytest.mark.requirement(\"REQ-13\")\n  @pytest.mark.criterion(\"REQ-13\", 2)\n  def test_status_shows_o_turn_after_x_move(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 264\n  @pytest.mark.requirement(\"REQ-13\")\n  @pytest.mark.criterion(\"REQ-13\", 2)\n  def test_status_shows_o_turn_after_x_move(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:264",
       "requirement_ids": [
         "REQ-13"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_styling_is_served_by_the_application",
-      "name": "test_styling_is_served_by_the_application",
-      "outcome": "passed",
-      "duration": 0.013,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_status_shows_x_wins",
+      "name": "test_status_shows_x_wins",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 272\n  @pytest.mark.requirement(\"REQ-14\")\n  @pytest.mark.criterion(\"REQ-14\", 1)\n  def test_status_shows_x_wins(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 272\n  @pytest.mark.requirement(\"REQ-14\")\n  @pytest.mark.criterion(\"REQ-14\", 1)\n  def test_status_shows_x_wins(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:272",
       "requirement_ids": [
         "REQ-14"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_page_has_no_external_references",
-      "name": "test_page_has_no_external_references",
-      "outcome": "passed",
-      "duration": 0.013,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_status_shows_draw",
+      "name": "test_status_shows_draw",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 280\n  @pytest.mark.requirement(\"REQ-14\")\n  @pytest.mark.criterion(\"REQ-14\", 2)\n  def test_status_shows_draw(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 280\n  @pytest.mark.requirement(\"REQ-14\")\n  @pytest.mark.criterion(\"REQ-14\", 2)\n  def test_status_shows_draw(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:280",
       "requirement_ids": [
         "REQ-14"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_at_most_three_classes_in_source",
-      "name": "test_at_most_three_classes_in_source",
-      "outcome": "passed",
-      "duration": 0.052,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_sessions_are_independent",
+      "name": "test_sessions_are_independent",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 288\n  @pytest.mark.requirement(\"REQ-15\")\n  @pytest.mark.criterion(\"REQ-15\", 1)\n  def test_sessions_are_independent(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 288\n  @pytest.mark.requirement(\"REQ-15\")\n  @pytest.mark.criterion(\"REQ-15\", 1)\n  def test_sessions_are_independent(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:288",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_finished_game_in_one_session_does_not_affect_other",
+      "name": "test_finished_game_in_one_session_does_not_affect_other",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 298\n  @pytest.mark.requirement(\"REQ-15\")\n  @pytest.mark.criterion(\"REQ-15\", 2)\n  def test_finished_game_in_one_session_does_not_affect_other(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 298\n  @pytest.mark.requirement(\"REQ-15\")\n  @pytest.mark.criterion(\"REQ-15\", 2)\n  def test_finished_game_in_one_session_does_not_affect_other(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:298",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_same_cookie_shares_game",
+      "name": "test_same_cookie_shares_game",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 309\n  @pytest.mark.requirement(\"REQ-15\")\n  @pytest.mark.criterion(\"REQ-15\", 3)\n  def test_same_cookie_shares_game(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 309\n  @pytest.mark.requirement(\"REQ-15\")\n  @pytest.mark.criterion(\"REQ-15\", 3)\n  def test_same_cookie_shares_game(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:309",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_client_supplied_mark_is_ignored",
+      "name": "test_client_supplied_mark_is_ignored",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 318\n  @pytest.mark.requirement(\"REQ-16\")\n  @pytest.mark.criterion(\"REQ-16\", 1)\n  def test_client_supplied_mark_is_ignored(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 318\n  @pytest.mark.requirement(\"REQ-16\")\n  @pytest.mark.criterion(\"REQ-16\", 1)\n  def test_client_supplied_mark_is_ignored(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:318",
       "requirement_ids": [
         "REQ-16"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_move_responses_are_fast",
-      "name": "test_move_responses_are_fast",
-      "outcome": "passed",
-      "duration": 1.025,
-      "message": "",
-      "traceback": "",
+      "id": "tests/integration/test_routes.py::test_missing_cell_field_shows_error",
+      "name": "test_missing_cell_field_shows_error",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 328\n  @pytest.mark.requirement(\"REQ-16\")\n  @pytest.mark.criterion(\"REQ-16\", 2)\n  def test_missing_cell_field_shows_error(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 328\n  @pytest.mark.requirement(\"REQ-16\")\n  @pytest.mark.criterion(\"REQ-16\", 2)\n  def test_missing_cell_field_shows_error(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:328",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_move_updates_board_without_javascript",
+      "name": "test_move_updates_board_without_javascript",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 338\n  @pytest.mark.requirement(\"REQ-17\")\n  @pytest.mark.criterion(\"REQ-17\", 1)\n  def test_move_updates_board_without_javascript(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 338\n  @pytest.mark.requirement(\"REQ-17\")\n  @pytest.mark.criterion(\"REQ-17\", 1)\n  def test_move_updates_board_without_javascript(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:338",
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_move_response_is_full_html_page",
+      "name": "test_move_response_is_full_html_page",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 347\n  @pytest.mark.requirement(\"REQ-17\")\n  @pytest.mark.criterion(\"REQ-17\", 2)\n  def test_move_response_is_full_html_page(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 347\n  @pytest.mark.requirement(\"REQ-17\")\n  @pytest.mark.criterion(\"REQ-17\", 2)\n  def test_move_response_is_full_html_page(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:347",
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_unknown_session_cookie_starts_new_game",
+      "name": "test_unknown_session_cookie_starts_new_game",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 359\n  @pytest.mark.requirement(\"REQ-18\")\n  @pytest.mark.criterion(\"REQ-18\", 1)\n  def test_unknown_session_cookie_starts_new_game(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 359\n  @pytest.mark.requirement(\"REQ-18\")\n  @pytest.mark.criterion(\"REQ-18\", 1)\n  def test_unknown_session_cookie_starts_new_game(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:359",
       "requirement_ids": [
         "REQ-18"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/integration/test_routes.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/integration/test_web.py::test_move_response_is_a_complete_page",
-      "name": "test_move_response_is_a_complete_page",
+      "id": "tests/integration/test_routes.py::test_unknown_session_cookie_shows_no_error",
+      "name": "test_unknown_session_cookie_shows_no_error",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 370\n  @pytest.mark.requirement(\"REQ-18\")\n  @pytest.mark.criterion(\"REQ-18\", 2)\n  def test_unknown_session_cookie_shows_no_error(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 370\n  @pytest.mark.requirement(\"REQ-18\")\n  @pytest.mark.criterion(\"REQ-18\", 2)\n  def test_unknown_session_cookie_shows_no_error(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:370",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_cells_and_restart_are_focusable_controls",
+      "name": "test_cells_and_restart_are_focusable_controls",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 379\n  @pytest.mark.requirement(\"REQ-19\")\n  @pytest.mark.criterion(\"REQ-19\", 1)\n  def test_cells_and_restart_are_focusable_controls(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 379\n  @pytest.mark.requirement(\"REQ-19\")\n  @pytest.mark.criterion(\"REQ-19\", 1)\n  def test_cells_and_restart_are_focusable_controls(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:379",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_cells_are_submittable_buttons",
+      "name": "test_cells_are_submittable_buttons",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 388\n  @pytest.mark.requirement(\"REQ-19\")\n  @pytest.mark.criterion(\"REQ-19\", 2)\n  def test_cells_are_submittable_buttons(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 388\n  @pytest.mark.requirement(\"REQ-19\")\n  @pytest.mark.criterion(\"REQ-19\", 2)\n  def test_cells_are_submittable_buttons(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:388",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_empty_cells_have_position_labels",
+      "name": "test_empty_cells_have_position_labels",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 396\n  @pytest.mark.requirement(\"REQ-20\")\n  @pytest.mark.criterion(\"REQ-20\", 1)\n  def test_empty_cells_have_position_labels(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 396\n  @pytest.mark.requirement(\"REQ-20\")\n  @pytest.mark.criterion(\"REQ-20\", 1)\n  def test_empty_cells_have_position_labels(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:396",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_occupied_cell_label_includes_mark",
+      "name": "test_occupied_cell_label_includes_mark",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 405\n  @pytest.mark.requirement(\"REQ-20\")\n  @pytest.mark.criterion(\"REQ-20\", 2)\n  def test_occupied_cell_label_includes_mark(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 405\n  @pytest.mark.requirement(\"REQ-20\")\n  @pytest.mark.criterion(\"REQ-20\", 2)\n  def test_occupied_cell_label_includes_mark(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:405",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_status_line_is_live_region",
+      "name": "test_status_line_is_live_region",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 413\n  @pytest.mark.requirement(\"REQ-20\")\n  @pytest.mark.criterion(\"REQ-20\", 3)\n  def test_status_line_is_live_region(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 413\n  @pytest.mark.requirement(\"REQ-20\")\n  @pytest.mark.criterion(\"REQ-20\", 3)\n  def test_status_line_is_live_region(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:413",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_reload_preserves_in_progress_game",
+      "name": "test_reload_preserves_in_progress_game",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 421\n  @pytest.mark.requirement(\"REQ-26\")\n  @pytest.mark.criterion(\"REQ-26\", 1)\n  def test_reload_preserves_in_progress_game(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 421\n  @pytest.mark.requirement(\"REQ-26\")\n  @pytest.mark.criterion(\"REQ-26\", 1)\n  def test_reload_preserves_in_progress_game(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:421",
+      "requirement_ids": [
+        "REQ-26"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_reload_preserves_finished_game",
+      "name": "test_reload_preserves_finished_game",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 431\n  @pytest.mark.requirement(\"REQ-26\")\n  @pytest.mark.criterion(\"REQ-26\", 2)\n  def test_reload_preserves_finished_game(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 431\n  @pytest.mark.requirement(\"REQ-26\")\n  @pytest.mark.criterion(\"REQ-26\", 2)\n  def test_reload_preserves_finished_game(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:431",
+      "requirement_ids": [
+        "REQ-26"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_out_of_range_move_leaves_board_unchanged",
+      "name": "test_out_of_range_move_leaves_board_unchanged",
+      "outcome": "error",
+      "duration": 0.0,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 443\n  @pytest.mark.requirement(\"REQ-27\")\n  @pytest.mark.criterion(\"REQ-27\", 1)\n  def test_out_of_range_move_leaves_board_unchanged(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 443\n  @pytest.mark.requirement(\"REQ-27\")\n  @pytest.mark.criterion(\"REQ-27\", 1)\n  def test_out_of_range_move_leaves_board_unchanged(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:443",
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_routes.py::test_out_of_range_move_shows_error",
+      "name": "test_out_of_range_move_shows_error",
+      "outcome": "error",
+      "duration": 0.001,
+      "message": "failed on setup with \"file /work/tests/integration/test_routes.py, line 452\n  @pytest.mark.requirement(\"REQ-27\")\n  @pytest.mark.criterion(\"REQ-27\", 2)\n  def test_out_of_range_move_shows_error(app):\nE       fixture 'app' not found\n[+4 more lines; full report in element text]",
+      "traceback": "file /work/tests/integration/test_routes.py, line 452\n  @pytest.mark.requirement(\"REQ-27\")\n  @pytest.mark.criterion(\"REQ-27\", 2)\n  def test_out_of_range_move_shows_error(app):\nE       fixture 'app' not found\n>       available fixtures: anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory\n>       use 'pytest --fixtures [testpath]' for help on them.\n\n/work/tests/integration/test_routes.py:452",
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "file": "tests/integration/test_routes.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_place_mark_on_empty_cell",
+      "name": "test_place_mark_on_empty_cell",
       "outcome": "passed",
       "duration": 0.012,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-18"
+        "REQ-3"
       ],
-      "file": "tests/integration/test_web.py",
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_place_mark_on_occupied_cell_is_rejected",
+      "name": "test_place_mark_on_occupied_cell_is_rejected",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_out_of_bounds_coordinates",
+      "name": "test_out_of_bounds_coordinates",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_winning_mark_horizontal",
+      "name": "test_winning_mark_horizontal",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_winning_mark_vertical",
+      "name": "test_winning_mark_vertical",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_winning_mark_diagonal",
+      "name": "test_winning_mark_diagonal",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_is_full_and_no_winner_on_draw_board",
+      "name": "test_is_full_and_no_winner_on_draw_board",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_board.py::test_reset_clears_board",
+      "name": "test_reset_clears_board",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/unit/test_board.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
       "id": "tests/unit/test_game.py::test_new_game_status_is_x_turn",
       "name": "test_new_game_status_is_x_turn",
       "outcome": "passed",
-      "duration": 0.015,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
@@ -473,36 +850,23 @@
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_first_move_places_x",
-      "name": "test_first_move_places_x",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-2"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_move_places_mark_on_empty_square",
-      "name": "test_move_places_mark_on_empty_square",
+      "id": "tests/unit/test_game.py::test_after_x_move_it_is_o_turn",
+      "name": "test_after_x_move_it_is_o_turn",
       "outcome": "passed",
       "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-3"
+        "REQ-4"
       ],
       "file": "tests/unit/test_game.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_turn_switches_to_o_after_x_moves",
-      "name": "test_turn_switches_to_o_after_x_moves",
+      "id": "tests/unit/test_game.py::test_after_o_move_it_is_x_turn",
+      "name": "test_after_o_move_it_is_x_turn",
       "outcome": "passed",
-      "duration": 0.0,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
@@ -512,23 +876,10 @@
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_turn_switches_back_to_x_after_o_moves",
-      "name": "test_turn_switches_back_to_x_after_o_moves",
+      "id": "tests/unit/test_game.py::test_occupied_cell_rejected_with_message",
+      "name": "test_occupied_cell_rejected_with_message",
       "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-4"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_occupied_square_is_rejected_and_board_unchanged",
-      "name": "test_occupied_square_is_rejected_and_board_unchanged",
-      "outcome": "passed",
-      "duration": 0.0,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
@@ -538,21 +889,47 @@
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_rejected_move_leaves_player_to_move_unchanged",
-      "name": "test_rejected_move_leaves_player_to_move_unchanged",
+      "id": "tests/unit/test_game.py::test_missing_coordinates_rejected",
+      "name": "test_missing_coordinates_rejected",
       "outcome": "passed",
-      "duration": 0.0,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-5"
+        "REQ-16"
       ],
       "file": "tests/unit/test_game.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_move_after_win_is_rejected_and_board_unchanged",
-      "name": "test_move_after_win_is_rejected_and_board_unchanged",
+      "id": "tests/unit/test_game.py::test_out_of_range_move_rejected_with_message",
+      "name": "test_out_of_range_move_rejected_with_message",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_move_after_game_over_rejected_with_message",
+      "name": "test_move_after_game_over_rejected_with_message",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_horizontal_win_detected",
+      "name": "test_horizontal_win_detected",
       "outcome": "passed",
       "duration": 0.001,
       "message": "",
@@ -564,73 +941,8 @@
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_move_after_end_returns_over_notice",
-      "name": "test_move_after_end_returns_over_notice",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-6"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_square_zero_is_rejected",
-      "name": "test_square_zero_is_rejected",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-7"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_row_win_for_x",
-      "name": "test_row_win_for_x",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-8"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_diagonal_win_for_o",
-      "name": "test_diagonal_win_for_o",
-      "outcome": "passed",
-      "duration": 0.001,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-8"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_no_move_accepted_after_win",
-      "name": "test_no_move_accepted_after_win",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-8"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_full_board_without_winner_is_draw",
-      "name": "test_full_board_without_winner_is_draw",
+      "id": "tests/unit/test_game.py::test_draw_detected",
+      "name": "test_draw_detected",
       "outcome": "passed",
       "duration": 0.001,
       "message": "",
@@ -642,225 +954,210 @@
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_game.py::test_move_after_draw_is_rejected",
-      "name": "test_move_after_draw_is_rejected",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-9"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_reset_clears_the_board",
-      "name": "test_reset_clears_the_board",
+      "id": "tests/unit/test_game.py::test_restart_resets_to_x_turn",
+      "name": "test_restart_resets_to_x_turn",
       "outcome": "passed",
       "duration": 0.001,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_reset_after_finished_game_returns_to_x_turn",
-      "name": "test_reset_after_finished_game_returns_to_x_turn",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_game.py::test_first_move_after_reset_is_x",
-      "name": "test_first_move_after_reset_is_x",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/unit/test_game.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_service.py::test_new_game_is_empty_and_x_to_move",
-      "name": "test_new_game_is_empty_and_x_to_move",
-      "outcome": "passed",
-      "duration": 0.0,
       "message": "",
       "traceback": "",
       "requirement_ids": [
         "REQ-12"
       ],
-      "file": "tests/unit/test_service.py",
+      "file": "tests/unit/test_game.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_service.py::test_missing_square_identifier_is_invalid",
-      "name": "test_missing_square_identifier_is_invalid",
+      "id": "tests/unit/test_repository.py::test_load_game_with_no_session_data_returns_fresh_game",
+      "name": "test_load_game_with_no_session_data_returns_fresh_game",
       "outcome": "passed",
-      "duration": 0.0,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-7"
+        "REQ-18"
       ],
-      "file": "tests/unit/test_service.py",
+      "file": "tests/unit/test_repository.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_service.py::test_non_numeric_square_identifier_is_invalid",
-      "name": "test_non_numeric_square_identifier_is_invalid",
+      "id": "tests/unit/test_repository.py::test_dump_and_load_roundtrip_preserves_state",
+      "name": "test_dump_and_load_roundtrip_preserves_state",
       "outcome": "passed",
-      "duration": 0.0,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-7"
+        "REQ-26"
       ],
-      "file": "tests/unit/test_service.py",
+      "file": "tests/unit/test_repository.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     },
     {
-      "id": "tests/unit/test_service.py::test_apply_move_places_current_mark",
-      "name": "test_apply_move_places_current_mark",
+      "id": "tests/unit/test_repository.py::test_load_game_with_malformed_data_returns_fresh_game",
+      "name": "test_load_game_with_malformed_data_returns_fresh_game",
       "outcome": "passed",
-      "duration": 0.0,
+      "duration": 0.001,
       "message": "",
       "traceback": "",
       "requirement_ids": [
-        "REQ-3"
+        "REQ-18"
       ],
-      "file": "tests/unit/test_service.py",
-      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
-    },
-    {
-      "id": "tests/unit/test_service.py::test_restart_game_clears_board",
-      "name": "test_restart_game_clears_board",
-      "outcome": "passed",
-      "duration": 0.0,
-      "message": "",
-      "traceback": "",
-      "requirement_ids": [
-        "REQ-10"
-      ],
-      "file": "tests/unit/test_service.py",
+      "file": "tests/unit/test_repository.py",
       "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
     }
   ],
   "coverage": {
     "REQ-1": {
       "tests": 2,
-      "passed": 2
+      "passed": 0
     },
     "REQ-2": {
-      "tests": 4,
-      "passed": 4
+      "tests": 3,
+      "passed": 1
     },
     "REQ-3": {
-      "tests": 4,
-      "passed": 4
+      "tests": 3,
+      "passed": 1
     },
     "REQ-4": {
       "tests": 4,
-      "passed": 4
+      "passed": 2
     },
     "REQ-5": {
-      "tests": 5,
-      "passed": 5
+      "tests": 4,
+      "passed": 2
     },
     "REQ-6": {
       "tests": 4,
-      "passed": 4
+      "passed": 2
     },
     "REQ-7": {
-      "tests": 6,
-      "passed": 6
+      "tests": 3,
+      "passed": 1
     },
     "REQ-8": {
-      "tests": 6,
-      "passed": 6
+      "tests": 3,
+      "passed": 1
     },
     "REQ-9": {
       "tests": 4,
-      "passed": 4
-    },
-    "REQ-10": {
-      "tests": 7,
-      "passed": 7
-    },
-    "REQ-11": {
-      "tests": 2,
       "passed": 2
     },
-    "REQ-12": {
+    "REQ-10": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-11": {
       "tests": 3,
-      "passed": 3
+      "passed": 1
+    },
+    "REQ-12": {
+      "tests": 4,
+      "passed": 2
     },
     "REQ-13": {
       "tests": 2,
-      "passed": 2
+      "passed": 0
     },
     "REQ-14": {
       "tests": 2,
-      "passed": 2
+      "passed": 0
+    },
+    "REQ-15": {
+      "tests": 3,
+      "passed": 0
     },
     "REQ-16": {
-      "tests": 1,
+      "tests": 3,
       "passed": 1
     },
-    "REQ-18": {
+    "REQ-17": {
       "tests": 2,
+      "passed": 0
+    },
+    "REQ-18": {
+      "tests": 4,
+      "passed": 2
+    },
+    "REQ-19": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-20": {
+      "tests": 3,
+      "passed": 0
+    },
+    "REQ-21": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-22": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-23": {
+      "tests": 2,
+      "passed": 0
+    },
+    "REQ-24": {
+      "tests": 2,
+      "passed": 1
+    },
+    "REQ-25": {
+      "tests": 2,
+      "passed": 1
+    },
+    "REQ-26": {
+      "tests": 3,
+      "passed": 1
+    },
+    "REQ-27": {
+      "tests": 4,
       "passed": 2
     }
   },
   "uncovered": [],
   "error": "",
-  "output_tail": "..........................................................               [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n58 passed, 1 warning in 3.73s\n",
+  "output_tail": "ol)\n           ^^^^^^^^^^\nE   AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'?\n=========================== short test summary info ============================\nFAILED tests/integration/test_app.py::test_p95_response_time_under_200ms - At...\nFAILED tests/integration/test_app.py::test_single_move_under_500ms - Attribut...\nFAILED tests/integration/test_app.py::test_models_source_has_no_web_references\nFAILED tests/integration/test_app.py::test_app_serves_board - AttributeError:...\nERROR tests/integration/test_routes.py::test_root_renders_nine_cells\nERROR tests/integration/test_routes.py::test_new_board_has_no_marks\nERROR tests/integration/test_routes.py::test_first_move_places_x\nERROR tests/integration/test_routes.py::test_new_game_status_reads_x_turn\nERROR tests/integration/test_routes.py::test_move_places_mark_in_selected_cell\nERROR tests/integration/test_routes.py::test_second_move_places_o_and_keeps_x\nERROR tests/integration/test_routes.py::test_after_x_move_status_is_o_turn\nERROR tests/integration/test_routes.py::test_after_o_move_status_is_x_turn\nERROR tests/integration/test_routes.py::test_occupied_cell_leaves_board_and_turn_unchanged\nERROR tests/integration/test_routes.py::test_occupied_cell_shows_error_message\nERROR tests/integration/test_routes.py::test_horizontal_win_for_x\nERROR tests/integration/test_routes.py::test_horizontal_win_for_o\nERROR tests/integration/test_routes.py::test_vertical_win_for_x\nERROR tests/integration/test_routes.py::test_vertical_win_for_o\nERROR tests/integration/test_routes.py::test_diagonal_win_for_x\nERROR tests/integration/test_routes.py::test_diagonal_win_for_o\nERROR tests/integration/test_routes.py::test_draw_status\nERROR tests/integration/test_routes.py::test_drawn_board_full_and_no_winner\nERROR tests/integration/test_routes.py::test_board_locked_after_win\nERROR tests/integration/test_routes.py::test_board_locked_after_draw\nERROR tests/integration/test_routes.py::test_move_after_game_over_shows_error\nERROR tests/integration/test_routes.py::test_move_after_game_over_leaves_state_unchanged\nERROR tests/integration/test_routes.py::test_restart_clears_board_in_progress\nERROR tests/integration/test_routes.py::test_restart_after_win_clears_board_and_errors\nERROR tests/integration/test_routes.py::test_status_shows_x_turn_on_new_game\nERROR tests/integration/test_routes.py::test_status_shows_o_turn_after_x_move\nERROR tests/integration/test_routes.py::test_status_shows_x_wins\nERROR tests/integration/test_routes.py::test_status_shows_draw\nERROR tests/integration/test_routes.py::test_sessions_are_independent\nERROR tests/integration/test_routes.py::test_finished_game_in_one_session_does_not_affect_other\nERROR tests/integration/test_routes.py::test_same_cookie_shares_game\nERROR tests/integration/test_routes.py::test_client_supplied_mark_is_ignored\nERROR tests/integration/test_routes.py::test_missing_cell_field_shows_error\nERROR tests/integration/test_routes.py::test_move_updates_board_without_javascript\nERROR tests/integration/test_routes.py::test_move_response_is_full_html_page\nERROR tests/integration/test_routes.py::test_unknown_session_cookie_starts_new_game\nERROR tests/integration/test_routes.py::test_unknown_session_cookie_shows_no_error\nERROR tests/integration/test_routes.py::test_cells_and_restart_are_focusable_controls\nERROR tests/integration/test_routes.py::test_cells_are_submittable_buttons\nERROR tests/integration/test_routes.py::test_empty_cells_have_position_labels\nERROR tests/integration/test_routes.py::test_occupied_cell_label_includes_mark\nERROR tests/integration/test_routes.py::test_status_line_is_live_region\nERROR tests/integration/test_routes.py::test_reload_preserves_in_progress_game\nERROR tests/integration/test_routes.py::test_reload_preserves_finished_game\nERROR tests/integration/test_routes.py::test_out_of_range_move_leaves_board_unchanged\nERROR tests/integration/test_routes.py::test_out_of_range_move_shows_error\n4 failed, 27 passed, 46 errors in 5.20s\n",
   "code_version": 2,
   "attempt": 1,
   "fingerprint": {
-    "README.md": "sha:64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
-    "requirements.txt": "sha:38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+    "README.md": "sha:df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
+    "requirements.txt": "sha:660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
     "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
     "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
     "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
-    "tests/integration/test_web.py": "ast:2a3b6c9c5f855833a2d0c96f0e05dae60273ff6992b3192cd3d16c1d6c525b93",
+    "tests/integration/test_app.py": "ast:bb687c05bab076635dcbfd8ea40cce9a2378b52f1090fbb4e784cdfbca210d98",
+    "tests/integration/test_routes.py": "ast:21a11dcabc984ba0a657548e531c7ad2e09a64e03d97b479f15d9c42bb7b252b",
     "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
-    "tests/unit/test_game.py": "ast:c027c8a3367da7ab62085a9b73b1c42e412cb05e57dd8bf41c3638ed82b4073b",
-    "tests/unit/test_service.py": "ast:c7cabfe878801d8f8602a0309343e09d48df8547bb47a8d6aab40fcdc9be7996",
-    "tic_tac_toe/__init__.py": "ast:014f27ede96cc4acb1ec10f4d2db8934635f0c028abeeed343563848b70cd3f8",
-    "tic_tac_toe/controllers.py": "ast:a735fe7dae51676ef6d2506d2bc313413f6e907cf1af70a7f968f759c350f988",
-    "tic_tac_toe/main.py": "ast:6138a715a1d2f1a1ea70a1c4adc51ee306b704ebd42129f6e5b40e32d6fed355",
-    "tic_tac_toe/models.py": "ast:d74d63f805916f3dd021f3d71552a44313ebad31fc6c458077edeef6833b5180",
-    "tic_tac_toe/services.py": "ast:40b81d3c37b64ee1f279ba5a33a35025221eb71991a8b74139426a65d81e2f3d"
+    "tests/unit/test_board.py": "ast:aceb4f1856d9cd6190cfd5223285c00b22e41ed45d352c8aa8c8495d8d273559",
+    "tests/unit/test_game.py": "ast:954561d638163e6deefad73d568d686b1c0414fb1e3a7f7e5be1d398c38762d5",
+    "tests/unit/test_repository.py": "ast:edb4ae3e0378f33abf2ae55e4f2ff9b39ddd63c22d7f6a33729dae93d5f0f486",
+    "tic_tac_toe/__init__.py": "ast:0328623168fea16449a240602f38b8a04ae49893e83eaa2be5761d23b757fc5b",
+    "tic_tac_toe/controllers.py": "ast:07ed2e5d1b11f7c7b91e0296f48fa22d22853f940c73d6638e34efc43304b25c",
+    "tic_tac_toe/main.py": "ast:a7ef1aed1e98f644ff98714c1694298c7f59a33a4649bbe7883d9bc7bdb4bde5",
+    "tic_tac_toe/models.py": "ast:d449aff22a7ae632b3cea796bc94692d917fe6da0c97a8b910620706a59b3a02",
+    "tic_tac_toe/repositories.py": "ast:8cf4e488f7b5328491b631f5e432b8f32485c19678fa7f1dd9719086f8bfb6b8",
+    "tic_tac_toe/services.py": "ast:efc81528c671fb47a2551c9791ac8862cb0419046b5d39f394cb4e82bb960822"
   },
   "raw": {
-    "README.md": "64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
-    "requirements.txt": "38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+    "README.md": "df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
+    "requirements.txt": "660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
     "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
     "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "tests/integration/test_web.py": "d40c75d6cf80dcfa192e762fc1b4d29db5ad7d837c6fdb37065fbf814a9fc8f8",
+    "tests/integration/test_app.py": "bf7e440ef5c290b76bc3c2c5e2fe3f19d6749eb2ace33493e9a3055bc3119418",
+    "tests/integration/test_routes.py": "480603f7c0537f7b8782128b95689d0c1e51ea5697f4b0b836c780ac3e0e8d0f",
     "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "tests/unit/test_game.py": "b6d811dab68b83c9a4c9b5df72814aad1da83429f311376a08eda35369fc33ff",
-    "tests/unit/test_service.py": "c55d5ce5d75afb4bcf6c59a9d8b64e9e896861102be8a54da4be06a5706fc2ab",
-    "tic_tac_toe/__init__.py": "ce4e1f6ccbe64866617800d5a5057dab7ebec7f1fb6e5c3b268059c76cc8f987",
-    "tic_tac_toe/controllers.py": "f82a6e0f90e6f0342d3b6a43fe759206b3c98dca6009e44ed35e56ac942a25e1",
-    "tic_tac_toe/main.py": "734bb0dbac680b1d1551357061639efad80b1f2664f600e33ce3a6ee874fa83d",
-    "tic_tac_toe/models.py": "7cf72ba90d92d4ff180107a4676a981e9514c41656a3528574e3fa7dfd21e54c",
-    "tic_tac_toe/services.py": "8b414f7ea0e1898d9f992329c06d8af9371b0a7c66da11dd2982cf0cad05f12c"
+    "tests/unit/test_board.py": "0f137d8d201ec8cbec85f0db735030ce65512685a9f44a6d62794b6627c622e2",
+    "tests/unit/test_game.py": "7a23077cb1fdab9ca04c0f4dd03905cf595f991edae44d4e7a271bbdae113724",
+    "tests/unit/test_repository.py": "2a0a637acd6ae3ff112fd04d942f7c538be25525e2e277db3996cbf170853f60",
+    "tic_tac_toe/__init__.py": "a9e8b8ce5452b0bbf3866e510541bd38bbb1f9fa62ff249668fa0968115a71f4",
+    "tic_tac_toe/controllers.py": "6e3dcb0721a5a5a7c00c76beb163dcc0e4cd4514e09ff583341967e04a97166f",
+    "tic_tac_toe/main.py": "504e7a0b0d157274defc9d553a0e6b081af3c9fdb4ea33549343ace62fffb7f1",
+    "tic_tac_toe/models.py": "8340f6fe4d3a6ce8657d0012b66990e56b98b4914b55ad739cddce9fa03e6e70",
+    "tic_tac_toe/repositories.py": "7d146525acc0293862c12c038a0723047efdaeb66a5927b8b04bf8ed10136cad",
+    "tic_tac_toe/services.py": "c42616f2c19655738743ff31ddb020aae3d009e7f26d68b67b61bc8bcd17d7fa"
   },
-  "image": "wingman-sandbox-env:4035015359de"
+  "image": "wingman-sandbox-env:26401852d079"
 }

@@ -1,0 +1,165 @@
+{
+  "id": "9d1a000f",
+  "kind": "test_fix",
+  "summary": "Change PageRenderer.render_page to read the board through Game's private `_board` attribute (as the design contract specifies) instead of the non-existent `game.board`.",
+  "explanation": "All three failing tests (tests/integration/test_app.py::test_p95_response_time_under_200ms, test_single_move_under_500ms, test_app_serves_board) fail with the same AttributeError raised inside tic_tac_toe/services.py:render_page at line 208: `mark = game.board.cell_at(row, col)`. The design contract specifies Game's board as a *private* attribute (`attribute private board: Board`) and lists no public `board` accessor on Game; the runtime confirms the attribute is stored as `_board` (\"Did you mean: '_board'?\"). PageRenderer is specified to read state from Game, so it must read the private `_board` attribute. The renderer's use of a non-existent public `game.board` is the defect; the tests only assert status codes and timing, which are consistent with REQ-23 and REQ-25.",
+  "classification": "code_defect",
+  "files": {
+    "tic_tac_toe/services.py": "\"\"\"HTML rendering service for the Tic-Tac-Toe web interface.\n\nThis module contains the :class:`PageRenderer`, which turns a :class:`Game`\ninto a complete server-rendered HTML page.  It has no knowledge of Flask\nrequest or session objects; the controller passes in the game and any inline\nerror message.\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom jinja2 import Environment\n\nfrom tic_tac_toe.models import Game\n\n\n_TEMPLATE_SOURCE = \"\"\"<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Tic-Tac-Toe</title>\n  <style>\n    :root {\n      color-scheme: light dark;\n      font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;\n    }\n    body {\n      margin: 0;\n      min-height: 100vh;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      background: #f4f4f5;\n      color: #18181b;\n    }\n    main {\n      width: min(92vw, 28rem);\n      padding: 1.5rem;\n      background: #ffffff;\n      border-radius: 0.75rem;\n      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);\n    }\n    h1 {\n      margin: 0 0 0.75rem;\n      font-size: 1.5rem;\n      text-align: center;\n    }\n    .status {\n      margin: 0 0 0.75rem;\n      min-height: 1.5rem;\n      font-size: 1.125rem;\n      font-weight: 600;\n      text-align: center;\n    }\n    .error {\n      margin: 0 0 0.75rem;\n      padding: 0.5rem 0.75rem;\n      border-radius: 0.375rem;\n      background: #fee2e2;\n      color: #991b1b;\n      font-size: 0.95rem;\n      text-align: center;\n    }\n    .board {\n      display: grid;\n      grid-template-rows: repeat(3, 1fr);\n      gap: 0.5rem;\n      margin: 0 auto 1rem;\n      width: 100%;\n      aspect-ratio: 1 / 1;\n    }\n    .board-row {\n      display: grid;\n      grid-template-columns: repeat(3, 1fr);\n      gap: 0.5rem;\n    }\n    .cell-form {\n      display: contents;\n    }\n    .cell {\n      width: 100%;\n      height: 100%;\n      min-height: 4rem;\n      border: 2px solid #d4d4d8;\n      border-radius: 0.5rem;\n      background: #fafafa;\n      color: #18181b;\n      font-size: clamp(2rem, 8vw, 3rem);\n      font-weight: 700;\n      line-height: 1;\n      cursor: pointer;\n      transition: background 120ms ease, border-color 120ms ease;\n    }\n    .cell:hover {\n      background: #f0f0f1;\n      border-color: #a1a1aa;\n    }\n    .cell:focus-visible {\n      outline: 3px solid #2563eb;\n      outline-offset: 2px;\n    }\n    .cell.taken {\n      background: #e4e4e7;\n      border-color: #a1a1aa;\n      cursor: not-allowed;\n    }\n    .cell.taken:hover {\n      background: #e4e4e7;\n      border-color: #a1a1aa;\n    }\n    .restart-form {\n      display: flex;\n      justify-content: center;\n    }\n    .restart {\n      padding: 0.6rem 1.25rem;\n      border: 2px solid #2563eb;\n      border-radius: 0.5rem;\n      background: #2563eb;\n      color: #ffffff;\n      font-size: 1rem;\n      font-weight: 600;\n      cursor: pointer;\n    }\n    .restart:hover {\n      background: #1d4ed8;\n      border-color: #1d4ed8;\n    }\n    .restart:focus-visible {\n      outline: 3px solid #1e40af;\n      outline-offset: 2px;\n    }\n    @media (prefers-color-scheme: dark) {\n      body { background: #18181b; color: #f4f4f5; }\n      main { background: #27272a; box-shadow: none; }\n      .cell { background: #3f3f46; border-color: #52525b; color: #f4f4f5; }\n      .cell:hover { background: #52525b; border-color: #71717a; }\n      .cell.taken { background: #52525b; border-color: #71717a; }\n      .cell.taken:hover { background: #52525b; border-color: #71717a; }\n      .error { background: #7f1d1d; color: #fecaca; }\n    }\n  </style>\n</head>\n<body>\n  <main>\n    <h1>Tic-Tac-Toe</h1>\n    <p id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\">{{ status_text }}</p>\n    {% if error_message %}\n    <p class=\"error\" role=\"alert\">{{ error_message }}</p>\n    {% endif %}\n    <div class=\"board\" aria-label=\"Tic-Tac-Toe board\">\n      {% for row_cells in rows %}\n      <div class=\"board-row\">\n        {% for cell in row_cells %}\n        <form method=\"post\" action=\"/move\" class=\"cell-form\">\n          <input type=\"hidden\" name=\"row\" value=\"{{ cell.row }}\">\n          <input type=\"hidden\" name=\"col\" value=\"{{ cell.col }}\">\n          <button type=\"submit\" class=\"cell{% if cell.mark %} taken{% else %} empty{% endif %}\" aria-label=\"{{ cell.label }}\">{{ cell.mark if cell.mark else '' }}</button>\n        </form>\n        {% endfor %}\n      </div>\n      {% endfor %}\n    </div>\n    <form method=\"post\" action=\"/restart\" class=\"restart-form\">\n      <button type=\"submit\" class=\"restart\">Restart</button>\n    </form>\n  </main>\n</body>\n</html>\n\"\"\"\n\n\n_ENVIRONMENT = Environment(autoescape=True)\n_TEMPLATE = _ENVIRONMENT.from_string(_TEMPLATE_SOURCE)\n\n\nclass PageRenderer:\n    \"\"\"Render the complete Tic-Tac-Toe HTML page from a :class:`Game`.\n\n    Every one of the nine cells is rendered as its own form that posts the\n    cell's row and column to ``POST /move``.  Occupied cells and cells of a\n    finished game are still rendered as submittable forms so that the server\n    can return the appropriate inline error message.\n\n    [wingman: class:PageRenderer REQ-1 REQ-5 REQ-10 REQ-11 REQ-13 REQ-14 REQ-17 REQ-19 REQ-20 REQ-26]\n    \"\"\"\n\n    def render_page(self, game: Game, error_message: str | None) -> str:\n        \"\"\"Render the full HTML page for ``game`` with an optional inline error.\n\n        The returned markup always contains exactly nine cell buttons arranged\n        in three rows of three.  Each button is inside its own form with hidden\n        ``row`` and ``col`` fields targeting ``POST /move``.  The status line is\n        exposed as a live region and every cell carries an accessible label\n        describing its position and content.\n\n        [wingman: REQ-1 REQ-5 REQ-10 REQ-11 REQ-13 REQ-14 REQ-17 REQ-19 REQ-20 REQ-26]\n        \"\"\"\n        if game is None:\n            raise ValueError(\"A Game instance is required to render the page.\")\n        if error_message is not None and not isinstance(error_message, str):\n            raise TypeError(\"error_message must be a string or None.\")\n\n        rows: list[list[dict[str, object]]] = []\n        for row in range(1, 4):\n            row_cells: list[dict[str, object]] = []\n            for col in range(1, 4):\n                mark = game._board.cell_at(row, col)\n                label = f\"Row {row}, column {col}, {mark if mark else 'empty'}\"\n                row_cells.append(\n                    {\n                        \"row\": row,\n                        \"col\": col,\n                        \"mark\": mark,\n                        \"label\": label,\n                    }\n                )\n            rows.append(row_cells)\n\n        return _TEMPLATE.render(\n            rows=rows,\n            status_text=game.status_text(),\n            error_message=error_message,\n            game_over=game.is_over(),\n        )\n"
+  },
+  "diffs": {
+    "tic_tac_toe/services.py": "--- a/tic_tac_toe/services.py\n+++ b/tic_tac_toe/services.py\n@@ -206,5 +206,5 @@\n             row_cells: list[dict[str, object]] = []\n             for col in range(1, 4):\n-                mark = game.board.cell_at(row, col)\n+                mark = game._board.cell_at(row, col)\n                 label = f\"Row {row}, column {col}, {mark if mark else 'empty'}\"\n                 row_cells.append(\n"
+  },
+  "deviations": [],
+  "created_at": 1795948249.4854572,
+  "applied": false,
+  "group_keys": [
+    "app-error:AttributeError:tic_tac_toe/services.py:render_page:'Game' object has no attribute 'board'. Did you mean: '_board'?"
+  ],
+  "code_version": 2,
+  "base_hashes": {
+    "tic_tac_toe/services.py": "c42616f2c19655738743ff31ddb020aae3d009e7f26d68b67b61bc8bcd17d7fa"
+  },
+  "scope": "code",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_app.py::test_p95_response_time_under_200ms",
+        "tests/integration/test_app.py::test_single_move_under_500ms",
+        "tests/integration/test_app.py::test_app_serves_board"
+      ],
+      "expected": "GET / and POST /move return HTTP 200 with the rendered board page within the timing bounds.",
+      "actual": "AttributeError: 'Game' object has no attribute 'board'. Did you mean: '_board'? raised at tic_tac_toe/services.py:208 in render_page (`mark = game.board.cell_at(row, col)`), reached via controllers.index/submit_move.",
+      "requirement_says": "REQ-23 requires the page to render within 200 ms (p95) and a single move within 500 ms; REQ-25 requires the app to serve the board at http://localhost:5000/. The design contract specifies Game's board as a private attribute (`attribute private board: Board`) with no public `board` accessor, and PageRenderer reads state from Game.",
+      "reasoning": "The implementation of PageRenderer accesses `game.board`, but the design contract makes the board private and the runtime shows the attribute is `_board`. The renderer must read the private attribute; using a non-existent public attribute is a code defect in services.py, not a test problem, since the tests only assert status codes and timing that the requirements do prescribe.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "6edb2c3d",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": {
+    "outcome": "improvement",
+    "summary": "3 failing test(s) pass with the candidate (3 of the 3 it was meant to fix); no regression; 47 still failing.",
+    "runner": "docker",
+    "ran_at": 1795948250.0590355,
+    "duration": 6.09,
+    "base_code_version": 2,
+    "base_fingerprint": {
+      "README.md": "sha:df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
+      "requirements.txt": "sha:660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
+      "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+      "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/integration/test_app.py": "ast:bb687c05bab076635dcbfd8ea40cce9a2378b52f1090fbb4e784cdfbca210d98",
+      "tests/integration/test_routes.py": "ast:21a11dcabc984ba0a657548e531c7ad2e09a64e03d97b479f15d9c42bb7b252b",
+      "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/unit/test_board.py": "ast:aceb4f1856d9cd6190cfd5223285c00b22e41ed45d352c8aa8c8495d8d273559",
+      "tests/unit/test_game.py": "ast:954561d638163e6deefad73d568d686b1c0414fb1e3a7f7e5be1d398c38762d5",
+      "tests/unit/test_repository.py": "ast:edb4ae3e0378f33abf2ae55e4f2ff9b39ddd63c22d7f6a33729dae93d5f0f486",
+      "tic_tac_toe/__init__.py": "ast:0328623168fea16449a240602f38b8a04ae49893e83eaa2be5761d23b757fc5b",
+      "tic_tac_toe/controllers.py": "ast:07ed2e5d1b11f7c7b91e0296f48fa22d22853f940c73d6638e34efc43304b25c",
+      "tic_tac_toe/main.py": "ast:a7ef1aed1e98f644ff98714c1694298c7f59a33a4649bbe7883d9bc7bdb4bde5",
+      "tic_tac_toe/models.py": "ast:d449aff22a7ae632b3cea796bc94692d917fe6da0c97a8b910620706a59b3a02",
+      "tic_tac_toe/repositories.py": "ast:8cf4e488f7b5328491b631f5e432b8f32485c19678fa7f1dd9719086f8bfb6b8",
+      "tic_tac_toe/services.py": "ast:efc81528c671fb47a2551c9791ac8862cb0419046b5d39f394cb4e82bb960822"
+    },
+    "candidate_hashes": {
+      "tic_tac_toe/services.py": "bb183ff0ebad25163863714d5176a3c9a1c3d00fb301980135421d4dc4f4cb92"
+    },
+    "baseline_run_version": 1,
+    "baseline_counts": {
+      "passed": 27,
+      "failed": 4,
+      "error": 46,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "candidate_counts": {
+      "passed": 30,
+      "failed": 1,
+      "error": 46,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "baseline_collected": 77,
+    "candidate_collected": 77,
+    "collection_errors": [],
+    "issues": [],
+    "delta": {
+      "fixed": [
+        "tests/integration/test_app.py::test_app_serves_board",
+        "tests/integration/test_app.py::test_p95_response_time_under_200ms",
+        "tests/integration/test_app.py::test_single_move_under_500ms"
+      ],
+      "regressed": [],
+      "still_failing": [
+        "tests/integration/test_app.py::test_models_source_has_no_web_references",
+        "tests/integration/test_routes.py::test_after_o_move_status_is_x_turn",
+        "tests/integration/test_routes.py::test_after_x_move_status_is_o_turn",
+        "tests/integration/test_routes.py::test_board_locked_after_draw",
+        "tests/integration/test_routes.py::test_board_locked_after_win",
+        "tests/integration/test_routes.py::test_cells_and_restart_are_focusable_controls",
+        "tests/integration/test_routes.py::test_cells_are_submittable_buttons",
+        "tests/integration/test_routes.py::test_client_supplied_mark_is_ignored",
+        "tests/integration/test_routes.py::test_diagonal_win_for_o",
+        "tests/integration/test_routes.py::test_diagonal_win_for_x",
+        "tests/integration/test_routes.py::test_draw_status",
+        "tests/integration/test_routes.py::test_drawn_board_full_and_no_winner",
+        "tests/integration/test_routes.py::test_empty_cells_have_position_labels",
+        "tests/integration/test_routes.py::test_finished_game_in_one_session_does_not_affect_other",
+        "tests/integration/test_routes.py::test_first_move_places_x",
+        "tests/integration/test_routes.py::test_horizontal_win_for_o",
+        "tests/integration/test_routes.py::test_horizontal_win_for_x",
+        "tests/integration/test_routes.py::test_missing_cell_field_shows_error",
+        "tests/integration/test_routes.py::test_move_after_game_over_leaves_state_unchanged",
+        "tests/integration/test_routes.py::test_move_after_game_over_shows_error",
+        "tests/integration/test_routes.py::test_move_places_mark_in_selected_cell",
+        "tests/integration/test_routes.py::test_move_response_is_full_html_page",
+        "tests/integration/test_routes.py::test_move_updates_board_without_javascript",
+        "tests/integration/test_routes.py::test_new_board_has_no_marks",
+        "tests/integration/test_routes.py::test_new_game_status_reads_x_turn",
+        "tests/integration/test_routes.py::test_occupied_cell_label_includes_mark",
+        "tests/integration/test_routes.py::test_occupied_cell_leaves_board_and_turn_unchanged",
+        "tests/integration/test_routes.py::test_occupied_cell_shows_error_message",
+        "tests/integration/test_routes.py::test_out_of_range_move_leaves_board_unchanged",
+        "tests/integration/test_routes.py::test_out_of_range_move_shows_error",
+        "tests/integration/test_routes.py::test_reload_preserves_finished_game",
+        "tests/integration/test_routes.py::test_reload_preserves_in_progress_game",
+        "tests/integration/test_routes.py::test_restart_after_win_clears_board_and_errors",
+        "tests/integration/test_routes.py::test_restart_clears_board_in_progress",
+        "tests/integration/test_routes.py::test_root_renders_nine_cells",
+        "tests/integration/test_routes.py::test_same_cookie_shares_game",
+        "tests/integration/test_routes.py::test_second_move_places_o_and_keeps_x",
+        "tests/integration/test_routes.py::test_sessions_are_independent",
+        "tests/integration/test_routes.py::test_status_line_is_live_region",
+        "tests/integration/test_routes.py::test_status_shows_draw",
+        "tests/integration/test_routes.py::test_status_shows_o_turn_after_x_move",
+        "tests/integration/test_routes.py::test_status_shows_x_turn_on_new_game",
+        "tests/integration/test_routes.py::test_status_shows_x_wins",
+        "tests/integration/test_routes.py::test_unknown_session_cookie_shows_no_error",
+        "tests/integration/test_routes.py::test_unknown_session_cookie_starts_new_game",
+        "tests/integration/test_routes.py::test_vertical_win_for_o",
+        "tests/integration/test_routes.py::test_vertical_win_for_x"
+      ],
+      "newly_skipped": [],
+      "missing": [],
+      "added": []
+    },
+    "targeted_fixed": 3,
+    "targeted_total": 3,
+    "output_tail": "r\nERROR tests/integration/test_routes.py::test_move_after_game_over_leaves_state_unchanged\nERROR tests/integration/test_routes.py::test_restart_clears_board_in_progress\nERROR tests/integration/test_routes.py::test_restart_after_win_clears_board_and_errors\nERROR tests/integration/test_routes.py::test_status_shows_x_turn_on_new_game\nERROR tests/integration/test_routes.py::test_status_shows_o_turn_after_x_move\nERROR tests/integration/test_routes.py::test_status_shows_x_wins\nERROR tests/integration/test_routes.py::test_status_shows_draw\nERROR tests/integration/test_routes.py::test_sessions_are_independent\nERROR tests/integration/test_routes.py::test_finished_game_in_one_session_does_not_affect_other\nERROR tests/integration/test_routes.py::test_same_cookie_shares_game\nERROR tests/integration/test_routes.py::test_client_supplied_mark_is_ignored\nERROR tests/integration/test_routes.py::test_missing_cell_field_shows_error\nERROR tests/integration/test_routes.py::test_move_updates_board_without_javascript\nERROR tests/integration/test_routes.py::test_move_response_is_full_html_page\nERROR tests/integration/test_routes.py::test_unknown_session_cookie_starts_new_game\nERROR tests/integration/test_routes.py::test_unknown_session_cookie_shows_no_error\nERROR tests/integration/test_routes.py::test_cells_and_restart_are_focusable_controls\nERROR tests/integration/test_routes.py::test_cells_are_submittable_buttons\nERROR tests/integration/test_routes.py::test_empty_cells_have_position_labels\nERROR tests/integration/test_routes.py::test_occupied_cell_label_includes_mark\nERROR tests/integration/test_routes.py::test_status_line_is_live_region\nERROR tests/integration/test_routes.py::test_reload_preserves_in_progress_game\nERROR tests/integration/test_routes.py::test_reload_preserves_finished_game\nERROR tests/integration/test_routes.py::test_out_of_range_move_leaves_board_unchanged\nERROR tests/integration/test_routes.py::test_out_of_range_move_shows_error\n1 failed, 30 passed, 46 errors in 4.32s\n"
+  },
+  "status": "validated",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

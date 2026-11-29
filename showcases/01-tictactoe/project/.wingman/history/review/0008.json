@@ -1,0 +1,110 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-22 (Route tests) is not addressed by any design element or decision.",
+      "elements": [
+        "REQ-22"
+      ],
+      "suggestion": "Reference it from the component or design decision that satisfies it.",
+      "source": "rule",
+      "rule": "unaddressed-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    }
+  ],
+  "summary": "Rule-based checks: 0 error(s), 1 warning(s).",
+  "coverage": {
+    "REQ-1": [
+      "UC-2"
+    ],
+    "REQ-2": [
+      "UC-1"
+    ],
+    "REQ-3": [
+      "UC-1"
+    ],
+    "REQ-4": [
+      "UC-1"
+    ],
+    "REQ-5": [
+      "UC-1"
+    ],
+    "REQ-6": [
+      "UC-1"
+    ],
+    "REQ-7": [
+      "UC-1"
+    ],
+    "REQ-8": [
+      "UC-1"
+    ],
+    "REQ-9": [
+      "UC-1"
+    ],
+    "REQ-10": [
+      "UC-1"
+    ],
+    "REQ-11": [
+      "UC-1"
+    ],
+    "REQ-12": [
+      "UC-3"
+    ],
+    "REQ-13": [
+      "UC-2"
+    ],
+    "REQ-14": [
+      "UC-2"
+    ],
+    "REQ-15": [
+      "UC-2"
+    ],
+    "REQ-16": [
+      "UC-1"
+    ],
+    "REQ-17": [
+      "UC-2"
+    ],
+    "REQ-18": [
+      "UC-2"
+    ],
+    "REQ-19": [
+      "UC-2"
+    ],
+    "REQ-20": [
+      "UC-2"
+    ],
+    "REQ-21": [],
+    "REQ-22": [],
+    "REQ-23": [],
+    "REQ-24": [],
+    "REQ-25": [],
+    "REQ-26": [
+      "UC-2"
+    ],
+    "REQ-27": [
+      "UC-1"
+    ],
+    "REQ-28": [
+      "UC-1"
+    ],
+    "REQ-29": [
+      "UC-2"
+    ],
+    "REQ-30": [
+      "UC-2",
+      "UC-3"
+    ]
+  },
+  "unchanged_fixes": {},
+  "ai_design_version": 6,
+  "ai_reviewed_at": 1795947798.2924345,
+  "closed": [],
+  "reconciled": {}
+}

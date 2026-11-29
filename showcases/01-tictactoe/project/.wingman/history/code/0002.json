@@ -4,7 +4,7 @@
       "path": "README.md",
       "kind": "doc",
       "layer": "entrypoint",
-      "sha256": "64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
+      "sha256": "df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
       "elements": [],
       "requirement_ids": [],
       "origin": "developer",
@@ -14,7 +14,7 @@
       "path": "requirements.txt",
       "kind": "config",
       "layer": "entrypoint",
-      "sha256": "38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+      "sha256": "660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
       "elements": [],
       "requirement_ids": [],
       "origin": "developer",
@@ -51,10 +51,26 @@
       "generation": 1
     },
     {
-      "path": "tests/integration/test_web.py",
+      "path": "tests/integration/test_app.py",
       "kind": "test",
       "layer": "tests",
-      "sha256": "d40c75d6cf80dcfa192e762fc1b4d29db5ad7d837c6fdb37065fbf814a9fc8f8",
+      "sha256": "bf7e440ef5c290b76bc3c2c5e2fe3f19d6749eb2ace33493e9a3055bc3119418",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-21",
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_routes.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "480603f7c0537f7b8782128b95689d0c1e51ea5697f4b0b836c780ac3e0e8d0f",
       "elements": [],
       "requirement_ids": [
         "REQ-1",
@@ -63,9 +79,15 @@
         "REQ-12",
         "REQ-13",
         "REQ-14",
+        "REQ-15",
         "REQ-16",
+        "REQ-17",
         "REQ-18",
+        "REQ-19",
         "REQ-2",
+        "REQ-20",
+        "REQ-26",
+        "REQ-27",
         "REQ-3",
         "REQ-4",
         "REQ-5",
@@ -88,16 +110,15 @@
       "generation": 1
     },
     {
-      "path": "tests/unit/test_game.py",
+      "path": "tests/unit/test_board.py",
       "kind": "test",
       "layer": "tests",
-      "sha256": "b6d811dab68b83c9a4c9b5df72814aad1da83429f311376a08eda35369fc33ff",
+      "sha256": "0f137d8d201ec8cbec85f0db735030ce65512685a9f44a6d62794b6627c622e2",
       "elements": [],
       "requirement_ids": [
-        "REQ-10",
-        "REQ-2",
+        "REQ-12",
+        "REQ-27",
         "REQ-3",
-        "REQ-4",
         "REQ-5",
         "REQ-6",
         "REQ-7",
@@ -108,16 +129,34 @@
       "generation": 1
     },
     {
-      "path": "tests/unit/test_service.py",
+      "path": "tests/unit/test_game.py",
       "kind": "test",
       "layer": "tests",
-      "sha256": "c55d5ce5d75afb4bcf6c59a9d8b64e9e896861102be8a54da4be06a5706fc2ab",
+      "sha256": "7a23077cb1fdab9ca04c0f4dd03905cf595f991edae44d4e7a271bbdae113724",
       "elements": [],
       "requirement_ids": [
-        "REQ-10",
+        "REQ-11",
         "REQ-12",
-        "REQ-3",
-        "REQ-7"
+        "REQ-16",
+        "REQ-2",
+        "REQ-27",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_repository.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "2a0a637acd6ae3ff112fd04d942f7c538be25525e2e277db3996cbf170853f60",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-26"
       ],
       "origin": "tester",
       "generation": 1
@@ -126,7 +165,7 @@
       "path": "tic_tac_toe/__init__.py",
       "kind": "source",
       "layer": "entrypoint",
-      "sha256": "ce4e1f6ccbe64866617800d5a5057dab7ebec7f1fb6e5c3b268059c76cc8f987",
+      "sha256": "a9e8b8ce5452b0bbf3866e510541bd38bbb1f9fa62ff249668fa0968115a71f4",
       "elements": [],
       "requirement_ids": [],
       "origin": "developer",
@@ -136,7 +175,7 @@
       "path": "tic_tac_toe/controllers.py",
       "kind": "source",
       "layer": "controllers",
-      "sha256": "f82a6e0f90e6f0342d3b6a43fe759206b3c98dca6009e44ed35e56ac942a25e1",
+      "sha256": "6e3dcb0721a5a5a7c00c76beb163dcc0e4cd4514e09ff583341967e04a97166f",
       "elements": [
         "class:GameController"
       ],
@@ -148,7 +187,7 @@
       "path": "tic_tac_toe/main.py",
       "kind": "source",
       "layer": "entrypoint",
-      "sha256": "734bb0dbac680b1d1551357061639efad80b1f2664f600e33ce3a6ee874fa83d",
+      "sha256": "504e7a0b0d157274defc9d553a0e6b081af3c9fdb4ea33549343ace62fffb7f1",
       "elements": [],
       "requirement_ids": [],
       "origin": "developer",
@@ -158,9 +197,24 @@
       "path": "tic_tac_toe/models.py",
       "kind": "source",
       "layer": "models",
-      "sha256": "7cf72ba90d92d4ff180107a4676a981e9514c41656a3528574e3fa7dfd21e54c",
+      "sha256": "8340f6fe4d3a6ce8657d0012b66990e56b98b4914b55ad739cddce9fa03e6e70",
       "elements": [
-        "class:Game"
+        "class:Board",
+        "class:Game",
+        "class:GameStatus",
+        "class:MoveResult"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "7d146525acc0293862c12c038a0723047efdaeb66a5927b8b04bf8ed10136cad",
+      "elements": [
+        "class:GameSessionRepository"
       ],
       "requirement_ids": [],
       "origin": "developer",
@@ -170,9 +224,9 @@
       "path": "tic_tac_toe/services.py",
       "kind": "source",
       "layer": "services",
-      "sha256": "8b414f7ea0e1898d9f992329c06d8af9371b0a7c66da11dd2982cf0cad05f12c",
+      "sha256": "c42616f2c19655738743ff31ddb020aae3d009e7f26d68b67b61bc8bcd17d7fa",
       "elements": [
-        "class:GameService"
+        "class:PageRenderer"
       ],
       "requirement_ids": [],
       "origin": "developer",
@@ -181,56 +235,40 @@
   ],
   "deviations": [
     {
-      "element": "GameService.new_game",
+      "element": "class:GameSessionRepository",
       "severity": "info",
-      "message": "The design lists methods without an explicit `self` parameter (same convention as Game.play_move); GameService.new_game/apply_move/restart_game are implemented as instance methods so the sequence scenarios' `GameController -> GameService: new_game()` calls work on a service instance."
+      "message": "Board and Game expose their state as private attributes in the design, so the repository reads/writes them through a small set of candidate attribute names (public, single-underscore and name-mangled forms) instead of a public accessor that the design does not list. A private helper _parse is added as support code; it is not part of the public contract."
+    },
+    {
+      "element": "class:PageRenderer",
+      "severity": "info",
+      "message": "The Jinja2 template is embedded as a string in services.py because the module map provides no separate template file path. The rendering behaviour and markup contract are unchanged."
+    },
+    {
+      "element": "class:PageRenderer",
+      "severity": "info",
+      "message": "PageRenderer reads the private Game.board attribute to obtain cell marks because Game exposes no public board accessor. This is required to render the nine cells."
     },
     {
       "element": "class:GameController",
       "severity": "info",
-      "message": "The private attribute `sessions` is implemented as `_sessions` (Python's underscore convention for a private attribute). Behaviour is unchanged: it is the in-memory dict of Game objects keyed by the opaque session id."
-    },
-    {
-      "element": "GameController.show_game",
-      "severity": "info",
-      "message": "The contract fixes the handler signatures to return `str`, so the HTTP status code and the Set-Cookie header are communicated to the FastAPI route wrappers through a module-level ContextVar (`_REQUEST_CONTEXT`) instead of a Response parameter. Calling the methods directly still returns the rendered HTML string."
-    },
-    {
-      "element": "GameController.submit_move",
-      "severity": "info",
-      "message": "The form body is parsed with `urllib.parse.parse_qs` on the raw request body rather than `request.form()`, so the app does not require the extra `python-multipart` dependency. Behaviour (missing / non-numeric square -> \"Invalid move\") is identical."
-    },
-    {
-      "element": "class:GameController",
-      "severity": "info",
-      "message": "create_app() registers the module-level page handlers (show_game_page, submit_move_page, restart_page) that the generated controllers module already exposes, instead of instantiating GameController itself. The controller/service/entity chain is wired inside controllers.py; duplicating the controller instance in main.py would create a second, divergent session store."
-    },
-    {
-      "element": "component:GameBackend",
-      "severity": "info",
-      "message": "requirements.txt lists jinja2 (imported by the generated controllers module for server-side rendering) and pytest (the test runner required by REQ-15) in addition to the allowed fastapi/uvicorn set, because both are actually imported by the project."
-    },
-    {
-      "element": "files",
-      "severity": "warning",
-      "message": "templates/board.html: path outside the application package, ignored"
-    },
-    {
-      "element": "files",
-      "severity": "warning",
-      "message": "static/style.css: path outside the application package, ignored"
+      "message": "The generated constructor is GameController(self) with no parameters, so the repository and renderer cannot be injected from main.py as the design's dependency arrows suggest; the controller instantiates them internally. main.py only constructs the controller."
     }
   ],
   "module_map": {
+    "Board": "tic_tac_toe/models.py",
     "Game": "tic_tac_toe/models.py",
-    "GameService": "tic_tac_toe/services.py",
+    "GameStatus": "tic_tac_toe/models.py",
+    "MoveResult": "tic_tac_toe/models.py",
+    "GameSessionRepository": "tic_tac_toe/repositories.py",
+    "PageRenderer": "tic_tac_toe/services.py",
     "GameController": "tic_tac_toe/controllers.py"
   },
   "known_extras": [],
   "change_tests": [],
   "entrypoint": "tic_tac_toe.main:app",
-  "design_version": 3,
-  "requirements_version": 1,
+  "design_version": 7,
+  "requirements_version": 4,
   "conflicts": [],
   "preserved": [],
   "smoke": {
@@ -238,9 +276,9 @@
     "kind": "asgi",
     "command": "python -c 'import importlib; m = importlib.import_module(\"tic_tac_toe.main\"); getattr(m, \"app\")'",
     "category": "dependency",
-    "detail": "ModuleNotFoundError: No module named 'jinja2'. The package is not available in the test environment; declare it in requirements.txt and prepare the environment.",
+    "detail": "ModuleNotFoundError: No module named 'flask'. The package is not available in the test environment; declare it in requirements.txt and prepare the environment.",
     "runner": "docker",
     "code_version": 1,
-    "checked_at": 1795787515.7714274
+    "checked_at": 1795948034.2802975
   }
 }

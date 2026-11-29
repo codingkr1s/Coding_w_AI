@@ -1,0 +1,35 @@
+{
+  "checked_at": 1795949989.3183382,
+  "image": "wingman-sandbox-env:26401852d079",
+  "environment": "project",
+  "python": "3.12.16",
+  "declared": [
+    "flask",
+    "jinja2",
+    "pytest"
+  ],
+  "third_party": {
+    "flask": [
+      "tic_tac_toe/controllers.py",
+      "tic_tac_toe/main.py"
+    ],
+    "jinja2": [
+      "tic_tac_toe/services.py"
+    ],
+    "pytest": [
+      "tests/integration/test_app.py",
+      "tests/integration/test_routes.py",
+      "tests/test_ch_3.py",
+      "tests/unit/test_board.py",
+      "tests/unit/test_game.py",
+      "tests/unit/test_repository.py"
+    ]
+  },
+  "issues": [],
+  "installable": [
+    "flask",
+    "jinja2",
+    "pytest"
+  ],
+  "ok": true
+}

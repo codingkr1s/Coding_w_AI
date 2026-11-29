@@ -1,0 +1,265 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_app.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "c8e7cd5dc2c1a378a733b2bcfa221187d7f8d352b7d20c61a99ad1840cd03787",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-21",
+        "REQ-22",
+        "REQ-23",
+        "REQ-24",
+        "REQ-25"
+      ],
+      "origin": "tester",
+      "generation": 2
+    },
+    {
+      "path": "tests/integration/test_routes.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "1cee1bc6616caef5b0edae90da8222f88933a309dbbf992ac2093f88e58e82ac",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-2",
+        "REQ-20",
+        "REQ-26",
+        "REQ-27",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 3
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_board.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "0f137d8d201ec8cbec85f0db735030ce65512685a9f44a6d62794b6627c622e2",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-12",
+        "REQ-27",
+        "REQ-3",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "7a23077cb1fdab9ca04c0f4dd03905cf595f991edae44d4e7a271bbdae113724",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-11",
+        "REQ-12",
+        "REQ-16",
+        "REQ-2",
+        "REQ-27",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_repository.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "2a0a637acd6ae3ff112fd04d942f7c538be25525e2e277db3996cbf170853f60",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-26"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "a9e8b8ce5452b0bbf3866e510541bd38bbb1f9fa62ff249668fa0968115a71f4",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "6e3dcb0721a5a5a7c00c76beb163dcc0e4cd4514e09ff583341967e04a97166f",
+      "elements": [
+        "class:GameController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "504e7a0b0d157274defc9d553a0e6b081af3c9fdb4ea33549343ace62fffb7f1",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "8340f6fe4d3a6ce8657d0012b66990e56b98b4914b55ad739cddce9fa03e6e70",
+      "elements": [
+        "class:Board",
+        "class:Game",
+        "class:GameStatus",
+        "class:MoveResult"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "7d146525acc0293862c12c038a0723047efdaeb66a5927b8b04bf8ed10136cad",
+      "elements": [
+        "class:GameSessionRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "bb183ff0ebad25163863714d5176a3c9a1c3d00fb301980135421d4dc4f4cb92",
+      "elements": [
+        "class:PageRenderer"
+      ],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 2
+    }
+  ],
+  "deviations": [],
+  "module_map": {
+    "Board": "tic_tac_toe/models.py",
+    "Game": "tic_tac_toe/models.py",
+    "GameStatus": "tic_tac_toe/models.py",
+    "MoveResult": "tic_tac_toe/models.py",
+    "GameSessionRepository": "tic_tac_toe/repositories.py",
+    "PageRenderer": "tic_tac_toe/services.py",
+    "GameController": "tic_tac_toe/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [
+    "tests/integration/test_routes.py"
+  ],
+  "entrypoint": "tic_tac_toe.main:app",
+  "design_version": 7,
+  "requirements_version": 4,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "environment",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"tic_tac_toe.main\"); getattr(m, \"app\")'",
+    "category": "dependency",
+    "detail": "ModuleNotFoundError: No module named 'flask'. The package is not available in the test environment; declare it in requirements.txt and prepare the environment.",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795948034.2802975
+  }
+}

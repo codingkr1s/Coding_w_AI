@@ -1,0 +1,5 @@
+{"answers": [
+ {"question_id": "Q7", "answer": "Re-render the board with a short inline error message"},
+ {"question_id": "Q8", "answer": "Yes, lock the board and only allow restart"},
+ {"question_id": "Q9", "answer": "Yes, in-memory session state is fine"}
+]}

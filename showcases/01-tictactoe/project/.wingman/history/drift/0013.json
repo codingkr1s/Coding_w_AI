@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "missing_method",
+      "element": "Game.get_move_count",
+      "path": "tic_tac_toe/models.py",
+      "severity": "error",
+      "detail": "Game.get_move_count() is in the design but not in the code.",
+      "design": "get_move_count() -> int",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795949133.722352,
+  "design_version": 8,
+  "code_version": 7,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

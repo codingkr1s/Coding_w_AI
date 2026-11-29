@@ -37,8 +37,8 @@ skinparam NoteBackgroundColor #FEFCE8
 skinparam packageStyle rectangle
 actor "Player" as A_Player [[#wm:actor:Player]]
 rectangle "Tic-Tac-Toe" {
-  usecase "Start game\n<size:10>UC-1</size>" as UC_UC_1 [[#wm:uc:UC-1]]
-  usecase "Place mark\n<size:10>UC-2</size>" as UC_UC_2 [[#wm:uc:UC-2]]
+  usecase "Play a move\n<size:10>UC-1</size>" as UC_UC_1 [[#wm:uc:UC-1]]
+  usecase "View board\n<size:10>UC-2</size>" as UC_UC_2 [[#wm:uc:UC-2]]
   usecase "Restart game\n<size:10>UC-3</size>" as UC_UC_3 [[#wm:uc:UC-3]]
 }
 A_Player -- UC_UC_1

@@ -1,36 +1,32 @@
 {
-  "checked_at": 1795788304.298881,
-  "image": "wingman-sandbox-env:4035015359de",
+  "checked_at": 1795948291.985924,
+  "image": "wingman-sandbox-env:26401852d079",
   "environment": "project",
   "python": "3.12.16",
   "declared": [
-    "fastapi",
-    "uvicorn",
+    "flask",
     "jinja2",
     "pytest"
   ],
   "third_party": {
-    "fastapi": [
-      "tests/integration/test_web.py",
+    "flask": [
       "tic_tac_toe/controllers.py",
       "tic_tac_toe/main.py"
     ],
     "jinja2": [
-      "tic_tac_toe/controllers.py"
+      "tic_tac_toe/services.py"
     ],
     "pytest": [
-      "tests/integration/test_web.py",
+      "tests/integration/test_app.py",
+      "tests/integration/test_routes.py",
+      "tests/unit/test_board.py",
       "tests/unit/test_game.py",
-      "tests/unit/test_service.py"
-    ],
-    "uvicorn": [
-      "tic_tac_toe/main.py"
+      "tests/unit/test_repository.py"
     ]
   },
   "issues": [],
   "installable": [
-    "fastapi",
-    "uvicorn",
+    "flask",
     "jinja2",
     "pytest"
   ],

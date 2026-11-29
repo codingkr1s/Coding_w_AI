@@ -37,21 +37,19 @@ autonumber
 skinparam responseMessageBelowArrow true
 actor "Player" as P_Player [[#wm:actor:Player]]
 control "GameController" as P_GameController [[#wm:class:GameController]]
-participant "GameService" as P_GameService [[#wm:class:GameService]]
-entity "Game" as P_Game [[#wm:class:Game]]
-P_Player -> P_GameController : show_game(session_id)
+participant "GameSessionRepository" as P_GameSessionRepository [[#wm:class:GameSessionRepository]]
+participant "PageRenderer" as P_PageRenderer [[#wm:class:PageRenderer]]
+P_Player -> P_GameController : index()
 activate P_GameController
-alt no valid session cookie
-P_GameController -> P_GameService : new_game()
-activate P_GameService
-P_GameService --> P_GameController : game
-else valid session cookie
-note over P_GameController : reuse the Game stored in sessions[session_id]
-end
-P_GameController -> P_Game : status_text()
-activate P_Game
-P_Game --> P_GameController : 'X's turn'
-deactivate P_Game
-P_GameController --> P_Player : HTTP 200 page with nine empty squares, restart button and self-hosted CSS
+P_GameController -> P_GameSessionRepository : load_game(session_data)
+activate P_GameSessionRepository
+P_GameSessionRepository --> P_GameController : game
+deactivate P_GameSessionRepository
+P_GameController -> P_PageRenderer : render_page(game, None)
+activate P_PageRenderer
+note over P_PageRenderer : render_page includes the move counter value from game.get_move_count() with its label
+P_PageRenderer --> P_GameController : html
+deactivate P_PageRenderer
+P_GameController --> P_Player : html
 deactivate P_GameController
 @enduml

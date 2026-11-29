@@ -1,0 +1,9 @@
+Add a visible move counter to the existing Tic-Tac-Toe application.
+
+The counter must start at zero, increase after each valid move, remain unchanged after invalid moves, and reset to zero when starting a new game.
+
+Display the counter clearly in the browser interface.
+
+Preserve the existing gameplay functionality.
+
+Update the relevant requirements, UML design, implementation, and tests consistently.

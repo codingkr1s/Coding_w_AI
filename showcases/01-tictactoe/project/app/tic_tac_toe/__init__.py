@@ -1,1 +1,1 @@
-"""Server-rendered two-player Tic-Tac-Toe web application."""
+"""Tic-Tac-Toe web application package."""

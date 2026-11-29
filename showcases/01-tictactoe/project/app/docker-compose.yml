@@ -1,8 +1,8 @@
 services:
-  tic-tac-toe:
+  showcase-tictactoe-final:
     build: .
     ports:
-      - "8000:8000"
+      - "5000:5000"
     env_file:
       - path: .env
         required: false

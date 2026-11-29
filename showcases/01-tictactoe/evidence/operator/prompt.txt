@@ -1,0 +1,13 @@
+Build a clean, simple browser-based Tic-Tac-Toe game for two players on the same device.
+
+The application must provide a 3×3 board with alternating X and O turns, prevent invalid moves, detect horizontal, vertical, and diagonal wins, detect draws, and provide a restart function.
+
+Show the current player or game result clearly.
+
+Keep the software architecture intentionally simple and easy to understand, test, deploy, and maintain.
+
+Use a Python backend and a clean browser interface.
+
+Do not add accounts, databases, AI opponents, network multiplayer, statistics, or unnecessary components.
+
+Do not add a move counter initially. This will be introduced later through Wingman's maintenance workflow.

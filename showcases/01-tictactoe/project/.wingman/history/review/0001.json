@@ -1,24 +1,40 @@
 {
   "findings": [
     {
-      "id": "L-1",
+      "id": "R-1",
       "severity": "warning",
-      "category": "consistency",
-      "message": "SEQ-2 never sets game.status/winner after a win or draw and calls switch_player unconditionally; the win result from winning_mark() is ignored and is_full() is hard-coded to False, so following the sequence would leave status_text showing \"O's turn\" instead of \"X wins\"/\"Draw\".",
+      "category": "coverage",
+      "message": "REQ-22 (Route tests) is not addressed by any design element or decision.",
       "elements": [
-        "SEQ-2",
-        "GameService.apply_move",
-        "Game.status",
-        "Game.winner",
-        "REQ-8",
-        "REQ-9"
+        "REQ-22"
       ],
-      "suggestion": "Add explicit steps that set game.status/winner from winning_mark()/is_full() (with a draw branch), and only call switch_player() when the game is still in progress.",
-      "source": "llm",
-      "rule": "",
+      "suggestion": "Reference it from the component or design decision that satisfies it.",
+      "source": "rule",
+      "rule": "unaddressed-requirement",
       "subject": "",
       "status": "open",
       "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "REQ-16's second acceptance criterion (missing cell field → board unchanged and inline error \"Please choose a cell.\") is not designed anywhere: no error text, no validation branch, and GameController.submit_move passes int|None into Game.play_move/Board.is_empty which are typed int, so a missing field would raise rather than render the message.",
+      "elements": [
+        "REQ-16",
+        "GameController.submit_move",
+        "Game.play_move",
+        "MoveResult",
+        "Board.is_empty"
+      ],
+      "suggestion": "Add an explicit missing-coordinate check in GameController.submit_move (or a Game.play_move overload accepting None) that returns MoveResult(accepted=False, error_message=\"Please choose a cell.\") without touching the board, and show it in SEQ-2.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "The Architect revised the design for this (design v2). Not re-checked: that needs a new AI review.",
       "reconciliation": "",
       "first_design_version": 0
     },
@@ -26,18 +42,21 @@
       "id": "L-2",
       "severity": "warning",
       "category": "consistency",
-      "message": "DD-2 says the session store is a module-level dict, but GameController models it as a private instance attribute; a per-request controller instance would lose all games and break REQ-11.",
+      "message": "SEQ-2's single alt branch lumps \"cell occupied, out of range, or game already over\" together and always returns \"That cell is already taken.\", which contradicts REQ-11's required message \"The game is over. Press Restart to play again.\" and REQ-27's out-of-range error; it also shows no is_over or is_within_bounds check before is_empty, so the lock-after-end path is not actually modelled.",
       "elements": [
-        "GameController.sessions",
-        "DD-2",
-        "REQ-11"
+        "SEQ-2",
+        "REQ-11",
+        "REQ-10",
+        "Game.play_move",
+        "Game.is_over",
+        "Board.is_within_bounds"
       ],
-      "suggestion": "Model sessions as an app/module-level store (or document GameController as a singleton) so state survives across requests.",
+      "suggestion": "Split the alt into three branches in Game.play_move: is_over first (post-game message, no board access), then is_within_bounds (out-of-range message), then is_empty (occupied message), and reflect each in SEQ-2.",
       "source": "llm",
       "rule": "",
       "subject": "",
-      "status": "open",
-      "status_note": "",
+      "status": "revised",
+      "status_note": "The Architect revised the design for this (design v2). Not re-checked: that needs a new AI review.",
       "reconciliation": "",
       "first_design_version": 0
     },
@@ -45,19 +64,20 @@
       "id": "L-3",
       "severity": "warning",
       "category": "completeness",
-      "message": "The controller handlers return plain str, but the session cookie must be set on the response (Set-Cookie); no method signature or step models this, so REQ-11/REQ-12 cookie handling is unimplemented.",
+      "message": "The valid-move branch of SEQ-2 stops after winning_mark() returns None and returns accepted=True; it never shows the turn alternating to the other player or the is_full draw check, so the happy paths for REQ-4 and REQ-9 are not depicted even though the class model has the methods.",
       "elements": [
-        "GameController.show_game",
-        "GameController.get_or_create_game",
-        "REQ-11",
-        "REQ-12"
+        "SEQ-2",
+        "REQ-4",
+        "REQ-9",
+        "Game.is_full",
+        "Game.current_player"
       ],
-      "suggestion": "Have handlers return a Response (or accept an injected Response) and set the opaque session cookie; show this in SEQ-1.",
+      "suggestion": "Extend the valid branch: after winning_mark() is None, call Board.is_full() and set status DRAW or switch current_player, then return the MoveResult.",
       "source": "llm",
       "rule": "",
       "subject": "",
       "status": "open",
-      "status_note": "",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
       "reconciliation": "",
       "first_design_version": 0
     },
@@ -65,36 +85,37 @@
       "id": "L-4",
       "severity": "warning",
       "category": "consistency",
-      "message": "WebFrontend (Jinja2 templates + self-hosted CSS) is placed in the Player Browser deployment node, but templates and CSS are rendered/served by the backend; the browser only holds the cookie and displays HTML.",
+      "message": "The Web UI puts nine cell buttons inside one form; per HTML implicit-submission rules, pressing Enter submits the form's first submit button, not the focused cell, so REQ-19's \"presses Enter or Space\" on a focused cell would place a mark in the wrong cell (Space alone would work).",
       "elements": [
-        "WebFrontend",
-        "Player Browser",
-        "Game Container"
+        "REQ-19",
+        "Web UI",
+        "GameController.submit_move"
       ],
-      "suggestion": "Move WebFrontend into the Game Container node and leave the browser node holding only the cookie/rendered page.",
+      "suggestion": "Give each cell its own form POST to /move (or otherwise ensure the focused cell's coordinates are the ones submitted on Enter), and note this in the Web UI component.",
       "source": "llm",
       "rule": "",
       "subject": "",
       "status": "open",
-      "status_note": "",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
       "reconciliation": "",
       "first_design_version": 0
     },
     {
       "id": "L-5",
       "severity": "info",
-      "category": "consistency",
-      "message": "apply_move lists 'occupied' before 'game already over', so a move to an occupied square after the game ends would return \"That square is taken\" rather than the game-over notice REQ-6 requires for any post-end move.",
+      "category": "completeness",
+      "message": "No test modules or test classes exist in the design model; REQ-21 is only a requirement id on the Game Core component, so the required pytest suite (move placement, alternation, all win lines, draw, invalid moves) has no designed structure to be generated from.",
       "elements": [
-        "GameService.apply_move",
-        "REQ-6"
+        "REQ-21",
+        "Game Core",
+        "REQ-22"
       ],
-      "suggestion": "Check game-over status first, before the occupied-square check.",
+      "suggestion": "Add test module elements (e.g. tests/test_game.py, tests/test_routes.py) with the specific cases listed in REQ-21/REQ-22 acceptance criteria.",
       "source": "llm",
       "rule": "",
       "subject": "",
       "status": "open",
-      "status_note": "",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
       "reconciliation": "",
       "first_design_version": 0
     },
@@ -102,74 +123,119 @@
       "id": "L-6",
       "severity": "info",
       "category": "quality",
-      "message": "Game carries both a status field (in_progress/x_wins/o_wins/draw) and a separate winner field, which duplicate the same information and can drift out of sync.",
+      "message": "Game carries an error_message attribute that duplicates MoveResult.error_message and the error_message parameter of PageRenderer.render_page, is never used in any sequence, and if serialized by GameSessionRepository could persist a stale error across requests (e.g. after restart, where REQ-12 requires no error shown).",
       "elements": [
-        "Game.status",
-        "Game.winner"
+        "Game.error_message",
+        "MoveResult.error_message",
+        "PageRenderer.render_page",
+        "REQ-12"
       ],
-      "suggestion": "Derive the winner from status (or drop winner) so there is a single source of truth.",
+      "suggestion": "Remove Game.error_message and keep the error solely in MoveResult / the render call, or explicitly clear it in Game.restart and exclude it from the session dict.",
       "source": "llm",
       "rule": "",
       "subject": "",
       "status": "open",
-      "status_note": "",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-7",
+      "severity": "info",
+      "category": "quality",
+      "message": "GameService is a pure pass-through: apply_move just calls Game.play_move and restart_game just calls Game.restart, adding a layer with no behaviour for a single-game, single-user scope.",
+      "elements": [
+        "GameService",
+        "Game.play_move",
+        "Game.restart"
+      ],
+      "suggestion": "Either drop GameService and let GameController construct/call Game directly, or give it the responsibilities it actually owns (session-independent game creation and move orchestration) and remove the duplicated Game methods.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
       "reconciliation": "",
       "first_design_version": 0
     }
   ],
-  "summary": "The design is largely sound and covers the requirements, but the move sequence contradicts the class model on win/draw status handling, and the session-store and cookie mechanics are modeled inconsistently. Fixing these would make the generated code correct.",
+  "summary": "Rule-based checks: 0 error(s), 1 warning(s).",
   "coverage": {
     "REQ-1": [
-      "UC-1"
+      "UC-2"
     ],
     "REQ-2": [
       "UC-1"
     ],
     "REQ-3": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-4": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-5": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-6": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-7": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-8": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-9": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-10": [
-      "UC-3"
+      "UC-1"
     ],
     "REQ-11": [
-      "UC-2",
-      "UC-3"
+      "UC-1"
     ],
     "REQ-12": [
-      "UC-1"
+      "UC-3"
     ],
     "REQ-13": [
-      "UC-1"
+      "UC-2"
     ],
     "REQ-14": [
+      "UC-2"
+    ],
+    "REQ-15": [
+      "UC-2"
+    ],
+    "REQ-16": [
       "UC-1"
     ],
-    "REQ-15": [],
-    "REQ-16": [],
-    "REQ-17": [],
-    "REQ-18": []
+    "REQ-17": [
+      "UC-2"
+    ],
+    "REQ-18": [
+      "UC-2"
+    ],
+    "REQ-19": [
+      "UC-2"
+    ],
+    "REQ-20": [
+      "UC-2"
+    ],
+    "REQ-21": [],
+    "REQ-22": [],
+    "REQ-23": [],
+    "REQ-24": [],
+    "REQ-25": [],
+    "REQ-26": [
+      "UC-2"
+    ],
+    "REQ-27": [
+      "UC-1"
+    ]
   },
   "unchanged_fixes": {},
-  "ai_design_version": 1,
-  "ai_reviewed_at": 1795787004.502328,
+  "ai_design_version": 0,
+  "ai_reviewed_at": 0.0,
   "closed": [],
   "reconciled": {}
 }

@@ -1,0 +1,546 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-22 (Route tests) is not addressed by any design element or decision.",
+      "elements": [
+        "REQ-22"
+      ],
+      "suggestion": "Reference it from the component or design decision that satisfies it.",
+      "source": "rule",
+      "rule": "unaddressed-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "REQ-16's second acceptance criterion (missing cell field → board unchanged and inline error \"Please choose a cell.\") is not designed anywhere: no error text, no validation branch, and GameController.submit_move passes int|None into Game.play_move/Board.is_empty which are typed int, so a missing field would raise rather than render the message.",
+      "elements": [
+        "REQ-16",
+        "GameController.submit_move",
+        "Game.play_move",
+        "MoveResult",
+        "Board.is_empty"
+      ],
+      "suggestion": "Add an explicit missing-coordinate check in GameController.submit_move (or a Game.play_move overload accepting None) that returns MoveResult(accepted=False, error_message=\"Please choose a cell.\") without touching the board, and show it in SEQ-2.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-2",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-2's single alt branch lumps \"cell occupied, out of range, or game already over\" together and always returns \"That cell is already taken.\", which contradicts REQ-11's required message \"The game is over. Press Restart to play again.\" and REQ-27's out-of-range error; it also shows no is_over or is_within_bounds check before is_empty, so the lock-after-end path is not actually modelled.",
+      "elements": [
+        "SEQ-2",
+        "REQ-11",
+        "REQ-10",
+        "Game.play_move",
+        "Game.is_over",
+        "Board.is_within_bounds"
+      ],
+      "suggestion": "Split the alt into three branches in Game.play_move: is_over first (post-game message, no board access), then is_within_bounds (out-of-range message), then is_empty (occupied message), and reflect each in SEQ-2.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "The valid-move branch of SEQ-2 stops after winning_mark() returns None and returns accepted=True; it never shows the turn alternating to the other player or the is_full draw check, so the happy paths for REQ-4 and REQ-9 are not depicted even though the class model has the methods.",
+      "elements": [
+        "SEQ-2",
+        "REQ-4",
+        "REQ-9",
+        "Game.is_full",
+        "Game.current_player"
+      ],
+      "suggestion": "Extend the valid branch: after winning_mark() is None, call Board.is_full() and set status DRAW or switch current_player, then return the MoveResult.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-4",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "The Web UI puts nine cell buttons inside one form; per HTML implicit-submission rules, pressing Enter submits the form's first submit button, not the focused cell, so REQ-19's \"presses Enter or Space\" on a focused cell would place a mark in the wrong cell (Space alone would work).",
+      "elements": [
+        "REQ-19",
+        "Web UI",
+        "GameController.submit_move"
+      ],
+      "suggestion": "Give each cell its own form POST to /move (or otherwise ensure the focused cell's coordinates are the ones submitted on Enter), and note this in the Web UI component.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-5",
+      "severity": "info",
+      "category": "completeness",
+      "message": "No test modules or test classes exist in the design model; REQ-21 is only a requirement id on the Game Core component, so the required pytest suite (move placement, alternation, all win lines, draw, invalid moves) has no designed structure to be generated from.",
+      "elements": [
+        "REQ-21",
+        "Game Core",
+        "REQ-22"
+      ],
+      "suggestion": "Add test module elements (e.g. tests/test_game.py, tests/test_routes.py) with the specific cases listed in REQ-21/REQ-22 acceptance criteria.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-6",
+      "severity": "info",
+      "category": "quality",
+      "message": "Game carries an error_message attribute that duplicates MoveResult.error_message and the error_message parameter of PageRenderer.render_page, is never used in any sequence, and if serialized by GameSessionRepository could persist a stale error across requests (e.g. after restart, where REQ-12 requires no error shown).",
+      "elements": [
+        "Game.error_message",
+        "MoveResult.error_message",
+        "PageRenderer.render_page",
+        "REQ-12"
+      ],
+      "suggestion": "Remove Game.error_message and keep the error solely in MoveResult / the render call, or explicitly clear it in Game.restart and exclude it from the session dict.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-7",
+      "severity": "info",
+      "category": "quality",
+      "message": "GameService is a pure pass-through: apply_move just calls Game.play_move and restart_game just calls Game.restart, adding a layer with no behaviour for a single-game, single-user scope.",
+      "elements": [
+        "GameService",
+        "Game.play_move",
+        "Game.restart"
+      ],
+      "suggestion": "Either drop GameService and let GameController construct/call Game directly, or give it the responsibilities it actually owns (session-independent game creation and move orchestration) and remove the duplicated Game methods.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-8",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "The UI is described as \"nine cell buttons inside one form\", but the move handler takes two separate fields (row, col). A single form with nine submit buttons cannot carry two distinct name/value pairs per button, so the mechanism by which a cell button submits its coordinates is unspecified and the two descriptions conflict.",
+      "elements": [
+        "Web UI",
+        "GameController.submit_move",
+        "REQ-3",
+        "REQ-19"
+      ],
+      "suggestion": "Specify the encoding explicitly, e.g. each cell is `<button name=\"cell\" value=\"<row>,<col>\">` and the controller parses it into row/col (treating malformed values as out-of-range), or use nine small forms each with hidden row/col fields.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-9",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Coordinates arrive as strings from the form, but neither the controller nor Game.play_move describes converting/validating them: a value like row=abc would raise ValueError during int() conversion and produce HTTP 500 instead of the required inline error and unchanged board.",
+      "elements": [
+        "GameController.submit_move",
+        "Game.play_move",
+        "REQ-16",
+        "REQ-27"
+      ],
+      "suggestion": "Add an explicit parse step ('row: str | None' → int | None, unparsable → treated as missing/invalid) in GameController.submit_move before calling Game.play_move, and state which inline message is shown for non-numeric input.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-10",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "SEQ-2 only shows the non-terminal valid-move path (winning_mark() returns None, no is_full() call, no turn switch, no status change). The win detection, draw detection and turn alternation that REQ-4 and REQ-6–9 depend on are never demonstrated in any sequence.",
+      "elements": [
+        "SEQ-2",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-14"
+      ],
+      "suggestion": "Add alt branches to SEQ-2 for winning_mark() returning a mark (status -> X_WINS/O_WINS, game locked) and for is_full() returning True (status -> DRAW), plus the current_player switch and status_text update on a non-terminal move.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-11",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "REQ-21 (unit tests) is only listed as a requirement id on the Game Core component; no test module, test class or test responsibility is modeled anywhere, so the design gives no home for the required game-logic test suite.",
+      "elements": [
+        "REQ-21",
+        "Game Core"
+      ],
+      "suggestion": "Add a test artifact (e.g. a GameCoreTests module/component) covering move placement, alternation, all win lines, draw, occupied-cell and post-game rejection, and list it in the deployment/components.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Still reported by the AI review of design v5 (first reported for v3).",
+      "reconciliation": "still_open",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-12",
+      "severity": "info",
+      "category": "quality",
+      "message": "Game carries three overlapping state fields: error_message (never set or read — MoveResult already carries the message), winner (duplicates GameStatus X_WINS/O_WINS) and status. Redundant state invites divergence between status_text and winner.",
+      "elements": [
+        "Game.error_message",
+        "Game.winner",
+        "GameStatus",
+        "MoveResult"
+      ],
+      "suggestion": "Drop Game.error_message and Game.winner; derive the winner from GameStatus (or from Board.winning_mark()) and keep the error text solely in MoveResult.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-13",
+      "severity": "info",
+      "category": "consistency",
+      "message": "DD-1's rationale claims the cookie session \"survives page reloads and server restarts of the process\", while the stated assumptions say in-progress games are lost on server restart. The two statements contradict each other.",
+      "elements": [
+        "DD-1",
+        "REQ-15",
+        "REQ-18"
+      ],
+      "suggestion": "Align DD-1 with the assumptions: state that the cookie survives reloads and (with a fixed secret key) process restarts, but that games are lost on cookie expiry or secret-key change.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 3
+    },
+    {
+      "id": "L-14",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "SEQ-2's only successful branch places the mark and calls winning_mark(); it never shows current_player alternating, never calls Board.is_full for the draw, and never shows Game.status/winner being set to X_WINS/O_WINS/DRAW. The dynamic model therefore implements only turn-less mark placement, contradicting Game.play_move's own description.",
+      "elements": [
+        "SEQ-2",
+        "Game.play_move",
+        "REQ-4",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-14"
+      ],
+      "suggestion": "Extend SEQ-2's valid-move branch to show: place_mark → winning_mark (win → set status/winner) else is_full (→ DRAW) else flip current_player, and have the win/draw case skip the alternation, so the sequence matches REQ-4/6–9/14.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-15",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "The UI component says nine cell buttons live inside one form, but GameController.submit_move takes separate row and col form fields. A single form with nine submit buttons cannot post both coordinates unless each button carries them (e.g. name/value), and the design never states how a button press maps to row/col, so keyboard activation of a cell is undefined.",
+      "elements": [
+        "Web UI",
+        "GameController.submit_move",
+        "PageRenderer",
+        "REQ-16",
+        "REQ-19"
+      ],
+      "suggestion": "Specify the markup contract: either one form with nine <button type=submit name=\"cell\" value=\"r-c\"> and a controller that parses the cell value, or nine per-cell forms with hidden row/col inputs, and align submit_move's parameters/REQ-16 wording with it.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-16",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-21 (unit tests, must) is only a tag on the Game Core component; the design models no test module or test cases, so nothing in the model tells the generator to produce the horizontal/vertical/diagonal/draw/occupied/post-game tests the acceptance criteria inspect for.",
+      "elements": [
+        "REQ-21",
+        "Game Core"
+      ],
+      "suggestion": "Add a test artifact to the design (e.g. a tests/component with tests/test_game.py listing the required cases: each win line, draw, occupied-cell, post-game rejection, turn alternation) and attach REQ-21 to it.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-17",
+      "severity": "info",
+      "category": "consistency",
+      "message": "SEQ-3 shows Game.restart() returning the game to the controller, but the class model declares restart() → None; the sequence contradicts the class signature.",
+      "elements": [
+        "SEQ-3",
+        "Game.restart"
+      ],
+      "suggestion": "Change SEQ-3's return step to None (the controller keeps its own reference) or change Game.restart to return self and document it.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-18",
+      "severity": "info",
+      "category": "quality",
+      "message": "Bounds and occupancy are validated twice: Game checks is_within_bounds/is_empty and then calls Board.place_mark, which re-checks and can return False. Two sources of truth for the same rule invite drift between the two error paths.",
+      "elements": [
+        "Game.play_move",
+        "Board.place_mark",
+        "Board.is_empty"
+      ],
+      "suggestion": "Decide one owner of validation — e.g. let Game keep the ordered checks and make Board.place_mark a dumb setter that assumes valid input (or drop place_mark's bool return) — and state it in DD-6.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-19",
+      "severity": "info",
+      "category": "quality",
+      "message": "Game holds both status (GameStatus) and a separate winner field, duplicating information already encoded by X_WINS/O_WINS; two fields can disagree after restart or win detection.",
+      "elements": [
+        "Game",
+        "GameStatus",
+        "winner"
+      ],
+      "suggestion": "Derive the winner from status (or keep only winner + DRAW flag) and remove the redundant attribute.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "uncertain",
+      "status_note": "Not reported again by the AI review of design v5, and not confirmed resolved. Check it yourself, or accept it with a reason.",
+      "reconciliation": "uncertain",
+      "first_design_version": 4
+    },
+    {
+      "id": "L-20",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "The Web UI is described as \"nine cell buttons inside one form\", but GameController.submit_move(row, col) expects two separate form fields. A single HTML form with nine submit buttons cannot supply a distinct row and col per button (a button submits only one name/value pair), so the form-to-controller contract is unspecified and ambiguous.",
+      "elements": [
+        "Web UI",
+        "GameController",
+        "submit_move",
+        "REQ-3",
+        "REQ-19"
+      ],
+      "suggestion": "Either model nine separate per-cell forms each carrying hidden row/col inputs, or change the contract to a single 'cell' field (e.g. value 'r,c') that the controller parses into row/col before calling Game.play_move; state the field names explicitly.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v5.",
+      "reconciliation": "new",
+      "first_design_version": 5
+    },
+    {
+      "id": "L-21",
+      "severity": "info",
+      "category": "quality",
+      "message": "SEQ-2's valid-move branch re-invokes is_within_bounds and is_empty after the occupied-cell branch already performed the same checks, and the nested alt/else chain is hard to follow; the same validation is expressed twice.",
+      "elements": [
+        "SEQ-2",
+        "Game.play_move",
+        "Board.is_empty",
+        "Board.is_within_bounds"
+      ],
+      "suggestion": "Collapse the validation into a single ordered check (bounds, then empty) that either returns the error MoveResult or proceeds to place_mark, and reflect that single flow in the sequence.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v5.",
+      "reconciliation": "new",
+      "first_design_version": 5
+    },
+    {
+      "id": "L-22",
+      "severity": "info",
+      "category": "completeness",
+      "message": "GameController.submit_move is typed to receive row/col as int|None, but the design never specifies how the raw form strings are converted or how non-numeric input is handled; an unguarded int() would raise and return a 500 instead of an inline error.",
+      "elements": [
+        "GameController.submit_move",
+        "REQ-16",
+        "REQ-27"
+      ],
+      "suggestion": "Specify that the controller parses the form values defensively (treating missing or non-numeric values as None) so Game.play_move can return the 'Please choose a cell.' error rather than crashing.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "New in the AI review of design v5.",
+      "reconciliation": "new",
+      "first_design_version": 5
+    }
+  ],
+  "summary": "The design is largely sound and covers the functional requirements well, with a clean pure-Python core and thin Flask layer; the main gaps are the unspecified cell-form-to-controller field contract and the absence of any modeled test artifacts for REQ-21.",
+  "coverage": {
+    "REQ-1": [
+      "UC-2"
+    ],
+    "REQ-2": [
+      "UC-1"
+    ],
+    "REQ-3": [
+      "UC-1"
+    ],
+    "REQ-4": [
+      "UC-1"
+    ],
+    "REQ-5": [
+      "UC-1"
+    ],
+    "REQ-6": [
+      "UC-1"
+    ],
+    "REQ-7": [
+      "UC-1"
+    ],
+    "REQ-8": [
+      "UC-1"
+    ],
+    "REQ-9": [
+      "UC-1"
+    ],
+    "REQ-10": [
+      "UC-1"
+    ],
+    "REQ-11": [
+      "UC-1"
+    ],
+    "REQ-12": [
+      "UC-3"
+    ],
+    "REQ-13": [
+      "UC-2"
+    ],
+    "REQ-14": [
+      "UC-2"
+    ],
+    "REQ-15": [
+      "UC-2"
+    ],
+    "REQ-16": [
+      "UC-1"
+    ],
+    "REQ-17": [
+      "UC-2"
+    ],
+    "REQ-18": [
+      "UC-2"
+    ],
+    "REQ-19": [
+      "UC-2"
+    ],
+    "REQ-20": [
+      "UC-2"
+    ],
+    "REQ-21": [],
+    "REQ-22": [],
+    "REQ-23": [],
+    "REQ-24": [],
+    "REQ-25": [],
+    "REQ-26": [
+      "UC-2"
+    ],
+    "REQ-27": [
+      "UC-1"
+    ]
+  },
+  "unchanged_fixes": {},
+  "ai_design_version": 5,
+  "ai_reviewed_at": 1795947679.026032,
+  "closed": [],
+  "reconciled": {
+    "still_open": 1,
+    "new": 3,
+    "uncertain": 18,
+    "resolved": 0,
+    "superseded": 0
+  }
+}

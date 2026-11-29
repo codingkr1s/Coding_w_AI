@@ -1,15 +1,16 @@
 {
   "spec": {
     "entrypoint": "tic_tac_toe.main:app",
-    "kind": "asgi",
-    "port": 8000,
+    "kind": "wsgi",
+    "port": 5000,
     "health_path": "/health",
     "env_vars": [
-      "TIC_TAC_TOE_STATIC_DIR",
-      "HOST",
+      "SECRET_KEY",
       "PORT"
     ],
-    "env_defaults": [],
+    "env_defaults": [
+      "PORT=5000"
+    ],
     "data_dir": "",
     "smoke_command": ""
   },
@@ -38,6 +39,11 @@
       "detail": "/health"
     },
     {
+      "name": "server matches the application",
+      "status": "passed",
+      "detail": "tic_tac_toe/main.py: `app = create_app()` and create_app() creates a Flask application (WSGI); served with gunicorn"
+    },
+    {
       "name": "Dockerfile is non-root and has a CMD",
       "status": "passed",
       "detail": ""
@@ -48,7 +54,7 @@
     "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
   ],
   "verified": false,
-  "code_version": 3,
+  "code_version": 7,
   "validated": false,
   "validated_at": 0.0,
   "outcome": "",

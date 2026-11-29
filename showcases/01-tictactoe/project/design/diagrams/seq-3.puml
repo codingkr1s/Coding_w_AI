@@ -37,34 +37,33 @@ autonumber
 skinparam responseMessageBelowArrow true
 actor "Player" as P_Player [[#wm:actor:Player]]
 control "GameController" as P_GameController [[#wm:class:GameController]]
-participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "GameSessionRepository" as P_GameSessionRepository [[#wm:class:GameSessionRepository]]
 entity "Game" as P_Game [[#wm:class:Game]]
-P_Player -> P_GameController : restart(session_id)
+entity "Board" as P_Board [[#wm:class:Board]]
+participant "PageRenderer" as P_PageRenderer [[#wm:class:PageRenderer]]
+P_Player -> P_GameController : restart()
 activate P_GameController
-P_GameController -> P_GameController : get_or_create_game(session_id)
-activate P_GameController
-alt no valid session cookie (missing, stale or tampered)
-P_GameController -> P_GameService : new_game()
-activate P_GameService
-P_GameService --> P_GameController : game
-note over P_GameController : store the game under a new opaque session id and set the cookie on the response
-else valid session cookie
-note over P_GameController : reuse the Game stored in sessions[session_id]
-end
-P_GameController --> P_GameController : game
-deactivate P_GameController
-P_GameController -> P_GameService : restart_game(game)
-activate P_GameService
-P_GameService -> P_Game : reset()
+P_GameController -> P_GameSessionRepository : load_game(session_data)
+activate P_GameSessionRepository
+P_GameSessionRepository --> P_GameController : game
+deactivate P_GameSessionRepository
+P_GameController -> P_Game : restart()
 activate P_Game
-P_Game --> P_GameService : None
+P_Game -> P_Board : reset()
+activate P_Board
+P_Board --> P_Game : None
+deactivate P_Board
+note over P_Game : move_count resets to 0
+P_Game --> P_GameController : game
 deactivate P_Game
-P_GameService --> P_GameController : game
-deactivate P_GameService
-P_GameController -> P_Game : status_text()
-activate P_Game
-P_Game --> P_GameController : 'X's turn'
-deactivate P_Game
-P_GameController --> P_Player : HTTP 200 page with nine empty squares
+P_GameController -> P_GameSessionRepository : dump_game(game)
+activate P_GameSessionRepository
+P_GameSessionRepository --> P_GameController : session_data
+deactivate P_GameSessionRepository
+P_GameController -> P_PageRenderer : render_page(game, None)
+activate P_PageRenderer
+P_PageRenderer --> P_GameController : html
+deactivate P_PageRenderer
+P_GameController --> P_Player : html
 deactivate P_GameController
 @enduml

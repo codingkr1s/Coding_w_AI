@@ -1,0 +1,51 @@
+{
+  "id": "0b6b3de9",
+  "kind": "test_fix",
+  "summary": "Make the game increment its stored move counter exactly once for every accepted move, independent of which player moved or whether that move ends the game, and expose that same value through `get_move_count()` and session serialization. No deterministic edit is proposed because the affected implementation source was not included in the evidence.",
+  "explanation": "The failing assertion in `tests/test_ch_3.py::test_move_counter_unchanged_after_game_over` shows that after a legal nine-move draw the rendered move counter is 4, not 9. REQ-28 criterion 3 is explicit: when the game has ended with the counter at 9, a further move must leave it at 9. The test matches that criterion, so the defect is in the counter accounting rather than in the test. The same rendered counter and session path are used by the other REQ-28 counter tests, which are also failing. No source implementation excerpt for the counter logic was provided, so the required source change cannot be expressed as a deterministic exact-text edit in this response.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795949737.4074306,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/test_ch_3.py::test_move_counter_unchanged_after_game_over"
+  ],
+  "code_version": 9,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/test_ch_3.py::test_move_counter_unchanged_after_game_over",
+        "tests/test_ch_3.py::test_move_counter_increments_after_valid_move",
+        "tests/test_ch_3.py::test_move_counter_displays_five_after_five_moves",
+        "tests/test_ch_3.py::test_move_counter_unchanged_after_occupied_cell",
+        "tests/test_ch_3.py::test_restart_resets_move_counter_after_finished_game",
+        "tests/test_ch_3.py::test_restart_resets_move_counter_and_status"
+      ],
+      "expected": "The move counter should read 9 after the nine accepted draw moves, and should still read 9 after the post-game rejected move. The related REQ-28 tests expect the counter to track the total accepted moves.",
+      "actual": "After the nine-move draw, `extract_move_count(page)` returned 4; the assertion failed with `assert 4 == 9`.",
+      "requirement_says": "REQ-28 requires the counter to increment by one after each accepted move, remain unchanged after rejected moves, and specifically remain 9 after a game that ended with the counter at 9.",
+      "reasoning": "The sequence in `tests/test_ch_3.py::test_move_counter_unchanged_after_game_over` is a legal nine-move draw, so every move should have been accepted and REQ-28 criterion 3 explicitly requires the counter to be 9 once the game ends. The application rendered 4 instead, so the implementation is not counting each accepted move exactly once. The other failing tests are all in the same REQ-28 move-counter surface and point to the same accounting defect, though only this traceback shows the concrete value. The implementation excerpt for `Game.play_move`/`get_move_count` was not included, so no exact source edit can be quoted deterministically.",
+      "confidence": "medium"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "c19d5c84",
+  "strategy": "narrower",
+  "rejected_reason": "No applicable change: code_defect",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

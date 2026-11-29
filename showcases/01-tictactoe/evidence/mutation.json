@@ -1,0 +1,367 @@
+{
+ "ran_at": 1795948951.3710058,
+ "code_version": 7,
+ "fingerprint": {
+  "README.md": "sha:df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
+  "requirements.txt": "sha:660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
+  "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+  "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+  "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+  "tests/integration/test_app.py": "ast:a0c214d63ec9f8f84dc8bb8064c051d887106e353b0a12105b227767fb5816d9",
+  "tests/integration/test_routes.py": "ast:b342f2759727b981408eea9d627d7770e1fd3e43188299f7a11a13e2d27e69c4",
+  "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+  "tests/unit/test_board.py": "ast:aceb4f1856d9cd6190cfd5223285c00b22e41ed45d352c8aa8c8495d8d273559",
+  "tests/unit/test_game.py": "ast:954561d638163e6deefad73d568d686b1c0414fb1e3a7f7e5be1d398c38762d5",
+  "tests/unit/test_repository.py": "ast:edb4ae3e0378f33abf2ae55e4f2ff9b39ddd63c22d7f6a33729dae93d5f0f486",
+  "tic_tac_toe/__init__.py": "ast:0328623168fea16449a240602f38b8a04ae49893e83eaa2be5761d23b757fc5b",
+  "tic_tac_toe/controllers.py": "ast:07ed2e5d1b11f7c7b91e0296f48fa22d22853f940c73d6638e34efc43304b25c",
+  "tic_tac_toe/main.py": "ast:a7ef1aed1e98f644ff98714c1694298c7f59a33a4649bbe7883d9bc7bdb4bde5",
+  "tic_tac_toe/models.py": "ast:d449aff22a7ae632b3cea796bc94692d917fe6da0c97a8b910620706a59b3a02",
+  "tic_tac_toe/repositories.py": "ast:8cf4e488f7b5328491b631f5e432b8f32485c19678fa7f1dd9719086f8bfb6b8",
+  "tic_tac_toe/services.py": "ast:7603d1e16aa405553f3760bbd2d45fe39b3594977c74105fdc25965464d00818"
+ },
+ "raw": {
+  ".dockerignore": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+  "Dockerfile": "486be9a33da51910a41d1b4d197219a21eaf42cb387d3c0d0d2cdcc376cd0aec",
+  "README.md": "df4716df686178e66801cdab7014b0c594478247320aee9b4db6bc0a8109a503",
+  "docker-compose.yml": "850129047b18bd478c458b05a0843a9ccceb1e82b7e99683df6d7e0765d94134",
+  "requirements.txt": "660b04390460743484ff8d65a530110a74f9d7be3b3077af4413dc5f11f2864a",
+  "run.ps1": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+  "run.sh": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+  "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+  "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/integration/test_app.py": "c8e7cd5dc2c1a378a733b2bcfa221187d7f8d352b7d20c61a99ad1840cd03787",
+  "tests/integration/test_routes.py": "1cee1bc6616caef5b0edae90da8222f88933a309dbbf992ac2093f88e58e82ac",
+  "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/unit/test_board.py": "0f137d8d201ec8cbec85f0db735030ce65512685a9f44a6d62794b6627c622e2",
+  "tests/unit/test_game.py": "7a23077cb1fdab9ca04c0f4dd03905cf595f991edae44d4e7a271bbdae113724",
+  "tests/unit/test_repository.py": "2a0a637acd6ae3ff112fd04d942f7c538be25525e2e277db3996cbf170853f60",
+  "tic_tac_toe/__init__.py": "a9e8b8ce5452b0bbf3866e510541bd38bbb1f9fa62ff249668fa0968115a71f4",
+  "tic_tac_toe/controllers.py": "6e3dcb0721a5a5a7c00c76beb163dcc0e4cd4514e09ff583341967e04a97166f",
+  "tic_tac_toe/main.py": "504e7a0b0d157274defc9d553a0e6b081af3c9fdb4ea33549343ace62fffb7f1",
+  "tic_tac_toe/models.py": "8340f6fe4d3a6ce8657d0012b66990e56b98b4914b55ad739cddce9fa03e6e70",
+  "tic_tac_toe/repositories.py": "7d146525acc0293862c12c038a0723047efdaeb66a5927b8b04bf8ed10136cad",
+  "tic_tac_toe/services.py": "bb183ff0ebad25163863714d5176a3c9a1c3d00fb301980135421d4dc4f4cb92"
+ },
+ "runner": "docker",
+ "candidates": 152,
+ "mutants": [
+  {
+   "id": "M1",
+   "file": "tic_tac_toe/controllers.py",
+   "line": 55,
+   "operator": "comparison",
+   "original": "value is None",
+   "mutated": "value is not None",
+   "outcome": "killed",
+   "evidence": "test_failure",
+   "exit_code": 1,
+   "tests_run": 13,
+   "killed_by": [
+    "tests/integration/test_routes.py::test_first_move_places_x"
+   ],
+   "requirement_ids": [
+    "REQ-2"
+   ],
+   "seconds": 4.59,
+   "detail": "Detected: an assertion failed (tests/integration/test_routes.py::test_first_move_places_x).",
+   "function": "GameController.parse_coordinate",
+   "affects": [
+    "REQ-16",
+    "REQ-27"
+   ],
+   "hint": "",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M2",
+   "file": "tic_tac_toe/models.py",
+   "line": 90,
+   "operator": "comparison",
+   "original": "self._cells[self._index(row, col)] is None",
+   "mutated": "self._cells[self._index(row, col)] is not None",
+   "outcome": "killed",
+   "evidence": "test_failure",
+   "exit_code": 1,
+   "tests_run": 7,
+   "killed_by": [
+    "tests/integration/test_app.py::test_unit_suite_passes"
+   ],
+   "requirement_ids": [
+    "REQ-21"
+   ],
+   "seconds": 4.61,
+   "detail": "Detected: an assertion failed (tests/integration/test_app.py::test_unit_suite_passes).",
+   "function": "Board.is_empty",
+   "affects": [
+    "REQ-27",
+    "REQ-5"
+   ],
+   "hint": "",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M3",
+   "file": "tic_tac_toe/repositories.py",
+   "line": 94,
+   "operator": "raise -> pass",
+   "original": "raise ValueError('The board does not expose a list of cells.')",
+   "mutated": "pass",
+   "outcome": "survived",
+   "evidence": "tests_passed",
+   "exit_code": 0,
+   "tests_run": 77,
+   "killed_by": [],
+   "requirement_ids": [],
+   "seconds": 5.83,
+   "detail": "All 77 tests that ran still pass with this defect.",
+   "function": "_cells_of",
+   "affects": [],
+   "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M4",
+   "file": "tic_tac_toe/services.py",
+   "line": 200,
+   "operator": "raise -> pass",
+   "original": "raise ValueError('A Game instance is required to render the page.')",
+   "mutated": "pass",
+   "outcome": "survived",
+   "evidence": "tests_passed",
+   "exit_code": 0,
+   "tests_run": 77,
+   "killed_by": [],
+   "requirement_ids": [],
+   "seconds": 6.33,
+   "detail": "All 77 tests that ran still pass with this defect.",
+   "function": "PageRenderer.render_page",
+   "affects": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-17",
+    "REQ-19",
+    "REQ-20",
+    "REQ-26",
+    "REQ-5"
+   ],
+   "hint": "no test imports this module, so the change is probably never executed under test",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M5",
+   "file": "tic_tac_toe/controllers.py",
+   "line": 58,
+   "operator": "drop not",
+   "original": "not stripped",
+   "mutated": "stripped",
+   "outcome": "killed",
+   "evidence": "test_failure",
+   "exit_code": 1,
+   "tests_run": 13,
+   "killed_by": [
+    "tests/integration/test_routes.py::test_first_move_places_x"
+   ],
+   "requirement_ids": [
+    "REQ-2"
+   ],
+   "seconds": 4.78,
+   "detail": "Detected: an assertion failed (tests/integration/test_routes.py::test_first_move_places_x).",
+   "function": "GameController.parse_coordinate",
+   "affects": [
+    "REQ-16",
+    "REQ-27"
+   ],
+   "hint": "",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M6",
+   "file": "tic_tac_toe/models.py",
+   "line": 127,
+   "operator": "comparison",
+   "original": "first is not None",
+   "mutated": "first is None",
+   "outcome": "killed",
+   "evidence": "test_failure",
+   "exit_code": 1,
+   "tests_run": 7,
+   "killed_by": [
+    "tests/integration/test_app.py::test_unit_suite_passes"
+   ],
+   "requirement_ids": [
+    "REQ-21"
+   ],
+   "seconds": 4.56,
+   "detail": "Detected: an assertion failed (tests/integration/test_app.py::test_unit_suite_passes).",
+   "function": "Board.winning_mark",
+   "affects": [
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ],
+   "hint": "",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M7",
+   "file": "tic_tac_toe/repositories.py",
+   "line": 96,
+   "operator": "raise -> pass",
+   "original": "raise ValueError('The board must contain exactly nine cells.')",
+   "mutated": "pass",
+   "outcome": "survived",
+   "evidence": "tests_passed",
+   "exit_code": 0,
+   "tests_run": 77,
+   "killed_by": [],
+   "requirement_ids": [],
+   "seconds": 5.28,
+   "detail": "All 77 tests that ran still pass with this defect.",
+   "function": "_cells_of",
+   "affects": [],
+   "hint": "the module is used by the tests, but no test asserts the behaviour changed here",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M8",
+   "file": "tic_tac_toe/services.py",
+   "line": 202,
+   "operator": "raise -> pass",
+   "original": "raise TypeError('error_message must be a string or None.')",
+   "mutated": "pass",
+   "outcome": "survived",
+   "evidence": "tests_passed",
+   "exit_code": 0,
+   "tests_run": 77,
+   "killed_by": [],
+   "requirement_ids": [],
+   "seconds": 5.11,
+   "detail": "All 77 tests that ran still pass with this defect.",
+   "function": "PageRenderer.render_page",
+   "affects": [
+    "REQ-1",
+    "REQ-10",
+    "REQ-11",
+    "REQ-13",
+    "REQ-14",
+    "REQ-17",
+    "REQ-19",
+    "REQ-20",
+    "REQ-26",
+    "REQ-5"
+   ],
+   "hint": "no test imports this module, so the change is probably never executed under test",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M9",
+   "file": "tic_tac_toe/controllers.py",
+   "line": 33,
+   "operator": "return None",
+   "original": "return self._renderer.render_page(game, None)",
+   "mutated": "return None",
+   "outcome": "killed",
+   "evidence": "test_failure",
+   "exit_code": 1,
+   "tests_run": 1,
+   "killed_by": [
+    "tests/integration/test_app.py::test_p95_response_time_under_200ms"
+   ],
+   "requirement_ids": [
+    "REQ-23"
+   ],
+   "seconds": 2.3,
+   "detail": "Detected: a test failed (tests/integration/test_app.py::test_p95_response_time_under_200ms).",
+   "function": "GameController.index",
+   "affects": [
+    "REQ-1",
+    "REQ-15",
+    "REQ-17",
+    "REQ-18",
+    "REQ-26"
+   ],
+   "hint": "",
+   "verdict": "",
+   "verdict_reason": ""
+  },
+  {
+   "id": "M10",
+   "file": "tic_tac_toe/models.py",
+   "line": 127,
+   "operator": "comparison",
+   "original": "mark == first",
+   "mutated": "mark != first",
+   "outcome": "killed",
+   "evidence": "test_failure",
+   "exit_code": 1,
+   "tests_run": 7,
+   "killed_by": [
+    "tests/integration/test_app.py::test_unit_suite_passes"
+   ],
+   "requirement_ids": [
+    "REQ-21"
+   ],
+   "seconds": 3.89,
+   "detail": "Detected: an assertion failed (tests/integration/test_app.py::test_unit_suite_passes).",
+   "function": "Board.winning_mark",
+   "affects": [
+    "REQ-6",
+    "REQ-7",
+    "REQ-8"
+   ],
+   "hint": "",
+   "verdict": "",
+   "verdict_reason": ""
+  }
+ ],
+ "limit": 10,
+ "sampled": 10,
+ "complete": true,
+ "interrupted": "",
+ "timeout_s": 60.0,
+ "error": "",
+ "note": "Bounded mutation testing: a small sample of realistic defects. The score counts only mutants a test actually detected, out of those with a clear result; timeouts, errors and inconclusive runs are shown separately and never count as detected. A sample is not a proof of correctness, and a survivor can be an equivalent mutant.",
+ "killed": 6,
+ "survived": 4,
+ "equivalent": 0,
+ "timeouts": 0,
+ "errors": 0,
+ "inconclusive": 0,
+ "invalid": 0,
+ "unresolved": 0,
+ "evaluated": 10,
+ "attempted": 10,
+ "score": 0.6,
+ "formula": "killed / (killed + survived); equivalent survivors, timeouts, errors, inconclusive and invalid mutants are excluded",
+ "headline": "6 of 10 attempted mutants were detected by a failing test, 4 survived. Score 60% of 10 evaluated.",
+ "current": false,
+ "currency": {
+  "state": "stale",
+  "evidence_version": 7,
+  "current_version": 10,
+  "reason": "The mutation run was on code v7; since then 5 file(s) it depends on changed (tests/test_ch_3.py, tic_tac_toe/controllers.py, tic_tac_toe/models.py, tic_tac_toe/repositories.py\u00e2\u20ac\u00a6). Re-run it.",
+  "changed": [
+   "tests/test_ch_3.py",
+   "tic_tac_toe/controllers.py",
+   "tic_tac_toe/models.py",
+   "tic_tac_toe/repositories.py",
+   "tic_tac_toe/services.py"
+  ],
+  "ignored": [],
+  "comment_only": [],
+  "valid": false
+ }
+}

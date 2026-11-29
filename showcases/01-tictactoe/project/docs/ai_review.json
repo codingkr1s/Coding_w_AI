@@ -1,0 +1,46 @@
+{
+  "status": "issues",
+  "requirements_version": 3,
+  "ts": 1795947221.0344841,
+  "summary": "The requirements are mostly complete and testable, but one requirement contradicts a clarifying answer about tab/session isolation, and move validation for out-of-range coordinates is unspecified.",
+  "error": "",
+  "issues": [
+    {
+      "kind": "contradiction",
+      "severity": "high",
+      "title": "Tab isolation conflicts with Q4 answer",
+      "explanation": "REQ-15 states that two tabs sharing one cookie are the same game, but the answer to Q4 says each tab gets its own independent game. Both cannot be true and they change how session state is built.",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "fix": [],
+      "id": "I1",
+      "status": "dismissed"
+    },
+    {
+      "kind": "gap",
+      "severity": "low",
+      "title": "No handling for out-of-range coordinates",
+      "explanation": "The description says every move is validated, but no requirement covers a submitted cell outside the 3×3 board (for example row 4). Such a request has no defined behaviour.",
+      "requirement_ids": [],
+      "fix": [
+        {
+          "id": "REQ-NEW",
+          "title": "Reject out-of-range cell",
+          "statement": "The system shall reject a move whose cell coordinates fall outside the 3×3 board, leaving the board and the active player unchanged.",
+          "type": "functional",
+          "priority": "should",
+          "acceptance_criteria": [
+            "Given it is X's turn, when a request submits row 4 column 1, then the board is unchanged and the status line still reads \"X's turn\".",
+            "Given an out-of-range move, when it is processed, then the page shows an inline error message."
+          ],
+          "source": [
+            "description"
+          ]
+        }
+      ],
+      "id": "I2",
+      "status": "accepted"
+    }
+  ]
+}

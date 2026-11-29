@@ -1,11 +1,11 @@
 {
- "verified": "tic-tac-toe",
- "files": 76,
- "exported_at": "2026-11-29T10:55:44",
- "wingman_commit": "8c917ed",
+ "verified": "showcase-tictactoe-final",
+ "files": 172,
+ "exported_at": "2026-11-29T12:04:49",
+ "wingman_commit": "5253013",
  "wingman_sees": {
-  "id": "tic-tac-toe",
-  "name": "Tic Tac Toe",
+  "id": "showcase-tictactoe-final",
+  "name": "showcase-tictactoe-final",
   "listed_by_wingman": true,
   "phases": {
    "requirements": "approved",
@@ -14,39 +14,43 @@
    "code": "approved",
    "tests": "approved",
    "deploy": "approved",
-   "maintenance": "active"
+   "maintenance": "approved"
   },
-  "requirements": 18,
-  "uml_classes": 3,
+  "requirements": 30,
+  "uml_classes": 7,
   "diagrams": 14,
-  "code_files": 12,
-  "test_files": 7,
+  "code_files": 13,
+  "test_files": 10,
   "files_in_manifest_missing_on_disk": [],
   "maintenance_changes": {
-   "CH-1": "rejected"
+   "CH-1": "completed",
+   "CH-2": "rejected",
+   "CH-3": "verification_failed",
+   "CH-4": "completed"
   },
   "history_versions": {
    "clarifications": 4,
-   "code": 3,
-   "deploy": 3,
-   "design": 3,
-   "drift": 4,
-   "preflight": 3,
-   "requirements": 1,
-   "review": 3,
-   "testrun": 1
+   "code": 10,
+   "deploy": 5,
+   "design": 8,
+   "drift": 18,
+   "mutation": 2,
+   "preflight": 14,
+   "proposal": 23,
+   "requirements": 5,
+   "review": 8,
+   "testrun": 13
   },
-  "chat_messages": 32
+  "chat_messages": 85
  },
  "import_test": {
   "date": "2026-11-29",
-  "wingman_commit": "8c917ed",
   "steps": [
    "showcase.py import into an empty workspace",
    "Wingman (mock LLM mode) lists the project",
-   "GET requirements, design (7 UML views), code, tests, deploy, changes, history, trace, chat: all HTTP 200",
-   "POST tests/run: 58 passed, 0 failed (Docker sandbox)",
-   "Run & Preview: the app starts and serves the board (9 squares)"
+   "GET requirements, design, code, tests, deploy, changes, history (110 versions), trace, chat, verification: all HTTP 200",
+   "POST tests/run: 86 passed, 0 failed (Docker sandbox)",
+   "Run & Preview: the page shows 'Move count: 0'; after one move 'Move count: 1' and \"O's turn\""
   ],
   "llm_calls_during_test": 0
  }

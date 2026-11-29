@@ -1,298 +1,110 @@
 {
   "findings": [
     {
-      "id": "L-1",
+      "id": "R-1",
       "severity": "warning",
-      "category": "consistency",
-      "message": "SEQ-2 never sets game.status/winner after a win or draw and calls switch_player unconditionally; the win result from winning_mark() is ignored and is_full() is hard-coded to False, so following the sequence would leave status_text showing \"O's turn\" instead of \"X wins\"/\"Draw\".",
+      "category": "coverage",
+      "message": "REQ-22 (Route tests) is not addressed by any design element or decision.",
       "elements": [
-        "SEQ-2",
-        "GameService.apply_move",
-        "Game.status",
-        "Game.winner",
-        "REQ-8",
-        "REQ-9"
+        "REQ-22"
       ],
-      "suggestion": "Add explicit steps that set game.status/winner from winning_mark()/is_full() (with a draw branch), and only call switch_player() when the game is still in progress.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "uncertain",
-      "status_note": "Not reported again by the AI review of design v2, and not confirmed resolved. Check it yourself, or accept it with a reason.",
-      "reconciliation": "uncertain",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-2",
-      "severity": "warning",
-      "category": "consistency",
-      "message": "DD-2 says the session store is a module-level dict, but the class model makes `sessions` a private instance attribute of GameController. If the controller is instantiated per request (the normal FastAPI pattern), every request would get an empty store and REQ-11 would fail.",
-      "elements": [
-        "GameController.sessions",
-        "DD-2",
-        "REQ-11"
-      ],
-      "suggestion": "Make the store explicitly module-level (or a single app-lifetime object injected into the controller) and align the class attribute description with DD-2.",
-      "source": "llm",
-      "rule": "",
+      "suggestion": "Reference it from the component or design decision that satisfies it.",
+      "source": "rule",
+      "rule": "unaddressed-requirement",
       "subject": "",
       "status": "open",
-      "status_note": "Still reported by the AI review of design v2 (first reported for v2).",
-      "reconciliation": "still_open",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-3",
-      "severity": "warning",
-      "category": "completeness",
-      "message": "The controller handlers return plain str, but the session cookie must be set on the response (Set-Cookie); no method signature or step models this, so REQ-11/REQ-12 cookie handling is unimplemented.",
-      "elements": [
-        "GameController.show_game",
-        "GameController.get_or_create_game",
-        "REQ-11",
-        "REQ-12"
-      ],
-      "suggestion": "Have handlers return a Response (or accept an injected Response) and set the opaque session cookie; show this in SEQ-1.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "uncertain",
-      "status_note": "Not reported again by the AI review of design v2, and not confirmed resolved. Check it yourself, or accept it with a reason.",
-      "reconciliation": "uncertain",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-4",
-      "severity": "warning",
-      "category": "consistency",
-      "message": "WebFrontend (Jinja2 templates + self-hosted CSS) is placed in the Player Browser deployment node, but templates and CSS are rendered/served by the backend; the browser only holds the cookie and displays HTML.",
-      "elements": [
-        "WebFrontend",
-        "Player Browser",
-        "Game Container"
-      ],
-      "suggestion": "Move WebFrontend into the Game Container node and leave the browser node holding only the cookie/rendered page.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "uncertain",
-      "status_note": "Not reported again by the AI review of design v2, and not confirmed resolved. Check it yourself, or accept it with a reason.",
-      "reconciliation": "uncertain",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-5",
-      "severity": "info",
-      "category": "consistency",
-      "message": "apply_move lists 'occupied' before 'game already over', so a move to an occupied square after the game ends would return \"That square is taken\" rather than the game-over notice REQ-6 requires for any post-end move.",
-      "elements": [
-        "GameService.apply_move",
-        "REQ-6"
-      ],
-      "suggestion": "Check game-over status first, before the occupied-square check.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "uncertain",
-      "status_note": "Not reported again by the AI review of design v2, and not confirmed resolved. Check it yourself, or accept it with a reason.",
-      "reconciliation": "uncertain",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-7",
-      "severity": "warning",
-      "category": "consistency",
-      "message": "Deployment puts the WebFrontend component (Jinja2 templates + CSS) in the Player Browser, but Jinja2 templates are rendered server-side inside the container; the browser only receives HTML and the stylesheet.",
-      "elements": [
-        "WebFrontend",
-        "Player Browser",
-        "Game Container",
-        "GameBackend"
-      ],
-      "suggestion": "Either move WebFrontend into the Game Container and let the browser hold only the rendered page + cookie, or redefine WebFrontend as the rendered HTML/CSS view and keep the templates in GameBackend.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "open",
-      "status_note": "New in the AI review of design v2.",
-      "reconciliation": "new",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-8",
-      "severity": "warning",
-      "category": "completeness",
-      "message": "Game.play_move is described as setting status via winning_mark() and is_full() without stating precedence. The ninth move can complete a winning line, so a full board with a winner must report a win, not a draw (REQ-8 vs REQ-9).",
-      "elements": [
-        "Game.play_move",
-        "Game.winning_mark",
-        "Game.is_full",
-        "REQ-8",
-        "REQ-9"
-      ],
-      "suggestion": "State explicitly that winning_mark() is checked first and is_full() only yields a draw when winning_mark() is None, and add a unit-test case for a win on the ninth move.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "open",
-      "status_note": "New in the AI review of design v2.",
-      "reconciliation": "new",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-9",
-      "severity": "warning",
-      "category": "completeness",
-      "message": "play_move lists its rejections as \"outside 1..9, occupied, or finished game\", implying the game-over check comes last. REQ-6 requires *any* move after the game ends to return the game-over notice, so a click on an occupied square after a win would wrongly show \"That square is taken\".",
-      "elements": [
-        "Game.play_move",
-        "REQ-6",
-        "REQ-5"
-      ],
-      "suggestion": "Check game-over state before range/occupancy checks and document that order in play_move and SEQ-2.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "open",
-      "status_note": "New in the AI review of design v2.",
-      "reconciliation": "new",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-10",
-      "severity": "info",
-      "category": "quality",
-      "message": "The \"Invalid move\" notice is produced in two places: GameService.apply_move (missing/non-numeric) and Game.play_move (out of range). The same user-facing string lives in two classes, which can drift and blurs the REQ-16 no-duplication goal.",
-      "elements": [
-        "GameService.apply_move",
-        "Game.play_move",
-        "REQ-7",
-        "REQ-16"
-      ],
-      "suggestion": "Define the notice strings once (module-level constants) and have both classes reference them, or let GameService pass the raw value through and keep all validation messages in Game.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "open",
-      "status_note": "New in the AI review of design v2.",
-      "reconciliation": "new",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-11",
-      "severity": "info",
-      "category": "consistency",
-      "message": "In SEQ-2 the rejection branches return HTTP 400 to the Player, but the flow after the inner `end` continues to status_text() and a final HTTP 200 return, so the diagram reads as if a rejected move also renders a 200 page.",
-      "elements": [
-        "SEQ-2"
-      ],
-      "suggestion": "Close the rejection branches with their own `end`/return so the 400 path and the 200 path are mutually exclusive in the diagram.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "open",
-      "status_note": "New in the AI review of design v2.",
-      "reconciliation": "new",
-      "first_design_version": 2
-    },
-    {
-      "id": "L-6",
-      "severity": "warning",
-      "category": "consistency",
-      "message": "SEQ-2 and SEQ-3 call GameService.apply_move(game, …) / restart_game(game) without ever obtaining `game`: only show_game (SEQ-1) calls get_or_create_game. A POST arriving with no cookie or a stale cookie (e.g. after a server restart, since the store is in-memory) has no defined behaviour, though REQ-12 says a request without a valid session must get a fresh game.",
-      "elements": [
-        "SEQ-2",
-        "SEQ-3",
-        "GameController.submit_move",
-        "GameController.restart",
-        "GameController.get_or_create_game",
-        "REQ-12",
-        "REQ-11"
-      ],
-      "suggestion": "Have submit_move and restart call get_or_create_game(session_id) first (and set the cookie on the response when a new game is created), and show that step at the start of SEQ-2 and SEQ-3.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "revised",
-      "status_note": "The Architect revised the design for this (design v3). Not re-checked: that needs a new AI review.",
-      "reconciliation": "new",
-      "first_design_version": 2
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
     }
   ],
-  "summary": "All rule-based checks passed.",
+  "summary": "Rule-based checks: 0 error(s), 1 warning(s).",
   "coverage": {
     "REQ-1": [
-      "UC-1"
+      "UC-2"
     ],
     "REQ-2": [
       "UC-1"
     ],
     "REQ-3": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-4": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-5": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-6": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-7": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-8": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-9": [
-      "UC-2"
+      "UC-1"
     ],
     "REQ-10": [
-      "UC-3"
+      "UC-1"
     ],
     "REQ-11": [
-      "UC-2",
-      "UC-3"
+      "UC-1"
     ],
     "REQ-12": [
-      "UC-1",
-      "UC-2",
       "UC-3"
     ],
     "REQ-13": [
-      "UC-1"
+      "UC-2"
     ],
     "REQ-14": [
+      "UC-2"
+    ],
+    "REQ-15": [
+      "UC-2"
+    ],
+    "REQ-16": [
       "UC-1"
     ],
-    "REQ-15": [],
-    "REQ-16": [],
-    "REQ-17": [],
-    "REQ-18": []
+    "REQ-17": [
+      "UC-2"
+    ],
+    "REQ-18": [
+      "UC-2"
+    ],
+    "REQ-19": [
+      "UC-2"
+    ],
+    "REQ-20": [
+      "UC-2"
+    ],
+    "REQ-21": [],
+    "REQ-22": [],
+    "REQ-23": [],
+    "REQ-24": [],
+    "REQ-25": [],
+    "REQ-26": [
+      "UC-2"
+    ],
+    "REQ-27": [
+      "UC-1"
+    ],
+    "REQ-28": [
+      "UC-1"
+    ],
+    "REQ-29": [
+      "UC-2"
+    ],
+    "REQ-30": [
+      "UC-2",
+      "UC-3"
+    ]
   },
   "unchanged_fixes": {},
-  "ai_design_version": 2,
-  "ai_reviewed_at": 1795787275.167417,
-  "closed": [
-    {
-      "id": "L-6",
-      "severity": "info",
-      "category": "quality",
-      "message": "Game carries both a status field (in_progress/x_wins/o_wins/draw) and a separate winner field, which duplicate the same information and can drift out of sync.",
-      "elements": [
-        "Game.status",
-        "Game.winner"
-      ],
-      "suggestion": "Derive the winner from status (or drop winner) so there is a single source of truth.",
-      "source": "llm",
-      "rule": "",
-      "subject": "",
-      "status": "open",
-      "status_note": "Superseded: Game.status, Game.winner no longer exist in design v2.",
-      "reconciliation": "superseded",
-      "first_design_version": 2
-    }
-  ],
+  "ai_design_version": 6,
+  "ai_reviewed_at": 1795947798.2924345,
+  "closed": [],
   "reconciled": {}
 }

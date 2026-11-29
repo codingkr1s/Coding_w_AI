@@ -1,93 +1,110 @@
 {
   "rounds": [
     {
-      "understanding": "A minimal two-player, same-device Tic-Tac-Toe web game in Python with a 3×3 board, alternating X/O turns, win/draw detection, invalid-move prevention, and a restart button — no database, accounts, AI, networking, or statistics. The emphasis is on a very small codebase (1–3 classes), a clean browser UI, and easy testing, deployment, and future modification.",
+      "understanding": "A two-player, same-device Tic-Tac-Toe game served by a Python backend with a browser UI: 3×3 board, alternating X/O, invalid-move prevention, win/draw detection, restart, and a clear display of whose turn it is or the result. No accounts, DB, AI, or move counter; architecture should stay minimal and testable.",
       "questions": [
         {
           "id": "Q1",
           "question": "How should the browser interface talk to the Python backend?",
-          "why": "This decides whether the deliverable is a templated web app or a JSON API plus client-side logic, which changes the class structure and the tests.",
+          "why": "Choosing server-rendered pages with form posts versus a JSON REST API plus JavaScript determines the whole app structure, routes, and test strategy.",
           "options": [
-            "Server-rendered HTML with form POSTs (minimal/no JS)",
-            "REST API (JSON) + a small JS frontend calling it",
-            "Single-page app where all game logic runs in the browser"
+            "Server-rendered HTML with form POSTs and full page reloads",
+            "JSON REST API + small vanilla-JS frontend (fetch)",
+            "Server-rendered HTML with progressive enhancement (JS optional)"
           ],
-          "default": "Server-rendered HTML with form POSTs and a tiny bit of optional JS"
+          "default": "Server-rendered HTML with form POSTs and full page reloads"
         },
         {
           "id": "Q2",
-          "question": "Where should the current board state live between moves?",
-          "why": "Determines whether the app needs session handling, a game store, or no server state at all, and affects how testable the endpoints are.",
+          "question": "Where should the game state live between moves?",
+          "why": "Server-side session state versus client-side state changes whether the backend needs sessions/cookies and how the game logic is tested.",
           "options": [
-            "Server-side session cookie holding the board",
-            "Client-side state sent with each request (hidden fields / JS)",
-            "In-memory dict keyed by a game id in the URL"
+            "Server-side session (cookie-based), backend is authoritative",
+            "Client-side JS state; backend only serves static files",
+            "Server-side in-memory store keyed by a game id in the URL"
           ],
-          "default": "Server-side session (signed cookie) holding the board"
+          "default": "Server-side session (cookie-based), backend is authoritative"
         },
         {
           "id": "Q3",
-          "question": "What exactly should the restart button reset?",
-          "why": "Affects the game-state model and the acceptance criteria for restart.",
+          "question": "What exactly should the restart function do?",
+          "why": "Whether restart clears only the board or also resets turn order and scores affects the state model and UI.",
           "options": [
-            "X always moves first; board and status fully cleared",
-            "Alternate the starting player each game",
-            "Let the players choose who starts on restart"
+            "Clear the board; X always moves first",
+            "Clear the board; the loser of the previous game starts",
+            "Clear the board and alternate the starting player each game"
           ],
-          "default": "X always moves first; restart clears the board and any status message"
+          "default": "Clear the board; X always moves first"
         },
         {
           "id": "Q4",
-          "question": "What level of automated testing do you expect?",
-          "why": "Sets the test suite scope and whether the web layer must be structured for testability (e.g. Flask test client).",
+          "question": "How should simultaneous users or multiple browser tabs be handled?",
+          "why": "If each tab must be an independent game, state must be per-session rather than a single global game object.",
           "options": [
-            "Unit tests for the game logic only",
-            "Unit tests plus HTTP tests of the main routes",
-            "Also browser/end-to-end tests"
+            "Each browser session/tab gets its own independent game",
+            "One shared game for the whole server (single-user demo)",
+            "Not a concern; assume one user at a time"
           ],
-          "default": "Unit tests for game logic plus a few HTTP-level tests of the main routes"
+          "default": "Each browser session/tab gets its own independent game"
         },
         {
           "id": "Q5",
-          "question": "Should the page be fully self-contained (no external CDN/fonts), so it works offline in Docker?",
-          "why": "External assets affect Docker/offline behavior and the 'modern look' requirement.",
+          "question": "What level of automated testing is expected in the initial delivery?",
+          "why": "Test scope affects project layout and whether game logic must be isolated from the web layer.",
           "options": [
-            "Self-contained, local CSS only, no external requests",
-            "External CDN allowed (fonts, CSS framework)",
-            "Plain unstyled HTML is fine"
+            "Unit tests for game logic only (win/draw/invalid moves)",
+            "Unit tests for game logic plus API/route tests",
+            "No automated tests initially"
           ],
-          "default": "Fully self-contained: local CSS only, no external CDN or network calls"
+          "default": "Unit tests for game logic only (win/draw/invalid moves)"
+        },
+        {
+          "id": "Q6",
+          "question": "How polished should the browser UI be?",
+          "why": "The styling and accessibility bar influences how much frontend work is in scope beyond functional correctness.",
+          "options": [
+            "Minimal functional HTML/CSS, no accessibility extras",
+            "Clean styled board with basic accessibility (keyboard, labels)",
+            "Fully responsive, polished design"
+          ],
+          "default": "Clean styled board with basic accessibility (keyboard, labels)"
         }
       ],
       "answers": [
         {
           "question_id": "Q1",
           "question": "How should the browser interface talk to the Python backend?",
-          "answer": "Server-rendered HTML with form POSTs (minimal/no JS)",
+          "answer": "Server-rendered HTML with form POSTs and full page reloads",
           "used_default": false
         },
         {
           "question_id": "Q2",
-          "question": "Where should the current board state live between moves?",
-          "answer": "Server-side session cookie holding the board",
+          "question": "Where should the game state live between moves?",
+          "answer": "Server-side session (cookie-based), backend is authoritative",
           "used_default": false
         },
         {
           "question_id": "Q3",
-          "question": "What exactly should the restart button reset?",
-          "answer": "X always moves first; board and status fully cleared",
+          "question": "What exactly should the restart function do?",
+          "answer": "Clear the board; X always moves first",
           "used_default": false
         },
         {
           "question_id": "Q4",
-          "question": "What level of automated testing do you expect?",
-          "answer": "Unit tests for the game logic only",
+          "question": "How should simultaneous users or multiple browser tabs be handled?",
+          "answer": "Each browser session/tab gets its own independent game",
           "used_default": false
         },
         {
           "question_id": "Q5",
-          "question": "Should the page be fully self-contained (no external CDN/fonts), so it works offline in Docker?",
-          "answer": "Self-contained, local CSS only, no external requests",
+          "question": "What level of automated testing is expected in the initial delivery?",
+          "answer": "Unit tests for game logic plus API/route tests",
+          "used_default": false
+        },
+        {
+          "question_id": "Q6",
+          "question": "How polished should the browser UI be?",
+          "answer": "Clean styled board with basic accessibility (keyboard, labels)",
           "used_default": false
         }
       ]

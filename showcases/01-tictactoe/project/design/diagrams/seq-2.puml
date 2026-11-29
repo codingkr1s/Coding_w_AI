@@ -37,46 +37,91 @@ autonumber
 skinparam responseMessageBelowArrow true
 actor "Player" as P_Player [[#wm:actor:Player]]
 control "GameController" as P_GameController [[#wm:class:GameController]]
-participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "GameSessionRepository" as P_GameSessionRepository [[#wm:class:GameSessionRepository]]
 entity "Game" as P_Game [[#wm:class:Game]]
-P_Player -> P_GameController : submit_move(session_id, square)
+entity "Board" as P_Board [[#wm:class:Board]]
+participant "PageRenderer" as P_PageRenderer [[#wm:class:PageRenderer]]
+P_Player -> P_GameController : submit_move(row, col)
 activate P_GameController
-P_GameController -> P_GameController : get_or_create_game(session_id)
+note over P_GameController : row and col arrive as raw form strings from the activated cell's own form (every cell is a form, occupied cells included)
+P_GameController -> P_GameController : parse_coordinate(row)
 activate P_GameController
-alt no valid session cookie (missing, stale or tampered)
-P_GameController -> P_GameService : new_game()
-activate P_GameService
-P_GameService --> P_GameController : game
-note over P_GameController : store the game under a new opaque session id and set the cookie on the response
-else valid session cookie
-note over P_GameController : reuse the Game stored in sessions[session_id]
-end
-P_GameController --> P_GameController : game
+P_GameController --> P_GameController : int | None
 deactivate P_GameController
-P_GameController -> P_GameService : apply_move(game, square)
-activate P_GameService
-alt square is missing or not numeric
-P_GameService --> P_GameController : 'Invalid move'
-P_GameController --> P_Player : HTTP 400 page with inline notice, board unchanged
-else square parses to an integer
-P_GameService -> P_Game : play_move(square)
+P_GameController -> P_GameController : parse_coordinate(col)
+activate P_GameController
+P_GameController --> P_GameController : int | None
+deactivate P_GameController
+P_GameController -> P_GameSessionRepository : load_game(session_data)
+activate P_GameSessionRepository
+P_GameSessionRepository --> P_GameController : game
+deactivate P_GameSessionRepository
+P_GameController -> P_Game : play_move(row, col)
 activate P_Game
-alt square outside 1..9, occupied, or game already won/drawn
-P_Game --> P_GameService : 'Invalid move' | 'That square is taken' | 'The game is over. Press Restart to play again.'
-P_GameService --> P_GameController : notice
-P_GameController --> P_Player : HTTP 400 page with inline notice, board and turn unchanged
-else square empty and game in progress
-note over P_Game : place current mark; winning_mark() and is_full() decide status; switch player only when still in progress
-P_Game --> P_GameService : None
+alt row is None or col is None
+P_Game --> P_GameController : MoveResult(accepted=False, error_message='Please choose a cell.')
+else game already over
+P_Game -> P_Game : is_over()
+activate P_Game
+P_Game --> P_Game : True
+P_Game --> P_GameController : MoveResult(accepted=False, error_message='The game is over. Press Restart to play again.')
+else cell out of range
+P_Game -> P_Board : is_within_bounds(row, col)
+activate P_Board
+P_Board --> P_Game : False
+P_Game --> P_GameController : MoveResult(accepted=False, error_message='That cell is outside the board.')
+else cell occupied
+P_Game -> P_Board : is_within_bounds(row, col)
+activate P_Board
+P_Board --> P_Game : True
+P_Game -> P_Board : is_empty(row, col)
+activate P_Board
+P_Board --> P_Game : False
+P_Game --> P_GameController : MoveResult(accepted=False, error_message='That cell is already taken.')
+else valid move
+P_Game -> P_Board : is_within_bounds(row, col)
+activate P_Board
+P_Board --> P_Game : True
+deactivate P_Board
+P_Game -> P_Board : is_empty(row, col)
+activate P_Board
+P_Board --> P_Game : True
+deactivate P_Board
+P_Game -> P_Board : place_mark(row, col, current_player)
+activate P_Board
+P_Board --> P_Game : True
+deactivate P_Board
+note over P_Game : move_count increments by 1; rejected branches leave it unchanged
+P_Game -> P_Board : winning_mark()
+activate P_Board
+P_Board --> P_Game : mark | None
+deactivate P_Board
+alt winning_mark() is not None
+note over P_Game : status = X_WINS or O_WINS; winner = mark; board locked
+else no winning line
+P_Game -> P_Board : is_full()
+activate P_Board
+P_Board --> P_Game : bool
+deactivate P_Board
+alt is_full() is True
+note over P_Game : status = DRAW; board locked
+else game continues
+note over P_Game : current_player switches from X to O or from O to X
+end
+end
+P_Game --> P_GameController : MoveResult(accepted=True, error_message=None)
 deactivate P_Game
 end
-P_GameService --> P_GameController : None
-deactivate P_GameService
-P_GameController -> P_Game : status_text()
-activate P_Game
-P_Game --> P_GameController : 'O's turn' | 'X wins' | 'O wins' | 'Draw'
-deactivate P_Game
-P_GameController --> P_Player : HTTP 200 rendered board with the new mark
-deactivate P_GameController
+opt result.accepted
+P_GameController -> P_GameSessionRepository : dump_game(game)
+activate P_GameSessionRepository
+P_GameSessionRepository --> P_GameController : session_data
+deactivate P_GameSessionRepository
 end
+P_GameController -> P_PageRenderer : render_page(game, result.error_message)
+activate P_PageRenderer
+P_PageRenderer --> P_GameController : html
+deactivate P_PageRenderer
+P_GameController --> P_Player : html
+deactivate P_GameController
 @enduml

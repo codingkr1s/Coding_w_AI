@@ -34,7 +34,9 @@ skinparam CloudBorderColor #94A3B8
 skinparam NoteBorderColor #EAB308
 skinparam NoteBackgroundColor #FEFCE8
 skinparam componentStyle uml2
-component "WebFrontend\n<size:10>Jinja2 templates + self-hosted CSS, plain HTML forms, no JavaScript</size>" as K_WebFrontend <<frontend>> [[#wm:component:WebFrontend]]
-component "GameBackend\n<size:10>FastAPI + Uvicorn on Python 3.12, in-memory session store, pytest suite</size>" as K_GameBackend <<backend>> [[#wm:component:GameBackend]]
-K_WebFrontend --> K_GameBackend : HTTP/1.1 GET and form POST, server-rendered HTML
+component "Web UI\n<size:10>HTML5 forms + CSS</size>" as K_Web_UI <<frontend>> [[#wm:component:Web%20UI]]
+component "Web Backend\n<size:10>Python 3.12 + Flask + Jinja2</size>" as K_Web_Backend <<backend>> [[#wm:component:Web%20Backend]]
+component "Game Core\n<size:10>Python 3.12 standard library only</size>" as K_Game_Core <<library>> [[#wm:component:Game%20Core]]
+K_Web_UI --> K_Web_Backend : HTTP/1.1: GET / and form POST (application/x-www-form-urlencoded), responses text/html
+K_Web_Backend --> K_Game_Core : in-process Python method calls
 @enduml

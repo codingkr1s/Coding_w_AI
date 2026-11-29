@@ -1,0 +1,8 @@
+{"answers": [
+ {"question_id": "Q1", "answer": "Server-rendered HTML with form POSTs and full page reloads"},
+ {"question_id": "Q2", "answer": "Server-side session (cookie-based), backend is authoritative"},
+ {"question_id": "Q3", "answer": "Clear the board; X always moves first"},
+ {"question_id": "Q4", "answer": "Each browser session/tab gets its own independent game"},
+ {"question_id": "Q5", "answer": "Unit tests for game logic plus API/route tests"},
+ {"question_id": "Q6", "answer": "Clean styled board with basic accessibility (keyboard, labels)"}
+]}

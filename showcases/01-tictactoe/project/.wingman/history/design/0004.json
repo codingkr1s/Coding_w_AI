@@ -1,0 +1,1173 @@
+{
+  "system_name": "Tic-Tac-Toe",
+  "architecture_style": "Layered web app: Flask server-rendered HTML forms + signed cookie session, with a pure-Python game core",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "web",
+    "frameworks": [
+      "Flask",
+      "Jinja2",
+      "pytest"
+    ],
+    "persistence": "none (game state serialized into the signed cookie session; no database)"
+  },
+  "actors": [
+    {
+      "name": "Player",
+      "kind": "human",
+      "description": "A person playing Tic-Tac-Toe in a browser. Two players share one device and one browser session, taking turns as X and O."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Play a move",
+      "description": "The player submits the coordinates of an empty cell; the server places the current player's mark, alternates the turn, detects a win or draw, locks the board when the game ends, and re-renders the page with an inline error for missing-coordinate, occupied, out-of-range or post-game moves.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-16",
+        "REQ-27"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "View board",
+      "description": "The player opens or reloads the application root; the server loads the session game (starting a fresh one when the cookie is absent or unknown) and returns the complete HTML page with the nine cells, the status line and the restart control.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-17",
+        "REQ-18",
+        "REQ-19",
+        "REQ-20",
+        "REQ-26"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Restart game",
+      "description": "The player activates the restart control; the server clears all nine cells, sets X to move, clears any error message and re-renders the page.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "Board",
+      "kind": "entity",
+      "description": "The 3x3 grid of nine cells. Pure data structure with no framework dependency; holds marks and answers questions about lines and fullness.",
+      "attributes": [
+        {
+          "name": "cells",
+          "type": "list[str | None]",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "cell_at",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Return the mark in the given cell, or None when the cell is empty.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "is_within_bounds",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "Return True when the coordinates address a cell inside the 3x3 board.",
+          "requirement_ids": [
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "is_empty",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "Return True when the addressed cell is inside the board and contains no mark.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "place_mark",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            },
+            {
+              "name": "mark",
+              "type": "str"
+            }
+          ],
+          "returns": "bool",
+          "description": "Write the mark into the addressed cell; return False when the cell is out of range or already occupied.",
+          "requirement_ids": [
+            "REQ-3",
+            "REQ-5",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "winning_mark",
+          "parameters": [],
+          "returns": "str | None",
+          "description": "Return the mark that occupies a complete row, column or diagonal, or None when no line is complete.",
+          "requirement_ids": [
+            "REQ-6",
+            "REQ-7",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "is_full",
+          "parameters": [],
+          "returns": "bool",
+          "description": "Return True when all nine cells contain a mark.",
+          "requirement_ids": [
+            "REQ-9"
+          ]
+        },
+        {
+          "name": "reset",
+          "parameters": [],
+          "returns": "None",
+          "description": "Clear all nine cells back to empty.",
+          "requirement_ids": [
+            "REQ-12"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-12",
+        "REQ-27"
+      ]
+    },
+    {
+      "name": "Game",
+      "kind": "entity",
+      "description": "One game of Tic-Tac-Toe: owns the board, tracks whose turn it is, validates moves, detects win/draw and locks itself once finished. Pure Python, no web framework imports.",
+      "attributes": [
+        {
+          "name": "board",
+          "type": "Board",
+          "visibility": "private"
+        },
+        {
+          "name": "current_player",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "GameStatus",
+          "visibility": "private"
+        },
+        {
+          "name": "winner",
+          "type": "str | None",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "play_move",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int | None"
+            },
+            {
+              "name": "col",
+              "type": "int | None"
+            }
+          ],
+          "returns": "MoveResult",
+          "description": "Validate and apply a move for the current player. Checks in order: missing coordinates (error \"Please choose a cell.\"), game already over (error \"The game is over. Press Restart to play again.\"), out-of-range cell (error \"That cell is outside the board.\"), occupied cell (error \"That cell is already taken.\"); on a valid move places the mark, detects win/draw, alternates turns or locks the game. Returns a MoveResult describing acceptance and any inline error.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-3",
+            "REQ-4",
+            "REQ-5",
+            "REQ-6",
+            "REQ-7",
+            "REQ-8",
+            "REQ-9",
+            "REQ-10",
+            "REQ-11",
+            "REQ-16",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "is_over",
+          "parameters": [],
+          "returns": "bool",
+          "description": "Return True once the game has been won or drawn, so no further marks may be placed.",
+          "requirement_ids": [
+            "REQ-10",
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "restart",
+          "parameters": [],
+          "returns": "None",
+          "description": "Clear the board, reset the status to in progress and give the first move back to X.",
+          "requirement_ids": [
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "status_text",
+          "parameters": [],
+          "returns": "str",
+          "description": "Return the status line text: \"X's turn\", \"O's turn\", \"X wins\", \"O wins\" or \"Draw\".",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-14"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-16",
+        "REQ-24",
+        "REQ-27"
+      ]
+    },
+    {
+      "name": "GameStatus",
+      "kind": "enum",
+      "description": "Lifecycle state of a game: in progress, won by X, won by O, or drawn.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "IN_PROGRESS",
+        "X_WINS",
+        "O_WINS",
+        "DRAW"
+      ],
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-13",
+        "REQ-14"
+      ]
+    },
+    {
+      "name": "MoveResult",
+      "kind": "value",
+      "description": "Outcome of a move attempt: whether it was accepted and, if not, the inline error message to show (\"Please choose a cell.\", \"The game is over. Press Restart to play again.\", \"That cell is outside the board.\" or \"That cell is already taken.\").",
+      "attributes": [
+        {
+          "name": "accepted",
+          "type": "bool",
+          "visibility": "public"
+        },
+        {
+          "name": "error_message",
+          "type": "str | None",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-11",
+        "REQ-16",
+        "REQ-27"
+      ]
+    },
+    {
+      "name": "GameSessionRepository",
+      "kind": "repository",
+      "description": "Converts a Game to and from the plain dict stored in the signed cookie session, so each browser session keeps its own independent game.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "load_game",
+          "parameters": [
+            {
+              "name": "session_data",
+              "type": "dict | None"
+            }
+          ],
+          "returns": "Game",
+          "description": "Rebuild a Game from the session dict; return a fresh game when the dict is absent, unknown or malformed.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-18",
+            "REQ-26"
+          ]
+        },
+        {
+          "name": "dump_game",
+          "parameters": [
+            {
+              "name": "game",
+              "type": "Game"
+            }
+          ],
+          "returns": "dict",
+          "description": "Serialize the Game into a JSON-safe dict for storage in the signed cookie session.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-26"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-15",
+        "REQ-18",
+        "REQ-26"
+      ]
+    },
+    {
+      "name": "PageRenderer",
+      "kind": "service",
+      "description": "Renders the complete HTML page (board, status line, restart control, inline error) from a Game using the Jinja2 template.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "render_page",
+          "parameters": [
+            {
+              "name": "game",
+              "type": "Game"
+            },
+            {
+              "name": "error_message",
+              "type": "str | None"
+            }
+          ],
+          "returns": "str",
+          "description": "Render the full HTML page for the given game, optionally with an inline error message.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-13",
+            "REQ-14",
+            "REQ-17",
+            "REQ-19",
+            "REQ-20",
+            "REQ-26"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-13",
+        "REQ-14",
+        "REQ-17",
+        "REQ-19",
+        "REQ-20",
+        "REQ-26"
+      ]
+    },
+    {
+      "name": "GameController",
+      "kind": "controller",
+      "description": "Flask route handlers for the board page, the move form POST and the restart form POST. Reads and writes the signed cookie session, calls Game directly for moves and restarts, and never trusts a client-supplied mark.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "index",
+          "parameters": [],
+          "returns": "str",
+          "description": "Handle GET /: load the session game (or start a new one) and return the rendered board page.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-15",
+            "REQ-17",
+            "REQ-18",
+            "REQ-26"
+          ]
+        },
+        {
+          "name": "submit_move",
+          "parameters": [
+            {
+              "name": "row",
+              "type": "int | None"
+            },
+            {
+              "name": "col",
+              "type": "int | None"
+            }
+          ],
+          "returns": "str",
+          "description": "Handle POST /move: load the session game, call Game.play_move for the server-side current player (passing a missing row or col through so Game.play_move rejects it with \"Please choose a cell.\"), persist the game and re-render the page with any inline error.",
+          "requirement_ids": [
+            "REQ-3",
+            "REQ-5",
+            "REQ-10",
+            "REQ-11",
+            "REQ-16",
+            "REQ-17",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "restart",
+          "parameters": [],
+          "returns": "str",
+          "description": "Handle POST /restart: call Game.restart on the session game to reset it to a fresh board with X to move and re-render the page without an error message.",
+          "requirement_ids": [
+            "REQ-12",
+            "REQ-17"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-26",
+        "REQ-27"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Game",
+      "target": "Board",
+      "kind": "composition",
+      "label": "owns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Game",
+      "target": "GameStatus",
+      "kind": "association",
+      "label": "has status",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "Game",
+      "target": "MoveResult",
+      "kind": "dependency",
+      "label": "produces",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..1"
+    },
+    {
+      "source": "GameController",
+      "target": "Game",
+      "kind": "dependency",
+      "label": "delegates to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameController",
+      "target": "GameSessionRepository",
+      "kind": "dependency",
+      "label": "loads and saves through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameController",
+      "target": "PageRenderer",
+      "kind": "dependency",
+      "label": "renders pages with",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameSessionRepository",
+      "target": "Game",
+      "kind": "dependency",
+      "label": "serializes",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..1"
+    },
+    {
+      "source": "PageRenderer",
+      "target": "Game",
+      "kind": "dependency",
+      "label": "reads state from",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "View the board (fresh, in-progress or finished game)",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameSessionRepository",
+        "PageRenderer"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "index()"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameSessionRepository",
+          "text": "load_game(session_data)"
+        },
+        {
+          "kind": "return",
+          "source": "GameSessionRepository",
+          "target": "GameController",
+          "text": "game"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "PageRenderer",
+          "text": "render_page(game, None)"
+        },
+        {
+          "kind": "return",
+          "source": "PageRenderer",
+          "target": "GameController",
+          "text": "html"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "html"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Play a move, including rejection of a missing coordinate, a finished game, an out-of-range cell or an occupied cell",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameSessionRepository",
+        "Game",
+        "Board",
+        "PageRenderer"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "submit_move(row, col)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameSessionRepository",
+          "text": "load_game(session_data)"
+        },
+        {
+          "kind": "return",
+          "source": "GameSessionRepository",
+          "target": "GameController",
+          "text": "game"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "Game",
+          "text": "play_move(row, col)"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "row is None or col is None"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "GameController",
+          "text": "MoveResult(accepted=False, error_message=\"Please choose a cell.\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "game already over"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Game",
+          "text": "is_over()"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "Game",
+          "text": "True"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "GameController",
+          "text": "MoveResult(accepted=False, error_message=\"The game is over. Press Restart to play again.\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "cell out of range"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "is_within_bounds(row, col)"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "False"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "GameController",
+          "text": "MoveResult(accepted=False, error_message=\"That cell is outside the board.\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "cell occupied"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "is_within_bounds(row, col)"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "True"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "is_empty(row, col)"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "False"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "GameController",
+          "text": "MoveResult(accepted=False, error_message=\"That cell is already taken.\")"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "valid move"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "is_within_bounds(row, col)"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "True"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "is_empty(row, col)"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "True"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "place_mark(row, col, current_player)"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "True"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "winning_mark()"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "GameController",
+          "text": "MoveResult(accepted=True, error_message=None)"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "opt",
+          "source": "",
+          "target": "",
+          "text": "result.accepted"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameSessionRepository",
+          "text": "dump_game(game)"
+        },
+        {
+          "kind": "return",
+          "source": "GameSessionRepository",
+          "target": "GameController",
+          "text": "session_data"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "PageRenderer",
+          "text": "render_page(game, result.error_message)"
+        },
+        {
+          "kind": "return",
+          "source": "PageRenderer",
+          "target": "GameController",
+          "text": "html"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "html"
+        }
+      ]
+    },
+    {
+      "id": "SEQ-3",
+      "title": "Restart the game",
+      "use_case_ids": [
+        "UC-3"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameSessionRepository",
+        "Game",
+        "Board",
+        "PageRenderer"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "restart()"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameSessionRepository",
+          "text": "load_game(session_data)"
+        },
+        {
+          "kind": "return",
+          "source": "GameSessionRepository",
+          "target": "GameController",
+          "text": "game"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "Game",
+          "text": "restart()"
+        },
+        {
+          "kind": "call",
+          "source": "Game",
+          "target": "Board",
+          "text": "reset()"
+        },
+        {
+          "kind": "return",
+          "source": "Board",
+          "target": "Game",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "Game",
+          "target": "GameController",
+          "text": "game"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameSessionRepository",
+          "text": "dump_game(game)"
+        },
+        {
+          "kind": "return",
+          "source": "GameSessionRepository",
+          "target": "GameController",
+          "text": "session_data"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "PageRenderer",
+          "text": "render_page(game, None)"
+        },
+        {
+          "kind": "return",
+          "source": "PageRenderer",
+          "target": "GameController",
+          "text": "html"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "html"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Web UI",
+      "kind": "frontend",
+      "technology": "HTML5 forms + CSS",
+      "description": "The HTML page delivered to the browser: nine cell buttons inside one form, a status line exposed as a live region, a restart form and inline error text. Plain HTML/CSS, no client-side JavaScript.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-17",
+        "REQ-19",
+        "REQ-20"
+      ]
+    },
+    {
+      "name": "Web Backend",
+      "kind": "backend",
+      "technology": "Python 3.12 + Flask + Jinja2",
+      "description": "Flask application: routes, signed cookie session handling, serialization of the game into the session, and Jinja2 page rendering.",
+      "classes": [
+        "GameController",
+        "GameSessionRepository",
+        "PageRenderer"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-26",
+        "REQ-27"
+      ]
+    },
+    {
+      "name": "Game Core",
+      "kind": "library",
+      "technology": "Python 3.12 standard library only",
+      "description": "Pure-Python game rules module with no dependency on Flask, HTTP requests or sessions; unit-tested in isolation with pytest.",
+      "classes": [
+        "Board",
+        "Game",
+        "GameStatus",
+        "MoveResult"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-16",
+        "REQ-21",
+        "REQ-24",
+        "REQ-27"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "Web UI",
+      "target": "Web Backend",
+      "label": "HTTP/1.1: GET / and form POST (application/x-www-form-urlencoded), responses text/html"
+    },
+    {
+      "source": "Web Backend",
+      "target": "Game Core",
+      "label": "in-process Python method calls"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "Player Browser",
+      "kind": "browser",
+      "technology": "Any modern browser; HTML forms and CSS only, JavaScript not required",
+      "components": [
+        "Web UI"
+      ]
+    },
+    {
+      "name": "Tic-Tac-Toe App Container",
+      "kind": "container",
+      "technology": "Docker image based on python:3.12-slim, Flask development server listening on port 5000",
+      "components": [
+        "Web Backend",
+        "Game Core"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "Cookie-based session state instead of a database",
+      "decision": "Keep the whole game state in Flask's signed cookie session, serialized by GameSessionRepository; no database and no server-side session store.",
+      "rationale": "The product has no accounts and no history, so the cookie is the natural per-session store: it gives session independence for free, survives page reloads and server restarts of the process, and needs no external service, satisfying the single-command deployment goal.",
+      "alternatives": [
+        "Server-side session store keyed by a session id (extra state to manage, lost on restart anyway)",
+        "SQLite database of games (explicitly out of scope, adds a dependency and a schema)",
+        "Client-side state in hidden form fields (violates server-authoritative state)"
+      ],
+      "requirement_ids": [
+        "REQ-15",
+        "REQ-18",
+        "REQ-25",
+        "REQ-26"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Pure-Python game core separated from the web layer",
+      "decision": "Implement all rules in a framework-free Game Core module (Board, Game, GameStatus, MoveResult); the Flask layer only translates HTTP to calls on Game.",
+      "rationale": "REQ-24 demands that game rules import and run without the web framework, and REQ-21 demands fast unit tests for every win line, draw and invalid move. A pure module makes both trivial and keeps the controller thin.",
+      "alternatives": [
+        "Putting rules directly in the Flask route handlers (untestable without HTTP, violates REQ-24)",
+        "A separate rules engine package with pluggable rule sets (over-engineering for a 3x3 board)"
+      ],
+      "requirement_ids": [
+        "REQ-21",
+        "REQ-24"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "Server-rendered HTML forms, no client-side JavaScript",
+      "decision": "Every interaction is a plain HTML form POST that returns a complete server-rendered page; no client-side JavaScript is required or shipped.",
+      "rationale": "Server-rendered forms keep one source of truth for state, work with JavaScript disabled, and make keyboard operation and accessible labels straightforward with native buttons and a live-region status line.",
+      "alternatives": [
+        "Client-side JavaScript updating the DOM (breaks the no-JavaScript requirement)",
+        "JSON API plus a JavaScript frontend (adds a build step and a second rendering path)"
+      ],
+      "requirement_ids": [
+        "REQ-17",
+        "REQ-19",
+        "REQ-20"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "Server-authoritative moves: coordinates in, mark derived",
+      "decision": "The client submits only the target cell coordinates; the mark, the turn order and the game-over check are all derived from the server-side session state.",
+      "rationale": "Turn alternation, occupied-cell rejection and board locking are only enforceable if the server owns the state. Ignoring any client-supplied mark also makes the extra-field attack in REQ-16 a no-op.",
+      "alternatives": [
+        "Trusting a mark field submitted by the client (lets a player move twice as X)",
+        "Deriving the mark in the template from a query parameter"
+      ],
+      "requirement_ids": [
+        "REQ-4",
+        "REQ-5",
+        "REQ-10",
+        "REQ-16"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "Single Docker container running Flask on port 5000",
+      "decision": "Ship one Docker image (python:3.12-slim) running the Flask app on port 5000, started with a single documented command.",
+      "rationale": "The requirements ask for a single start command, no database and no external services, with a 200 ms server-side response target that a single-process Flask app easily meets for one concurrent user.",
+      "alternatives": [
+        "A multi-container setup with a separate frontend server (unnecessary for one HTML page)",
+        "A production WSGI server such as gunicorn (extra configuration for a single-user development tool)"
+      ],
+      "requirement_ids": [
+        "REQ-23",
+        "REQ-25"
+      ]
+    },
+    {
+      "id": "DD-6",
+      "title": "Ordered validation in Game.play_move with distinct inline errors",
+      "decision": "Game.play_move validates in a fixed order — missing coordinates, game over, out-of-range cell, occupied cell — and returns a MoveResult with a distinct message for each: \"Please choose a cell.\", \"The game is over. Press Restart to play again.\", \"That cell is outside the board.\", \"That cell is already taken.\". The game-over check runs before any board access.",
+      "rationale": "REQ-11, REQ-16 and REQ-27 each require a specific inline message, and REQ-10 requires the board to be locked after the game ends. A single ordered chain in the pure game core keeps the messages in one place, guarantees the lock is checked before the board is touched, and lets the controller stay a thin translator.",
+      "alternatives": [
+        "One generic error message for every rejected move (violates REQ-11 and REQ-16)",
+        "Validating missing coordinates in the controller and the rest in Game (splits the error vocabulary across layers)",
+        "Checking occupancy before game-over (would report \"already taken\" for a locked board)"
+      ],
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-11",
+        "REQ-16",
+        "REQ-27"
+      ]
+    }
+  ]
+}
