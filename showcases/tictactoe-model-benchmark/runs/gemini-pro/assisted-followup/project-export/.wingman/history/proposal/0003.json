@@ -1,0 +1,113 @@
+{
+  "id": "4dfe747c",
+  "kind": "test_fix",
+  "summary": "Update the fallback block in `test_rest_api_dispatch` to prefer dynamically discovered paths from `get_api_paths()` rather than unconditionally overwriting them with hardcoded strings.",
+  "explanation": "The test `test_rest_api_dispatch` discovers endpoint paths using `get_api_paths()`. However, if the initial GET request to `/game` returns a 404, the fallback block overwrites `play_path` with a hardcoded string (`/api/game/{session_id}/move`), discarding the potentially correct path dynamically discovered for `play_move`. If the application uses a different URL structure for `play_move` (e.g. without `/move` or with a different prefix), the subsequent POST request fails with a 404 Not Found.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_api.py": "import pytest\nfrom fastapi.testclient import TestClient\nfrom tic_tac_toe_web_game.main import create_app\n\n@pytest.fixture\ndef client():\n    app = create_app()\n    return TestClient(app)\n\ndef get_api_paths(app):\n    paths = {}\n    for route in app.routes:\n        if hasattr(route, \"endpoint\"):\n            name = route.endpoint.__name__\n            if \"get_game\" in name:\n                paths[\"get_game\"] = route.path\n            elif \"play_move\" in name:\n                paths[\"play_move\"] = route.path\n            elif \"reset\" in name:\n                paths[\"reset_game\"] = route.path\n    return paths\n\n@pytest.mark.requirement(\"REQ-9\")\n@pytest.mark.criterion(\"REQ-9\", 1)\ndef test_rest_api_dispatch(client):\n    paths = get_api_paths(client.app)\n    get_path = paths.get(\"get_game\", \"/game\")\n    play_path = paths.get(\"play_move\", \"/game/{session_id}/move\")\n    \n    response = client.get(get_path)\n    if response.status_code == 404:\n        get_path = paths.get(\"get_game\", \"/api/game\")\n        play_path = paths.get(\"play_move\", \"/api/game/{session_id}/move\")\n        response = client.get(get_path)\n        \n    assert response.status_code == 200, \"Failed to reach GET game endpoint\"\n    \n    data = response.json()\n    session_id = data.get(\"session_id\")\n    assert session_id is not None\n    \n    url = play_path.format(session_id=session_id)\n    move_payload = {\"position\": 0}\n    response = client.post(url, json=move_payload)\n    \n    assert response.status_code == 200\n    updated_data = response.json()\n    assert any(\"X\" in str(cell).upper() for cell in updated_data.get(\"board\", []))\n"
+  },
+  "diffs": {
+    "tests/integration/test_api.py": "--- a/tests/integration/test_api.py\n+++ b/tests/integration/test_api.py\n@@ -30,6 +30,6 @@\n     response = client.get(get_path)\n     if response.status_code == 404:\n-        get_path = \"/api/game\"\n-        play_path = \"/api/game/{session_id}/move\"\n+        get_path = paths.get(\"get_game\", \"/api/game\")\n+        play_path = paths.get(\"play_move\", \"/api/game/{session_id}/move\")\n         response = client.get(get_path)\n         \n"
+  },
+  "deviations": [],
+  "created_at": 1795907843.9897888,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_api.py::test_rest_api_dispatch"
+  ],
+  "code_version": 7,
+  "base_hashes": {
+    "tests/integration/test_api.py": "77b2c47ab82ed216c8cde2a20d5634636018fed982837e6106ea6c9fb4533c30"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_api.py::test_rest_api_dispatch"
+      ],
+      "expected": "The POST request to submit a move returns a 200 OK status code.",
+      "actual": "The POST request returns 404 Not Found (`assert 404 == 200`), failing the test.",
+      "requirement_says": "REQ-9 states 'an HTTP request containing the move data and session ID is dispatched to the Python backend.' It does not prescribe the exact URL path format.",
+      "reasoning": "The test fails because it arbitrarily overwrites the API path for submitting a move with a hardcoded assumption (`/api/game/{session_id}/move`) if an initial GET fails, ignoring the actual path implemented by the application and dynamically returned by `get_api_paths()`. This contradicts the requirement which does not mandate this exact URL.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "cba3cff4",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": {
+    "outcome": "no_improvement",
+    "summary": "No failing test passes with the candidate (and none regressed).",
+    "runner": "docker",
+    "ran_at": 1795907844.772622,
+    "duration": 35.1,
+    "base_code_version": 7,
+    "base_fingerprint": {
+      "README.md": "sha:368414ec5db6bc4ae1626929aab82d9d8c66296edca7f1689c4e6e60b606c270",
+      "requirements.txt": "sha:5792fcf4f8dfdf2ba8acf70ce8733feb594d7096464a005435dd9a91a7cee12d",
+      "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+      "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/integration/test_api.py": "ast:b0a8c33e6a55054dc904fbf7b893eab60ee68c0d28d0c55e10f7cf242ba71f01",
+      "tests/test_ch_2.py": "ast:a3df5fb32fb3604f9b995872df1c52534e49d5d44a091a0536ada716dc8074ef",
+      "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/unit/test_game.py": "ast:7055d8fc1fd2985ae1fbc69cfa76bd74d7a03fedeafcdfb5067af647f560eea4",
+      "tic_tac_toe_web_game/__init__.py": "ast:652ad8ef5b38b51c276a7b3eaf96ead17028d7231fe3e5221b321c5770896911",
+      "tic_tac_toe_web_game/controllers.py": "ast:44cd3f924e4f5d56fd998c7cb69877b9a7eece2e61bd94a03591c37193f80934",
+      "tic_tac_toe_web_game/main.py": "ast:ac1a80e16242e482713285bbf33cbc39c56205416e7e8fdb67df0a0786664788",
+      "tic_tac_toe_web_game/models.py": "ast:44787ad9b6a811a97cd4591f7135f72623f37531b4462edd449977534bd36cc2",
+      "tic_tac_toe_web_game/repositories.py": "ast:46a6745465062c09cc78c7c90776b723b5f33c5543eee6d55014bed1e0930e9d",
+      "tic_tac_toe_web_game/services.py": "ast:b040ff2f382f34368d7579b859e35c7173d62e3ec76343f1f8ac7b8d8536ae5e"
+    },
+    "candidate_hashes": {
+      "tests/integration/test_api.py": "c7bce439e6da5aded597f8818d90c47059271df29d1401975da0808d97cfe7ad"
+    },
+    "baseline_run_version": 7,
+    "baseline_counts": {
+      "passed": 16,
+      "failed": 3,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "candidate_counts": {
+      "passed": 16,
+      "failed": 3,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "baseline_collected": 19,
+    "candidate_collected": 19,
+    "collection_errors": [],
+    "issues": [],
+    "delta": {
+      "fixed": [],
+      "regressed": [],
+      "still_failing": [
+        "tests/integration/test_api.py::test_rest_api_dispatch",
+        "tests/test_ch_2.py::test_api_move_counter_flow",
+        "tests/unit/test_game.py::test_session_cleanup_timeout"
+      ],
+      "newly_skipped": [],
+      "missing": [],
+      "added": []
+    },
+    "targeted_fixed": 0,
+    "targeted_total": 1,
+    "output_tail": "est_api_dispatch ____________________________\ntests/integration/test_api.py:46: in test_rest_api_dispatch\n    assert response.status_code == 200\nE   assert 404 == 200\nE    +  where 404 = <Response [404 Not Found]>.status_code\n__________________________ test_api_move_counter_flow __________________________\ntests/test_ch_2.py:77: in test_api_move_counter_flow\n    assert move_resp.status_code == 200, \"Expected valid move to succeed\"\nE   AssertionError: Expected valid move to succeed\nE   assert 404 == 200\nE    +  where 404 = <Response [404 Not Found]>.status_code\n_________________________ test_session_cleanup_timeout _________________________\ntests/unit/test_game.py:163: in test_session_cleanup_timeout\n    cleanup_task.run()\ntic_tac_toe_web_game/services.py:90: in run\n    time.sleep(1800)  # Sleep for 30 minutes\n    ^^^^^^^^^^^^^^^^\n_wingman_runner.py:42: in expired\n    raise WingmanTestTimeout(\"WINGMAN_TEST_TIMEOUT: the test did not finish within %gs (Wingman's per-test time limit) and \"\nE   _wingman_runner.WingmanTestTimeout: WINGMAN_TEST_TIMEOUT: the test did not finish within 30s (Wingman's per-test time limit) and was stopped where it was waiting\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/integration/test_api.py::test_rest_api_dispatch - assert 404 == 200\nFAILED tests/test_ch_2.py::test_api_move_counter_flow - AssertionError: Expec...\nFAILED tests/unit/test_game.py::test_session_cleanup_timeout - _wingman_runne...\n3 failed, 16 passed, 1 warning in 32.12s\n"
+  },
+  "status": "validated",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

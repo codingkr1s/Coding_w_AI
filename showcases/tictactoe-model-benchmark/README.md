@@ -122,14 +122,20 @@ Wingman's runner (before `4538332`) then killed the whole run without any result
 and shows 2 more test defects that the hang had hidden. Gemini Pro repaired 2 of the 3 test defects through Wingman's
 repair workflow; no production code changed.
 
-| | Before the follow-up | After |
-|---|---|---|
-| Generated suite | times out, no results | completes: 18 passed, 1 failed |
-| Independent acceptance | 16/16 | 16/16 |
-| Additional model cost | | 0.67 USD (14 calls) |
+| | Before the follow-up | After the follow-up | After the assisted follow-up |
+|---|---|---|---|
+| Generated suite | times out, no results | completes: 18 passed, 1 failed | completes: 19/19 passed |
+| Independent acceptance | 16/16 | 16/16 | 16/16 |
+| Additional model cost | | 0.67 USD (14 calls) | 0.14 USD (6 calls) |
 
-The remaining failure is a test defect in route discovery that Gemini Pro did not resolve within the protocol's
-limits. The benchmark table above reports P7 as measured. This follow-up changes none of its values.
+**The last failure needed human guidance.** It was a test defect in route discovery: with FastAPI 0.162 the router's
+routes are not listed in `app.routes`. Gemini Pro did not resolve it within the protocol's limits.
+
+In an **assisted** step, the developer gave that diagnosis to Gemini Pro through the Change Studio. Gemini Pro then
+proposed a minimal test correction, which was approved. Assertions and markers are unchanged, and no application
+code changed ([`runs/gemini-pro/assisted-followup/README.md`](runs/gemini-pro/assisted-followup/README.md)).
+
+The benchmark table above reports P7 as measured. Neither follow-up changes any of its values.
 
 ## Limitations
 

@@ -1,0 +1,9 @@
+In tests/integration/test_api.py, correct test_rest_api_dispatch so that it calls the application's real move route.
+
+tests/integration/test_api.py::test_rest_api_dispatch fails with HTTP 404 on the move request. This is a defect in the test, not in the application. I verified it by running the code (FastAPI 0.162, locally and in the test sandbox):
+
+- The application's API works. GET /game returns a new session with a session_id. POST /game/move?session_id=<id> with the JSON body {"position": 0} returns 200 and places X on the board. POST /game/reset?session_id=<id> resets the game. app.openapi()["paths"] lists exactly /, /game, /game/move, /game/reset and /health.
+- The test's helper get_api_paths() looks the routes up by iterating app.routes and reading route.endpoint. In FastAPI 0.162 the routes of an included APIRouter are not listed there one by one: app.routes contains a single _IncludedRouter object that has no path and no endpoint. The lookup therefore finds neither get_game nor play_move.
+- The test then falls back to the guessed URL /game/{session_id}/move, which the application never defined, and gets 404.
+
+Correct only the test so that it calls the application's real move route. Keep every check of the test: GET returns 200 with a session_id, the move returns 200, and the returned board contains X. Keep the requirement and criterion markers. Do not change any application file.
