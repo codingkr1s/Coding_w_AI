@@ -1,0 +1,52 @@
+{
+  "id": "b81d6eb6",
+  "kind": "test_fix",
+  "summary": "Update the test to capture the already-attacked Alice cell from `_three_attacks` and choose a different empty, unattacked cell for Bob's next attack, preserving the assertion that the new attack is appended at the end.",
+  "explanation": "tests/integration/test_req18_history.py::test_new_attack_appended_to_history fails because the test attacks the same Alice cell twice. `_three_attacks` records Bob's attack on the first empty Alice cell (`second`), and the test then calls `attack(client, game_id, token2, *_empty_cell(alice_ships))`, which recomputes the same first empty cell and is rejected with 400. The requirement/design forbids duplicate attacks on the same cell, so the test must select an unattacked empty cell rather than expecting the server to accept a duplicate.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_req18_history.py": "import pytest\n\nfrom _api import (\n    attack,\n    contains_cell,\n    handover,\n    make_client,\n    setup_battle,\n    ship_cells,\n    ships,\n    state,\n)\n\n\ndef _empty_cell(ship_list):\n    occupied = {cell for ship in ship_list for cell in ship_cells(ship)}\n    return next((r, c) for r in range(8) for c in range(8) if (r, c) not in occupied)\n\n\ndef _three_attacks(client, game_id, token1, token2):\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    bob_cells = [cell for ship in bob_ships for cell in ship_cells(ship)]\n    alice_cell = _empty_cell(alice_ships)\n    first = bob_cells[0]\n    second = alice_cell\n    third = bob_cells[1]\n    assert attack(client, game_id, token1, *first).status_code == 200\n    assert handover(client, game_id, token2).status_code == 200\n    assert attack(client, game_id, token2, *second).status_code == 200\n    assert handover(client, game_id, token1).status_code == 200\n    assert attack(client, game_id, token1, *third).status_code == 200\n    return first, second, third, bob_cells\n\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 1)\ndef test_attack_history_is_ordered(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    first, second, third, _ = _three_attacks(client, game_id, token1, token2)\n    attacks = state(client, game_id).json()[\"attacks\"]\n    assert len(attacks) == 3\n    assert contains_cell(attacks[0], *first)\n    assert contains_cell(attacks[1], *second)\n    assert contains_cell(attacks[2], *third)\n    assert any(value == \"Alice\" for value in attacks[0].values())\n    assert any(value == \"Bob\" for value in attacks[1].values())\n\n\n@pytest.mark.requirement(\"REQ-18\")\n@pytest.mark.criterion(\"REQ-18\", 2)\ndef test_new_attack_appended_to_history(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    _, second, _, bob_cells = _three_attacks(client, game_id, token1, token2)\n    assert handover(client, game_id, token2).status_code == 200\n    alice_ships = ships(client, game_id, token1)\n    occupied = {cell for ship in alice_ships for cell in ship_cells(ship)} | {second}\n    unattacked_empty_cell = next(\n        (r, c) for r in range(8) for c in range(8) if (r, c) not in occupied\n    )\n    assert attack(client, game_id, token2, *unattacked_empty_cell).status_code == 200\n    assert handover(client, game_id, token1).status_code == 200\n    new_cell = bob_cells[2]\n    assert attack(client, game_id, token1, *new_cell).status_code == 200\n    attacks = state(client, game_id).json()[\"attacks\"]\n    assert len(attacks) == 5\n    assert contains_cell(attacks[-1], *new_cell)\n"
+  },
+  "diffs": {
+    "tests/integration/test_req18_history.py": "--- a/tests/integration/test_req18_history.py\n+++ b/tests/integration/test_req18_history.py\n@@ -54,8 +54,12 @@\n     client = make_client(tmp_path, monkeypatch)\n     game_id, token1, token2 = setup_battle(client)\n-    _, _, _, bob_cells = _three_attacks(client, game_id, token1, token2)\n+    _, second, _, bob_cells = _three_attacks(client, game_id, token1, token2)\n     assert handover(client, game_id, token2).status_code == 200\n     alice_ships = ships(client, game_id, token1)\n-    assert attack(client, game_id, token2, *_empty_cell(alice_ships)).status_code == 200\n+    occupied = {cell for ship in alice_ships for cell in ship_cells(ship)} | {second}\n+    unattacked_empty_cell = next(\n+        (r, c) for r in range(8) for c in range(8) if (r, c) not in occupied\n+    )\n+    assert attack(client, game_id, token2, *unattacked_empty_cell).status_code == 200\n     assert handover(client, game_id, token1).status_code == 200\n     new_cell = bob_cells[2]\n"
+  },
+  "deviations": [],
+  "created_at": 1795780871.1085238,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req18_history.py::test_new_attack_appended_to_history"
+  ],
+  "code_version": 5,
+  "base_hashes": {
+    "tests/integration/test_req18_history.py": "dc20a1b4d04915ba77f74842cef79b45eae198ed24430d2298637d7e7e342207"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req18_history.py::test_new_attack_appended_to_history"
+      ],
+      "expected": "The test expects that Bob can attack an empty cell of Alice's board after the third attack, receiving HTTP 200.",
+      "actual": "the POST /api/games/{game_id}/attacks returned 400 Bad Request for token2. The cell selected by `_empty_cell(alice_ships)` is the first non-ship cell of Alice's board; `_three_attacks` already attacked exactly that same cell as its `second` attack (Bob attacking Alice's empty cell). The service rejects the duplicate with 400 ('Cell already attacked' in the controller status map).",
+      "requirement_says": "REQ-18 says a newly resolved attack appears at the end of the history. The design contract explicitly prevents duplicate attacks on the same cell: AttackRepository.exists returns True when a cell was already attacked, and GameService.attack rejects with 'Cell already attacked'.",
+      "reasoning": "The test's helper `_empty_cell` chooses the first empty cell on Alice's board without excluding cells that have already been attacked. The `_three_attacks` helper already used that same cell for Bob's first attack, so the test violates the no-duplicate-attack rule from the design contract (AttackRepository.exists / unique constraint) and REQ-8/REQ-24. The test should choose an unattacked empty cell; the application correctly rejects a duplicate attack. This is a test defect, not a code defect.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "0ff775c7",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "validating",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

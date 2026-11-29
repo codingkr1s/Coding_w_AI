@@ -1,0 +1,49 @@
+{
+  "id": "2c0b12c4",
+  "kind": "test_fix",
+  "summary": "No deterministic edit is proposed because the GameRules source was not included in the evidence. The required fix is in mark_sunk_ships: it must return every ship whose occupied_cells are all present among the attack coordinates, and is_fleet_destroyed must use the same fully-hit check.",
+  "explanation": "All four failures point to the same missing behaviour in GameRules: fully hit ships are not detected as sunk. tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship calls mark_sunk_ships and gets [] instead of [1]; tests/unit/test_rules.py::test_is_fleet_destroyed then sees False instead of True. The integration failures tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit and tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells are downstream: the public state exposes no sunk cells because the rules layer never marks the ship sunk. REQ-10 requires a ship to be marked sunk when all its cells are hit and reported in the public game state, and REQ-11 requires fleet destruction when every ship cell is hit. The implementation violates that requirement.",
+  "classification": "code_defect",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795782152.6970882,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+  ],
+  "code_version": 8,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "mark_sunk_ships should return the fully hit ship with id 1; is_fleet_destroyed should return True when every ship cell has been hit; the public state should include the sunk ship's cells.",
+      "actual": "mark_sunk_ships returned [] (`assert [] == [1]`), is_fleet_destroyed returned False (`assert False is True`), and the public state exposed an empty sunk-cell set (`set() = sunk_cells(...)`).",
+      "requirement_says": "REQ-10: the system shall mark a ship as sunk when all of its cells have been hit and shall report it in the game state, while the attack result stays HIT. REQ-11: the fleet is destroyed when every ship cell has been hit.",
+      "reasoning": "The unit test directly exercises GameRules.mark_sunk_ships with a fully hit ship and receives an empty list. That is not a test-layout assumption: the design contract explicitly says mark_sunk_ships returns the ships whose every cell has been hit. The integration failures follow from the same rules-layer defect because the public projection can only report sunk cells that the rules layer has marked. This is therefore a code defect in the sunk-ship computation, not a test defect.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "b70e8583",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: code_defect",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

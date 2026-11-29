@@ -1,0 +1,866 @@
+{
+  "runner": "docker",
+  "ok": true,
+  "started_at": 1795788304.0474539,
+  "duration": 6.34,
+  "cases": [
+    {
+      "id": "tests/integration/test_web.py::test_initial_page_has_nine_empty_squares_and_one_restart",
+      "name": "test_initial_page_has_nine_empty_squares_and_one_restart",
+      "outcome": "passed",
+      "duration": 0.082,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_squares_are_labelled_one_to_nine",
+      "name": "test_squares_are_labelled_one_to_nine",
+      "outcome": "passed",
+      "duration": 0.015,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_new_game_page_shows_x_turn",
+      "name": "test_new_game_page_shows_x_turn",
+      "outcome": "passed",
+      "duration": 0.015,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_first_submitted_move_is_x",
+      "name": "test_first_submitted_move_is_x",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_move_for_square_five_shows_x_in_square_five",
+      "name": "test_move_for_square_five_shows_x_in_square_five",
+      "outcome": "passed",
+      "duration": 0.014,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_accepted_move_is_stored_in_the_session",
+      "name": "test_accepted_move_is_stored_in_the_session",
+      "outcome": "passed",
+      "duration": 0.02,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_status_reads_o_turn_after_x_moves",
+      "name": "test_status_reads_o_turn_after_x_moves",
+      "outcome": "passed",
+      "duration": 0.013,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_status_reads_x_turn_after_o_moves",
+      "name": "test_status_reads_x_turn_after_o_moves",
+      "outcome": "passed",
+      "duration": 0.018,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_occupied_square_returns_400_and_keeps_board",
+      "name": "test_occupied_square_returns_400_and_keeps_board",
+      "outcome": "passed",
+      "duration": 0.019,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_occupied_square_shows_inline_notice",
+      "name": "test_occupied_square_shows_inline_notice",
+      "outcome": "passed",
+      "duration": 0.018,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_rejected_occupied_move_keeps_player_to_move",
+      "name": "test_rejected_occupied_move_keeps_player_to_move",
+      "outcome": "passed",
+      "duration": 0.018,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_move_after_win_returns_400_and_keeps_board",
+      "name": "test_move_after_win_returns_400_and_keeps_board",
+      "outcome": "passed",
+      "duration": 0.04,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_move_after_end_shows_over_notice",
+      "name": "test_move_after_end_shows_over_notice",
+      "outcome": "passed",
+      "duration": 0.037,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_square_zero_returns_400_and_keeps_board",
+      "name": "test_square_zero_returns_400_and_keeps_board",
+      "outcome": "passed",
+      "duration": 0.014,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_missing_square_returns_400_with_invalid_notice",
+      "name": "test_missing_square_returns_400_with_invalid_notice",
+      "outcome": "passed",
+      "duration": 0.012,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_non_numeric_square_returns_400_and_keeps_board",
+      "name": "test_non_numeric_square_returns_400_and_keeps_board",
+      "outcome": "passed",
+      "duration": 0.012,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_row_win_reports_x_wins",
+      "name": "test_row_win_reports_x_wins",
+      "outcome": "passed",
+      "duration": 0.031,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_diagonal_win_reports_o_wins",
+      "name": "test_diagonal_win_reports_o_wins",
+      "outcome": "passed",
+      "duration": 0.035,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_no_further_move_accepted_after_win",
+      "name": "test_no_further_move_accepted_after_win",
+      "outcome": "passed",
+      "duration": 0.037,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_full_board_without_winner_reports_draw",
+      "name": "test_full_board_without_winner_reports_draw",
+      "outcome": "passed",
+      "duration": 0.045,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_move_after_draw_returns_400_and_keeps_board",
+      "name": "test_move_after_draw_returns_400_and_keeps_board",
+      "outcome": "passed",
+      "duration": 0.055,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_restart_clears_board_in_progress",
+      "name": "test_restart_clears_board_in_progress",
+      "outcome": "passed",
+      "duration": 0.031,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_restart_after_finished_game_shows_x_turn",
+      "name": "test_restart_after_finished_game_shows_x_turn",
+      "outcome": "passed",
+      "duration": 0.037,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_first_move_after_restart_is_x",
+      "name": "test_first_move_after_restart_is_x",
+      "outcome": "passed",
+      "duration": 0.045,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_board_is_kept_across_requests_with_same_cookie",
+      "name": "test_board_is_kept_across_requests_with_same_cookie",
+      "outcome": "passed",
+      "duration": 0.019,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_no_database_or_persistent_store_is_configured",
+      "name": "test_no_database_or_persistent_store_is_configured",
+      "outcome": "passed",
+      "duration": 0.034,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_request_without_cookie_gets_fresh_game",
+      "name": "test_request_without_cookie_gets_fresh_game",
+      "outcome": "passed",
+      "duration": 0.015,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_tampered_cookie_gets_fresh_game",
+      "name": "test_tampered_cookie_gets_fresh_game",
+      "outcome": "passed",
+      "duration": 0.018,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_plain_form_post_updates_board_and_turn",
+      "name": "test_plain_form_post_updates_board_and_turn",
+      "outcome": "passed",
+      "duration": 0.012,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_page_requires_no_script_tag",
+      "name": "test_page_requires_no_script_tag",
+      "outcome": "passed",
+      "duration": 0.014,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_styling_is_served_by_the_application",
+      "name": "test_styling_is_served_by_the_application",
+      "outcome": "passed",
+      "duration": 0.013,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_page_has_no_external_references",
+      "name": "test_page_has_no_external_references",
+      "outcome": "passed",
+      "duration": 0.013,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_at_most_three_classes_in_source",
+      "name": "test_at_most_three_classes_in_source",
+      "outcome": "passed",
+      "duration": 0.052,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_move_responses_are_fast",
+      "name": "test_move_responses_are_fast",
+      "outcome": "passed",
+      "duration": 1.025,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_web.py::test_move_response_is_a_complete_page",
+      "name": "test_move_response_is_a_complete_page",
+      "outcome": "passed",
+      "duration": 0.012,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_web.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_new_game_status_is_x_turn",
+      "name": "test_new_game_status_is_x_turn",
+      "outcome": "passed",
+      "duration": 0.015,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_first_move_places_x",
+      "name": "test_first_move_places_x",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_move_places_mark_on_empty_square",
+      "name": "test_move_places_mark_on_empty_square",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_turn_switches_to_o_after_x_moves",
+      "name": "test_turn_switches_to_o_after_x_moves",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_turn_switches_back_to_x_after_o_moves",
+      "name": "test_turn_switches_back_to_x_after_o_moves",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_occupied_square_is_rejected_and_board_unchanged",
+      "name": "test_occupied_square_is_rejected_and_board_unchanged",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_rejected_move_leaves_player_to_move_unchanged",
+      "name": "test_rejected_move_leaves_player_to_move_unchanged",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_move_after_win_is_rejected_and_board_unchanged",
+      "name": "test_move_after_win_is_rejected_and_board_unchanged",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_move_after_end_returns_over_notice",
+      "name": "test_move_after_end_returns_over_notice",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_square_zero_is_rejected",
+      "name": "test_square_zero_is_rejected",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_row_win_for_x",
+      "name": "test_row_win_for_x",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_diagonal_win_for_o",
+      "name": "test_diagonal_win_for_o",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_no_move_accepted_after_win",
+      "name": "test_no_move_accepted_after_win",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_full_board_without_winner_is_draw",
+      "name": "test_full_board_without_winner_is_draw",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_move_after_draw_is_rejected",
+      "name": "test_move_after_draw_is_rejected",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_reset_clears_the_board",
+      "name": "test_reset_clears_the_board",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_reset_after_finished_game_returns_to_x_turn",
+      "name": "test_reset_after_finished_game_returns_to_x_turn",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_game.py::test_first_move_after_reset_is_x",
+      "name": "test_first_move_after_reset_is_x",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_new_game_is_empty_and_x_to_move",
+      "name": "test_new_game_is_empty_and_x_to_move",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/unit/test_service.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_missing_square_identifier_is_invalid",
+      "name": "test_missing_square_identifier_is_invalid",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_service.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_non_numeric_square_identifier_is_invalid",
+      "name": "test_non_numeric_square_identifier_is_invalid",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_service.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_apply_move_places_current_mark",
+      "name": "test_apply_move_places_current_mark",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_service.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_service.py::test_restart_game_clears_board",
+      "name": "test_restart_game_clears_board",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_service.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    }
+  ],
+  "coverage": {
+    "REQ-1": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-2": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-3": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-4": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-5": {
+      "tests": 5,
+      "passed": 5
+    },
+    "REQ-6": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-7": {
+      "tests": 6,
+      "passed": 6
+    },
+    "REQ-8": {
+      "tests": 6,
+      "passed": 6
+    },
+    "REQ-9": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-10": {
+      "tests": 7,
+      "passed": 7
+    },
+    "REQ-11": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-12": {
+      "tests": 3,
+      "passed": 3
+    },
+    "REQ-13": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-14": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-16": {
+      "tests": 1,
+      "passed": 1
+    },
+    "REQ-18": {
+      "tests": 2,
+      "passed": 2
+    }
+  },
+  "uncovered": [],
+  "error": "",
+  "output_tail": "..........................................................               [100%]\n=============================== warnings summary ===============================\n../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n58 passed, 1 warning in 3.73s\n",
+  "code_version": 2,
+  "attempt": 1,
+  "fingerprint": {
+    "README.md": "sha:64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
+    "requirements.txt": "sha:38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+    "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/conftest.py": "ast:23243012d2eea49fd168df04270bc6aa0c63c89a2bfac949746ee9ccb4c5e11e",
+    "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/integration/test_web.py": "ast:2a3b6c9c5f855833a2d0c96f0e05dae60273ff6992b3192cd3d16c1d6c525b93",
+    "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/unit/test_game.py": "ast:c027c8a3367da7ab62085a9b73b1c42e412cb05e57dd8bf41c3638ed82b4073b",
+    "tests/unit/test_service.py": "ast:c7cabfe878801d8f8602a0309343e09d48df8547bb47a8d6aab40fcdc9be7996",
+    "tic_tac_toe/__init__.py": "ast:014f27ede96cc4acb1ec10f4d2db8934635f0c028abeeed343563848b70cd3f8",
+    "tic_tac_toe/controllers.py": "ast:a735fe7dae51676ef6d2506d2bc313413f6e907cf1af70a7f968f759c350f988",
+    "tic_tac_toe/main.py": "ast:6138a715a1d2f1a1ea70a1c4adc51ee306b704ebd42129f6e5b40e32d6fed355",
+    "tic_tac_toe/models.py": "ast:d74d63f805916f3dd021f3d71552a44313ebad31fc6c458077edeef6833b5180",
+    "tic_tac_toe/services.py": "ast:40b81d3c37b64ee1f279ba5a33a35025221eb71991a8b74139426a65d81e2f3d"
+  },
+  "raw": {
+    "README.md": "64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
+    "requirements.txt": "38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/test_web.py": "d40c75d6cf80dcfa192e762fc1b4d29db5ad7d837c6fdb37065fbf814a9fc8f8",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_game.py": "b6d811dab68b83c9a4c9b5df72814aad1da83429f311376a08eda35369fc33ff",
+    "tests/unit/test_service.py": "c55d5ce5d75afb4bcf6c59a9d8b64e9e896861102be8a54da4be06a5706fc2ab",
+    "tic_tac_toe/__init__.py": "ce4e1f6ccbe64866617800d5a5057dab7ebec7f1fb6e5c3b268059c76cc8f987",
+    "tic_tac_toe/controllers.py": "f82a6e0f90e6f0342d3b6a43fe759206b3c98dca6009e44ed35e56ac942a25e1",
+    "tic_tac_toe/main.py": "734bb0dbac680b1d1551357061639efad80b1f2664f600e33ce3a6ee874fa83d",
+    "tic_tac_toe/models.py": "7cf72ba90d92d4ff180107a4676a981e9514c41656a3528574e3fa7dfd21e54c",
+    "tic_tac_toe/services.py": "8b414f7ea0e1898d9f992329c06d8af9371b0a7c66da11dd2982cf0cad05f12c"
+  },
+  "image": "wingman-sandbox-env:4035015359de"
+}

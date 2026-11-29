@@ -1,0 +1,131 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+control "GameController" as P_GameController [[#wm:class:GameController]]
+participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "GameRules" as P_GameRules [[#wm:class:GameRules]]
+participant "AttackRepository" as P_AttackRepository [[#wm:class:AttackRepository]]
+participant "GameRepository" as P_GameRepository [[#wm:class:GameRepository]]
+participant "StatisticsRepository" as P_StatisticsRepository [[#wm:class:StatisticsRepository]]
+P_Player -> P_GameController : attack(game_id, token, row, col)
+activate P_GameController
+P_GameController -> P_GameService : attack(game_id, token, row, col)
+activate P_GameService
+P_GameService -> P_GameRepository : find_by_id(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : Game
+deactivate P_GameRepository
+P_GameService -> P_GameRepository : find_players(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Player, Player]
+deactivate P_GameRepository
+alt game status is FINISHED
+P_GameService --> P_GameController : GameError('Game is over')
+P_GameController --> P_Player : 400 {'message': 'Game is over'}
+else game status is PLACING
+P_GameService --> P_GameController : GameError('Game is not in battle')
+P_GameController --> P_Player : 400 {'message': 'Game is not in battle'}
+else the token does not belong to the current player
+P_GameService --> P_GameController : GameError('It is not your turn')
+P_GameController --> P_Player : 403 {'message': 'It is not your turn'}
+else the cell is outside the board
+P_GameService --> P_GameController : GameError('Cell is outside the board')
+P_GameController --> P_Player : 400 {'message': 'Cell is outside the board'}
+else the cell has already been attacked
+P_GameService -> P_AttackRepository : exists(game_id, target_player_id, row, col)
+activate P_AttackRepository
+P_AttackRepository --> P_GameService : True
+P_GameService --> P_GameController : GameError('Cell already attacked')
+P_GameController --> P_Player : 400 {'message': 'Cell already attacked'}
+else attack is valid
+P_GameService -> P_GameRepository : find_ships(target_player_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Ship]
+deactivate P_GameRepository
+P_GameService -> P_GameRules : resolve_attack(ships, target)
+activate P_GameRules
+P_GameRules --> P_GameService : HIT
+deactivate P_GameRules
+P_GameService -> P_AttackRepository : create(attack)
+activate P_AttackRepository
+P_AttackRepository --> P_GameService : Attack
+deactivate P_AttackRepository
+P_GameService -> P_AttackRepository : find_by_game(game_id)
+activate P_AttackRepository
+P_AttackRepository --> P_GameService : [Attack]
+deactivate P_AttackRepository
+P_GameService -> P_GameRules : mark_sunk_ships(ships, attacks)
+activate P_GameRules
+P_GameRules --> P_GameService : [Ship]
+deactivate P_GameRules
+loop for each ship whose sunk flag changed
+P_GameService -> P_GameRepository : save_ship(ship)
+activate P_GameRepository
+P_GameRepository --> P_GameService : Ship
+deactivate P_GameRepository
+end
+P_GameService -> P_GameRules : is_fleet_destroyed(ships, attacks)
+activate P_GameRules
+P_GameRules --> P_GameService : True
+deactivate P_GameRules
+alt the attacked fleet is destroyed
+note over P_GameService : sets status FINISHED, winner_id to the attacker and pending_handover_player_id to None
+P_GameService -> P_StatisticsRepository : exists_for_game(game_id)
+activate P_StatisticsRepository
+P_StatisticsRepository --> P_GameService : False
+P_GameService -> P_StatisticsRepository : record_win(game_id, winner_name)
+activate P_StatisticsRepository
+P_StatisticsRepository --> P_GameService : WinRecord
+note over P_GameService : the unique constraint on win_records.game_id guarantees at most one lifetime win per game, so later state requests never credit again
+else the attacked fleet still has unhit cells
+P_GameService -> P_GameRules : next_player_id(players, current_player_id)
+activate P_GameRules
+P_GameRules --> P_GameService : 2
+deactivate P_GameRules
+note over P_GameService : sets current_player_id to the next player and pending_handover_player_id to that player
+end
+P_GameService -> P_GameRepository : save_game(game)
+activate P_GameRepository
+P_GameRepository --> P_GameService : None
+deactivate P_GameRepository
+P_GameService --> P_GameController : Attack
+deactivate P_GameService
+P_GameController --> P_Player : 200 {'result': 'HIT', 'status': 'finished', 'winner': 'Alice', 'handover': null}
+deactivate P_GameController
+end
+@enduml

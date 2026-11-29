@@ -1,0 +1,520 @@
+{
+ "id": "CH-4",
+ "project_id": "showcase-medium-battleships",
+ "kind": "edit",
+ "status": "verification_failed",
+ "request": "Coordinate.label() in battleships_hot_seat/models.py writes the column as the letter and the row as the number (e.g. row 4, col 3 -> 'D5'). The approved requirements use the letter for the row and the number for the column: REQ-2 criterion 1 says a horizontal ship of length 3 placed at B3 occupies B3, B4 and B5 (same row letter, consecutive column numbers). Change label() so the letter is the row (A = row 0) and the number is the column + 1, and adjust its range check and error message to the row accordingly. Change nothing else.",
+ "created_at": 1795783920.5941753,
+ "updated_at": 1795783947.9412775,
+ "base_versions": {
+  "requirements": 9,
+  "design": 5,
+  "code": 10
+ },
+ "understanding": "A direct edit of battleships_hot_seat/models.py, prepared by the Developer. No architecture change is expected; check the diff before applying.",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [
+  {
+   "id": "code:Attack",
+   "type": "code",
+   "label": "Attack (battleships_hot_seat/models.py:133)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:AttackResult",
+   "type": "code",
+   "label": "AttackResult (battleships_hot_seat/models.py:41)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Coordinate",
+   "type": "code",
+   "label": "Coordinate (battleships_hot_seat/models.py:52)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Game",
+   "type": "code",
+   "label": "Game (battleships_hot_seat/models.py:232)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:GameStatus",
+   "type": "code",
+   "label": "GameStatus (battleships_hot_seat/models.py:20)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Orientation",
+   "type": "code",
+   "label": "Orientation (battleships_hot_seat/models.py:31)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Player",
+   "type": "code",
+   "label": "Player (battleships_hot_seat/models.py:175)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "code:Ship",
+   "type": "code",
+   "label": "Ship (battleships_hot_seat/models.py:80)",
+   "relation": "direct",
+   "reason": "linked to the change (explicit reference)"
+  },
+  {
+   "id": "file:battleships_hot_seat/models.py",
+   "type": "file",
+   "label": "battleships_hot_seat/models.py",
+   "relation": "direct",
+   "reason": "named by the request or the analysis"
+  },
+  {
+   "id": "class:Attack",
+   "type": "class",
+   "label": "Attack",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:AttackRepository",
+   "type": "class",
+   "label": "AttackRepository",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:AttackResult",
+   "type": "class",
+   "label": "AttackResult",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Coordinate",
+   "type": "class",
+   "label": "Coordinate",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Game",
+   "type": "class",
+   "label": "Game",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:GameController",
+   "type": "class",
+   "label": "GameController",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:GameRepository",
+   "type": "class",
+   "label": "GameRepository",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:GameRules",
+   "type": "class",
+   "label": "GameRules",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:GameService",
+   "type": "class",
+   "label": "GameService",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "class:GameStatus",
+   "type": "class",
+   "label": "GameStatus",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Orientation",
+   "type": "class",
+   "label": "Orientation",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Player",
+   "type": "class",
+   "label": "Player",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "class:Ship",
+   "type": "class",
+   "label": "Ship",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Coordinate.is_on_board",
+   "type": "code",
+   "label": "Coordinate.is_on_board() (battleships_hot_seat/models.py:61)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Coordinate.label",
+   "type": "code",
+   "label": "Coordinate.label() (battleships_hot_seat/models.py:70)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Game.is_finished",
+   "type": "code",
+   "label": "Game.is_finished() (battleships_hot_seat/models.py:263)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Game.is_handover_pending",
+   "type": "code",
+   "label": "Game.is_handover_pending() (battleships_hot_seat/models.py:270)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Player.verify_token",
+   "type": "code",
+   "label": "Player.verify_token() (battleships_hot_seat/models.py:216)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "code:Ship.occupied_cells",
+   "type": "code",
+   "label": "Ship.occupied_cells() (battleships_hot_seat/models.py:116)",
+   "relation": "inferred",
+   "reason": "linked to the change (2 links away)"
+  },
+  {
+   "id": "component:Game Core",
+   "type": "component",
+   "label": "Game Core",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-1",
+   "type": "sequence",
+   "label": "Create a new game from the start screen",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-2",
+   "type": "sequence",
+   "label": "Place a ship manually, including rejection of an out-of-turn placement, an unavailable length and an invalid placement",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-3",
+   "type": "sequence",
+   "label": "Confirm a completed fleet and advance the phase",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-4",
+   "type": "sequence",
+   "label": "Resolve an attack in the battle phase, sink a fleet and end the game",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-5",
+   "type": "sequence",
+   "label": "Resume a game from the URL after a refresh",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-6",
+   "type": "sequence",
+   "label": "Move a placed ship to a new position",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "SEQ-7",
+   "type": "sequence",
+   "label": "Confirm the handover screen and reveal the incoming player's board",
+   "relation": "inferred",
+   "reason": "linked to the change (3 links away)"
+  },
+  {
+   "id": "UC-1",
+   "type": "use-case",
+   "label": "Create game",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-2",
+   "type": "use-case",
+   "label": "Place ship manually",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-4",
+   "type": "use-case",
+   "label": "Confirm fleet",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-5",
+   "type": "use-case",
+   "label": "Attack cell",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-6",
+   "type": "use-case",
+   "label": "Resume game",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  },
+  {
+   "id": "UC-9",
+   "type": "use-case",
+   "label": "Move placed ship",
+   "relation": "inferred",
+   "reason": "linked to the change (4 links away)"
+  }
+ ],
+ "affected_files": [
+  "battleships_hot_seat/models.py"
+ ],
+ "affected_classes": [],
+ "tests_to_run": [],
+ "tests_to_write": [],
+ "findings": [],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "battleships_hot_seat/models.py",
+   "content": "\"\"\"Domain types for the battleships hot-seat game.\n\nThis module is the lowest layer of the application: it imports nothing from the\nrepository, service or controller layers (REQ-22).\n\"\"\"\n\nfrom __future__ import annotations\n\nimport hmac\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom enum import Enum\n\n\ndef _utcnow() -> datetime:\n    \"\"\"Return the current time as a timezone-aware UTC datetime.\"\"\"\n    return datetime.now(timezone.utc)\n\n\nclass GameStatus(Enum):\n    \"\"\"Lifecycle status of a game session.\n\n    [wingman: class:GameStatus REQ-1 REQ-11 REQ-27]\n    \"\"\"\n\n    PLACING = \"placing\"\n    BATTLE = \"battle\"\n    FINISHED = \"finished\"\n\n\nclass Orientation(Enum):\n    \"\"\"Direction in which a ship extends from its start cell.\n\n    [wingman: class:Orientation REQ-2]\n    \"\"\"\n\n    HORIZONTAL = \"HORIZONTAL\"\n    VERTICAL = \"VERTICAL\"\n\n\nclass AttackResult(Enum):\n    \"\"\"Outcome of a resolved attack.\n\n    [wingman: class:AttackResult REQ-7]\n    \"\"\"\n\n    HIT = \"HIT\"\n    MISS = \"MISS\"\n\n\n@dataclass(frozen=True)\nclass Coordinate:\n    \"\"\"An immutable zero-based board coordinate with board-bounds and display helpers.\n\n    [wingman: class:Coordinate REQ-4 REQ-8 REQ-18 REQ-25]\n    \"\"\"\n\n    row: int\n    col: int\n\n    def is_on_board(self, board_size: int) -> bool:\n        \"\"\"Return True when both row and col lie within ``0..board_size-1``.\n\n        [wingman: REQ-4 REQ-8]\n        \"\"\"\n        if not isinstance(board_size, int) or board_size <= 0:\n            raise ValueError(\"board_size must be a positive integer\")\n        return 0 <= self.row < board_size and 0 <= self.col < board_size\n\n    def label(self) -> str:\n        \"\"\"Return a human-readable label such as ``'C4'`` used in messages and history.\n\n        [wingman: REQ-18 REQ-25]\n        \"\"\"\n        if self.row < 0 or self.row > 25:\n            raise ValueError(\"Row is outside the labelable range\")\n        return f\"{chr(ord('A') + self.row)}{self.col + 1}\"\n\n\nclass Ship:\n    \"\"\"A placed ship of a player's fleet, anchored at a start cell with an orientation and a length.\n\n    The ``sunk`` flag is recomputed after every attack and persisted.\n\n    [wingman: class:Ship REQ-2 REQ-10 REQ-11 REQ-14]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        player_id: int = 0,\n        length: int = 0,\n        row: int = 0,\n        col: int = 0,\n        orientation: Orientation = Orientation.HORIZONTAL,\n        sunk: bool = False,\n    ) -> None:\n        \"\"\"Create a ship anchored at ``(row, col)`` extending in ``orientation``.\n\n        [wingman: REQ-2]\n        \"\"\"\n        if not isinstance(length, int) or length < 1:\n            raise ValueError(\"Ship length must be a positive integer\")\n        if not isinstance(row, int) or not isinstance(col, int):\n            raise ValueError(\"Ship coordinates must be integers\")\n        if not isinstance(orientation, Orientation):\n            raise ValueError(\"orientation must be an Orientation value\")\n        self.id: int = id\n        self.player_id: int = player_id\n        self.length: int = length\n        self.row: int = row\n        self.col: int = col\n        self.orientation: Orientation = orientation\n        self.sunk: bool = bool(sunk)\n\n    def occupied_cells(self) -> list[Coordinate]:\n        \"\"\"Return all board cells covered by this ship, derived from start cell, length and orientation.\n\n        [wingman: REQ-10 REQ-14]\n        \"\"\"\n        if self.orientation is Orientation.HORIZONTAL:\n            return [Coordinate(self.row, self.col + offset) for offset in range(self.length)]\n        return [Coordinate(self.row + offset, self.col) for offset in range(self.length)]\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Ship(id={self.id!r}, player_id={self.player_id!r}, length={self.length!r}, \"\n            f\"row={self.row!r}, col={self.col!r}, orientation={self.orientation!r}, \"\n            f\"sunk={self.sunk!r})\"\n        )\n\n\nclass Attack:\n    \"\"\"A recorded attack by one player on one cell of the opponent's board, with its resolved result.\n\n    [wingman: class:Attack REQ-7 REQ-18 REQ-24]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        game_id: str = \"\",\n        attacker_id: int = 0,\n        target_player_id: int = 0,\n        row: int = 0,\n        col: int = 0,\n        result: AttackResult = AttackResult.MISS,\n        created_at: datetime | None = None,\n    ) -> None:\n        \"\"\"Create an attack record for the given cell and result.\n\n        [wingman: REQ-7]\n        \"\"\"\n        if not isinstance(row, int) or not isinstance(col, int):\n            raise ValueError(\"Attack coordinates must be integers\")\n        if not isinstance(result, AttackResult):\n            raise ValueError(\"result must be an AttackResult value\")\n        self.id: int = id\n        self.game_id: str = game_id\n        self.attacker_id: int = attacker_id\n        self.target_player_id: int = target_player_id\n        self.row: int = row\n        self.col: int = col\n        self.result: AttackResult = result\n        self.created_at: datetime = created_at if created_at is not None else _utcnow()\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Attack(id={self.id!r}, game_id={self.game_id!r}, attacker_id={self.attacker_id!r}, \"\n            f\"target_player_id={self.target_player_id!r}, row={self.row!r}, col={self.col!r}, \"\n            f\"result={self.result!r})\"\n        )\n\n\nclass Player:\n    \"\"\"One of the two participants of a game, identified by a secret token and ordered by entry sequence.\n\n    [wingman: class:Player REQ-1 REQ-5 REQ-14 REQ-17 REQ-20 REQ-28]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        game_id: str = \"\",\n        name: str = \"\",\n        token: str = \"\",\n        turn_order: int = 0,\n        fleet_confirmed: bool = False,\n    ) -> None:\n        \"\"\"Create a player belonging to ``game_id`` with the given secret token.\n\n        [wingman: REQ-1 REQ-20]\n        \"\"\"\n        if not isinstance(name, str):\n            raise ValueError(\"Player name must be a string\")\n        if not isinstance(token, str) or not token:\n            raise ValueError(\"Player token must be a non-empty string\")\n        self.id: int = id\n        self.game_id: str = game_id\n        self.name: str = name\n        self._token: str = token\n        self.turn_order: int = turn_order\n        self.fleet_confirmed: bool = bool(fleet_confirmed)\n        # Composition: a player owns ships and launches attacks.\n        self.ships: list[Ship] = []\n        self.attacks: list[Attack] = []\n\n    @property\n    def token(self) -> str:\n        \"\"\"Return the player's secret token (read-only accessor for the private attribute).\n\n        [wingman: REQ-14 REQ-20 REQ-28]\n        \"\"\"\n        return self._token\n\n    def verify_token(self, token: str) -> bool:\n        \"\"\"Constant-time comparison of the supplied token with the stored player token.\n\n        [wingman: REQ-14 REQ-17]\n        \"\"\"\n        if not isinstance(token, str) or not token:\n            return False\n        return hmac.compare_digest(self._token.encode(\"utf-8\"), token.encode(\"utf-8\"))\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Player(id={self.id!r}, game_id={self.game_id!r}, name={self.name!r}, \"\n            f\"turn_order={self.turn_order!r}, fleet_confirmed={self.fleet_confirmed!r})\"\n        )\n\n\nclass Game:\n    \"\"\"A single game session with two players, a status, the active player and the pending handover.\n\n    [wingman: class:Game REQ-1 REQ-6 REQ-9 REQ-11 REQ-15 REQ-16 REQ-26 REQ-27 REQ-29]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: str = \"\",\n        status: GameStatus = GameStatus.PLACING,\n        current_player_id: int | None = None,\n        pending_handover_player_id: int | None = None,\n        winner_id: int | None = None,\n        created_at: datetime | None = None,\n    ) -> None:\n        \"\"\"Create a game session in the given status.\n\n        [wingman: REQ-1 REQ-27]\n        \"\"\"\n        if not isinstance(status, GameStatus):\n            raise ValueError(\"status must be a GameStatus value\")\n        self.id: str = id\n        self.status: GameStatus = status\n        self.current_player_id: int | None = current_player_id\n        self.pending_handover_player_id: int | None = pending_handover_player_id\n        self.winner_id: int | None = winner_id\n        self.created_at: datetime = created_at if created_at is not None else _utcnow()\n        # Composition: a game is played by two players and records attacks.\n        self.players: list[Player] = []\n        self.attacks: list[Attack] = []\n\n    def is_finished(self) -> bool:\n        \"\"\"Return True when the game status is FINISHED.\n\n        [wingman: REQ-11 REQ-29]\n        \"\"\"\n        return self.status is GameStatus.FINISHED\n\n    def is_handover_pending(self) -> bool:\n        \"\"\"Return True when a player must still confirm the handover screen.\n\n        [wingman: REQ-6 REQ-16 REQ-26]\n        \"\"\"\n        return self.pending_handover_player_id is not None\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Game(id={self.id!r}, status={self.status!r}, \"\n            f\"current_player_id={self.current_player_id!r}, \"\n            f\"pending_handover_player_id={self.pending_handover_player_id!r}, \"\n            f\"winner_id={self.winner_id!r})\"\n        )\n",
+   "diff": "--- a/battleships_hot_seat/models.py\n+++ b/battleships_hot_seat/models.py\n@@ -73,7 +73,7 @@\n         [wingman: REQ-18 REQ-25]\n         \"\"\"\n-        if self.col < 0 or self.col > 25:\n-            raise ValueError(\"Column is outside the labelable range\")\n-        return f\"{chr(ord('A') + self.col)}{self.row + 1}\"\n+        if self.row < 0 or self.row > 25:\n+            raise ValueError(\"Row is outside the labelable range\")\n+        return f\"{chr(ord('A') + self.row)}{self.col + 1}\"\n \n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "f53c6e7d76bd7bb9130f23605626e5135fab004da36c651ef35921cba75f2cf6",
+   "category": "behaviour",
+   "summary": "changed Coordinate.label",
+   "flags": [
+    "behaviour"
+   ]
+  }
+ ],
+ "written_changes": [
+  {
+   "path": "battleships_hot_seat/models.py",
+   "content": "\"\"\"Domain types for the battleships hot-seat game.\n\nThis module is the lowest layer of the application: it imports nothing from the\nrepository, service or controller layers (REQ-22).\n\"\"\"\n\nfrom __future__ import annotations\n\nimport hmac\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom enum import Enum\n\n\ndef _utcnow() -> datetime:\n    \"\"\"Return the current time as a timezone-aware UTC datetime.\"\"\"\n    return datetime.now(timezone.utc)\n\n\nclass GameStatus(Enum):\n    \"\"\"Lifecycle status of a game session.\n\n    [wingman: class:GameStatus REQ-1 REQ-11 REQ-27]\n    \"\"\"\n\n    PLACING = \"placing\"\n    BATTLE = \"battle\"\n    FINISHED = \"finished\"\n\n\nclass Orientation(Enum):\n    \"\"\"Direction in which a ship extends from its start cell.\n\n    [wingman: class:Orientation REQ-2]\n    \"\"\"\n\n    HORIZONTAL = \"HORIZONTAL\"\n    VERTICAL = \"VERTICAL\"\n\n\nclass AttackResult(Enum):\n    \"\"\"Outcome of a resolved attack.\n\n    [wingman: class:AttackResult REQ-7]\n    \"\"\"\n\n    HIT = \"HIT\"\n    MISS = \"MISS\"\n\n\n@dataclass(frozen=True)\nclass Coordinate:\n    \"\"\"An immutable zero-based board coordinate with board-bounds and display helpers.\n\n    [wingman: class:Coordinate REQ-4 REQ-8 REQ-18 REQ-25]\n    \"\"\"\n\n    row: int\n    col: int\n\n    def is_on_board(self, board_size: int) -> bool:\n        \"\"\"Return True when both row and col lie within ``0..board_size-1``.\n\n        [wingman: REQ-4 REQ-8]\n        \"\"\"\n        if not isinstance(board_size, int) or board_size <= 0:\n            raise ValueError(\"board_size must be a positive integer\")\n        return 0 <= self.row < board_size and 0 <= self.col < board_size\n\n    def label(self) -> str:\n        \"\"\"Return a human-readable label such as ``'C4'`` used in messages and history.\n\n        [wingman: REQ-18 REQ-25]\n        \"\"\"\n        if self.row < 0 or self.row > 25:\n            raise ValueError(\"Row is outside the labelable range\")\n        return f\"{chr(ord('A') + self.row)}{self.col + 1}\"\n\n\nclass Ship:\n    \"\"\"A placed ship of a player's fleet, anchored at a start cell with an orientation and a length.\n\n    The ``sunk`` flag is recomputed after every attack and persisted.\n\n    [wingman: class:Ship REQ-2 REQ-10 REQ-11 REQ-14]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        player_id: int = 0,\n        length: int = 0,\n        row: int = 0,\n        col: int = 0,\n        orientation: Orientation = Orientation.HORIZONTAL,\n        sunk: bool = False,\n    ) -> None:\n        \"\"\"Create a ship anchored at ``(row, col)`` extending in ``orientation``.\n\n        [wingman: REQ-2]\n        \"\"\"\n        if not isinstance(length, int) or length < 1:\n            raise ValueError(\"Ship length must be a positive integer\")\n        if not isinstance(row, int) or not isinstance(col, int):\n            raise ValueError(\"Ship coordinates must be integers\")\n        if not isinstance(orientation, Orientation):\n            raise ValueError(\"orientation must be an Orientation value\")\n        self.id: int = id\n        self.player_id: int = player_id\n        self.length: int = length\n        self.row: int = row\n        self.col: int = col\n        self.orientation: Orientation = orientation\n        self.sunk: bool = bool(sunk)\n\n    def occupied_cells(self) -> list[Coordinate]:\n        \"\"\"Return all board cells covered by this ship, derived from start cell, length and orientation.\n\n        [wingman: REQ-10 REQ-14]\n        \"\"\"\n        if self.orientation is Orientation.HORIZONTAL:\n            return [Coordinate(self.row, self.col + offset) for offset in range(self.length)]\n        return [Coordinate(self.row + offset, self.col) for offset in range(self.length)]\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Ship(id={self.id!r}, player_id={self.player_id!r}, length={self.length!r}, \"\n            f\"row={self.row!r}, col={self.col!r}, orientation={self.orientation!r}, \"\n            f\"sunk={self.sunk!r})\"\n        )\n\n\nclass Attack:\n    \"\"\"A recorded attack by one player on one cell of the opponent's board, with its resolved result.\n\n    [wingman: class:Attack REQ-7 REQ-18 REQ-24]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        game_id: str = \"\",\n        attacker_id: int = 0,\n        target_player_id: int = 0,\n        row: int = 0,\n        col: int = 0,\n        result: AttackResult = AttackResult.MISS,\n        created_at: datetime | None = None,\n    ) -> None:\n        \"\"\"Create an attack record for the given cell and result.\n\n        [wingman: REQ-7]\n        \"\"\"\n        if not isinstance(row, int) or not isinstance(col, int):\n            raise ValueError(\"Attack coordinates must be integers\")\n        if not isinstance(result, AttackResult):\n            raise ValueError(\"result must be an AttackResult value\")\n        self.id: int = id\n        self.game_id: str = game_id\n        self.attacker_id: int = attacker_id\n        self.target_player_id: int = target_player_id\n        self.row: int = row\n        self.col: int = col\n        self.result: AttackResult = result\n        self.created_at: datetime = created_at if created_at is not None else _utcnow()\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Attack(id={self.id!r}, game_id={self.game_id!r}, attacker_id={self.attacker_id!r}, \"\n            f\"target_player_id={self.target_player_id!r}, row={self.row!r}, col={self.col!r}, \"\n            f\"result={self.result!r})\"\n        )\n\n\nclass Player:\n    \"\"\"One of the two participants of a game, identified by a secret token and ordered by entry sequence.\n\n    [wingman: class:Player REQ-1 REQ-5 REQ-14 REQ-17 REQ-20 REQ-28]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        game_id: str = \"\",\n        name: str = \"\",\n        token: str = \"\",\n        turn_order: int = 0,\n        fleet_confirmed: bool = False,\n    ) -> None:\n        \"\"\"Create a player belonging to ``game_id`` with the given secret token.\n\n        [wingman: REQ-1 REQ-20]\n        \"\"\"\n        if not isinstance(name, str):\n            raise ValueError(\"Player name must be a string\")\n        if not isinstance(token, str) or not token:\n            raise ValueError(\"Player token must be a non-empty string\")\n        self.id: int = id\n        self.game_id: str = game_id\n        self.name: str = name\n        self._token: str = token\n        self.turn_order: int = turn_order\n        self.fleet_confirmed: bool = bool(fleet_confirmed)\n        # Composition: a player owns ships and launches attacks.\n        self.ships: list[Ship] = []\n        self.attacks: list[Attack] = []\n\n    @property\n    def token(self) -> str:\n        \"\"\"Return the player's secret token (read-only accessor for the private attribute).\n\n        [wingman: REQ-14 REQ-20 REQ-28]\n        \"\"\"\n        return self._token\n\n    def verify_token(self, token: str) -> bool:\n        \"\"\"Constant-time comparison of the supplied token with the stored player token.\n\n        [wingman: REQ-14 REQ-17]\n        \"\"\"\n        if not isinstance(token, str) or not token:\n            return False\n        return hmac.compare_digest(self._token.encode(\"utf-8\"), token.encode(\"utf-8\"))\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Player(id={self.id!r}, game_id={self.game_id!r}, name={self.name!r}, \"\n            f\"turn_order={self.turn_order!r}, fleet_confirmed={self.fleet_confirmed!r})\"\n        )\n\n\nclass Game:\n    \"\"\"A single game session with two players, a status, the active player and the pending handover.\n\n    [wingman: class:Game REQ-1 REQ-6 REQ-9 REQ-11 REQ-15 REQ-16 REQ-26 REQ-27 REQ-29]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: str = \"\",\n        status: GameStatus = GameStatus.PLACING,\n        current_player_id: int | None = None,\n        pending_handover_player_id: int | None = None,\n        winner_id: int | None = None,\n        created_at: datetime | None = None,\n    ) -> None:\n        \"\"\"Create a game session in the given status.\n\n        [wingman: REQ-1 REQ-27]\n        \"\"\"\n        if not isinstance(status, GameStatus):\n            raise ValueError(\"status must be a GameStatus value\")\n        self.id: str = id\n        self.status: GameStatus = status\n        self.current_player_id: int | None = current_player_id\n        self.pending_handover_player_id: int | None = pending_handover_player_id\n        self.winner_id: int | None = winner_id\n        self.created_at: datetime = created_at if created_at is not None else _utcnow()\n        # Composition: a game is played by two players and records attacks.\n        self.players: list[Player] = []\n        self.attacks: list[Attack] = []\n\n    def is_finished(self) -> bool:\n        \"\"\"Return True when the game status is FINISHED.\n\n        [wingman: REQ-11 REQ-29]\n        \"\"\"\n        return self.status is GameStatus.FINISHED\n\n    def is_handover_pending(self) -> bool:\n        \"\"\"Return True when a player must still confirm the handover screen.\n\n        [wingman: REQ-6 REQ-16 REQ-26]\n        \"\"\"\n        return self.pending_handover_player_id is not None\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Game(id={self.id!r}, status={self.status!r}, \"\n            f\"current_player_id={self.current_player_id!r}, \"\n            f\"pending_handover_player_id={self.pending_handover_player_id!r}, \"\n            f\"winner_id={self.winner_id!r})\"\n        )\n",
+   "diff": "--- a/battleships_hot_seat/models.py\n+++ b/battleships_hot_seat/models.py\n@@ -73,7 +73,7 @@\n         [wingman: REQ-18 REQ-25]\n         \"\"\"\n-        if self.col < 0 or self.col > 25:\n-            raise ValueError(\"Column is outside the labelable range\")\n-        return f\"{chr(ord('A') + self.col)}{self.row + 1}\"\n+        if self.row < 0 or self.row > 25:\n+            raise ValueError(\"Row is outside the labelable range\")\n+        return f\"{chr(ord('A') + self.row)}{self.col + 1}\"\n \n \n",
+   "hand_edited": false,
+   "new_file": false,
+   "base_sha": "f53c6e7d76bd7bb9130f23605626e5135fab004da36c651ef35921cba75f2cf6",
+   "category": "behaviour",
+   "summary": "changed Coordinate.label",
+   "flags": [
+    "behaviour"
+   ]
+  }
+ ],
+ "baseline_failures": [
+  "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+  "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+ ],
+ "tests_written": false,
+ "code_base_version": 10,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": {
+  "ran_at": 1795783947.915645,
+  "code_version": 11,
+  "tests_ran": false,
+  "runner": "docker",
+  "passed": 0,
+  "failed": 0,
+  "errors": 0,
+  "failing_tests": [],
+  "preexisting_failures": [],
+  "affected_requirements": {},
+  "structural_differences": 0,
+  "deployment": "not_applicable",
+  "files_checked": [
+   "battleships_hot_seat/models.py"
+  ],
+  "files_mismatch": [],
+  "note": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+  "evidence": "not_run",
+  "evidence_note": "",
+  "new_symbols": [],
+  "untested_symbols": [],
+  "smoke": "",
+  "smoke_detail": ""
+ },
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795783920.5941753,
+   "actor": "developer",
+   "action": "Asked for a code edit",
+   "detail": "Coordinate.label() in battleships_hot_seat/models.py writes the column as the letter and the row as the number (e.g. row 4, col 3 -> 'D5'). The approved requirements use the letter for the row and the number for the column: REQ-2 criterion 1 says a horizontal ship of length 3 placed at B3 occupies B3, B4 and B5 (same row letter, consecutive column numbers). Change label() so the letter is the row (A = row 0) and the number is the column + 1, and adjust its range check and error message to the ro",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783920.6167364,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783920.6495569,
+   "actor": "tool:files",
+   "action": "Found the file",
+   "detail": "battleships_hot_seat/models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783932.5410862,
+   "actor": "engineer",
+   "action": "Proposed the edit",
+   "detail": "battleships_hot_seat/models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783933.002128,
+   "actor": "tool:trace",
+   "action": "Computed the impact from the trace graph",
+   "detail": "0 confirmed, 9 direct, 33 inferred; 1 file(s), 0 test(s) to run",
+   "status": "info"
+  },
+  {
+   "ts": 1795783933.002128,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783943.7571173,
+   "actor": "developer",
+   "action": "Approved the code diff",
+   "detail": "battleships_hot_seat/models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783944.2170439,
+   "actor": "tool:writer",
+   "action": "Wrote 1 file(s) through the guarded writer",
+   "detail": "battleships_hot_seat/models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783944.232624,
+   "actor": "system",
+   "action": "Verification started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783947.928112,
+   "actor": "tool:files",
+   "action": "Re-read the edited files",
+   "detail": "The approved text is on disk: battleships_hot_seat/models.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783947.9392414,
+   "actor": "tool:pytest",
+   "action": "No tests ran",
+   "detail": "Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.",
+   "status": "warning"
+  },
+  {
+   "ts": 1795783947.9392414,
+   "actor": "tool:drift",
+   "action": "Structure: 0 difference(s) between design and code",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795783947.9412775,
+   "actor": "system",
+   "action": "Verification failed",
+   "detail": "The tests could not run, so the change is unverified: Tests not run: the test environment cannot run the application. The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess.. Repair it (the Tester diagnoses the failures), or restore the previous state.",
+   "status": "warning"
+  }
+ ],
+ "snapshot": {
+  "versions": {
+   "clarifications": 4,
+   "requirements": 9,
+   "design": 5,
+   "review": 6,
+   "code": 10,
+   "drift": 19,
+   "preflight": 17,
+   "testrun": 8,
+   "proposal": 59
+  },
+  "approved_versions": {
+   "requirements": 9,
+   "design": 5,
+   "code": 10
+  },
+  "files": {
+   "battleships_hot_seat/models.py": "\"\"\"Domain types for the battleships hot-seat game.\n\nThis module is the lowest layer of the application: it imports nothing from the\nrepository, service or controller layers (REQ-22).\n\"\"\"\n\nfrom __future__ import annotations\n\nimport hmac\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom enum import Enum\n\n\ndef _utcnow() -> datetime:\n    \"\"\"Return the current time as a timezone-aware UTC datetime.\"\"\"\n    return datetime.now(timezone.utc)\n\n\nclass GameStatus(Enum):\n    \"\"\"Lifecycle status of a game session.\n\n    [wingman: class:GameStatus REQ-1 REQ-11 REQ-27]\n    \"\"\"\n\n    PLACING = \"placing\"\n    BATTLE = \"battle\"\n    FINISHED = \"finished\"\n\n\nclass Orientation(Enum):\n    \"\"\"Direction in which a ship extends from its start cell.\n\n    [wingman: class:Orientation REQ-2]\n    \"\"\"\n\n    HORIZONTAL = \"HORIZONTAL\"\n    VERTICAL = \"VERTICAL\"\n\n\nclass AttackResult(Enum):\n    \"\"\"Outcome of a resolved attack.\n\n    [wingman: class:AttackResult REQ-7]\n    \"\"\"\n\n    HIT = \"HIT\"\n    MISS = \"MISS\"\n\n\n@dataclass(frozen=True)\nclass Coordinate:\n    \"\"\"An immutable zero-based board coordinate with board-bounds and display helpers.\n\n    [wingman: class:Coordinate REQ-4 REQ-8 REQ-18 REQ-25]\n    \"\"\"\n\n    row: int\n    col: int\n\n    def is_on_board(self, board_size: int) -> bool:\n        \"\"\"Return True when both row and col lie within ``0..board_size-1``.\n\n        [wingman: REQ-4 REQ-8]\n        \"\"\"\n        if not isinstance(board_size, int) or board_size <= 0:\n            raise ValueError(\"board_size must be a positive integer\")\n        return 0 <= self.row < board_size and 0 <= self.col < board_size\n\n    def label(self) -> str:\n        \"\"\"Return a human-readable label such as ``'C4'`` used in messages and history.\n\n        [wingman: REQ-18 REQ-25]\n        \"\"\"\n        if self.col < 0 or self.col > 25:\n            raise ValueError(\"Column is outside the labelable range\")\n        return f\"{chr(ord('A') + self.col)}{self.row + 1}\"\n\n\nclass Ship:\n    \"\"\"A placed ship of a player's fleet, anchored at a start cell with an orientation and a length.\n\n    The ``sunk`` flag is recomputed after every attack and persisted.\n\n    [wingman: class:Ship REQ-2 REQ-10 REQ-11 REQ-14]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        player_id: int = 0,\n        length: int = 0,\n        row: int = 0,\n        col: int = 0,\n        orientation: Orientation = Orientation.HORIZONTAL,\n        sunk: bool = False,\n    ) -> None:\n        \"\"\"Create a ship anchored at ``(row, col)`` extending in ``orientation``.\n\n        [wingman: REQ-2]\n        \"\"\"\n        if not isinstance(length, int) or length < 1:\n            raise ValueError(\"Ship length must be a positive integer\")\n        if not isinstance(row, int) or not isinstance(col, int):\n            raise ValueError(\"Ship coordinates must be integers\")\n        if not isinstance(orientation, Orientation):\n            raise ValueError(\"orientation must be an Orientation value\")\n        self.id: int = id\n        self.player_id: int = player_id\n        self.length: int = length\n        self.row: int = row\n        self.col: int = col\n        self.orientation: Orientation = orientation\n        self.sunk: bool = bool(sunk)\n\n    def occupied_cells(self) -> list[Coordinate]:\n        \"\"\"Return all board cells covered by this ship, derived from start cell, length and orientation.\n\n        [wingman: REQ-10 REQ-14]\n        \"\"\"\n        if self.orientation is Orientation.HORIZONTAL:\n            return [Coordinate(self.row, self.col + offset) for offset in range(self.length)]\n        return [Coordinate(self.row + offset, self.col) for offset in range(self.length)]\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Ship(id={self.id!r}, player_id={self.player_id!r}, length={self.length!r}, \"\n            f\"row={self.row!r}, col={self.col!r}, orientation={self.orientation!r}, \"\n            f\"sunk={self.sunk!r})\"\n        )\n\n\nclass Attack:\n    \"\"\"A recorded attack by one player on one cell of the opponent's board, with its resolved result.\n\n    [wingman: class:Attack REQ-7 REQ-18 REQ-24]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        game_id: str = \"\",\n        attacker_id: int = 0,\n        target_player_id: int = 0,\n        row: int = 0,\n        col: int = 0,\n        result: AttackResult = AttackResult.MISS,\n        created_at: datetime | None = None,\n    ) -> None:\n        \"\"\"Create an attack record for the given cell and result.\n\n        [wingman: REQ-7]\n        \"\"\"\n        if not isinstance(row, int) or not isinstance(col, int):\n            raise ValueError(\"Attack coordinates must be integers\")\n        if not isinstance(result, AttackResult):\n            raise ValueError(\"result must be an AttackResult value\")\n        self.id: int = id\n        self.game_id: str = game_id\n        self.attacker_id: int = attacker_id\n        self.target_player_id: int = target_player_id\n        self.row: int = row\n        self.col: int = col\n        self.result: AttackResult = result\n        self.created_at: datetime = created_at if created_at is not None else _utcnow()\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Attack(id={self.id!r}, game_id={self.game_id!r}, attacker_id={self.attacker_id!r}, \"\n            f\"target_player_id={self.target_player_id!r}, row={self.row!r}, col={self.col!r}, \"\n            f\"result={self.result!r})\"\n        )\n\n\nclass Player:\n    \"\"\"One of the two participants of a game, identified by a secret token and ordered by entry sequence.\n\n    [wingman: class:Player REQ-1 REQ-5 REQ-14 REQ-17 REQ-20 REQ-28]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: int = 0,\n        game_id: str = \"\",\n        name: str = \"\",\n        token: str = \"\",\n        turn_order: int = 0,\n        fleet_confirmed: bool = False,\n    ) -> None:\n        \"\"\"Create a player belonging to ``game_id`` with the given secret token.\n\n        [wingman: REQ-1 REQ-20]\n        \"\"\"\n        if not isinstance(name, str):\n            raise ValueError(\"Player name must be a string\")\n        if not isinstance(token, str) or not token:\n            raise ValueError(\"Player token must be a non-empty string\")\n        self.id: int = id\n        self.game_id: str = game_id\n        self.name: str = name\n        self._token: str = token\n        self.turn_order: int = turn_order\n        self.fleet_confirmed: bool = bool(fleet_confirmed)\n        # Composition: a player owns ships and launches attacks.\n        self.ships: list[Ship] = []\n        self.attacks: list[Attack] = []\n\n    @property\n    def token(self) -> str:\n        \"\"\"Return the player's secret token (read-only accessor for the private attribute).\n\n        [wingman: REQ-14 REQ-20 REQ-28]\n        \"\"\"\n        return self._token\n\n    def verify_token(self, token: str) -> bool:\n        \"\"\"Constant-time comparison of the supplied token with the stored player token.\n\n        [wingman: REQ-14 REQ-17]\n        \"\"\"\n        if not isinstance(token, str) or not token:\n            return False\n        return hmac.compare_digest(self._token.encode(\"utf-8\"), token.encode(\"utf-8\"))\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Player(id={self.id!r}, game_id={self.game_id!r}, name={self.name!r}, \"\n            f\"turn_order={self.turn_order!r}, fleet_confirmed={self.fleet_confirmed!r})\"\n        )\n\n\nclass Game:\n    \"\"\"A single game session with two players, a status, the active player and the pending handover.\n\n    [wingman: class:Game REQ-1 REQ-6 REQ-9 REQ-11 REQ-15 REQ-16 REQ-26 REQ-27 REQ-29]\n    \"\"\"\n\n    def __init__(\n        self,\n        id: str = \"\",\n        status: GameStatus = GameStatus.PLACING,\n        current_player_id: int | None = None,\n        pending_handover_player_id: int | None = None,\n        winner_id: int | None = None,\n        created_at: datetime | None = None,\n    ) -> None:\n        \"\"\"Create a game session in the given status.\n\n        [wingman: REQ-1 REQ-27]\n        \"\"\"\n        if not isinstance(status, GameStatus):\n            raise ValueError(\"status must be a GameStatus value\")\n        self.id: str = id\n        self.status: GameStatus = status\n        self.current_player_id: int | None = current_player_id\n        self.pending_handover_player_id: int | None = pending_handover_player_id\n        self.winner_id: int | None = winner_id\n        self.created_at: datetime = created_at if created_at is not None else _utcnow()\n        # Composition: a game is played by two players and records attacks.\n        self.players: list[Player] = []\n        self.attacks: list[Attack] = []\n\n    def is_finished(self) -> bool:\n        \"\"\"Return True when the game status is FINISHED.\n\n        [wingman: REQ-11 REQ-29]\n        \"\"\"\n        return self.status is GameStatus.FINISHED\n\n    def is_handover_pending(self) -> bool:\n        \"\"\"Return True when a player must still confirm the handover screen.\n\n        [wingman: REQ-6 REQ-16 REQ-26]\n        \"\"\"\n        return self.pending_handover_player_id is not None\n\n    def __repr__(self) -> str:  # pragma: no cover - debugging helper\n        return (\n            f\"Game(id={self.id!r}, status={self.status!r}, \"\n            f\"current_player_id={self.current_player_id!r}, \"\n            f\"pending_handover_player_id={self.pending_handover_player_id!r}, \"\n            f\"winner_id={self.winner_id!r})\"\n        )\n"
+  },
+  "taken_at": 1795783943.7626586
+ },
+ "applied": [
+  "code v11 (1 file(s))"
+ ],
+ "partial": false,
+ "error": "",
+ "llm_calls": 3,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 5,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Suggested by Wingman: the request is a local edit of source text, not a change of behaviour or structure (“label”).",
+ "file_hint": "battleships_hot_seat/models.py",
+ "edit_mode": "ai"
+}

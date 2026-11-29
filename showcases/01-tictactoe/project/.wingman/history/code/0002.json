@@ -1,0 +1,246 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_web.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "d40c75d6cf80dcfa192e762fc1b4d29db5ad7d837c6fdb37065fbf814a9fc8f8",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-16",
+        "REQ-18",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "b6d811dab68b83c9a4c9b5df72814aad1da83429f311376a08eda35369fc33ff",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_service.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "c55d5ce5d75afb4bcf6c59a9d8b64e9e896861102be8a54da4be06a5706fc2ab",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-10",
+        "REQ-12",
+        "REQ-3",
+        "REQ-7"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "ce4e1f6ccbe64866617800d5a5057dab7ebec7f1fb6e5c3b268059c76cc8f987",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "f82a6e0f90e6f0342d3b6a43fe759206b3c98dca6009e44ed35e56ac942a25e1",
+      "elements": [
+        "class:GameController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "734bb0dbac680b1d1551357061639efad80b1f2664f600e33ce3a6ee874fa83d",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "7cf72ba90d92d4ff180107a4676a981e9514c41656a3528574e3fa7dfd21e54c",
+      "elements": [
+        "class:Game"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tic_tac_toe/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "8b414f7ea0e1898d9f992329c06d8af9371b0a7c66da11dd2982cf0cad05f12c",
+      "elements": [
+        "class:GameService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    }
+  ],
+  "deviations": [
+    {
+      "element": "GameService.new_game",
+      "severity": "info",
+      "message": "The design lists methods without an explicit `self` parameter (same convention as Game.play_move); GameService.new_game/apply_move/restart_game are implemented as instance methods so the sequence scenarios' `GameController -> GameService: new_game()` calls work on a service instance."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "The private attribute `sessions` is implemented as `_sessions` (Python's underscore convention for a private attribute). Behaviour is unchanged: it is the in-memory dict of Game objects keyed by the opaque session id."
+    },
+    {
+      "element": "GameController.show_game",
+      "severity": "info",
+      "message": "The contract fixes the handler signatures to return `str`, so the HTTP status code and the Set-Cookie header are communicated to the FastAPI route wrappers through a module-level ContextVar (`_REQUEST_CONTEXT`) instead of a Response parameter. Calling the methods directly still returns the rendered HTML string."
+    },
+    {
+      "element": "GameController.submit_move",
+      "severity": "info",
+      "message": "The form body is parsed with `urllib.parse.parse_qs` on the raw request body rather than `request.form()`, so the app does not require the extra `python-multipart` dependency. Behaviour (missing / non-numeric square -> \"Invalid move\") is identical."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "create_app() registers the module-level page handlers (show_game_page, submit_move_page, restart_page) that the generated controllers module already exposes, instead of instantiating GameController itself. The controller/service/entity chain is wired inside controllers.py; duplicating the controller instance in main.py would create a second, divergent session store."
+    },
+    {
+      "element": "component:GameBackend",
+      "severity": "info",
+      "message": "requirements.txt lists jinja2 (imported by the generated controllers module for server-side rendering) and pytest (the test runner required by REQ-15) in addition to the allowed fastapi/uvicorn set, because both are actually imported by the project."
+    },
+    {
+      "element": "files",
+      "severity": "warning",
+      "message": "templates/board.html: path outside the application package, ignored"
+    },
+    {
+      "element": "files",
+      "severity": "warning",
+      "message": "static/style.css: path outside the application package, ignored"
+    }
+  ],
+  "module_map": {
+    "Game": "tic_tac_toe/models.py",
+    "GameService": "tic_tac_toe/services.py",
+    "GameController": "tic_tac_toe/controllers.py"
+  },
+  "known_extras": [],
+  "change_tests": [],
+  "entrypoint": "tic_tac_toe.main:app",
+  "design_version": 3,
+  "requirements_version": 1,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "environment",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"tic_tac_toe.main\"); getattr(m, \"app\")'",
+    "category": "dependency",
+    "detail": "ModuleNotFoundError: No module named 'jinja2'. The package is not available in the test environment; declare it in requirements.txt and prepare the environment.",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795787515.7714274
+  }
+}

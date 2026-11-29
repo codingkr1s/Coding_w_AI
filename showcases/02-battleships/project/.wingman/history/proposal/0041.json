@@ -1,0 +1,96 @@
+{
+  "id": "cf38a6e5",
+  "kind": "test_fix",
+  "summary": "In tests/integration/test_req15_persistence.py, confirm the pending handover as the second player before requesting the first player's own board after the restart.",
+  "explanation": "The REQ-15 test calls the own-board endpoint after an attack, when a handover is pending for the opponent. The design contract for GameService.get_own_board explicitly rejects such requests with 403 'Confirm the handover before viewing your board'. The test should confirm the handover first. The other four failures provide only 'assert False' without test source or traceback detail, so they cannot be diagnosed from the evidence.",
+  "classification": "multiple_causes",
+  "files": {
+    "tests/integration/test_req15_persistence.py": "import pytest\n\nfrom _api import attack, make_client, setup_battle, ship_cells, ships, state\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_game_survives_backend_restart(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    before = state(client, game_id).json()\n\n    restarted = make_client(tmp_path, monkeypatch)\n    after = state(restarted, game_id).json()\n    assert after[\"status\"] == before[\"status\"]\n    assert after[\"current_player\"] == before[\"current_player\"]\n    assert after[\"attacks\"] == before[\"attacks\"]\n    assert restarted.post(f\"/api/games/{game_id}/handover\", params={\"token\": token2}).status_code == 200\n    assert ships(restarted, game_id, token1) == alice_ships\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 2)\ndef test_refresh_returns_same_state(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    first = state(client, game_id).json()\n    second = state(client, game_id).json()\n    assert first == second\n"
+  },
+  "diffs": {
+    "tests/integration/test_req15_persistence.py": "--- a/tests/integration/test_req15_persistence.py\n+++ b/tests/integration/test_req15_persistence.py\n@@ -20,4 +20,5 @@\n     assert after[\"current_player\"] == before[\"current_player\"]\n     assert after[\"attacks\"] == before[\"attacks\"]\n+    assert restarted.post(f\"/api/games/{game_id}/handover\", params={\"token\": token2}).status_code == 200\n     assert ships(restarted, game_id, token1) == alice_ships\n \n"
+  },
+  "deviations": [],
+  "created_at": 1795781998.2267249,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+  ],
+  "code_version": 7,
+  "base_hashes": {
+    "tests/integration/test_req15_persistence.py": "9b4cb551a5bfa791eb1af6f56aff53c31e26aaa70a5cc5199a33e0a90fcb97fa"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "ships(restarted, game_id, token1) returns 200 with alice's ships",
+      "actual": "403 with {\"message\":\"Confirm the handover before viewing your board\"}",
+      "requirement_says": "REQ-15: the game survives a backend restart; requesting the game returns the same boards, attacks, current player and status. Design: get_own_board rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set.",
+      "reasoning": "The test calls the own-board endpoint while a handover is pending for the other player. The design explicitly forbids this. The requirement does not prescribe that the own board is readable during a pending handover; the test's assumption contradicts the design contract. The test should confirm the handover before requesting the board.",
+      "confidence": "high"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+      ],
+      "expected": "unknown",
+      "actual": "assert False",
+      "requirement_says": "REQ-10: sunk ships are reported.",
+      "reasoning": "The evidence provides only the assertion failure without the test source or traceback details, so it cannot be determined whether the implementation or the test is at fault.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "unknown",
+      "actual": "assert False",
+      "requirement_says": "REQ-13: public state includes sunk ship cells.",
+      "reasoning": "The evidence provides only the assertion failure without the test source or traceback details, so it cannot be determined whether the implementation or the test is at fault.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_is_fleet_destroyed"
+      ],
+      "expected": "unknown",
+      "actual": "assert False is True",
+      "requirement_says": "REQ-11: is_fleet_destroyed returns True when every ship cell is hit.",
+      "reasoning": "The evidence provides only the assertion failure without the test source or traceback details, so it cannot be determined whether the implementation or the test is at fault.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+      ],
+      "expected": "unknown",
+      "actual": "assert",
+      "requirement_says": "REQ-10: mark_sunk_ships flags fully hit ships as sunk.",
+      "reasoning": "The evidence provides only the assertion failure without the test source or traceback details, so it cannot be determined whether the implementation or the test is at fault.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "3501a5f6",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "validating",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

@@ -1,0 +1,85 @@
+{
+  "id": "showcase-medium-battleships",
+  "name": "Showcase Medium - Battleships",
+  "description": "Build Battleships, a polished, browser-based naval strategy game for two human players.\n\nPlayers should be able to place ships on their own boards, take turns attacking their opponent, and win by sinking the opposing fleet.\n\nThe application should have a modern interactive user interface, persistent game state, and a well-structured architecture with a frontend, Python backend, and database.\n\nThe result should be a complete, maintainable and enjoyable web application.",
+  "created_at": 1795776944.0247238,
+  "phases": {
+    "requirements": {
+      "status": "approved",
+      "updated_at": 1795784429.8140645,
+      "note": "Version 10 approved with CH-6"
+    },
+    "design": {
+      "status": "approved",
+      "updated_at": 1795784433.5774693,
+      "note": "Version 6 approved with CH-6"
+    },
+    "refinement": {
+      "status": "approved",
+      "updated_at": 1795784433.608762,
+      "note": "Design approved"
+    },
+    "code": {
+      "status": "approved",
+      "updated_at": 1795786641.122693,
+      "note": "Updated by CH-13"
+    },
+    "tests": {
+      "status": "approved",
+      "updated_at": 1795786784.6940618,
+      "note": "93 tests passed"
+    },
+    "deploy": {
+      "status": "approved",
+      "updated_at": 1795786789.3970356,
+      "note": "Configuration approved; deployment verified for the current code"
+    },
+    "maintenance": {
+      "status": "approved",
+      "updated_at": 1795786644.081343,
+      "note": "Code and design are in sync (structure)"
+    }
+  },
+  "cost": {
+    "usd": 0.8657600000000001,
+    "input_tokens": 1304217,
+    "output_tokens": 1368941,
+    "calls": 155,
+    "cached": 25,
+    "uncertain": false
+  },
+  "versions": {
+    "clarifications": 4,
+    "requirements": 10,
+    "design": 6,
+    "review": 7,
+    "code": 21,
+    "drift": 40,
+    "preflight": 35,
+    "testrun": 17,
+    "proposal": 59,
+    "deploy": 13,
+    "mutation": 2
+  },
+  "approved_versions": {
+    "requirements": 10,
+    "design": 6,
+    "code": 21,
+    "tests": 17,
+    "deploy": 13
+  },
+  "basis": {
+    "design": 10,
+    "code": 6,
+    "tests": 2
+  },
+  "job": null,
+  "last_failure": null,
+  "repair_attempts": 0,
+  "budget": {
+    "max_calls_per_project": 300,
+    "max_usd_per_project": 3.0
+  },
+  "fallback_policy": "disabled",
+  "fallback_consent": null
+}

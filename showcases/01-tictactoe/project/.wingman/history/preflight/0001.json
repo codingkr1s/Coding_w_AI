@@ -1,0 +1,49 @@
+{
+  "checked_at": 1795788270.1988184,
+  "image": "wingman-sandbox:1",
+  "environment": "base",
+  "python": "3.12.16",
+  "declared": [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "pytest"
+  ],
+  "third_party": {
+    "fastapi": [
+      "tests/integration/test_web.py",
+      "tic_tac_toe/controllers.py",
+      "tic_tac_toe/main.py"
+    ],
+    "jinja2": [
+      "tic_tac_toe/controllers.py"
+    ],
+    "pytest": [
+      "tests/integration/test_web.py",
+      "tests/unit/test_game.py",
+      "tests/unit/test_service.py"
+    ],
+    "uvicorn": [
+      "tic_tac_toe/main.py"
+    ]
+  },
+  "issues": [
+    {
+      "kind": "not_installed",
+      "severity": "blocking",
+      "module": "jinja2",
+      "distribution": "jinja2",
+      "files": [
+        "tic_tac_toe/controllers.py"
+      ],
+      "detail": "requirements.txt declares jinja2, but the test environment does not have it."
+    }
+  ],
+  "installable": [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "pytest"
+  ],
+  "ok": false
+}

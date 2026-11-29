@@ -1,0 +1,68 @@
+{
+  "id": "c9faf498",
+  "kind": "test_fix",
+  "summary": "Change test_move_rejected_after_confirmation to obtain the ship id from the auto_place response before confirming the fleet, instead of calling the own-board endpoint after confirmation. The test still asserts that moving a ship after confirmation returns 400 with 'Your fleet is locked'.",
+  "explanation": "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation fails because it calls ships(client, game_id, token1) after token1 has confirmed. The helper tests/integration/_api.py:55 calls the own-board endpoint, which the design contract says must return 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set. After the first player confirms, confirm_fleet sets pending_handover_player_id to the second player, so the first player's own board is intentionally blocked. The test's assumption that it can still read the own board after confirmation contradicts the design; the REQ-5 criterion only requires the subsequent move to be rejected with 'Your fleet is locked'. The fix captures the ship id from the auto_place response before calling ready, preserving the move assertion. The other six failures have different assertion evidence and no traceback or source in the provided evidence, so they are left as insufficient evidence rather than guessed.",
+  "classification": "multiple_causes",
+  "files": {
+    "tests/integration/test_req05_confirm_fleet.py": "import pytest\n\nfrom _api import auto_place, make_client, move, new_game, place, ready, ships, state\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 1)\ndef test_ready_advances_after_complete_fleet(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, _ = new_game(client)\n    assert auto_place(client, game_id, token1).status_code == 200\n    response = ready(client, game_id, token1)\n    assert response.status_code == 200, response.text\n    public = state(client, game_id).json()\n    assert public[\"handover_pending\"] is True\n    assert public[\"handover_player\"] == \"Bob\"\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 2)\ndef test_ready_rejected_with_four_ships(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, _ = new_game(client)\n    for length, row, col in [(2, 0, 0), (3, 2, 0), (3, 4, 0), (4, 6, 0)]:\n        assert place(client, game_id, token1, length, row, col).status_code == 200\n    response = ready(client, game_id, token1)\n    assert response.status_code == 400\n    assert response.json()[\"message\"] == \"Place all 5 ships before confirming\"\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 3)\ndef test_move_rejected_after_confirmation(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, _ = new_game(client)\n    placed = auto_place(client, game_id, token1)\n    assert placed.status_code == 200\n    ship_id = placed.json()[\"ships\"][0][\"id\"]\n    assert ready(client, game_id, token1).status_code == 200\n    response = move(client, game_id, token1, ship_id, 0, 0, \"HORIZONTAL\")\n    assert response.status_code == 400\n    assert response.json()[\"message\"] == \"Your fleet is locked\"\n"
+  },
+  "diffs": {
+    "tests/integration/test_req05_confirm_fleet.py": "--- a/tests/integration/test_req05_confirm_fleet.py\n+++ b/tests/integration/test_req05_confirm_fleet.py\n@@ -34,7 +34,8 @@\n     client = make_client(tmp_path, monkeypatch)\n     game_id, token1, _ = new_game(client)\n-    assert auto_place(client, game_id, token1).status_code == 200\n+    placed = auto_place(client, game_id, token1)\n+    assert placed.status_code == 200\n+    ship_id = placed.json()[\"ships\"][0][\"id\"]\n     assert ready(client, game_id, token1).status_code == 200\n-    ship_id = ships(client, game_id, token1)[0][\"id\"]\n     response = move(client, game_id, token1, ship_id, 0, 0, \"HORIZONTAL\")\n     assert response.status_code == 400\n"
+  },
+  "deviations": [],
+  "created_at": 1795781004.8988414,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation"
+  ],
+  "code_version": 6,
+  "base_hashes": {
+    "tests/integration/test_req05_confirm_fleet.py": "eaaaa86e12b8a81e2458751251ff8ee72bc3a88c96c6e3d83f8206d327944247"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation"
+      ],
+      "expected": "After token1 confirms its fleet, the test wants to fetch token1's ship id from the own-board endpoint and then call move, expecting 400 with message \"Your fleet is locked\".",
+      "actual": "The test fails before reaching move: tests/integration/_api.py:55 raises AssertionError with {\"message\":\"Confirm the handover before viewing your board\"} when ships() calls the board endpoint for token1 after token1 has confirmed.",
+      "requirement_says": "REQ-5 criterion 3: Given a player has confirmed their fleet, when they attempt to move a ship, then the change is rejected with the message \"Your fleet is locked\".",
+      "reasoning": "The design contract for GameService.get_own_board explicitly says it rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set. After the first player confirms, confirm_fleet sets pending_handover_player_id to the second player, so the first player's own board is intentionally blocked. The REQ-5 acceptance criterion only requires that a move after confirmation is rejected with 'Your fleet is locked'; it does not require the own board to remain viewable after confirmation. The test therefore assumes a board visibility that the design does not provide. The test should obtain the ship id from the auto_place response before calling ready, then still assert the move is rejected with 'Your fleet is locked'.",
+      "confidence": "high"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req06_handover.py::test_confirming_handover_reveals_own_board",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+      ],
+      "expected": "Each test asserts its own condition: handover reveals the own board, sunk ships are reported, public state includes sunk-ship cells, the game survives a backend restart, and the unit rules mark sunk ships and detect fleet destruction.",
+      "actual": "Only assertion summaries are available: 'assert not True' for test_confirming_handover_reveals_own_board, 'assert False' for test_ship_is_reported_sunk_when_all_cells_hit and test_public_state_includes_sunk_ship_cells, the same handover message for test_game_survives_backend_restart, and 'assert False is True' / 'assert' for the two unit rules tests. No traceback, test source, or rules implementation is shown for these failures.",
+      "requirement_says": "REQ-6, REQ-10, REQ-13, REQ-15 and the unit rules for sunk-ship detection are involved, but the acceptance criteria and implementation details for these specific failures are not present in the evidence.",
+      "reasoning": "These failures have different assertion evidence and cannot be attributed to the diagnosed test defect. Without the relevant test source, implementation, or traceback, the evidence does not decide whether each is a code defect, test defect, or ambiguity.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "86158221",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "proposed",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

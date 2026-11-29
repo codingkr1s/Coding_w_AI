@@ -1,0 +1,46 @@
+{
+  "id": "a3dcb303",
+  "kind": "test_fix",
+  "summary": "No change proposed: the evidence shows a row/col transpose in the reported sunk-ship coordinates, but the source of the public-state projection (GameService.get_public_state), the ship-loading helper (_row_to_ship), and the test helpers (sunk_cells/ship_cells) are not provided, so the defect cannot be localized to the application or the test, nor fixed with a precise edit.",
+  "explanation": "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells fails because the public state reports the sunk ship's cells transposed: the test attacked Bob's length-2 ship at cells {(1,0),(2,0)} (obtained from get_own_board via `ships`/`ship_cells`), and the ship was genuinely sunk (the attacks returned 200 and the ship is reported as sunk), but `sunk_cells(public)` returned {(0,1),(0,2)} — the exact row/col transpose. This is a real coordinate defect, not a layout/order assumption, so it is not a test-layout issue. However, the code that produces the public sunk-ship cells (`GameService.get_public_state` in battleships_hot_seat/services.py, which is not in the provided excerpt — the services.py listing stops at `attack`), the ship-loading helper `_row_to_ship` in battleships_hot_seat/repositories.py (referenced by `find_ships` but not shown), and the test helpers `sunk_cells`/`ship_cells` in tests/integration/_api.py are all absent from the evidence. A consistent row/col swap in `_row_to_ship` (double-swapped because `save_ship` writes the in-memory values back between the get_own_board read and the get_public_state read) and an independent swap inside `get_public_state`'s sunk-cell projection, or a swap inside the test helper `sunk_cells`, all reproduce the observed transpose equally well. Without those sources I cannot tell whether the defect is in the application (code_defect) or in the test helper (test_defect), nor write an exact, unique edit. The second failing test (tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit) is also sunk-ship related but its body/assertions are not shown, so it cannot be tied to this cause either.",
+  "classification": "insufficient_evidence",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795783588.276939,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+  ],
+  "code_version": 10,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "After Alice sinks Bob's length-2 ship by attacking its cells {(1,0),(2,0)}, the public state's sunk-ship cells should include those same coordinates, so `set(cells).issubset(sunk_cells(public))` holds.",
+      "actual": "The public state reported the transposed cells: `{(1, 0), (2, 0)}.issubset` against `{(0, 1), (0, 2)} = sunk_cells(...)`, i.e. sunk_cells(public) == {(0,1),(0,2)} while the attacked ship cells were {(1,0),(2,0)}.",
+      "requirement_says": "REQ-13 acceptance criterion 3: 'Given a ship has been sunk, when the public game state is requested, then the sunk ship's coordinates are included.' It does not prescribe a transposed representation; the sunk ship's actual coordinates must be included.",
+      "reasoning": "The transpose is a genuine coordinate error, not a layout/order assumption, so it is not a test-layout defect. But the evidence does not show whether the transpose originates in the application's public-state projection (GameService.get_public_state, not in the provided services.py excerpt), in the ship-loading helper _row_to_ship (referenced by find_ships but not shown), or in the test helper sunk_cells/ship_cells (tests/integration/_api.py, not shown). A consistent load-time swap in _row_to_ship (double-swapped by save_ship writing in-memory values back between the two reads) and an independent swap in get_public_state or in the test helper all reproduce the observed result. Without those sources the defect cannot be attributed to code or test, so no fix is proposed.",
+      "confidence": "medium"
+    }
+  ],
+  "confidence": "medium",
+  "note": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "open_groups": [],
+  "session_id": "ea2a8c98",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

@@ -1,0 +1,49 @@
+{
+  "id": "cba7cfc1",
+  "kind": "test_fix",
+  "summary": "No change proposed: the evidence shows a genuine violation of REQ-13 criterion 3 (sunk cells missing from public state) but does not identify the defective code, which lies outside the provided excerpts (Ship.occupied_cells, repository row mappers, GameRules.is_fleet_destroyed, GameService.get_public_state, and the test_rules.py bodies).",
+  "explanation": "All four failures are squarely about sunk-ship detection: test_public_state_includes_sunk_ship_cells (tests/integration/test_req13_hidden_ships.py) attacks both cells of the length-2 ship (attacks return 200) yet sunk_cells(public) is the empty set; test_ship_is_reported_sunk_when_all_cells_hit and the two tests/unit/test_rules.py assertions fail on the same symptom. The one sunk-related function that is fully shown, GameRules.mark_sunk_ships in battleships_hot_seat/services.py, is logically correct: it groups attacks under attack.target_player_id and marks a ship sunk when all cells from ship.occupied_cells() are in that player's hit set. So the defect must be in code that was not provided: Ship.occupied_cells() (models.py), the repository row mappers that populate player_id / target_player_id (_row_to_ship, _row_to_attack in repositories.py), GameRules.is_fleet_destroyed (services.py, omitted), GameService.get_public_state (services.py, omitted), or the unit test bodies. The given evidence does not decide which of these is wrong, so no minimal, safe edit can be proposed.",
+  "classification": "insufficient_evidence",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795782332.544923,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+  ],
+  "code_version": 8,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed"
+      ],
+      "expected": "After every cell of the target ship has been hit, the ship is flagged sunk and the public game state includes its coordinates (REQ-13 criterion 3). The unit tests also expect GameRules.mark_sunk_ships to flag a fully-hit ship and GameRules.is_fleet_destroyed to report a fully hit fleet.",
+      "actual": "The public state returned by state(client, game_id).json() yields sunk_cells(public) == set(); the assertion prints `assert False ... where {(5, 2), (5, 3)} = set([(5, 2), (5, 3)])` and `set() = sunk_cells({'game_id': ..., 'status': 'battle', ...})`. So the two cells of the length-2 ship that were both attacked with HTTP 200 are not reported as sunk.",
+      "requirement_says": "REQ-13 criterion 3: 'Given a ship has been sunk, when the public game state is requested, then the sunk ship's coordinates are included.' The requirement document does not describe the internal computation, so the defect could be in sunk computation, persistence, or the public projection.",
+      "reasoning": "The surfaced excerpts do not let me locate the defect: the only sunk-detection code shown (GameRules.mark_sunk_ships in services.py) is logically consistent (it groups attacks by target_player_id and marks a ship sunk when every occupied cell is in that player's hit set), and resolve_attack uses the same ship.occupied_cells(). The failures therefore hinge on code that is not in the provided source: Ship.occupied_cells() (models.py, omitted), the repository row mappers _row_to_ship/_row_to_attack that must populate player_id/target_player_id (repositories.py, omitted), GameRules.is_fleet_destroyed (services.py, not shown), and GameService.get_public_state (services.py, not shown). Without those (and the bodies of tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship and test_is_fleet_destroyed) I cannot tell whether sunk detection, sunk-flag persistence, the public-state projection, or the attacked-cell/orientation mapping is wrong, so no targeted edit can be justified without risking a regression.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "low",
+  "note": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "open_groups": [],
+  "session_id": "b70e8583",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

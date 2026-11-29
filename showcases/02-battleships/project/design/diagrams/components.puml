@@ -1,0 +1,46 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+skinparam componentStyle uml2
+component "Web Frontend\n<size:10>HTML5, CSS, vanilla JavaScript ES modules</size>" as K_Web_Frontend <<frontend>> [[#wm:component:Web%20Frontend]]
+component "Game API\n<size:10>FastAPI + Uvicorn</size>" as K_Game_API <<backend>> [[#wm:component:Game%20API]]
+component "Game Core\n<size:10>Python 3.12 domain modules (no DB or HTTP imports)</size>" as K_Game_Core <<library>> [[#wm:component:Game%20Core]]
+component "Persistence\n<size:10>sqlite3 (standard library)</size>" as K_Persistence <<backend>> [[#wm:component:Persistence]]
+database "Database\n<size:10>SQLite 3 database file</size>" as K_Database [[#wm:component:Database]]
+K_Web_Frontend --> K_Game_API : HTTP/JSON (fetch)
+K_Game_API --> K_Game_Core : in-process Python calls
+K_Game_Core --> K_Persistence : in-process Python calls
+K_Persistence --> K_Database : SQL via sqlite3
+@enduml

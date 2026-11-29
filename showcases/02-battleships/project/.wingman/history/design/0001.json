@@ -1,0 +1,2336 @@
+{
+  "system_name": "Battleships Hot-Seat",
+  "architecture_style": "Layered web app: FastAPI REST API serving a static JavaScript frontend, pure-Python game rules, SQLite persistence",
+  "tech_stack": {
+    "language": "Python 3.12",
+    "interface": "web",
+    "frameworks": [
+      "FastAPI",
+      "Uvicorn",
+      "vanilla JavaScript (ES modules, no framework)",
+      "HTML5/CSS"
+    ],
+    "persistence": "SQLite via sqlite3 (standard library)"
+  },
+  "actors": [
+    {
+      "name": "Player",
+      "kind": "human",
+      "description": "One of the two human participants sharing one device. Enters a display name, places a fleet, attacks on their turn, and resumes the game after a refresh using the game id in the URL plus their stored player token."
+    }
+  ],
+  "use_cases": [
+    {
+      "id": "UC-1",
+      "name": "Create game",
+      "description": "A player enters both display names on the start screen; the system validates them, creates a game in status 'placing' with two players and two unguessable tokens, and navigates to the game URL.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-20",
+        "REQ-28"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-2",
+      "name": "Place ship manually",
+      "description": "The active placing player selects a ship length and an orientation and clicks a board cell; the system validates the placement against the board bounds and existing ships and stores it, or rejects it with a message.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-4"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-3",
+      "name": "Auto-place fleet",
+      "description": "The placing player asks the system to discard any existing placements and generate a complete, non-overlapping fleet of lengths 2, 3, 3, 4 and 5.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-4",
+      "name": "Confirm fleet",
+      "description": "The placing player confirms their fleet once all five ships are placed; the board is locked and the game advances to the second placement phase (behind a handover screen) or to the battle phase with the first player as attacker.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-5",
+        "REQ-26",
+        "REQ-27"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-5",
+      "name": "Attack cell",
+      "description": "The active player attacks an unattacked opponent cell; the system resolves HIT or MISS, records the attack, marks sunk ships, ends the game when a fleet is destroyed, and otherwise passes the turn behind a handover screen.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-24",
+        "REQ-29"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-6",
+      "name": "Resume game",
+      "description": "A player opens the game URL; the system returns the persisted public state and, when a valid token for that game is presented, the player's own board, showing the handover screen whenever a handover is pending.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-28"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-7",
+      "name": "View game state",
+      "description": "Any client reads the token-free public game state (names, current player, status, winner, ordered attack history, sunk ships only) and, with a valid token, the requesting player's own ship positions.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-14",
+        "REQ-18"
+      ],
+      "includes": [],
+      "extends": []
+    },
+    {
+      "id": "UC-8",
+      "name": "Start new game after finish",
+      "description": "From a finished game a player starts a fresh game session with a new game id while the finished game remains retrievable by its old id.",
+      "actors": [
+        "Player"
+      ],
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "includes": [],
+      "extends": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "Game",
+      "kind": "entity",
+      "description": "A single game session with two players, a status, the player whose turn or placement it is, and the winner once finished.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "status",
+          "type": "GameStatus",
+          "visibility": "public"
+        },
+        {
+          "name": "current_player_id",
+          "type": "int | None",
+          "visibility": "public"
+        },
+        {
+          "name": "winner_id",
+          "type": "int | None",
+          "visibility": "public"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "is_finished",
+          "parameters": [],
+          "returns": "bool",
+          "description": "True when the game status is FINISHED.",
+          "requirement_ids": [
+            "REQ-11",
+            "REQ-29"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-9",
+        "REQ-11",
+        "REQ-15",
+        "REQ-27",
+        "REQ-29"
+      ]
+    },
+    {
+      "name": "Player",
+      "kind": "entity",
+      "description": "One of the two participants of a game, identified by a secret token and ordered by the sequence in which the names were entered.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "game_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "token",
+          "type": "str",
+          "visibility": "private"
+        },
+        {
+          "name": "turn_order",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "fleet_confirmed",
+          "type": "bool",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "verify_token",
+          "parameters": [
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "bool",
+          "description": "Constant-time comparison of the supplied token with the stored player token.",
+          "requirement_ids": [
+            "REQ-14",
+            "REQ-17"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-5",
+        "REQ-14",
+        "REQ-20",
+        "REQ-28"
+      ]
+    },
+    {
+      "name": "Ship",
+      "kind": "entity",
+      "description": "A placed ship of a player's fleet, anchored at a start cell with an orientation and a length.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "player_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "length",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "row",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "col",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "orientation",
+          "type": "Orientation",
+          "visibility": "public"
+        },
+        {
+          "name": "sunk",
+          "type": "bool",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "occupied_cells",
+          "parameters": [],
+          "returns": "list[Coordinate]",
+          "description": "All board cells covered by this ship, derived from start cell, length and orientation.",
+          "requirement_ids": [
+            "REQ-10",
+            "REQ-14"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-2",
+        "REQ-10",
+        "REQ-14"
+      ]
+    },
+    {
+      "name": "Attack",
+      "kind": "entity",
+      "description": "A recorded attack by one player on one cell of the opponent's board, with its resolved result.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "game_id",
+          "type": "str",
+          "visibility": "public"
+        },
+        {
+          "name": "attacker_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "target_player_id",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "row",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "col",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "result",
+          "type": "AttackResult",
+          "visibility": "public"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "visibility": "public"
+        }
+      ],
+      "methods": [],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-18",
+        "REQ-24"
+      ]
+    },
+    {
+      "name": "Coordinate",
+      "kind": "value",
+      "description": "An immutable zero-based board coordinate with board-bounds and display helpers.",
+      "attributes": [
+        {
+          "name": "row",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "col",
+          "type": "int",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "is_on_board",
+          "parameters": [
+            {
+              "name": "board_size",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when both row and col lie within 0..board_size-1.",
+          "requirement_ids": [
+            "REQ-4",
+            "REQ-8"
+          ]
+        },
+        {
+          "name": "label",
+          "parameters": [],
+          "returns": "str",
+          "description": "Human-readable label such as 'C4' used in messages and the attack history.",
+          "requirement_ids": [
+            "REQ-18",
+            "REQ-25"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-4",
+        "REQ-8",
+        "REQ-18"
+      ]
+    },
+    {
+      "name": "GameStatus",
+      "kind": "enum",
+      "description": "Lifecycle status of a game session.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "PLACING",
+        "BATTLE",
+        "FINISHED"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-11",
+        "REQ-27"
+      ]
+    },
+    {
+      "name": "Orientation",
+      "kind": "enum",
+      "description": "Direction in which a ship extends from its start cell.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "HORIZONTAL",
+        "VERTICAL"
+      ],
+      "requirement_ids": [
+        "REQ-2"
+      ]
+    },
+    {
+      "name": "AttackResult",
+      "kind": "enum",
+      "description": "Outcome of a resolved attack.",
+      "attributes": [],
+      "methods": [],
+      "enum_values": [
+        "HIT",
+        "MISS"
+      ],
+      "requirement_ids": [
+        "REQ-7"
+      ]
+    },
+    {
+      "name": "GameRules",
+      "kind": "service",
+      "description": "Pure game rules: name validation, ship geometry, placement validation, fleet generation, attack resolution, sinking and win detection. Imports no database or HTTP modules.",
+      "attributes": [
+        {
+          "name": "board_size",
+          "type": "int",
+          "visibility": "public"
+        },
+        {
+          "name": "fleet_lengths",
+          "type": "list[int]",
+          "visibility": "public"
+        }
+      ],
+      "methods": [
+        {
+          "name": "validate_player_names",
+          "parameters": [
+            {
+              "name": "player1_name",
+              "type": "str"
+            },
+            {
+              "name": "player2_name",
+              "type": "str"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Returns an error message when a trimmed name is empty or longer than 20 characters, otherwise None.",
+          "requirement_ids": [
+            "REQ-1"
+          ]
+        },
+        {
+          "name": "cells_for",
+          "parameters": [
+            {
+              "name": "length",
+              "type": "int"
+            },
+            {
+              "name": "start",
+              "type": "Coordinate"
+            },
+            {
+              "name": "orientation",
+              "type": "Orientation"
+            }
+          ],
+          "returns": "list[Coordinate]",
+          "description": "Computes the cells a ship of the given length would occupy from the start cell.",
+          "requirement_ids": [
+            "REQ-2"
+          ]
+        },
+        {
+          "name": "validate_placement",
+          "parameters": [
+            {
+              "name": "ships",
+              "type": "list[Ship]"
+            },
+            {
+              "name": "length",
+              "type": "int"
+            },
+            {
+              "name": "start",
+              "type": "Coordinate"
+            },
+            {
+              "name": "orientation",
+              "type": "Orientation"
+            }
+          ],
+          "returns": "str | None",
+          "description": "Returns 'Ship does not fit on the board' or 'Ships cannot overlap' when the placement is invalid, otherwise None.",
+          "requirement_ids": [
+            "REQ-4"
+          ]
+        },
+        {
+          "name": "generate_fleet",
+          "parameters": [],
+          "returns": "list[tuple[int, Coordinate, Orientation]]",
+          "description": "Randomly generates a complete valid fleet of lengths 2, 3, 3, 4 and 5 inside the board without overlaps.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "resolve_attack",
+          "parameters": [
+            {
+              "name": "ships",
+              "type": "list[Ship]"
+            },
+            {
+              "name": "target",
+              "type": "Coordinate"
+            }
+          ],
+          "returns": "AttackResult",
+          "description": "HIT when any of the target player's ships occupies the cell, otherwise MISS.",
+          "requirement_ids": [
+            "REQ-7"
+          ]
+        },
+        {
+          "name": "mark_sunk_ships",
+          "parameters": [
+            {
+              "name": "ships",
+              "type": "list[Ship]"
+            },
+            {
+              "name": "attacks",
+              "type": "list[Attack]"
+            }
+          ],
+          "returns": "list[Ship]",
+          "description": "Returns the ships whose every cell has been hit, flagged as sunk.",
+          "requirement_ids": [
+            "REQ-10"
+          ]
+        },
+        {
+          "name": "is_fleet_destroyed",
+          "parameters": [
+            {
+              "name": "ships",
+              "type": "list[Ship]"
+            },
+            {
+              "name": "attacks",
+              "type": "list[Attack]"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when every ship cell of the fleet has been hit.",
+          "requirement_ids": [
+            "REQ-11"
+          ]
+        },
+        {
+          "name": "next_player_id",
+          "parameters": [
+            {
+              "name": "players",
+              "type": "list[Player]"
+            },
+            {
+              "name": "current_player_id",
+              "type": "int"
+            }
+          ],
+          "returns": "int",
+          "description": "Returns the id of the other player, used to pass the turn after a valid attack.",
+          "requirement_ids": [
+            "REQ-9"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-7",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-22"
+      ]
+    },
+    {
+      "name": "GameService",
+      "kind": "service",
+      "description": "Application service orchestrating game lifecycle: creation, placement, confirmation, attacks, turn passing, public/own state projection and token authentication.",
+      "attributes": [
+        {
+          "name": "game_repository",
+          "type": "GameRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "attack_repository",
+          "type": "AttackRepository",
+          "visibility": "private"
+        },
+        {
+          "name": "rules",
+          "type": "GameRules",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "create_game",
+          "parameters": [
+            {
+              "name": "player1_name",
+              "type": "str"
+            },
+            {
+              "name": "player2_name",
+              "type": "str"
+            }
+          ],
+          "returns": "Game",
+          "description": "Validates names, creates a PLACING game with two players carrying 128-bit random tokens, and persists it.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-20",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "place_ship",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            },
+            {
+              "name": "length",
+              "type": "int"
+            },
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            },
+            {
+              "name": "orientation",
+              "type": "Orientation"
+            }
+          ],
+          "returns": "Ship",
+          "description": "Authenticates the placing player, rejects locked fleets and invalid placements, otherwise stores the ship.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-4",
+            "REQ-5"
+          ]
+        },
+        {
+          "name": "auto_place_fleet",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "list[Ship]",
+          "description": "Discards existing placements of the player and stores a complete generated fleet.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "confirm_fleet",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "Game",
+          "description": "Locks the player's fleet when five ships are placed and advances to the next placement phase or to battle with the first player as attacker.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-26",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "attack",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            },
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "Attack",
+          "description": "Validates turn ownership, game status, board bounds and duplicate cells, records the attack, updates sunk ships, ends the game or passes the turn.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8",
+            "REQ-9",
+            "REQ-10",
+            "REQ-11",
+            "REQ-24",
+            "REQ-29"
+          ]
+        },
+        {
+          "name": "get_public_state",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "Token-free projection with names, current player, status, winner, ordered attack history and sunk-ship cells only; never unhit ship coordinates.",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-18"
+          ]
+        },
+        {
+          "name": "get_own_board",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "Returns the requesting player's own ship positions after token authentication, otherwise raises a 403 error.",
+          "requirement_ids": [
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "start_new_game",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "Game",
+          "description": "Creates a fresh PLACING game reusing the two player names, leaving the finished game untouched.",
+          "requirement_ids": [
+            "REQ-12"
+          ]
+        },
+        {
+          "name": "authenticate",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "Player",
+          "description": "Resolves the player owning the token for this game or raises 'Invalid player token for this game'.",
+          "requirement_ids": [
+            "REQ-14",
+            "REQ-17"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-20",
+        "REQ-24",
+        "REQ-26",
+        "REQ-27",
+        "REQ-28",
+        "REQ-29"
+      ]
+    },
+    {
+      "name": "GameRepository",
+      "kind": "repository",
+      "description": "SQLite persistence for games, players and ships; creates the schema on startup and scopes every query by game id.",
+      "attributes": [
+        {
+          "name": "connection",
+          "type": "sqlite3.Connection",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "game",
+              "type": "Game"
+            },
+            {
+              "name": "players",
+              "type": "list[Player]"
+            }
+          ],
+          "returns": "Game",
+          "description": "Inserts the game row and its two player rows in one transaction.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "find_by_id",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "Game | None",
+          "description": "Loads a game by id or returns None when the id is unknown.",
+          "requirement_ids": [
+            "REQ-15",
+            "REQ-16"
+          ]
+        },
+        {
+          "name": "find_players",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "list[Player]",
+          "description": "Loads both players of a game ordered by turn_order.",
+          "requirement_ids": [
+            "REQ-14",
+            "REQ-17"
+          ]
+        },
+        {
+          "name": "save_game",
+          "parameters": [
+            {
+              "name": "game",
+              "type": "Game"
+            }
+          ],
+          "returns": "None",
+          "description": "Updates status, current_player_id and winner_id of an existing game.",
+          "requirement_ids": [
+            "REQ-9",
+            "REQ-11",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "save_player",
+          "parameters": [
+            {
+              "name": "player",
+              "type": "Player"
+            }
+          ],
+          "returns": "None",
+          "description": "Updates the mutable player fields, notably fleet_confirmed.",
+          "requirement_ids": [
+            "REQ-5"
+          ]
+        },
+        {
+          "name": "save_ship",
+          "parameters": [
+            {
+              "name": "ship",
+              "type": "Ship"
+            }
+          ],
+          "returns": "Ship",
+          "description": "Inserts or updates a ship row and returns it with its generated id.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-15"
+          ]
+        },
+        {
+          "name": "delete_ships",
+          "parameters": [
+            {
+              "name": "player_id",
+              "type": "int"
+            }
+          ],
+          "returns": "None",
+          "description": "Removes all ships of a player, used before auto-placement replaces a fleet.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "find_ships",
+          "parameters": [
+            {
+              "name": "player_id",
+              "type": "int"
+            }
+          ],
+          "returns": "list[Ship]",
+          "description": "Loads all ships of a player.",
+          "requirement_ids": [
+            "REQ-10",
+            "REQ-14"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-5",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17"
+      ]
+    },
+    {
+      "name": "AttackRepository",
+      "kind": "repository",
+      "description": "SQLite persistence for attacks, relying on a unique constraint over (game_id, target_player_id, row, col) to prevent duplicate attacks.",
+      "attributes": [
+        {
+          "name": "connection",
+          "type": "sqlite3.Connection",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "create",
+          "parameters": [
+            {
+              "name": "attack",
+              "type": "Attack"
+            }
+          ],
+          "returns": "Attack",
+          "description": "Inserts an attack row; a uniqueness violation surfaces as an error rather than a duplicate row.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-24"
+          ]
+        },
+        {
+          "name": "find_by_game",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "list[Attack]",
+          "description": "Loads all attacks of a game in creation order for the history and sunk-ship computation.",
+          "requirement_ids": [
+            "REQ-10",
+            "REQ-18"
+          ]
+        },
+        {
+          "name": "exists",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "target_player_id",
+              "type": "int"
+            },
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "bool",
+          "description": "True when the cell on that player's board has already been attacked in this game.",
+          "requirement_ids": [
+            "REQ-8",
+            "REQ-24"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-7",
+        "REQ-8",
+        "REQ-10",
+        "REQ-18",
+        "REQ-24"
+      ]
+    },
+    {
+      "name": "GameController",
+      "kind": "controller",
+      "description": "FastAPI router exposing the REST endpoints, mapping domain errors to consistent JSON error bodies with appropriate HTTP status codes.",
+      "attributes": [
+        {
+          "name": "game_service",
+          "type": "GameService",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "create_game",
+          "parameters": [
+            {
+              "name": "player1_name",
+              "type": "str"
+            },
+            {
+              "name": "player2_name",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /api/games - creates a game and returns its id plus both player ids, names and tokens.",
+          "requirement_ids": [
+            "REQ-1",
+            "REQ-20"
+          ]
+        },
+        {
+          "name": "get_game",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "GET /api/games/{game_id} - returns the token-free public game state or 404 'Game not found'.",
+          "requirement_ids": [
+            "REQ-13",
+            "REQ-16",
+            "REQ-18"
+          ]
+        },
+        {
+          "name": "get_own_board",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "GET /api/games/{game_id}/board - returns the caller's own ships or 403 'Invalid player token for this game'.",
+          "requirement_ids": [
+            "REQ-14"
+          ]
+        },
+        {
+          "name": "place_ship",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            },
+            {
+              "name": "length",
+              "type": "int"
+            },
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            },
+            {
+              "name": "orientation",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /api/games/{game_id}/ships - places one ship or returns 400 with the placement error message.",
+          "requirement_ids": [
+            "REQ-2",
+            "REQ-4",
+            "REQ-25"
+          ]
+        },
+        {
+          "name": "auto_place",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /api/games/{game_id}/ships/auto - replaces the caller's fleet with a generated one.",
+          "requirement_ids": [
+            "REQ-3"
+          ]
+        },
+        {
+          "name": "confirm_fleet",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /api/games/{game_id}/ready - locks the fleet or returns 400 'Place all 5 ships before confirming'.",
+          "requirement_ids": [
+            "REQ-5",
+            "REQ-26",
+            "REQ-27"
+          ]
+        },
+        {
+          "name": "attack",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            },
+            {
+              "name": "token",
+              "type": "str"
+            },
+            {
+              "name": "row",
+              "type": "int"
+            },
+            {
+              "name": "col",
+              "type": "int"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /api/games/{game_id}/attacks - resolves an attack or returns 400/403 with a JSON message.",
+          "requirement_ids": [
+            "REQ-7",
+            "REQ-8",
+            "REQ-9",
+            "REQ-25"
+          ]
+        },
+        {
+          "name": "new_game",
+          "parameters": [
+            {
+              "name": "game_id",
+              "type": "str"
+            }
+          ],
+          "returns": "dict",
+          "description": "POST /api/games/{game_id}/new - creates a successor game and returns its id and player tokens.",
+          "requirement_ids": [
+            "REQ-12"
+          ]
+        }
+      ],
+      "enum_values": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-16",
+        "REQ-18",
+        "REQ-20",
+        "REQ-25",
+        "REQ-26",
+        "REQ-27"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Game",
+      "target": "Player",
+      "kind": "composition",
+      "label": "is played by",
+      "source_multiplicity": "1",
+      "target_multiplicity": "2"
+    },
+    {
+      "source": "Player",
+      "target": "Ship",
+      "kind": "composition",
+      "label": "owns",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..5"
+    },
+    {
+      "source": "Game",
+      "target": "Attack",
+      "kind": "composition",
+      "label": "records",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "Player",
+      "target": "Attack",
+      "kind": "association",
+      "label": "launches",
+      "source_multiplicity": "1",
+      "target_multiplicity": "0..*"
+    },
+    {
+      "source": "Ship",
+      "target": "Coordinate",
+      "kind": "dependency",
+      "label": "produces",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "GameService",
+      "target": "GameRules",
+      "kind": "dependency",
+      "label": "delegates rule decisions to",
+      "source_multiplicity": "",
+      "target_multiplicity": ""
+    },
+    {
+      "source": "GameService",
+      "target": "GameRepository",
+      "kind": "association",
+      "label": "persists games through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameService",
+      "target": "AttackRepository",
+      "kind": "association",
+      "label": "records attacks through",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    },
+    {
+      "source": "GameController",
+      "target": "GameService",
+      "kind": "association",
+      "label": "delegates requests to",
+      "source_multiplicity": "1",
+      "target_multiplicity": "1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "Create a new game from the start screen",
+      "use_case_ids": [
+        "UC-1"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService",
+        "GameRules",
+        "GameRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "create_game(player1_name, player2_name)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "create_game(player1_name, player2_name)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRules",
+          "text": "validate_player_names(player1_name, player2_name)"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "a name is blank or longer than 20 characters"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "\"Both player names are required\""
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "ValidationError(\"Both player names are required\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "400 {\"message\": \"Both player names are required\"}"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "both names are valid"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "create(game, players)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "Game"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Game"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "201 {\"game_id\": \"...\", \"players\": [{\"name\": \"Alice\", \"token\": \"...\"}, {\"name\": \"Bob\", \"token\": \"...\"}]}"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-2",
+      "title": "Place a ship manually, including rejection of an invalid placement",
+      "use_case_ids": [
+        "UC-2"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService",
+        "GameRules",
+        "GameRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "place_ship(game_id, token, length, row, col, orientation)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "place_ship(game_id, token, length, row, col, orientation)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_by_id(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "Game"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_players(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "[Player, Player]"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_ships(player_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "[Ship]"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRules",
+          "text": "validate_placement(ships, length, start, orientation)"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "placement extends outside the board or overlaps a ship"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "\"Ship does not fit on the board\""
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "PlacementError(\"Ship does not fit on the board\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "400 {\"message\": \"Ship does not fit on the board\"}"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "placement is valid"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "save_ship(ship)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "Ship"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Ship"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "200 {\"ships\": [{\"length\": 3, \"row\": 1, \"col\": 1, \"orientation\": \"HORIZONTAL\"}]}"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-3",
+      "title": "Confirm a completed fleet and advance the phase",
+      "use_case_ids": [
+        "UC-4"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService",
+        "GameRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "confirm_fleet(game_id, token)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "confirm_fleet(game_id, token)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_players(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "[Player, Player]"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_ships(player_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "[Ship]"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "fewer than five ships are placed"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "PlacementError(\"Place all 5 ships before confirming\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "400 {\"message\": \"Place all 5 ships before confirming\"}"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "all five ships are placed"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "save_player(player)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "save_game(game)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Game"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "200 {\"status\": \"placing\", \"handover\": {\"player\": \"Bob\"}}"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-4",
+      "title": "Resolve an attack, sink a fleet and end the game",
+      "use_case_ids": [
+        "UC-5"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService",
+        "GameRules",
+        "AttackRepository",
+        "GameRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "attack(game_id, token, row, col)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "attack(game_id, token, row, col)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_by_id(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "Game"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_players(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "[Player, Player]"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "game is over, it is not this player's turn, the cell is off-board or already attacked"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "GameError(\"It is not your turn\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "400 {\"message\": \"It is not your turn\"}"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "attack is valid"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRules",
+          "text": "resolve_attack(ships, target)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "HIT"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "AttackRepository",
+          "text": "create(attack)"
+        },
+        {
+          "kind": "return",
+          "source": "AttackRepository",
+          "target": "GameService",
+          "text": "Attack"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "AttackRepository",
+          "text": "find_by_game(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "AttackRepository",
+          "target": "GameService",
+          "text": "[Attack]"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRules",
+          "text": "mark_sunk_ships(ships, attacks)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "[Ship]"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRules",
+          "text": "is_fleet_destroyed(ships, attacks)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRules",
+          "target": "GameService",
+          "text": "True"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "save_game(game)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "None"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "Attack"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "200 {\"result\": \"HIT\", \"status\": \"finished\", \"winner\": \"Alice\", \"handover\": null}"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "SEQ-5",
+      "title": "Resume a game from the URL after a refresh",
+      "use_case_ids": [
+        "UC-6"
+      ],
+      "participants": [
+        "Player",
+        "GameController",
+        "GameService",
+        "GameRepository",
+        "AttackRepository"
+      ],
+      "steps": [
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "get_game(game_id)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "get_public_state(game_id)"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_by_id(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "Game | None"
+        },
+        {
+          "kind": "alt",
+          "source": "",
+          "target": "",
+          "text": "the game id is unknown"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "NotFound(\"Game not found\")"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "404 {\"message\": \"Game not found\"}"
+        },
+        {
+          "kind": "else",
+          "source": "",
+          "target": "",
+          "text": "the game exists"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "GameRepository",
+          "text": "find_players(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "GameRepository",
+          "target": "GameService",
+          "text": "[Player, Player]"
+        },
+        {
+          "kind": "call",
+          "source": "GameService",
+          "target": "AttackRepository",
+          "text": "find_by_game(game_id)"
+        },
+        {
+          "kind": "return",
+          "source": "AttackRepository",
+          "target": "GameService",
+          "text": "[Attack]"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "public_state"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "200 {\"status\": \"battle\", \"current_player\": \"Bob\", \"handover_pending\": true, \"attacks\": [...]}"
+        },
+        {
+          "kind": "opt",
+          "source": "",
+          "target": "",
+          "text": "the browser holds a token for this game and no handover is pending"
+        },
+        {
+          "kind": "call",
+          "source": "Player",
+          "target": "GameController",
+          "text": "get_own_board(game_id, token)"
+        },
+        {
+          "kind": "call",
+          "source": "GameController",
+          "target": "GameService",
+          "text": "get_own_board(game_id, token)"
+        },
+        {
+          "kind": "return",
+          "source": "GameService",
+          "target": "GameController",
+          "text": "{\"ships\": [...]}"
+        },
+        {
+          "kind": "return",
+          "source": "GameController",
+          "target": "Player",
+          "text": "200 {\"ships\": [...]}"
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        },
+        {
+          "kind": "end",
+          "source": "",
+          "target": "",
+          "text": ""
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Web Frontend",
+      "kind": "frontend",
+      "technology": "HTML5, CSS, vanilla JavaScript ES modules",
+      "description": "Start screen, placement view, handover screen, battle view with both boards and attack history; stores both player tokens in localStorage keyed by game id and sends only the confirmed player's token.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-6",
+        "REQ-16",
+        "REQ-18",
+        "REQ-21",
+        "REQ-28"
+      ]
+    },
+    {
+      "name": "Game API",
+      "kind": "backend",
+      "technology": "FastAPI + Uvicorn",
+      "description": "REST endpoints for games, ships, readiness and attacks; translates domain errors into consistent JSON error bodies and serves the static frontend.",
+      "classes": [
+        "GameController"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-16",
+        "REQ-18",
+        "REQ-20",
+        "REQ-23",
+        "REQ-25"
+      ]
+    },
+    {
+      "name": "Game Core",
+      "kind": "library",
+      "technology": "Python 3.12 domain modules (no DB or HTTP imports)",
+      "description": "Entities, enums, pure game rules and the application service that orchestrates placement, attacks, turn passing and state projection.",
+      "classes": [
+        "Game",
+        "Player",
+        "Ship",
+        "Attack",
+        "Coordinate",
+        "GameStatus",
+        "Orientation",
+        "AttackResult",
+        "GameRules",
+        "GameService"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-12",
+        "REQ-13",
+        "REQ-14",
+        "REQ-17",
+        "REQ-18",
+        "REQ-20",
+        "REQ-22",
+        "REQ-26",
+        "REQ-27",
+        "REQ-28",
+        "REQ-29"
+      ]
+    },
+    {
+      "name": "Persistence",
+      "kind": "backend",
+      "technology": "sqlite3 (standard library)",
+      "description": "Repositories that create the schema on startup and read/write games, players, ships and attacks, including the unique attack constraint.",
+      "classes": [
+        "GameRepository",
+        "AttackRepository"
+      ],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-5",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "REQ-10",
+        "REQ-11",
+        "REQ-14",
+        "REQ-15",
+        "REQ-16",
+        "REQ-17",
+        "REQ-18",
+        "REQ-24"
+      ]
+    },
+    {
+      "name": "Database",
+      "kind": "database",
+      "technology": "SQLite 3 database file",
+      "description": "Tables games, players, ships and attacks; unique index on (game_id, target_player_id, row, col) for attacks.",
+      "classes": [],
+      "requirement_ids": [
+        "REQ-15",
+        "REQ-17",
+        "REQ-24"
+      ]
+    }
+  ],
+  "connectors": [
+    {
+      "source": "Web Frontend",
+      "target": "Game API",
+      "label": "HTTP/JSON (fetch)"
+    },
+    {
+      "source": "Game API",
+      "target": "Game Core",
+      "label": "in-process Python calls"
+    },
+    {
+      "source": "Game Core",
+      "target": "Persistence",
+      "label": "in-process Python calls"
+    },
+    {
+      "source": "Persistence",
+      "target": "Database",
+      "label": "SQL via sqlite3"
+    }
+  ],
+  "deployment": [
+    {
+      "name": "Player Browser",
+      "kind": "browser",
+      "technology": "Chrome / Firefox / Safari, localStorage for player tokens",
+      "components": [
+        "Web Frontend"
+      ]
+    },
+    {
+      "name": "App Container",
+      "kind": "container",
+      "technology": "Docker image python:3.12-slim running Uvicorn on port 8000",
+      "components": [
+        "Game API",
+        "Game Core",
+        "Persistence"
+      ]
+    },
+    {
+      "name": "SQLite Data Volume",
+      "kind": "host",
+      "technology": "Docker named volume mounted at /data (games.db)",
+      "components": [
+        "Database"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DD-1",
+      "title": "Server-enforced turn ownership with token-gated own board",
+      "decision": "The server stores a 128-bit random token per player and enforces turn ownership and fleet locking on every mutating request; own ship positions are only returned for a request carrying the matching token, while the public state is token-free.",
+      "rationale": "The handover screen is only a client-side view, so hiding boards in the browser alone would be bypassable by calling the API directly. Server-side checks keep the hot-seat game honest on a shared device and satisfy the secrecy requirements.",
+      "alternatives": [
+        "Client-only state with no server enforcement - rejected because a player could read the opponent's ships from the API or devtools.",
+        "Full user accounts and login - rejected as out of scope; tokens give per-player identity with far less machinery.",
+        "Sequential numeric tokens - rejected because they are guessable from the game id."
+      ],
+      "requirement_ids": [
+        "REQ-8",
+        "REQ-13",
+        "REQ-14",
+        "REQ-20",
+        "REQ-28"
+      ]
+    },
+    {
+      "id": "DD-2",
+      "title": "Pure GameRules module separated from persistence",
+      "decision": "All board geometry, placement validation, fleet generation, attack resolution, sinking and win detection live in a GameRules class that imports no database or HTTP modules; GameService composes it with repositories.",
+      "rationale": "Keeps the rules unit-testable without a database, prevents rule logic from leaking into SQL or route handlers, and directly satisfies the separation requirement.",
+      "alternatives": [
+        "Rules inside the service with repository access - rejected because tests would need a database.",
+        "Rules as SQL queries or database triggers - rejected because the logic is not expressible cleanly and would be untestable in isolation."
+      ],
+      "requirement_ids": [
+        "REQ-22",
+        "REQ-2",
+        "REQ-4",
+        "REQ-7",
+        "REQ-10",
+        "REQ-11"
+      ]
+    },
+    {
+      "id": "DD-3",
+      "title": "SQLite with a unique constraint on attacks",
+      "decision": "Persist everything in a single SQLite file, with a unique index on (game_id, target_player_id, row, col) for attacks and all queries scoped by game id.",
+      "rationale": "SQLite is in the standard library, needs no extra service, survives backend restarts and makes the no-duplicate-attack rule enforceable at the storage layer rather than only in application code. Game-scoped queries keep concurrent games isolated.",
+      "alternatives": [
+        "In-memory state - rejected because games must survive restarts.",
+        "PostgreSQL in a second container - rejected as unnecessary operational weight for a two-player hot-seat game.",
+        "Application-only duplicate check - rejected because a race or direct insert could still create duplicates."
+      ],
+      "requirement_ids": [
+        "REQ-15",
+        "REQ-17",
+        "REQ-24",
+        "REQ-19"
+      ]
+    },
+    {
+      "id": "DD-4",
+      "title": "Explicit public-state projection that reveals only sunk ships",
+      "decision": "GameService builds the public state as an explicit dictionary containing names, current player, status, winner, ordered attack history and the cells of sunk ships only; unhit ship coordinates are never serialised into it.",
+      "rationale": "A whitelist projection is safer than filtering entity objects at the edge: a new attribute cannot accidentally leak ship positions, and sunk ships can be revealed as the requirements demand.",
+      "alternatives": [
+        "Serialise entities and strip fields in the controller - rejected because it is easy to forget a field.",
+        "Return everything and hide it in the frontend - rejected because the data would still be visible in the network response."
+      ],
+      "requirement_ids": [
+        "REQ-13",
+        "REQ-10",
+        "REQ-18"
+      ]
+    },
+    {
+      "id": "DD-5",
+      "title": "Single FastAPI process serving API and static frontend",
+      "decision": "One Uvicorn process serves both the REST API under /api and the static HTML/JS frontend, creating the SQLite schema at startup; the whole thing runs in one Docker container with the database on a mounted volume.",
+      "rationale": "Satisfies the single-command deployment requirement, avoids CORS and a second web server, and keeps the deployment model small enough to reason about.",
+      "alternatives": [
+        "Separate frontend container (e.g. nginx) plus API container - rejected as extra moving parts for a small game.",
+        "Manual schema migration step - rejected because the schema must be created automatically on first start."
+      ],
+      "requirement_ids": [
+        "REQ-23",
+        "REQ-25",
+        "REQ-21"
+      ]
+    },
+    {
+      "id": "DD-6",
+      "title": "Polling refresh instead of server push",
+      "decision": "The frontend re-fetches the public state after each action and on screen transitions; no WebSocket or server-sent events are implemented.",
+      "rationale": "Both players share one device, so there is no remote client to notify; a plain refetch keeps the API stateless per request and easily meets the latency target.",
+      "alternatives": [
+        "WebSocket channel per game - rejected as unnecessary complexity with no second device involved.",
+        "Full page reload after each action - rejected because the attack history must update without a reload."
+      ],
+      "requirement_ids": [
+        "REQ-18",
+        "REQ-19",
+        "REQ-16"
+      ]
+    }
+  ]
+}

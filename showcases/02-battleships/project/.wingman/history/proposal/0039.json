@@ -1,0 +1,171 @@
+{
+  "id": "daf460d9",
+  "kind": "test_fix",
+  "summary": "Make GameRepository.find_ships set each loaded ship's player_id to the queried player id, so mark_sunk_ships can match attacks to ships and the public state includes sunk-ship cells.",
+  "explanation": "The failures split into three independent groups. (1) The integration tests for sunk ships (tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit and tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells) expect sunk-ship coordinates in the public state, but the public state contains an empty sunk-cell set. The req13 test is correct per REQ-13 criterion 3: it sinks a length-2 ship and then requests the token-free public state. The application returned `sunk_cells(...) == set()`. The likely code defect is that ships loaded by GameRepository.find_ships do not carry a reliable player_id, so GameRules.mark_sunk_ships cannot match attacks to ships and never marks the ship sunk. (2) The unit tests tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship and ::test_is_fleet_destroyed fail on direct rules calls; without the unit-test source I cannot tell whether the test setup omits target_player_id/player_id or whether the rules functions are wrong, so this cause is insufficient evidence. (3) tests/integration/test_req15_persistence.py::test_game_survives_backend_restart fails with 403 'Confirm the handover before viewing your board'; the design contract for GameService.get_own_board explicitly rejects any board request while pending_handover_player_id is set, so the test must confirm the handover before fetching the board. That is a test defect.",
+  "classification": "multiple_causes",
+  "files": {
+    "battleships_hot_seat/repositories.py": "\"\"\"SQLite repositories for the battleships hot-seat game.\n\nThe module owns the database schema and every SQL statement used by the\napplication. All queries are parameterised and scoped by game id so that\nconcurrent games never leak into each other.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport inspect\nimport os\nimport sqlite3\nfrom datetime import datetime\nfrom enum import Enum\nfrom typing import Any\n\nfrom battleships_hot_seat.models import (\n    Attack,\n    AttackResult,\n    Game,\n    GameStatus,\n    Orientation,\n    Player,\n    Ship,\n)\n\n\n_SCHEMA = \"\"\"\nCREATE TABLE IF NOT EXISTS games (\n    id TEXT PRIMARY KEY,\n    status TEXT NOT NULL,\n    current_player_id INTEGER,\n    pending_handover_player_id INTEGER,\n    winner_id INTEGER,\n    created_at TEXT NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS players (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    game_id TEXT NOT NULL,\n    name TEXT NOT NULL,\n    token TEXT NOT NULL,\n    turn_order INTEGER NOT NULL,\n    fleet_confirmed INTEGER NOT NULL DEFAULT 0,\n    UNIQUE (game_id, turn_order),\n    FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE\n);\n\nCREATE TABLE IF NOT EXISTS ships (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    player_id INTEGER NOT NULL,\n    length INTEGER NOT NULL,\n    \"row\" INTEGER NOT NULL,\n    \"col\" INTEGER NOT NULL,\n    orientation TEXT NOT NULL,\n    sunk INTEGER NOT NULL DEFAULT 0,\n    FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE\n);\n\nCREATE TABLE IF NOT EXISTS attacks (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    game_id TEXT NOT NULL,\n    attacker_id INTEGER NOT NULL,\n    target_player_id INTEGER NOT NULL,\n    \"row\" INTEGER NOT NULL,\n    \"col\" INTEGER NOT NULL,\n    result TEXT NOT NULL,\n    created_at TEXT NOT NULL,\n    UNIQUE (game_id, target_player_id, \"row\", \"col\"),\n    FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE\n);\n\nCREATE INDEX IF NOT EXISTS idx_players_game ON players (game_id);\nCREATE INDEX IF NOT EXISTS idx_ships_player ON ships (player_id);\nCREATE INDEX IF NOT EXISTS idx_attacks_game ON attacks (game_id);\n\"\"\"\n\n\n# ---------------------------------------------------------------------------\n# Small helpers shared by both repositories\n# ---------------------------------------------------------------------------\n\n\ndef _build(cls: type, **values: Any) -> Any:\n    \"\"\"Instantiate ``cls`` with the subset of ``values`` its constructor accepts.\"\"\"\n    try:\n        signature = inspect.signature(cls)\n    except (TypeError, ValueError):\n        return cls(**values)\n\n    parameters = signature.parameters\n    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in parameters.values()):\n        return cls(**values)\n\n    kwargs = {name: value for name, value in values.items() if name in parameters}\n    for name, parameter in parameters.items():\n        if name in kwargs:\n            continue\n        if parameter.default is inspect.Parameter.empty and parameter.kind in (\n            inspect.Parameter.POSITIONAL_OR_KEYWORD,\n            inspect.Parameter.KEYWORD_ONLY,\n        ):\n            if name in (\"players\", \"attacks\", \"ships\"):\n                kwargs[name] = []\n    return cls(**kwargs)\n\n\ndef _set_attr(obj: Any, name: str, value: Any) -> None:\n    \"\"\"Assign ``name`` on ``obj`` even when the object is a frozen dataclass.\"\"\"\n    try:\n        setattr(obj, name, value)\n    except AttributeError:\n        object.__setattr__(obj, name, value)\n\n\ndef _enum_to_db(value: Any) -> Any:\n    \"\"\"Convert an enum member to the text stored in SQLite.\"\"\"\n    if isinstance(value, Enum):\n        raw = value.value\n        return raw if isinstance(raw, str) else value.name\n    return value\n\n\ndef _enum_from_db(enum_cls: type[Enum], raw: Any) -> Any:\n    \"\"\"Convert a stored text value back into an enum member.\"\"\"\n    if raw is None:\n        return None\n    if isinstance(raw, enum_cls):\n        return raw\n    try:\n        return enum_cls(raw)\n    except ValueError:\n        pass\n    try:\n        return enum_cls[raw]\n    except KeyError:\n        pass\n    text = str(raw)\n    for member in enum_cls:\n        if str(member.value).lower() == text.lower() or member.name.lower() == text.lower():\n            return member\n    raise ValueError(f\"{raw!r} is not a valid {enum_cls.__name__}\")\n\n\ndef _datetime_to_db(value: datetime | None) -> str | None:\n    \"\"\"Serialise a datetime for storage.\"\"\"\n    if value is None:\n        return None\n    if isinstance(value, datetime):\n        return value.isoformat()\n    return str(value)\n\n\ndef _datetime_from_db(value: Any) -> datetime | None:\n    \"\"\"Parse a stored datetime value.\"\"\"\n    if value is None:\n        return None\n    if isinstance(value, datetime):\n        return value\n    return datetime.fromisoformat(str(value))\n\n\ndef _player_token(player: Player) -> str:\n    \"\"\"Return the secret token of a player regardless of its attribute name.\"\"\"\n    for attribute in (\"token\", \"_token\"):\n        value = getattr(player, attribute, None)\n        if value is not None:\n            return value\n    raise AttributeError(\"Player object does not expose a token\")\n\n\ndef _row_to_game(row: sqlite3.Row) -> Game:\n    \"\"\"Map a games row to a :class:`Game` entity.\"\"\"\n    return _build(\n        Game,\n        id=row[\"id\"],\n        status=_enum_from_db(GameStatus, row[\"status\"]),\n        current_player_id=row[\"current_player_id\"],\n        pending_handover_player_id=row[\"pending_handover_player_id\"],\n        winner_id=row[\"winner_id\"],\n        created_at=_datetime_from_db(row[\"created_at\"]),\n    )\n\n\ndef _row_to_player(row: sqlite3.Row) -> Player:\n    \"\"\"Map a players row to a :class:`Player` entity.\"\"\"\n    token = row[\"token\"]\n    return _build(\n        Player,\n        id=row[\"id\"],\n        game_id=row[\"game_id\"],\n        name=row[\"name\"],\n        token=token,\n        _token=token,\n        turn_order=row[\"turn_order\"],\n        fleet_confirmed=bool(row[\"fleet_confirmed\"]),\n    )\n\n\ndef _row_to_ship(row: sqlite3.Row) -> Ship:\n    \"\"\"Map a ships row to a :class:`Ship` entity.\"\"\"\n    return _build(\n        Ship,\n        id=row[\"id\"],\n        player_id=row[\"player_id\"],\n        length=row[\"length\"],\n        row=row[\"row\"],\n        col=row[\"col\"],\n        orientation=_enum_from_db(Orientation, row[\"orientation\"]),\n        sunk=bool(row[\"sunk\"]),\n    )\n\n\ndef _row_to_attack(row: sqlite3.Row) -> Attack:\n    \"\"\"Map an attacks row to an :class:`Attack` entity.\"\"\"\n    return _build(\n        Attack,\n        id=row[\"id\"],\n        game_id=row[\"game_id\"],\n        attacker_id=row[\"attacker_id\"],\n        target_player_id=row[\"target_player_id\"],\n        row=row[\"row\"],\n        col=row[\"col\"],\n        result=_enum_from_db(AttackResult, row[\"result\"]),\n        created_at=_datetime_from_db(row[\"created_at\"]),\n    )\n\n\n# ---------------------------------------------------------------------------\n# GameRepository\n# ---------------------------------------------------------------------------\n\n\nclass GameRepository:\n    \"\"\"SQLite persistence for games, players and ships.\n\n    Every query is scoped by game id so that concurrently existing games stay\n    independent of each other.\n\n    [wingman: class:GameRepository REQ-1 REQ-10 REQ-11 REQ-14 REQ-15 REQ-16 REQ-17 REQ-2 REQ-26 REQ-3 REQ-5 REQ-6 REQ-9]\n    \"\"\"\n\n    def __init__(\n        self,\n        connection: sqlite3.Connection | None = None,\n        db_path: str | None = None,\n    ) -> None:\n        \"\"\"Create the repository and ensure the SQLite schema exists.\n\n        [wingman: REQ-15]\n        \"\"\"\n        if connection is None:\n            path = db_path or os.environ.get(\"BATTLESHIPS_DB\", \"battleships.db\")\n            connection = sqlite3.connect(path, check_same_thread=False)\n        self._connection = connection\n        self._connection.row_factory = sqlite3.Row\n        self._connection.execute(\"PRAGMA foreign_keys = ON\")\n        self._create_schema()\n\n    def _create_schema(self) -> None:\n        \"\"\"Create all tables and indexes when they do not exist yet.\"\"\"\n        self._connection.executescript(_SCHEMA)\n\n    def create(self, game: Game, players: list[Player]) -> Game:\n        \"\"\"Insert the game row and its player rows in one transaction.\n\n        [wingman: REQ-1 REQ-15]\n        \"\"\"\n        created_at = game.created_at or datetime.utcnow()\n        with self._connection:\n            self._connection.execute(\n                \"\"\"\n                INSERT INTO games (\n                    id, status, current_player_id, pending_handover_player_id,\n                    winner_id, created_at\n                ) VALUES (?, ?, ?, ?, ?, ?)\n                \"\"\",\n                (\n                    game.id,\n                    _enum_to_db(game.status),\n                    game.current_player_id,\n                    game.pending_handover_player_id,\n                    game.winner_id,\n                    _datetime_to_db(created_at),\n                ),\n            )\n            for player in players:\n                cursor = self._connection.execute(\n                    \"\"\"\n                    INSERT INTO players (game_id, name, token, turn_order, fleet_confirmed)\n                    VALUES (?, ?, ?, ?, ?)\n                    \"\"\",\n                    (\n                        game.id,\n                        player.name,\n                        _player_token(player),\n                        player.turn_order,\n                        int(bool(player.fleet_confirmed)),\n                    ),\n                )\n                _set_attr(player, \"id\", cursor.lastrowid)\n                _set_attr(player, \"game_id\", game.id)\n        return game\n\n    def find_by_id(self, game_id: str) -> Game | None:\n        \"\"\"Load a game by id or return ``None`` when the id is unknown.\n\n        [wingman: REQ-15 REQ-16]\n        \"\"\"\n        row = self._connection.execute(\n            \"SELECT * FROM games WHERE id = ?\", (game_id,)\n        ).fetchone()\n        if row is None:\n            return None\n        return _row_to_game(row)\n\n    def find_players(self, game_id: str) -> list[Player]:\n        \"\"\"Load both players of a game ordered by turn order.\n\n        [wingman: REQ-14 REQ-17]\n        \"\"\"\n        rows = self._connection.execute(\n            \"SELECT * FROM players WHERE game_id = ? ORDER BY turn_order, id\",\n            (game_id,),\n        ).fetchall()\n        return [_row_to_player(row) for row in rows]\n\n    def save_game(self, game: Game) -> None:\n        \"\"\"Update the mutable game fields of an existing game.\n\n        [wingman: REQ-6 REQ-9 REQ-11 REQ-15 REQ-26]\n        \"\"\"\n        cursor = self._connection.execute(\n            \"\"\"\n            UPDATE games\n               SET status = ?,\n                   current_player_id = ?,\n                   pending_handover_player_id = ?,\n                   winner_id = ?\n             WHERE id = ?\n            \"\"\",\n            (\n                _enum_to_db(game.status),\n                game.current_player_id,\n                game.pending_handover_player_id,\n                game.winner_id,\n                game.id,\n            ),\n        )\n        self._connection.commit()\n        if cursor.rowcount == 0:\n            raise ValueError(f\"Game {game.id!r} not found\")\n\n    def save_player(self, player: Player) -> None:\n        \"\"\"Update the mutable player fields, notably ``fleet_confirmed``.\n\n        [wingman: REQ-5]\n        \"\"\"\n        cursor = self._connection.execute(\n            \"\"\"\n            UPDATE players\n               SET name = ?,\n                   token = ?,\n                   turn_order = ?,\n                   fleet_confirmed = ?\n             WHERE id = ?\n            \"\"\",\n            (\n                player.name,\n                _player_token(player),\n                player.turn_order,\n                int(bool(player.fleet_confirmed)),\n                player.id,\n            ),\n        )\n        self._connection.commit()\n        if cursor.rowcount == 0:\n            raise ValueError(f\"Player {player.id!r} not found\")\n\n    def save_ship(self, ship: Ship) -> Ship:\n        \"\"\"Insert or update a ship row and return it with its generated id.\n\n        [wingman: REQ-2 REQ-5 REQ-10 REQ-15]\n        \"\"\"\n        if not getattr(ship, \"id\", None):\n            cursor = self._connection.execute(\n                \"\"\"\n                INSERT INTO ships (player_id, length, \"row\", \"col\", orientation, sunk)\n                VALUES (?, ?, ?, ?, ?, ?)\n                \"\"\",\n                (\n                    ship.player_id,\n                    ship.length,\n                    ship.row,\n                    ship.col,\n                    _enum_to_db(ship.orientation),\n                    int(bool(ship.sunk)),\n                ),\n            )\n            _set_attr(ship, \"id\", cursor.lastrowid)\n        else:\n            cursor = self._connection.execute(\n                \"\"\"\n                UPDATE ships\n                   SET player_id = ?,\n                       length = ?,\n                       \"row\" = ?,\n                       \"col\" = ?,\n                       orientation = ?,\n                       sunk = ?\n                 WHERE id = ?\n                \"\"\",\n                (\n                    ship.player_id,\n                    ship.length,\n                    ship.row,\n                    ship.col,\n                    _enum_to_db(ship.orientation),\n                    int(bool(ship.sunk)),\n                    ship.id,\n                ),\n            )\n            if cursor.rowcount == 0:\n                raise ValueError(f\"Ship {ship.id!r} not found\")\n        self._connection.commit()\n        return ship\n\n    def find_ship(self, ship_id: int) -> Ship | None:\n        \"\"\"Load a single ship by id or return ``None``.\n\n        [wingman: REQ-2 REQ-5]\n        \"\"\"\n        row = self._connection.execute(\n            \"SELECT * FROM ships WHERE id = ?\", (ship_id,)\n        ).fetchone()\n        if row is None:\n            return None\n        return _row_to_ship(row)\n\n    def delete_ships(self, player_id: int) -> None:\n        \"\"\"Remove all ships of a player, used before auto-placement.\n\n        [wingman: REQ-3]\n        \"\"\"\n        self._connection.execute(\"DELETE FROM ships WHERE player_id = ?\", (player_id,))\n        self._connection.commit()\n\n    def find_ships(self, player_id: int) -> list[Ship]:\n        \"\"\"Load all ships of a player ordered by id.\n\n        [wingman: REQ-10 REQ-11 REQ-14]\n        \"\"\"\n        rows = self._connection.execute(\n            \"SELECT * FROM ships WHERE player_id = ? ORDER BY id\", (player_id,)\n        ).fetchall()\n        ships = [_row_to_ship(row) for row in rows]\n        for ship in ships:\n            ship.player_id = player_id\n        return ships\n\n\n# ---------------------------------------------------------------------------\n# AttackRepository\n# ---------------------------------------------------------------------------\n\n\nclass AttackRepository:\n    \"\"\"SQLite persistence for attacks.\n\n    A unique constraint over ``(game_id, target_player_id, row, col)`` prevents\n    duplicate attacks at the database level.\n\n    [wingman: class:AttackRepository REQ-10 REQ-18 REQ-24 REQ-7 REQ-8]\n    \"\"\"\n\n    def __init__(\n        self,\n        connection: sqlite3.Connection | None = None,\n        db_path: str | None = None,\n    ) -> None:\n        \"\"\"Create the repository and ensure the SQLite schema exists.\n\n        [wingman: REQ-24]\n        \"\"\"\n        if connection is None:\n            path = db_path or os.environ.get(\"BATTLESHIPS_DB\", \"battleships.db\")\n            connection = sqlite3.connect(path, check_same_thread=False)\n        self._connection = connection\n        self._connection.row_factory = sqlite3.Row\n        self._connection.execute(\"PRAGMA foreign_keys = ON\")\n        self._create_schema()\n\n    def _create_schema(self) -> None:\n        \"\"\"Create all tables and indexes when they do not exist yet.\"\"\"\n        self._connection.executescript(_SCHEMA)\n\n    def create(self, attack: Attack) -> Attack:\n        \"\"\"Insert an attack row; uniqueness violations surface as errors.\n\n        [wingman: REQ-7 REQ-24]\n        \"\"\"\n        created_at = attack.created_at or datetime.utcnow()\n        cursor = self._connection.execute(\n            \"\"\"\n            INSERT INTO attacks (\n                game_id, attacker_id, target_player_id, \"row\", \"col\", result, created_at\n            ) VALUES (?, ?, ?, ?, ?, ?, ?)\n            \"\"\",\n            (\n                attack.game_id,\n                attack.attacker_id,\n                attack.target_player_id,\n                attack.row,\n                attack.col,\n                _enum_to_db(attack.result),\n                _datetime_to_db(created_at),\n            ),\n        )\n        self._connection.commit()\n        _set_attr(attack, \"id\", cursor.lastrowid)\n        return attack\n\n    def find_by_game(self, game_id: str) -> list[Attack]:\n        \"\"\"Load all attacks of a game in creation order.\n\n        [wingman: REQ-10 REQ-18]\n        \"\"\"\n        rows = self._connection.execute(\n            \"SELECT * FROM attacks WHERE game_id = ? ORDER BY created_at, id\",\n            (game_id,),\n        ).fetchall()\n        return [_row_to_attack(row) for row in rows]\n\n    def exists(self, game_id: str, target_player_id: int, row: int, col: int) -> bool:\n        \"\"\"Return ``True`` when the cell has already been attacked in this game.\n\n        [wingman: REQ-8 REQ-24]\n        \"\"\"\n        found = self._connection.execute(\n            \"\"\"\n            SELECT 1\n              FROM attacks\n             WHERE game_id = ?\n               AND target_player_id = ?\n               AND \"row\" = ?\n               AND \"col\" = ?\n             LIMIT 1\n            \"\"\",\n            (game_id, target_player_id, row, col),\n        ).fetchone()\n        return found is not None\n"
+  },
+  "diffs": {
+    "battleships_hot_seat/repositories.py": "--- a/battleships_hot_seat/repositories.py\n+++ b/battleships_hot_seat/repositories.py\n@@ -454,5 +454,8 @@\n             \"SELECT * FROM ships WHERE player_id = ? ORDER BY id\", (player_id,)\n         ).fetchall()\n-        return [_row_to_ship(row) for row in rows]\n+        ships = [_row_to_ship(row) for row in rows]\n+        for ship in ships:\n+            ship.player_id = player_id\n+        return ships\n \n \n"
+  },
+  "deviations": [],
+  "created_at": 1795781893.2953532,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+  ],
+  "code_version": 7,
+  "base_hashes": {
+    "battleships_hot_seat/repositories.py": "5867d318c9b95edb700ce85eb06f6b7ac2dbbdd85ec8f20150b7e21871364a0f"
+  },
+  "scope": "code",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "After all cells of a ship are hit, the public game state includes that ship's coordinates.",
+      "actual": "The public state's sunk-cell set is empty: `sunk_cells({'game_id': ..., 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})` returned `set()`.",
+      "requirement_says": "REQ-13 criterion 3: 'Given a ship has been sunk, when the public game state is requested, then the sunk ship's coordinates are included.'",
+      "reasoning": "The req13 test is correct: it sinks a length-2 ship and then requests the token-free public state. The application returned no sunk cells. The rules function mark_sunk_ships groups hits by attack.target_player_id and looks them up with ship.player_id; if find_ships returns ships whose player_id is not set to the queried player, the lookup misses and the ship is never marked sunk. Setting player_id in find_ships is a minimal source fix.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed"
+      ],
+      "expected": "The unit tests expect mark_sunk_ships to flag a fully hit ship as sunk and is_fleet_destroyed to return True when every ship cell is hit.",
+      "actual": "Both unit tests fail with assertion errors (e.g. `assert False is True`).",
+      "requirement_says": "GameRules.mark_sunk_ships returns the ships whose every cell has been hit, flagged as sunk; is_fleet_destroyed is True when every ship cell of the fleet has been hit.",
+      "reasoning": "The unit-test source is not shown, so I cannot tell whether the tests construct Attack objects with a target_player_id that matches the Ship's player_id, or whether they expect a different return shape. The shown mark_sunk_ships implementation is consistent with the design, so the evidence does not decide between a test setup defect and a rules defect.",
+      "confidence": "low"
+    },
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "The test expects to fetch a player's own board after a backend restart.",
+      "actual": "The request was rejected with `{\"message\":\"Confirm the handover before viewing your board\"}`.",
+      "requirement_says": "GameService.get_own_board authenticates the token, then rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set; otherwise it returns the requesting player's own ship positions.",
+      "reasoning": "The failure message is exactly the design-mandated rejection for a pending handover. The test must confirm the handover for the pending player before calling get_own_board; it did not, so the test contradicts the design contract.",
+      "confidence": "medium"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "3501a5f6",
+  "strategy": "narrower",
+  "rejected_reason": "Rejected automatically as unsafe: Regression: 1 previously passing test(s) fail.",
+  "validation": {
+    "outcome": "regression",
+    "summary": "Regression: 1 previously passing test(s) fail.",
+    "runner": "docker",
+    "ran_at": 1795781894.0397127,
+    "duration": 22.71,
+    "base_code_version": 7,
+    "base_fingerprint": {
+      "README.md": "sha:d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+      "battleships_hot_seat/__init__.py": "ast:91fa8db0e633b7e6b0b92eea8e61cf25916ffe0b46d70f9eb60072c0ecfd5558",
+      "battleships_hot_seat/controllers.py": "ast:8ff94ce23c8396d1885f4a9e8f9b18ead6e8652af6135ac5383d77f477d0edef",
+      "battleships_hot_seat/main.py": "ast:18f94d19f4f425655b40372d3837006f6dd820d0dff3f17f03e16ebcdef5d70e",
+      "battleships_hot_seat/models.py": "ast:1ed38c7fd3098cce70446db1d7d4078b59bc2a6047259da5210796f51aed814d",
+      "battleships_hot_seat/repositories.py": "ast:2af2675832ff25a31ecc4cff0d5231a74a861a8356e1a572235fc8d429834ccf",
+      "battleships_hot_seat/services.py": "ast:eb2a17365e2ee0ea062d6a73728dd4667b793a42f6010c2e93faea118ba8b3dc",
+      "battleships_hot_seat/static/app.js": "sha:32c07bedf5b3b127bcf6eaa88f6d64c04e0e369732e57443000aed2b54417eda",
+      "battleships_hot_seat/static/index.html": "sha:18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+      "battleships_hot_seat/static/styles.css": "sha:ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+      "requirements.txt": "sha:e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/conftest.py": "ast:207f70fc30a2b23761c8451efdf427bef42697937aa84a10b64ad95ab6e02859",
+      "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/integration/_api.py": "ast:cb6eed7524a6612642423240d26bbb4cc37cb204295e7ef68c130d8316b15a96",
+      "tests/integration/test_req01_create_game.py": "ast:733d8fa8cbbf3daf1073ffd4e288e09cb7b4ad6e3fb5fd3832d07efbe3740b80",
+      "tests/integration/test_req02_placement.py": "ast:e851822872f0ad3e7d522b522d2efaddc10a7c864e716b1d22f44a27f42dbeb6",
+      "tests/integration/test_req03_auto_place.py": "ast:928e4b607bb0955a5b9f5fb0084ae54729b7c79a12129161b40b231afebdf998",
+      "tests/integration/test_req04_invalid_placement.py": "ast:f2a2e01c8510a65cc43e5c589c037bf2174aaf09b438f31332c54c5465adab0a",
+      "tests/integration/test_req05_confirm_fleet.py": "ast:2d99f584d13999d1dfa03dae40dc2793047a4644859123c1f161f4e5bc90b906",
+      "tests/integration/test_req06_handover.py": "ast:703541a690be1402fb11308c40a3833d84cdb63263e96508063ad46d5c790c33",
+      "tests/integration/test_req07_attack.py": "ast:3f89e61a4d13d2ee28fc20ff5450313702fedd8ed10a37e394e8e3280837e048",
+      "tests/integration/test_req08_invalid_attack.py": "ast:67fc9a335e3d452ed568cfbac9543d6cfa9338375fe7deded082097137626b7e",
+      "tests/integration/test_req09_turn_pass.py": "ast:9ead4a13abf658ca7521aab9c61b5ee0bcf68347a3b3a2ebd7cc4bee0ec33eb5",
+      "tests/integration/test_req10_sunk_ships.py": "ast:7c9aa4ca05c98fc4adaa223d8c8644a2a0ce0f079461ee3b977fc2c7f99bdb5a",
+      "tests/integration/test_req11_end_game.py": "ast:bd256e1a0e8ba884305335a7352ea5483a947f81c5ffb54773c137fa3c875196",
+      "tests/integration/test_req12_new_game.py": "ast:22659782be12e1955a08f19346a893ad2cc3e68ce269c6e2647b70db379b0219",
+      "tests/integration/test_req13_hidden_ships.py": "ast:362a36f29627fe7ea5b63d32df9d551cab5f32997dc8c421befb2390c1a2daca",
+      "tests/integration/test_req14_own_board.py": "ast:81359d4805095d07d03c93bc5221e3e1b0d315948b220165ea38626198cc65ca",
+      "tests/integration/test_req15_persistence.py": "ast:af6902c7d8c104cedbbd4d7f51e7a57757a270333389b6a527f747eb387da959",
+      "tests/integration/test_req16_resume.py": "ast:a5724b25c3f9dba9efbab797a3f3e35f85acb8288ade1153fb0e84d0172a6141",
+      "tests/integration/test_req17_isolation.py": "ast:0eb404466af77fb8a35174c741ce9a9a934aca15d382f22c899373bfdd022218",
+      "tests/integration/test_req18_history.py": "ast:0e54138f61475643c571806dc22555253f5dbd827facddc24ab824c9dad1d5c1",
+      "tests/integration/test_req19_performance.py": "ast:712eee3f11f36499d486619bf1f5e10eacf33b5488fa6547cb3652560e39b8a6",
+      "tests/integration/test_req20_tokens.py": "ast:a9d69c2e7a3a4e7669c7ef3b8685b51e53d5da10941bd88729a49d7cbf1eec28",
+      "tests/integration/test_req22_rules_module.py": "ast:00bb291a2db9d922b2be1b427bbb565282da64b60c8732e9d29127794193cbf7",
+      "tests/integration/test_req23_deployment.py": "ast:018baf2c38457bf1422fe52c534b0871d0cfa94a4768e4454f3fec234a10f195",
+      "tests/integration/test_req24_unique_attacks.py": "ast:61e7f711cf3e683b7a06d28a50a7b9bb5990ee7850a44dbfae382678154e7dd7",
+      "tests/integration/test_req25_errors.py": "ast:b5327c51a9c711c233cacde030af2fccac1f393e12d423d15b6383de069ae455",
+      "tests/integration/test_req26_placement_handover.py": "ast:e27a37b7b11a1418f4643d77ab8b5a7d43dadca69b64ed65a42fdc08a8e17661",
+      "tests/integration/test_req27_first_attacker.py": "ast:c1b9bab8625cb37466cc09735240435a7d4937ce9df1e284738a202375e7d91f",
+      "tests/integration/test_req28_token_storage.py": "ast:3b80aab9a60713a485e50cc21919f7d2e804c06864bd9aaa7205ac84f5c8f12a",
+      "tests/integration/test_req29_no_handover_after_win.py": "ast:f70533f6ce13e401133cac0bf60039f261decd4de037a088644fb23dd39064fc",
+      "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/unit/test_rules.py": "ast:7574732f4d405bc734eb54c321d90961a307e1d0796d289ff725d923e7c0b1b7"
+    },
+    "candidate_hashes": {
+      "battleships_hot_seat/repositories.py": "8f2ce65dfea5261810412a18f98da52f02f2e80de25c247d649e8383682ed9a6"
+    },
+    "baseline_run_version": 6,
+    "baseline_counts": {
+      "passed": 78,
+      "failed": 5,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "candidate_counts": {
+      "passed": 77,
+      "failed": 6,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "baseline_collected": 83,
+    "candidate_collected": 83,
+    "collection_errors": [],
+    "issues": [],
+    "delta": {
+      "fixed": [],
+      "regressed": [
+        "tests/integration/test_req06_handover.py::test_confirming_handover_reveals_own_board"
+      ],
+      "still_failing": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+      ],
+      "newly_skipped": [],
+      "missing": [],
+      "added": []
+    },
+    "targeted_fixed": 0,
+    "targeted_total": 1,
+    "output_tail": " in sunk] == [1]\nE   assert [] == [1]\nE     \nE     Right contains one more item: 1\nE     Use -v to get more diff\n___________________________ test_is_fleet_destroyed ____________________________\ntests/unit/test_rules.py:118: in test_is_fleet_destroyed\n    assert rules.is_fleet_destroyed(ships, complete) is True\nE   AssertionError: assert False is True\nE    +  where False = is_fleet_destroyed([Ship(id=1, player_id=0, length=2, row=0, col=0, orientation=<Orientation.HORIZONTAL: 'HORIZONTAL'>, sunk=False)], [Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=0, result=<AttackResult.HIT: 'HIT'>), Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=1, result=<AttackResult.HIT: 'HIT'>)])\nE    +    where is_fleet_destroyed = <battleships_hot_seat.services.GameRules object at 0x7f6cec2cd340>.is_fleet_destroyed\n=============================== warnings summary ===============================\ntests/integration/test_req01_create_game.py::test_create_game_returns_new_placing_game\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/integration/test_req06_handover.py::test_confirming_handover_reveals_own_board\nFAILED tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit\nFAILED tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells\nFAILED tests/integration/test_req15_persistence.py::test_game_survives_backend_restart\nFAILED tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship - ...\nFAILED tests/unit/test_rules.py::test_is_fleet_destroyed - AssertionError: as...\n6 failed, 77 passed, 1 warning in 19.61s\n"
+  },
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

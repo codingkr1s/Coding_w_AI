@@ -1,0 +1,54 @@
+{
+  "id": "20ed2a9d",
+  "kind": "test_fix",
+  "summary": "In the test helper `_repository`, insert the referenced game rows ('G1' and 'G2') into the games table before returning the repository, so the attacks table's foreign key is satisfied and the tests exercise the unique constraint they are meant to verify.",
+  "explanation": "All three failures in tests/integration/test_req24_unique_attacks.py raise sqlite3.IntegrityError: FOREIGN KEY constraint failed at battleships_hot_seat/repositories.py:500 (AttackRepository.create). The schema in repositories.py declares `FOREIGN KEY (game_id) REFERENCES games (id)` on the attacks table, and AttackRepository.__init__ enables `PRAGMA foreign_keys = ON`. The test helper `_repository` opens a fresh SQLite connection and inserts attacks for game ids 'G1' and 'G2' without ever creating those game rows, so the very first `repository.create(_attack(\"G1\", 2))` fails on the foreign key before the uniqueness constraint is ever exercised. REQ-24 only requires a unique constraint over (game_id, target_player_id, row, col); it does not say attacks may be inserted for nonexistent games, and the design contract for AttackRepository does not remove referential integrity. The test's setup is therefore incomplete: it must create the referenced game rows so the uniqueness constraint is what is actually tested.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_req24_unique_attacks.py": "import sqlite3\n\nimport pytest\n\nfrom battleships_hot_seat.models import Attack, AttackResult\nfrom battleships_hot_seat.repositories import AttackRepository\n\n\ndef _repository(tmp_path):\n    connection = sqlite3.connect(str(tmp_path / \"attacks.sqlite\"))\n    repository = AttackRepository(connection=connection)\n    for game_id in (\"G1\", \"G2\"):\n        connection.execute(\n            \"INSERT INTO games (id, status, created_at) VALUES (?, ?, ?)\",\n            (game_id, \"BATTLE\", \"2024-01-01T00:00:00\"),\n        )\n    connection.commit()\n    return repository\n\n\ndef _attack(game_id, target_player_id, row=2, col=3):\n    return Attack(\n        game_id=game_id,\n        attacker_id=1,\n        target_player_id=target_player_id,\n        row=row,\n        col=col,\n        result=AttackResult.HIT,\n    )\n\n\n@pytest.mark.requirement(\"REQ-24\")\n@pytest.mark.criterion(\"REQ-24\", 1)\ndef test_duplicate_attack_row_is_rejected(tmp_path):\n    repository = _repository(tmp_path)\n    repository.create(_attack(\"G1\", 2))\n    with pytest.raises(Exception) as excinfo:\n        repository.create(_attack(\"G1\", 2))\n    message = str(excinfo.value).upper()\n    assert isinstance(excinfo.value, sqlite3.IntegrityError) or \"UNIQUE\" in message\n\n\n@pytest.mark.requirement(\"REQ-24\")\n@pytest.mark.criterion(\"REQ-24\", 2)\ndef test_same_cell_on_other_board_is_allowed(tmp_path):\n    repository = _repository(tmp_path)\n    repository.create(_attack(\"G1\", 2))\n    stored = repository.create(_attack(\"G1\", 1))\n    assert stored is not None\n    assert repository.exists(\"G1\", 1, 2, 3) is True\n    assert repository.exists(\"G1\", 2, 2, 3) is True\n\n\n@pytest.mark.requirement(\"REQ-24\")\n@pytest.mark.criterion(\"REQ-24\", 3)\ndef test_same_cell_in_other_game_is_allowed(tmp_path):\n    repository = _repository(tmp_path)\n    repository.create(_attack(\"G1\", 2))\n    stored = repository.create(_attack(\"G2\", 2))\n    assert stored is not None\n    assert repository.exists(\"G2\", 2, 2, 3) is True\n"
+  },
+  "diffs": {
+    "tests/integration/test_req24_unique_attacks.py": "--- a/tests/integration/test_req24_unique_attacks.py\n+++ b/tests/integration/test_req24_unique_attacks.py\n@@ -9,5 +9,12 @@\n def _repository(tmp_path):\n     connection = sqlite3.connect(str(tmp_path / \"attacks.sqlite\"))\n-    return AttackRepository(connection=connection)\n+    repository = AttackRepository(connection=connection)\n+    for game_id in (\"G1\", \"G2\"):\n+        connection.execute(\n+            \"INSERT INTO games (id, status, created_at) VALUES (?, ?, ?)\",\n+            (game_id, \"BATTLE\", \"2024-01-01T00:00:00\"),\n+        )\n+    connection.commit()\n+    return repository\n \n \n"
+  },
+  "deviations": [],
+  "created_at": 1795780093.9815743,
+  "applied": false,
+  "group_keys": [
+    "app-error:IntegrityError:battleships_hot_seat/repositories.py:create:FOREIGN KEY constraint failed"
+  ],
+  "code_version": 3,
+  "base_hashes": {
+    "tests/integration/test_req24_unique_attacks.py": "6a75894e12a5c821efffdf5a2ceb0fcc735a6334e7bbc952b03306c1cbfacd30"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req24_unique_attacks.py::test_duplicate_attack_row_is_rejected",
+        "tests/integration/test_req24_unique_attacks.py::test_same_cell_on_other_board_is_allowed",
+        "tests/integration/test_req24_unique_attacks.py::test_same_cell_in_other_game_is_allowed"
+      ],
+      "expected": "The tests expect to insert attack rows for game ids 'G1' and 'G2' directly through AttackRepository.create and observe the unique constraint on (game_id, target_player_id, row, col).",
+      "actual": "The first `repository.create(_attack(\"G1\", 2))` raises `sqlite3.IntegrityError: FOREIGN KEY constraint failed` at battleships_hot_seat/repositories.py:500, because the attacks table has `FOREIGN KEY (game_id) REFERENCES games (id)` and no game row with id 'G1' (or 'G2') exists.",
+      "requirement_says": "REQ-24 requires the database to enforce that a given cell on a given player's board can be attacked at most once per game; the acceptance criteria describe inserting attack rows directly and observing a uniqueness violation, but do not say attacks may be inserted for games that do not exist.",
+      "reasoning": "The schema legitimately enforces referential integrity from attacks to games, and AttackRepository enables foreign keys. The test helper never creates the referenced game rows, so the failure is a missing test precondition, not a violation of REQ-24. Creating the game rows in the helper keeps every assertion intact and lets the tests actually exercise the unique constraint.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "d2fe180f",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "proposed",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

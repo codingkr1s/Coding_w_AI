@@ -1,0 +1,258 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "27d42992512fd08bd6c39dcf9a00f4cb0eb93fdc4c63e4817f505b3decc11f85",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "aaa0a10418b2372ed3e2199ef461fcd9f03efcc555b007c570d4a3cd3f5104bb",
+      "elements": [
+        "class:GameController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "464d41a62c4ff08504cd8f275633095e9940a6554e61e8ae71717f682cab4393",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "f53c6e7d76bd7bb9130f23605626e5135fab004da36c651ef35921cba75f2cf6",
+      "elements": [
+        "class:Attack",
+        "class:AttackResult",
+        "class:Coordinate",
+        "class:Game",
+        "class:GameStatus",
+        "class:Orientation",
+        "class:Player",
+        "class:Ship"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "5867d318c9b95edb700ce85eb06f6b7ac2dbbdd85ec8f20150b7e21871364a0f",
+      "elements": [
+        "class:AttackRepository",
+        "class:GameRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "7544302d6f90ac8997707d1b63ce5606a564c1db621a79eabe93f121c42ac130",
+      "elements": [
+        "class:GameRules",
+        "class:GameService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/static/app.js",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "32c07bedf5b3b127bcf6eaa88f6d64c04e0e369732e57443000aed2b54417eda",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/static/index.html",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/static/styles.css",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    }
+  ],
+  "deviations": [
+    {
+      "element": "class:Player",
+      "severity": "info",
+      "message": "The design lists 'private token: str'. The value is stored in the private attribute '_token' and exposed through a read-only 'token' property so that the repository and service layers can persist and return the token without mutating it."
+    },
+    {
+      "element": "class:Game",
+      "severity": "info",
+      "message": "Added 'players' and 'attacks' list attributes to represent the composition relationships 'Game is played by Player' and 'Game records Attack' declared in the design; they are not part of the listed attribute set."
+    },
+    {
+      "element": "class:Player",
+      "severity": "info",
+      "message": "Added 'ships' and 'attacks' list attributes to represent the composition/association relationships 'Player owns Ship' and 'Player launches Attack' declared in the design."
+    },
+    {
+      "element": "class:GameRepository",
+      "severity": "info",
+      "message": "Added an __init__ constructor (not listed in the contract) that accepts an optional sqlite3.Connection or database path and creates the schema, because the design lists the private connection attribute but no way to supply it."
+    },
+    {
+      "element": "class:AttackRepository",
+      "severity": "info",
+      "message": "Added an __init__ constructor (not listed in the contract) that accepts an optional sqlite3.Connection or database path and creates the schema, because the design lists the private connection attribute but no way to supply it."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "The design does not specify a constructor, so __init__(game_service: GameService | None = None) was added. When no service is supplied it builds one from BATTLESHIPS_DB_PATH (default 'battleships.db') using GameRepository, AttackRepository, GameRules and GameService."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "A public attribute 'router' (fastapi.APIRouter) is exposed in addition to the private game_service attribute, because FastAPI needs a router object to mount the endpoints. Module-level helpers build_router() and install_error_handlers() are also provided for the application entry point."
+    },
+    {
+      "element": "GameController.create_game",
+      "severity": "info",
+      "message": "The design lists plain str parameters, which FastAPI would bind as query parameters. The registered route handlers therefore read the JSON body (falling back to query parameters) and delegate to the contract methods, so the documented method signatures stay unchanged while the browser can POST JSON."
+    },
+    {
+      "element": "GameController.place_ship",
+      "severity": "info",
+      "message": "The 'orientation' parameter is declared as str per the contract and converted to the Orientation enum inside the method; unknown values raise a 400 JSON error."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "Domain exception classes (ValidationError, PlacementError, GameError, NotFound) are not imported by name because their exact module location is not part of this module's contract; errors are mapped to HTTP status codes by message text first and by exception class name second, defaulting to 500 with a generic message for unexpected failures."
+    },
+    {
+      "element": "component:Web Frontend",
+      "severity": "info",
+      "message": "The frontend is served from battleships_hot_seat/static (index.html, styles.css, app.js) and mounted by main.py at /static with index.html served at /. The design did not prescribe a file layout for the static assets."
+    },
+    {
+      "element": "class:GameController",
+      "severity": "info",
+      "message": "main.py wires the controller through the module-level build_router(game_service) helper rather than instantiating GameController directly, because the generated controller exposes that helper for mounting the endpoints."
+    },
+    {
+      "element": "component:Game API",
+      "severity": "info",
+      "message": "The frontend reads the create-game and new-game responses defensively (id/game_id, players[].token) because the exact JSON key names of those controller responses are not part of the published contract."
+    },
+    {
+      "element": "class:GameServiceError",
+      "severity": "info",
+      "message": "Class GameServiceError exists in the code but not in the design."
+    },
+    {
+      "element": "class:ValidationError",
+      "severity": "info",
+      "message": "Class ValidationError exists in the code but not in the design."
+    },
+    {
+      "element": "class:PlacementError",
+      "severity": "info",
+      "message": "Class PlacementError exists in the code but not in the design."
+    },
+    {
+      "element": "class:GameError",
+      "severity": "info",
+      "message": "Class GameError exists in the code but not in the design."
+    }
+  ],
+  "module_map": {
+    "Game": "battleships_hot_seat/models.py",
+    "Player": "battleships_hot_seat/models.py",
+    "Ship": "battleships_hot_seat/models.py",
+    "Attack": "battleships_hot_seat/models.py",
+    "Coordinate": "battleships_hot_seat/models.py",
+    "GameStatus": "battleships_hot_seat/models.py",
+    "Orientation": "battleships_hot_seat/models.py",
+    "AttackResult": "battleships_hot_seat/models.py",
+    "GameRepository": "battleships_hot_seat/repositories.py",
+    "AttackRepository": "battleships_hot_seat/repositories.py",
+    "GameRules": "battleships_hot_seat/services.py",
+    "GameService": "battleships_hot_seat/services.py",
+    "GameController": "battleships_hot_seat/controllers.py"
+  },
+  "known_extras": [
+    "Player.token",
+    "class:Forbidden",
+    "class:GameError",
+    "class:GameServiceError",
+    "class:NotFound",
+    "class:PlacementError",
+    "class:ValidationError"
+  ],
+  "change_tests": [],
+  "entrypoint": "battleships_hot_seat.main:app",
+  "design_version": 5,
+  "requirements_version": 9,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "passed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"battleships_hot_seat.main\"); getattr(m, \"app\")'",
+    "category": "",
+    "detail": "Started and exited normally.",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795779166.3756585
+  }
+}

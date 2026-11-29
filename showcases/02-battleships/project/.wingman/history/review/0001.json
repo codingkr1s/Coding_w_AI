@@ -1,0 +1,307 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-6 (Handover screen between turns) has a use case but no class or method implements it.",
+      "elements": [
+        "REQ-6",
+        "UC-6"
+      ],
+      "suggestion": "Reference it from the method that implements the behaviour.",
+      "source": "rule",
+      "rule": "unimplemented-requirement",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-2",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-7 (View game state) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-7"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-3",
+      "severity": "warning",
+      "category": "naming",
+      "message": "The class name 'GameRules' looks plural; use a singular noun.",
+      "elements": [
+        "class:GameRules"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "naming",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-1",
+      "severity": "warning",
+      "category": "coverage",
+      "message": "REQ-2's third acceptance criterion (select a placed ship and click a new cell to move it) has no implementation: place_ship only inserts a new ship, there is no ship id parameter, no move/update endpoint, and no single-ship delete. REQ-5 AC3 ('Your fleet is locked' when moving after confirmation) also has nothing to reject.",
+      "elements": [
+        "REQ-2",
+        "REQ-5",
+        "GameService.place_ship",
+        "GameController.place_ship",
+        "GameRepository.save_ship"
+      ],
+      "suggestion": "Add a move_ship(game_id, token, ship_id, row, col, orientation) service method plus PUT /api/games/{id}/ships/{ship_id}, reusing validate_placement against the other ships, and reject with 'Your fleet is locked' when the player's fleet_confirmed is true.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "The Architect revised the design for this (design v2). Not re-checked: that needs a new AI review.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-2",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-4 collapses every rejection into GameError(\"It is not your turn\"), but REQ-8 requires distinct messages 'Cell already attacked', 'Cell is outside the board', 'It is not your turn' and REQ-11 requires 'Game is over'. Implementing the sequence as drawn would fail three acceptance criteria.",
+      "elements": [
+        "SEQ-4",
+        "REQ-8",
+        "REQ-11",
+        "GameService.attack"
+      ],
+      "suggestion": "Split the alt branch into separate guards in GameService.attack (finished -> 'Game is over', wrong player -> 'It is not your turn', off-board -> 'Cell is outside the board', exists() -> 'Cell already attacked') and show each in the sequence.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "The Architect revised the design for this (design v2). Not re-checked: that needs a new AI review.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-3",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-1 returns 'Both player names are required' for both the blank-name and the >20-character branch, contradicting REQ-1 AC3 which requires 'Names must be 20 characters or fewer'. validate_player_names is described as returning a single message.",
+      "elements": [
+        "SEQ-1",
+        "REQ-1",
+        "GameRules.validate_player_names"
+      ],
+      "suggestion": "Have validate_player_names return the length message for over-long names and the required message only for blank names, and show both branches in SEQ-1.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "The Architect revised the design for this (design v2). Not re-checked: that needs a new AI review.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-4",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "Nothing enforces that a player places exactly the fleet lengths 2,3,3,4,5 or at most five ships: place_ship accepts any length, and confirm_fleet only checks that five ships exist. A player could confirm five length-2 ships, breaking REQ-2/REQ-5 and the 17-cell win condition in REQ-11.",
+      "elements": [
+        "GameService.place_ship",
+        "GameService.confirm_fleet",
+        "REQ-2",
+        "REQ-5",
+        "REQ-11"
+      ],
+      "suggestion": "Validate in place_ship that length is one of the remaining fleet lengths and that the player has fewer than five ships, and in confirm_fleet that the placed lengths multiset equals [2,3,3,4,5].",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "revised",
+      "status_note": "The Architect revised the design for this (design v2). Not re-checked: that needs a new AI review.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-5",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-5 returns 'handover_pending' from the server, but the model has no persisted handover state (Game has only status/current_player_id/winner_id) and DD-6/assumptions declare the handover a client-side view. REQ-6 AC3, REQ-16 AC2 and REQ-26 (handover must reappear after refresh) therefore have no defined source of truth.",
+      "elements": [
+        "SEQ-5",
+        "Game",
+        "REQ-6",
+        "REQ-16",
+        "REQ-26"
+      ],
+      "suggestion": "Either add a persisted field (e.g. Game.pending_handover_player_id or Player.screen_confirmed) that the server sets on turn/phase change and clears when the player confirms, or remove handover_pending from the API and specify the client-side rule (e.g. localStorage flag) that re-shows the handover after refresh.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-6",
+      "severity": "warning",
+      "category": "completeness",
+      "message": "SEQ-4 only diagrams the game-ending attack. The normal path required by REQ-9 (turn passes to the other player, handover pending, current player updated) is never sequenced, and GameRules.next_player_id is not called by any sequence.",
+      "elements": [
+        "SEQ-4",
+        "GameRules.next_player_id",
+        "REQ-9",
+        "REQ-29"
+      ],
+      "suggestion": "Add an else branch to SEQ-4 showing next_player_id, save_game with the swapped current_player_id and a pending handover, and the returned handover payload.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-7",
+      "severity": "warning",
+      "category": "consistency",
+      "message": "SEQ-4 calls resolve_attack(ships, target) and mark_sunk_ships(ships, attacks) without ever loading the target player's ships (no find_ships call), and the sunk flags it computes are never persisted (no save_ship), so Ship.sunk is dead state.",
+      "elements": [
+        "SEQ-4",
+        "GameService.attack",
+        "Ship.sunk",
+        "GameRepository.find_ships"
+      ],
+      "suggestion": "Show find_ships(target_player_id) before resolve_attack, and either persist the sunk flag via save_ship or drop Ship.sunk and derive sunk ships from attacks in get_public_state.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "L-8",
+      "severity": "info",
+      "category": "consistency",
+      "message": "GameService.create_game returns a Game, but Game has no players attribute, so the controller cannot produce the two player tokens SEQ-1 promises; SEQ-3 similarly calls save_game(game) without ever loading the Game.",
+      "elements": [
+        "SEQ-1",
+        "SEQ-3",
+        "Game",
+        "GameService.create_game"
+      ],
+      "suggestion": "Return a small result object (game + players) from create_game, and have confirm_fleet load the game via find_by_id before saving it.",
+      "source": "llm",
+      "rule": "",
+      "subject": "",
+      "status": "open",
+      "status_note": "Reported for an earlier design version; not re-checked since v2.",
+      "reconciliation": "",
+      "first_design_version": 0
+    }
+  ],
+  "summary": "Rule-based checks: 0 error(s), 2 warning(s).",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-2",
+      "UC-9"
+    ],
+    "REQ-3": [
+      "UC-3"
+    ],
+    "REQ-4": [
+      "UC-2"
+    ],
+    "REQ-5": [
+      "UC-4",
+      "UC-9"
+    ],
+    "REQ-6": [
+      "UC-6"
+    ],
+    "REQ-7": [
+      "UC-5"
+    ],
+    "REQ-8": [
+      "UC-5"
+    ],
+    "REQ-9": [
+      "UC-5"
+    ],
+    "REQ-10": [
+      "UC-5"
+    ],
+    "REQ-11": [
+      "UC-4",
+      "UC-5"
+    ],
+    "REQ-12": [
+      "UC-8"
+    ],
+    "REQ-13": [
+      "UC-7"
+    ],
+    "REQ-14": [
+      "UC-7"
+    ],
+    "REQ-15": [
+      "UC-6"
+    ],
+    "REQ-16": [
+      "UC-6"
+    ],
+    "REQ-17": [
+      "UC-6"
+    ],
+    "REQ-18": [
+      "UC-7"
+    ],
+    "REQ-19": [],
+    "REQ-20": [
+      "UC-1"
+    ],
+    "REQ-21": [],
+    "REQ-22": [],
+    "REQ-23": [],
+    "REQ-24": [
+      "UC-5"
+    ],
+    "REQ-25": [],
+    "REQ-26": [
+      "UC-4"
+    ],
+    "REQ-27": [
+      "UC-4"
+    ],
+    "REQ-28": [
+      "UC-1",
+      "UC-6"
+    ],
+    "REQ-29": [
+      "UC-5"
+    ]
+  },
+  "unchanged_fixes": {},
+  "ai_design_version": 0,
+  "ai_reviewed_at": 0.0,
+  "closed": [],
+  "reconciled": {}
+}

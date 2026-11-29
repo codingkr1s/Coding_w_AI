@@ -1,0 +1,124 @@
+{
+  "spec": {
+    "entrypoint": "battleships_hot_seat.main:app",
+    "kind": "asgi",
+    "port": 8000,
+    "health_path": "/health",
+    "env_vars": [
+      "BATTLESHIPS_DB_PATH",
+      "BATTLESHIPS_HOST",
+      "BATTLESHIPS_PORT"
+    ],
+    "env_defaults": [
+      "BATTLESHIPS_DB_PATH=/data/battleships.db",
+      "BATTLESHIPS_HOST=0.0.0.0",
+      "BATTLESHIPS_PORT=8000"
+    ],
+    "data_dir": "/data",
+    "smoke_command": ""
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "battleships_hot_seat/main.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "/health"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "docker build",
+      "status": "passed",
+      "detail": "wingman-showcase-medium-battleships:check"
+    },
+    {
+      "name": "container starts and answers",
+      "status": "passed",
+      "detail": "GET /health -> 200"
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": true,
+  "code_version": 15,
+  "validated": true,
+  "validated_at": 1795784886.637117,
+  "outcome": "Image built, the application started and answered.",
+  "raw": {
+    ".dockerignore": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+    "Dockerfile": "99d421d0b165630c311dc5dac4c18ddbef32d1876b1352e4d86b4e675fa00ca2",
+    "README.md": "d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+    "battleships_hot_seat/__init__.py": "27d42992512fd08bd6c39dcf9a00f4cb0eb93fdc4c63e4817f505b3decc11f85",
+    "battleships_hot_seat/controllers.py": "017fb07572e4500d01deb3f545324e43a121acb6019b070cd76e147c1d099702",
+    "battleships_hot_seat/main.py": "464d41a62c4ff08504cd8f275633095e9940a6554e61e8ae71717f682cab4393",
+    "battleships_hot_seat/models.py": "7ac88ce77e4f19e35627bdce096040aa51ca6afef1f8e4f22ad4589eec00ca4a",
+    "battleships_hot_seat/repositories.py": "5c870d4563650be140f68c618c472658bbe1b47d2715667533c63ee8d2dcc67a",
+    "battleships_hot_seat/services.py": "ff21783a92f9a30aa406f6b29ec355f9c0f263c4ebb41c8662baed46c3e4b3c5",
+    "battleships_hot_seat/static/app.js": "75925516c8ab0ae04b488f744a07a2fdcd829b7dfc9a050ea272c39cb5d9423d",
+    "battleships_hot_seat/static/index.html": "18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+    "battleships_hot_seat/static/styles.css": "ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+    "docker-compose.yml": "d641422f035668611cabf1d698e5d05f9630c1e686e5d4d98c31e43230f56dc4",
+    "requirements.txt": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+    "run.ps1": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+    "run.sh": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "4caf28b7311d8a303c87e5bbb7c5c74081fb381e6e2e985258bf011fbd0e263a",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/_api.py": "df3cf6829f49bc1978a6e4cd3eac642c1293e707b5cf1ab61f926086624ffe16",
+    "tests/integration/test_req01_create_game.py": "f76665f49c71550c2917591857a14c1efdb65f4e8445f1f1e3803b68f55ef3ab",
+    "tests/integration/test_req02_placement.py": "b39721fd573808c676c999b54a13262b0dcc24557d9ecb04c1a724eded1549f7",
+    "tests/integration/test_req03_auto_place.py": "cb3700290f80bb95fb4fe564f03cc6d3798b5d86520dac32762fb0f07435512f",
+    "tests/integration/test_req04_invalid_placement.py": "06fe6e0550b4c3980dc515ce7648f572bb969fff21a3f0d31ec898e47558d8dc",
+    "tests/integration/test_req05_confirm_fleet.py": "b61e74ef2b68f9efdbc47d62f10c5db1783d1c1be7f951abbc2ed52ae8f8333f",
+    "tests/integration/test_req06_handover.py": "43afe09de0bce5bf2bae914e77c43588044281a7fdbe6b55a2696dcabfbff66e",
+    "tests/integration/test_req07_attack.py": "28a8d139bd59ed8d3798ccfb1f3a94efbce6643c424cec6f1709633696841ed9",
+    "tests/integration/test_req08_invalid_attack.py": "24c42f28fad6b5330fed616483388fb664a2a4e03576e6bef3e451837da948c1",
+    "tests/integration/test_req09_turn_pass.py": "a933652f9ac8626aa57ee2976529fcd048aa121419d7a9c2a13dcc5402308403",
+    "tests/integration/test_req10_sunk_ships.py": "f568abfab0f7014a288d0276e0e85be16fbb03a1cd6f57fbd30391f761347dcf",
+    "tests/integration/test_req11_end_game.py": "33bf3f70c95f2ea1e333534539088df03296e4281cebfcd6af3585d4f2663286",
+    "tests/integration/test_req12_new_game.py": "ea2e83b55b75c31ca3f32204825b6c9aa26734b3c1bb7f8634d719836b7ee3f3",
+    "tests/integration/test_req13_hidden_ships.py": "7855d2b47f08f7e94f987147c9937d05d931726fd8f0da640c24284e8e39257b",
+    "tests/integration/test_req14_own_board.py": "619e876babcd3fd6aad26ff098aec3bf4d4d02089a9e6046b8e30456a0772ac5",
+    "tests/integration/test_req15_persistence.py": "685dc1ac1f6a06cbd49a68fc2a660f5ee65b1c4a7fa778b10fa70de3d291a6f9",
+    "tests/integration/test_req16_resume.py": "8b19537412d2e56ffaeb03f8cf407948b41bee40d1591ec63a61d5b7e4a6a929",
+    "tests/integration/test_req17_isolation.py": "3eada4356d8ec990bf988c873eb2ca3121e4f746127bf5d439aff210373a3302",
+    "tests/integration/test_req18_history.py": "b56763d8c3b11a10f19ea88ecde67996f1afdd213b3d8a3b06b0b761da97d6fa",
+    "tests/integration/test_req19_performance.py": "250db7be28c5e9334a8f37e166e8f96bd892d710a85207349468dd7e22c663a3",
+    "tests/integration/test_req20_tokens.py": "d4bedcf5d515ea6a5817542d969af30ee368cf4c304c354fde4cb7a31667360b",
+    "tests/integration/test_req22_rules_module.py": "a826025974ac329c49d4cc6e7e927dc072efc38ac6355c245f8075365d16adbe",
+    "tests/integration/test_req23_deployment.py": "5741976a4e348c7c2cd310bd0eb5bbbfe84e73b899ead007890cb7dfa4f23b0b",
+    "tests/integration/test_req24_unique_attacks.py": "1c0e878b32330953b99d650f451bdedd94096cac53e72655525c5fa34ed553dd",
+    "tests/integration/test_req25_errors.py": "421fa1d388a7d59c87ccc9d42dc65ff868c994737b6ec3a41638a2b7b3f44751",
+    "tests/integration/test_req26_placement_handover.py": "128bcd0fd3330015b868ba43fa01c34856b48e9fc7b252320d6b4b335bfa8b46",
+    "tests/integration/test_req27_first_attacker.py": "eea52cad6027ad70d990e625950f261cca82c8fe89d946fd9d3b7b7c09090ef1",
+    "tests/integration/test_req28_token_storage.py": "cf1b0fafa3a758e1bab6c20f5c52a7a4fcdd26c68ba7bc49a46358facceb69b8",
+    "tests/integration/test_req29_no_handover_after_win.py": "08a17400599f24ecbab103a140a6f1742cdf94b834f02a3333cb7f6bd60b3b44",
+    "tests/test_ch_6.py": "569df6f6219b6d92c90cba55e3e7caaee4633ccfd9c73f09dc993fa50264edf4",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_rules.py": "f4436e18273ec112549a996976338771253c784e0abbc645a4c2ccd762f989ef"
+  },
+  "diagnosis": null,
+  "repair_history": []
+}

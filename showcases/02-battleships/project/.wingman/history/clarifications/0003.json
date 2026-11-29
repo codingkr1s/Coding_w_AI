@@ -1,0 +1,163 @@
+{
+  "rounds": [
+    {
+      "understanding": "Battleships is a two-player browser game where each player places a fleet on their own board, then players alternate attacks until one fleet is sunk. It needs a modern UI, a Python backend, a database for persistent game state, and a maintainable frontend/backend/database architecture.",
+      "questions": [
+        {
+          "id": "Q1",
+          "question": "How do the two human players connect to each other?",
+          "why": "This decides whether we need networking, game rooms/lobbies, session handling, or just a single shared screen.",
+          "options": [
+            "Hot-seat: both players share one browser/device and pass the screen",
+            "Separate browsers joined by a game code/lobby link",
+            "Separate browsers with user accounts and matchmaking"
+          ],
+          "default": "Separate browsers joined by a game code/lobby link"
+        },
+        {
+          "id": "Q2",
+          "question": "Do players need accounts and login, or should games be playable anonymously?",
+          "why": "Accounts drive authentication, user tables, and how game ownership and resumption are modeled.",
+          "options": [
+            "No accounts: anonymous players identified by a session/name",
+            "Simple accounts (username + password) with saved games and stats",
+            "Accounts plus guest play"
+          ],
+          "default": "No accounts: anonymous players identified by a session/name"
+        },
+        {
+          "id": "Q3",
+          "question": "What must persist in the database?",
+          "why": "This determines the schema and whether we need resume, history, and statistics features.",
+          "options": [
+            "Only the current in-progress game so it can be resumed after a reload",
+            "In-progress games plus finished-game history and win/loss stats",
+            "Only finished games for a leaderboard/history"
+          ],
+          "default": "In-progress games plus finished-game history and win/loss stats"
+        },
+        {
+          "id": "Q4",
+          "question": "How should the frontend be built and kept up to date with the backend?",
+          "why": "A SPA with real-time push is a very different build than server-rendered pages with polling.",
+          "options": [
+            "React/TypeScript SPA with WebSocket updates",
+            "React/TypeScript SPA polling a REST API",
+            "Server-rendered templates (e.g. Jinja) with light JavaScript"
+          ],
+          "default": "React/TypeScript SPA with WebSocket updates"
+        },
+        {
+          "id": "Q5",
+          "question": "Which ruleset should the game implement?",
+          "why": "Rule variants change the game engine, turn logic, and UI feedback.",
+          "options": [
+            "Classic: 10x10 grid, 5 ships, one shot per turn, hit/miss only",
+            "Classic plus 'shoot again on hit'",
+            "Salvo mode (multiple shots per turn based on surviving ships)"
+          ],
+          "default": "Classic: 10x10 grid, 5 ships, one shot per turn, hit/miss only"
+        },
+        {
+          "id": "Q6",
+          "question": "How should ship placement work?",
+          "why": "Placement UX and validation rules affect both the frontend interaction and backend validation logic.",
+          "options": [
+            "Manual drag-and-drop with rotation, plus a random-placement button",
+            "Manual placement only (click to place, rotate)",
+            "Random placement only"
+          ],
+          "default": "Manual drag-and-drop with rotation, plus a random-placement button"
+        }
+      ],
+      "answers": [
+        {
+          "question_id": "Q1",
+          "question": "How do the two human players connect to each other?",
+          "answer": "Hot-seat: both players share one browser/device and pass the screen. A simple handover screen separates the turns so the next player does not see the previous player's board.",
+          "used_default": false
+        },
+        {
+          "question_id": "Q2",
+          "question": "Do players need accounts and login, or should games be playable anonymously?",
+          "answer": "No accounts: each player only enters a display name. No authentication, no online multiplayer, no matchmaking, no chat, no AI opponent.",
+          "used_default": false
+        },
+        {
+          "question_id": "Q3",
+          "question": "What must persist in the database?",
+          "answer": "Only game state in SQLite: game session id, player names, board configurations, ship positions, every attack and its result, the current player, game status and winner. A game must survive a browser refresh, reopening the page and a backend restart. No lifetime win statistics or leaderboard in this version. Keep persistence separate from the game rules.",
+          "used_default": false
+        },
+        {
+          "question_id": "Q4",
+          "question": "How should the frontend be built and kept up to date with the backend?",
+          "answer": "A browser frontend (HTML/CSS/JavaScript served by the Python backend) talking to a Python REST API; polling or request/response is enough, no WebSockets needed. The public game-state API must never reveal the opponent's unhit ship positions.",
+          "used_default": false
+        },
+        {
+          "question_id": "Q5",
+          "question": "Which ruleset should the game implement?",
+          "answer": "Classic rules on an 8x8 board per player: five ships of lengths 2, 3, 3, 4 and 5; one shot per turn, the turn always passes after a valid attack; results are HIT or MISS, and a ship is sunk when all its cells are hit. Already attacked cells cannot be attacked again, and an invalid attack does not consume the turn. The game ends when all ship cells of one player are hit; the winner is announced and a new game can be started.",
+          "used_default": false
+        },
+        {
+          "question_id": "Q6",
+          "question": "How should ship placement work?",
+          "answer": "Manual placement in the UI by clicking a cell with a horizontal/vertical orientation control, plus an optional automatic-placement button. Ships occupy consecutive cells, must not overlap and must not extend outside the board; an invalid placement is rejected with an understandable message.",
+          "used_default": false
+        }
+      ]
+    },
+    {
+      "understanding": "A hot-seat, two-player Battleships web game: an HTML/CSS/JS frontend served by a Python REST backend with SQLite persistence, classic 8x8 rules with five ships, manual plus automatic placement, a handover screen between turns, and no accounts, AI, or online multiplayer. Game state (boards, ships, attacks, turn, status, winner) must survive refreshes and backend restarts, and the API must never expose the opponent's unhit ships.",
+      "questions": [
+        {
+          "id": "Q7",
+          "question": "How should the backend identify which of the two players is making a request, so it can return only that player's own board and never the opponent's ships?",
+          "why": "This decides the API contract and the security model for hiding ship positions, not just a UI trick.",
+          "options": [
+            "Each player gets an unguessable player token stored in the browser (localStorage) and sent with every request",
+            "A server-side session cookie per player, set when the player enters their name",
+            "No per-player identity: one shared session, and the frontend alone hides the inactive board"
+          ],
+          "default": "Each player gets an unguessable player token stored in the browser and sent with every request"
+        },
+        {
+          "id": "Q8",
+          "question": "How should a player get back into an existing game after a refresh or after reopening the page later?",
+          "why": "It determines the URL/routing scheme, the home screen, and how game ids and player tokens are recovered.",
+          "options": [
+            "Game id in the URL plus the stored player token; reopening the link resumes the game",
+            "A home screen listing games stored in this browser, from which the player picks one",
+            "Exactly one active game per browser; the app always resumes it automatically"
+          ],
+          "default": "Game id in the URL plus the stored player token; reopening the link resumes the game"
+        },
+        {
+          "id": "Q9",
+          "question": "Should the app support several games existing at the same time, or only one game at a time?",
+          "why": "It changes the data model, the home screen, and how game ids are used.",
+          "options": [
+            "Multiple concurrent games; anyone with a game link can join as the second player",
+            "Multiple games may exist in the database, but each browser plays one at a time",
+            "Only one game at a time; starting a new game replaces the old one"
+          ],
+          "default": "Multiple games may exist in the database, but each browser plays one at a time"
+        },
+        {
+          "id": "Q10",
+          "question": "Should the game be usable on phones and tablets (touch, small screens), or is a desktop browser the target?",
+          "why": "It affects the layout, the placement interaction, and how much UI work the polished frontend needs.",
+          "options": [
+            "Responsive: works well on desktop and mobile, including touch placement",
+            "Desktop-first: usable on mobile but not optimised",
+            "Desktop only"
+          ],
+          "default": "Responsive: works well on desktop and mobile, including touch placement"
+        }
+      ],
+      "answers": []
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "spec": {
+    "entrypoint": "battleships_hot_seat.main:app",
+    "kind": "asgi",
+    "port": 8000,
+    "health_path": "/health",
+    "env_vars": [
+      "BATTLESHIPS_DB_PATH",
+      "BATTLESHIPS_HOST",
+      "BATTLESHIPS_PORT"
+    ],
+    "env_defaults": [
+      "BATTLESHIPS_DB_PATH=/data/battleships.db",
+      "BATTLESHIPS_HOST=0.0.0.0",
+      "BATTLESHIPS_PORT=8000"
+    ],
+    "data_dir": "/data",
+    "smoke_command": ""
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "battleships_hot_seat/main.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "/health"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": false,
+  "code_version": 13,
+  "validated": false,
+  "validated_at": 0.0,
+  "outcome": "",
+  "raw": {},
+  "diagnosis": null,
+  "repair_history": []
+}

@@ -1,0 +1,82 @@
+{
+  "id": "d7361ebb",
+  "kind": "test_fix",
+  "summary": "No change proposed: the evidence shows multiple independent causes, but the source of the faulty test bodies and the public-state projection is not present in the provided excerpts, so a precise minimal edit cannot be quoted.",
+  "explanation": "The seven failures have independent causes. The unit failures in tests/unit/test_rules.py point to Attack objects in the test not carrying the target_player_id that GameRules.mark_sunk_ships uses to associate hits with a ship's player. The integration failures in tests/integration/test_req13_hidden_ships.py and tests/integration/test_req10_sunk_ships.py show the public state returning no sunk cells even after a ship is fully hit, which is a code defect in the public-state projection or repository row mapping. The failures in tests/integration/test_req05_confirm_fleet.py and tests/integration/test_req15_persistence.py receive the correct 403 'Confirm the handover before viewing your board' from get_own_board because the tests call the board endpoint while a handover is pending. tests/integration/test_req18_history.py gets a 400, most likely because the test attacks without first confirming the pending handover. The provided source excerpts do not include the faulty test bodies or the public-state projection, so no precise minimal edit can be quoted.",
+  "classification": "multiple_causes",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795780667.1514013,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+  ],
+  "code_version": 5,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed"
+      ],
+      "expected": "mark_sunk_ships returns the fully hit ship with id 1, and is_fleet_destroyed returns True.",
+      "actual": "mark_sunk_ships returns an empty list (`assert [] == [1]`) and is_fleet_destroyed returns False (`assert False is True`).",
+      "requirement_says": "REQ-10: mark_sunk_ships returns the ships whose every cell has been hit, flagged as sunk. The design contract for Attack includes target_player_id.",
+      "reasoning": "GameRules.mark_sunk_ships groups hits by `attack.target_player_id` and matches them against `ship.player_id`. The unit test failure is consistent with the test constructing Attack objects without setting target_player_id to the ship's player_id, so no hits are associated with the ship. The test must set target_player_id on each Attack. This is a test defect, not a code defect, because the implementation's use of target_player_id is required to distinguish attacks on the two boards.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+      ],
+      "expected": "After a ship is fully hit, the public game state includes that sunk ship's coordinates.",
+      "actual": "`sunk_cells(public)` returns an empty set: `set() = sunk_cells({'game_id': ..., 'status': 'battle', ...})`.",
+      "requirement_says": "REQ-13 acceptance criterion 3: Given a ship has been sunk, when the public game state is requested, then the sunk ship's coordinates are included.",
+      "reasoning": "The service attack path marks and saves sunk ships, but the public projection returns no sunk cells. This is a code defect in GameService.get_public_state or in the repository row mapping that loads ships/attacks. The test is checking exactly what REQ-13 requires, so it should not be weakened.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation",
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "The move is rejected with 'Your fleet is locked' after confirmation, or the board is readable after restart.",
+      "actual": "The response is `{\"message\":\"Confirm the handover before viewing your board\"}`.",
+      "requirement_says": "REQ-5: move_ship rejects moves when the fleet is locked with 'Your fleet is locked'. REQ-6/REQ-28: get_own_board rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set.",
+      "reasoning": "The actual message comes from get_own_board, not move_ship. After the first player confirms, the design sets pending_handover_player_id to the second player, so the first player's board is correctly hidden until handover is confirmed. The tests call the board endpoint while a handover is pending. They should confirm the handover first or call the move endpoint directly. This is a test defect.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req18_history.py::test_new_attack_appended_to_history"
+      ],
+      "expected": "The new attack is accepted with HTTP 200 and appended to the history.",
+      "actual": "The attack request returns HTTP 400 (`assert 400 == 200`).",
+      "requirement_says": "REQ-18: the public state contains the ordered attack history. REQ-6/REQ-16: a pending handover must be confirmed before the incoming player acts.",
+      "reasoning": "The 400 is consistent with the test attacking while the game is not in the expected turn or while a handover is still pending. The test should confirm the pending handover before issuing the attack. This is a test defect, though the exact error message is not shown.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "open_groups": [],
+  "session_id": "0ff775c7",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

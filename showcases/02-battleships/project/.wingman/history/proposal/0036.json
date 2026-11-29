@@ -1,0 +1,60 @@
+{
+  "id": "ffd935ed",
+  "kind": "test_fix",
+  "summary": "No change proposed. The evidence is insufficient to identify a safe edit: the visible mark_sunk_ships implementation matches the design, and the persistence failure is the designed handover guard. Source for Ship.occupied_cells, GameRules.is_fleet_destroyed, GameService.get_public_state and the persistence test is needed.",
+  "explanation": "The five failures fall into two groups. Four failures concern sunk-ship reporting: tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit, tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells, tests/unit/test_rules.py::test_is_fleet_destroyed and tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship. The visible implementation of GameRules.mark_sunk_ships in battleships_hot_seat/services.py appears to implement the design correctly: it groups attacks by target_player_id and marks a ship sunk when every occupied cell is in the hit set. The failures therefore point to code that is not shown: Ship.occupied_cells in battleships_hot_seat/models.py, GameRules.is_fleet_destroyed in battleships_hot_seat/services.py, or the sunk-cell projection in GameService.get_public_state. The fifth failure, tests/integration/test_req15_persistence.py::test_game_survives_backend_restart, returns the designed 403 message 'Confirm the handover before viewing your board' from get_own_board while pending_handover_player_id is set; the test source is not shown, so I cannot tell whether the test forgot to confirm the handover or whether the game state after restart is wrong. Without the source for those functions and the persistence test, a safe targeted edit cannot be justified.",
+  "classification": "insufficient_evidence",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795781531.5514104,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+  ],
+  "code_version": 7,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+      ],
+      "expected": "A ship whose every cell has been hit is marked sunk, is_fleet_destroyed returns True, and the public game state includes the sunk ship's coordinates.",
+      "actual": "The public state's sunk_cells(public) is empty: `set() = sunk_cells({'game_id': 'TmWfOkDD-kX9f1UlHJto7g', 'status': 'battle', ...})`, and the unit assertions fail with `assert False is True` and `assert`.",
+      "requirement_says": "REQ-13 acceptance criterion 3: 'Given a ship has been sunk, when the public game state is requested, then the sunk ship's coordinates are included.' The design says mark_sunk_ships returns the ships whose every cell has been hit, and is_fleet_destroyed is True when every ship cell of the fleet has been hit.",
+      "reasoning": "The visible mark_sunk_ships implementation in battleships_hot_seat/services.py already groups attacks by target_player_id and checks every occupied cell, so it is consistent with the design. The failure must come from code not shown in the evidence, most likely Ship.occupied_cells in battleships_hot_seat/models.py, GameRules.is_fleet_destroyed in battleships_hot_seat/services.py, or the sunk-cell projection in GameService.get_public_state. Without those definitions I cannot decide whether the defect is in the code or in the tests, and I cannot quote a safe edit.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "After a backend restart, the test expects to be able to view the player's own board.",
+      "actual": "The request returns `{\"message\":\"Confirm the handover before viewing your board\"}`.",
+      "requirement_says": "The design for GameService.get_own_board says it rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set.",
+      "reasoning": "The observed error is exactly the designed behaviour when a handover is pending. The test may simply need to confirm the handover after restart, or the persisted game state may incorrectly still have a pending handover. The test source is not shown, so I cannot tell which reading is correct or propose a targeted edit.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "low",
+  "note": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "open_groups": [],
+  "session_id": "3501a5f6",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

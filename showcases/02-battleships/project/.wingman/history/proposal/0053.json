@@ -1,0 +1,47 @@
+{
+  "id": "2eb258fa",
+  "kind": "test_fix",
+  "summary": "No change proposed: the evidence shows a row/col transpose but does not establish whether the test helper or the application's public-state serialization is responsible.",
+  "explanation": "The only detailed failure, tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit, shows that the public state returns the attacked ship's cells transposed: cells {(3, 4), (4, 4), (5, 4)} versus sunk_cells(public) {(4, 3), (4, 4), (4, 5)}. That points to a row/col ordering mismatch, but the evidence does not identify which side swaps row and col. The missing evidence is the tests/integration/_api.py::sunk_cells implementation and the GameService.get_public_state sunk-ship serialization. The second failing test, tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells, is only reported as an assertion failure without its actual set, so it cannot independently decide the cause either.",
+  "classification": "insufficient_evidence",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795783177.6372871,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+  ],
+  "code_version": 10,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "The test expects the cells of the attacked length-3 ship, {(3, 4), (4, 4), (5, 4)}, to be a subset of the public state's sunk-ship cells.",
+      "actual": "For tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit, the test attacked cells {(3, 4), (4, 4), (5, 4)} but sunk_cells(public) returned {(4, 3), (4, 4), (4, 5)}, the exact transpose. The failure for test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells is only reported as 'assert False' without its actual set.",
+      "requirement_says": "REQ-10 says the ship must be listed as sunk in the public game state when all of its cells have been hit; it does not prescribe the JSON coordinate order for sunk-ship cells.",
+      "reasoning": "The observed public sunk cells are the exact row/col transpose of the attacked cells, so the failure is a coordinate-orientation mismatch, not a missing sunk ship. But the evidence does not include tests/integration/_api.py::sunk_cells or the public-state/sunk-ship serialization code, so it cannot be decided whether the test helper reads coordinates in the wrong order (test defect) or the application emits them in the wrong order (code defect). The second failure also lacks its actual sunk-cell set.",
+      "confidence": "medium"
+    }
+  ],
+  "confidence": "medium",
+  "note": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "open_groups": [],
+  "session_id": "ea2a8c98",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

@@ -1,0 +1,174 @@
+{
+  "findings": [
+    {
+      "id": "R-1",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-3 (Auto-place fleet) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-3"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-2",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-7 (View game state) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-7"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-3",
+      "severity": "info",
+      "category": "completeness",
+      "message": "UC-8 (Start new game after finish) realizes a must requirement but has no sequence diagram.",
+      "elements": [
+        "UC-8"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "missing-sequence",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    },
+    {
+      "id": "R-4",
+      "severity": "warning",
+      "category": "naming",
+      "message": "The class name 'GameRules' looks plural; use a singular noun.",
+      "elements": [
+        "class:GameRules"
+      ],
+      "suggestion": "",
+      "source": "rule",
+      "rule": "naming",
+      "subject": "",
+      "status": "open",
+      "status_note": "",
+      "reconciliation": "",
+      "first_design_version": 0
+    }
+  ],
+  "summary": "Rule-based checks: 0 error(s), 1 warning(s).",
+  "coverage": {
+    "REQ-1": [
+      "UC-1"
+    ],
+    "REQ-2": [
+      "UC-2",
+      "UC-9"
+    ],
+    "REQ-3": [
+      "UC-3"
+    ],
+    "REQ-4": [
+      "UC-2"
+    ],
+    "REQ-5": [
+      "UC-3",
+      "UC-4",
+      "UC-9"
+    ],
+    "REQ-6": [
+      "UC-6"
+    ],
+    "REQ-7": [
+      "UC-5"
+    ],
+    "REQ-8": [
+      "UC-5"
+    ],
+    "REQ-9": [
+      "UC-5"
+    ],
+    "REQ-10": [
+      "UC-5"
+    ],
+    "REQ-11": [
+      "UC-4",
+      "UC-5"
+    ],
+    "REQ-12": [
+      "UC-8"
+    ],
+    "REQ-13": [
+      "UC-7"
+    ],
+    "REQ-14": [
+      "UC-7"
+    ],
+    "REQ-15": [
+      "UC-6"
+    ],
+    "REQ-16": [
+      "UC-6"
+    ],
+    "REQ-17": [
+      "UC-6"
+    ],
+    "REQ-18": [
+      "UC-7"
+    ],
+    "REQ-19": [],
+    "REQ-20": [
+      "UC-1"
+    ],
+    "REQ-21": [],
+    "REQ-22": [],
+    "REQ-23": [],
+    "REQ-24": [
+      "UC-5"
+    ],
+    "REQ-25": [],
+    "REQ-26": [
+      "UC-3",
+      "UC-4"
+    ],
+    "REQ-27": [
+      "UC-4"
+    ],
+    "REQ-28": [
+      "UC-1",
+      "UC-6"
+    ],
+    "REQ-29": [
+      "UC-5"
+    ],
+    "REQ-30": [
+      "UC-5"
+    ],
+    "REQ-31": [
+      "UC-8",
+      "UC-10"
+    ],
+    "REQ-32": [
+      "UC-10"
+    ],
+    "REQ-33": []
+  },
+  "unchanged_fixes": {},
+  "ai_design_version": 4,
+  "ai_reviewed_at": 1795778303.523883,
+  "closed": [],
+  "reconciled": {}
+}

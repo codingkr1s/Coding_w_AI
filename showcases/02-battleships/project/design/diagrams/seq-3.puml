@@ -1,0 +1,87 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+autonumber
+skinparam responseMessageBelowArrow true
+actor "Player" as P_Player [[#wm:actor:Player]]
+control "GameController" as P_GameController [[#wm:class:GameController]]
+participant "GameService" as P_GameService [[#wm:class:GameService]]
+participant "GameRules" as P_GameRules [[#wm:class:GameRules]]
+participant "GameRepository" as P_GameRepository [[#wm:class:GameRepository]]
+P_Player -> P_GameController : confirm_fleet(game_id, token)
+activate P_GameController
+P_GameController -> P_GameService : confirm_fleet(game_id, token)
+activate P_GameService
+P_GameService -> P_GameRepository : find_players(game_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Player, Player]
+deactivate P_GameRepository
+alt the game is not in the placing phase, a handover is still pending, or the token does not belong to the player whose placement turn it is
+P_GameService --> P_GameController : PlacementError('It is not your turn to place')
+P_GameController --> P_Player : 400 {'message': 'It is not your turn to place'}
+else the caller may confirm their fleet
+P_GameService -> P_GameRepository : find_ships(player_id)
+activate P_GameRepository
+P_GameRepository --> P_GameService : [Ship]
+deactivate P_GameRepository
+P_GameService -> P_GameRules : validate_fleet_complete(ships)
+activate P_GameRules
+alt fewer than five ships are placed
+P_GameRules --> P_GameService : 'Place all 5 ships before confirming'
+P_GameService --> P_GameController : PlacementError('Place all 5 ships before confirming')
+P_GameController --> P_Player : 400 {'message': 'Place all 5 ships before confirming'}
+else the placed lengths are not exactly 2, 3, 3, 4 and 5
+P_GameRules --> P_GameService : 'Fleet must consist of ships of lengths 2, 3, 3, 4 and 5'
+P_GameService --> P_GameController : PlacementError('Fleet must consist of ships of lengths 2, 3, 3, 4 and 5')
+P_GameController --> P_Player : 400 {'message': 'Fleet must consist of ships of lengths 2, 3, 3, 4 and 5'}
+else the fleet is complete
+P_GameRules --> P_GameService : None
+deactivate P_GameRules
+P_GameService -> P_GameRepository : save_player(player)
+activate P_GameRepository
+P_GameRepository --> P_GameService : None
+deactivate P_GameRepository
+note over P_GameService : sets current_player_id and pending_handover_player_id to the other player, or to BATTLE with the first player as current_player_id and pending_handover_player_id set to that first player
+P_GameService -> P_GameRepository : save_game(game)
+activate P_GameRepository
+P_GameRepository --> P_GameService : None
+deactivate P_GameRepository
+P_GameService --> P_GameController : Game
+deactivate P_GameService
+P_GameController --> P_Player : 200 {'status': 'placing', 'handover': {'player': 'Bob'}}
+deactivate P_GameController
+end
+end
+@enduml

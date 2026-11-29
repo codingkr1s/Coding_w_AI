@@ -1,0 +1,2 @@
+{"id": "804f630e", "ts": 1795788287.3952687, "kind": "environment", "summary": "Prepared the test environment wingman-sandbox-env:4035015359de: fastapi, uvicorn, jinja2, pytest", "before": null, "after": null, "artefacts": ["requirements.txt"]}
+{"id": "21f7501e", "ts": 1795788452.614393, "kind": "change_rejected", "summary": "CH-1 rejected: Write tests only for: REQ-15 criterion 1 (REQ-15#1), REQ-15 criterion 2 (REQ-15#2). Do not change application code.", "before": null, "after": null, "artefacts": []}

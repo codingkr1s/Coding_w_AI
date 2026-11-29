@@ -1,0 +1,580 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "layer": "entrypoint",
+      "sha256": "d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/__init__.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "27d42992512fd08bd6c39dcf9a00f4cb0eb93fdc4c63e4817f505b3decc11f85",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/controllers.py",
+      "kind": "source",
+      "layer": "controllers",
+      "sha256": "aaa0a10418b2372ed3e2199ef461fcd9f03efcc555b007c570d4a3cd3f5104bb",
+      "elements": [
+        "class:GameController"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/main.py",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "464d41a62c4ff08504cd8f275633095e9940a6554e61e8ae71717f682cab4393",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/models.py",
+      "kind": "source",
+      "layer": "models",
+      "sha256": "f53c6e7d76bd7bb9130f23605626e5135fab004da36c651ef35921cba75f2cf6",
+      "elements": [
+        "class:Attack",
+        "class:AttackResult",
+        "class:Coordinate",
+        "class:Game",
+        "class:GameStatus",
+        "class:Orientation",
+        "class:Player",
+        "class:Ship"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/repositories.py",
+      "kind": "source",
+      "layer": "repositories",
+      "sha256": "5867d318c9b95edb700ce85eb06f6b7ac2dbbdd85ec8f20150b7e21871364a0f",
+      "elements": [
+        "class:AttackRepository",
+        "class:GameRepository"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/services.py",
+      "kind": "source",
+      "layer": "services",
+      "sha256": "7544302d6f90ac8997707d1b63ce5606a564c1db621a79eabe93f121c42ac130",
+      "elements": [
+        "class:GameRules",
+        "class:GameService"
+      ],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/static/app.js",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "32c07bedf5b3b127bcf6eaa88f6d64c04e0e369732e57443000aed2b54417eda",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/static/index.html",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "battleships_hot_seat/static/styles.css",
+      "kind": "source",
+      "layer": "entrypoint",
+      "sha256": "ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "config",
+      "layer": "entrypoint",
+      "sha256": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "developer",
+      "generation": 1
+    },
+    {
+      "path": "tests/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/conftest.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "4caf28b7311d8a303c87e5bbb7c5c74081fb381e6e2e985258bf011fbd0e263a",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "maintainer",
+      "generation": 2
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/_api.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "b90ed9519204976fc7769827bbb9618c42349220c2ad22a76d5d51f7e9474e28",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req01_create_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "f76665f49c71550c2917591857a14c1efdb65f4e8445f1f1e3803b68f55ef3ab",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req02_placement.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "b39721fd573808c676c999b54a13262b0dcc24557d9ecb04c1a724eded1549f7",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req03_auto_place.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "cb3700290f80bb95fb4fe564f03cc6d3798b5d86520dac32762fb0f07435512f",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req04_invalid_placement.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "06fe6e0550b4c3980dc515ce7648f572bb969fff21a3f0d31ec898e47558d8dc",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req05_confirm_fleet.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "eaaaa86e12b8a81e2458751251ff8ee72bc3a88c96c6e3d83f8206d327944247",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req06_handover.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "43afe09de0bce5bf2bae914e77c43588044281a7fdbe6b55a2696dcabfbff66e",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req07_attack.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "28a8d139bd59ed8d3798ccfb1f3a94efbce6643c424cec6f1709633696841ed9",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req08_invalid_attack.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "24c42f28fad6b5330fed616483388fb664a2a4e03576e6bef3e451837da948c1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req09_turn_pass.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "a933652f9ac8626aa57ee2976529fcd048aa121419d7a9c2a13dcc5402308403",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req10_sunk_ships.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "f568abfab0f7014a288d0276e0e85be16fbb03a1cd6f57fbd30391f761347dcf",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req11_end_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "33bf3f70c95f2ea1e333534539088df03296e4281cebfcd6af3585d4f2663286",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req12_new_game.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "ea2e83b55b75c31ca3f32204825b6c9aa26734b3c1bb7f8634d719836b7ee3f3",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req13_hidden_ships.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "7855d2b47f08f7e94f987147c9937d05d931726fd8f0da640c24284e8e39257b",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req14_own_board.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "619e876babcd3fd6aad26ff098aec3bf4d4d02089a9e6046b8e30456a0772ac5",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req15_persistence.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "9b4cb551a5bfa791eb1af6f56aff53c31e26aaa70a5cc5199a33e0a90fcb97fa",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req16_resume.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "8b19537412d2e56ffaeb03f8cf407948b41bee40d1591ec63a61d5b7e4a6a929",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req17_isolation.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "3eada4356d8ec990bf988c873eb2ca3121e4f746127bf5d439aff210373a3302",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req18_history.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "dc20a1b4d04915ba77f74842cef79b45eae198ed24430d2298637d7e7e342207",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req19_performance.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "250db7be28c5e9334a8f37e166e8f96bd892d710a85207349468dd7e22c663a3",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req20_tokens.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "d4bedcf5d515ea6a5817542d969af30ee368cf4c304c354fde4cb7a31667360b",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req22_rules_module.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "a826025974ac329c49d4cc6e7e927dc072efc38ac6355c245f8075365d16adbe",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-22"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req23_deployment.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "5741976a4e348c7c2cd310bd0eb5bbbfe84e73b899ead007890cb7dfa4f23b0b",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-23"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req24_unique_attacks.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "6a75894e12a5c821efffdf5a2ceb0fcc735a6334e7bbc952b03306c1cbfacd30",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-24"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req25_errors.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "421fa1d388a7d59c87ccc9d42dc65ff868c994737b6ec3a41638a2b7b3f44751",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-25"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req26_placement_handover.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "128bcd0fd3330015b868ba43fa01c34856b48e9fc7b252320d6b4b335bfa8b46",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-26"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req27_first_attacker.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "eea52cad6027ad70d990e625950f261cca82c8fe89d946fd9d3b7b7c09090ef1",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req28_token_storage.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "cf1b0fafa3a758e1bab6c20f5c52a7a4fcdd26c68ba7bc49a46358facceb69b8",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-28"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/integration/test_req29_no_handover_after_win.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "08a17400599f24ecbab103a140a6f1742cdf94b834f02a3333cb7f6bd60b3b44",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-29"
+      ],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "elements": [],
+      "requirement_ids": [],
+      "origin": "tester",
+      "generation": 1
+    },
+    {
+      "path": "tests/unit/test_rules.py",
+      "kind": "test",
+      "layer": "tests",
+      "sha256": "76d4ea6d0d7371af975dc6f8bb54c7758f7e18939a083bb77f0795a0b613d22d",
+      "elements": [],
+      "requirement_ids": [
+        "REQ-1",
+        "REQ-10",
+        "REQ-11",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-7",
+        "REQ-9"
+      ],
+      "origin": "tester",
+      "generation": 1
+    }
+  ],
+  "deviations": [],
+  "module_map": {
+    "Game": "battleships_hot_seat/models.py",
+    "Player": "battleships_hot_seat/models.py",
+    "Ship": "battleships_hot_seat/models.py",
+    "Attack": "battleships_hot_seat/models.py",
+    "Coordinate": "battleships_hot_seat/models.py",
+    "GameStatus": "battleships_hot_seat/models.py",
+    "Orientation": "battleships_hot_seat/models.py",
+    "AttackResult": "battleships_hot_seat/models.py",
+    "GameRepository": "battleships_hot_seat/repositories.py",
+    "AttackRepository": "battleships_hot_seat/repositories.py",
+    "GameRules": "battleships_hot_seat/services.py",
+    "GameService": "battleships_hot_seat/services.py",
+    "GameController": "battleships_hot_seat/controllers.py"
+  },
+  "known_extras": [
+    "Player.token",
+    "class:Forbidden",
+    "class:GameError",
+    "class:GameServiceError",
+    "class:NotFound",
+    "class:PlacementError",
+    "class:ValidationError"
+  ],
+  "change_tests": [
+    "tests/conftest.py"
+  ],
+  "entrypoint": "battleships_hot_seat.main:app",
+  "design_version": 5,
+  "requirements_version": 9,
+  "conflicts": [],
+  "preserved": [],
+  "smoke": {
+    "status": "passed",
+    "kind": "asgi",
+    "command": "python -c 'import importlib; m = importlib.import_module(\"battleships_hot_seat.main\"); getattr(m, \"app\")'",
+    "category": "",
+    "detail": "Started and exited normally.",
+    "runner": "docker",
+    "code_version": 1,
+    "checked_at": 1795779166.3756585
+  }
+}

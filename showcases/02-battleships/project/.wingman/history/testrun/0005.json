@@ -1,0 +1,1301 @@
+{
+  "runner": "docker",
+  "ok": false,
+  "started_at": 1795780946.8663192,
+  "duration": 20.83,
+  "cases": [
+    {
+      "id": "tests/integration/test_req01_create_game.py::test_create_game_returns_new_placing_game",
+      "name": "test_create_game_returns_new_placing_game",
+      "outcome": "passed",
+      "duration": 0.697,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_req01_create_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req01_create_game.py::test_blank_name_is_rejected",
+      "name": "test_blank_name_is_rejected",
+      "outcome": "passed",
+      "duration": 0.025,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_req01_create_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req01_create_game.py::test_long_name_is_rejected",
+      "name": "test_long_name_is_rejected",
+      "outcome": "passed",
+      "duration": 0.025,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/integration/test_req01_create_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req02_placement.py::test_horizontal_placement_covers_expected_cells",
+      "name": "test_horizontal_placement_covers_expected_cells",
+      "outcome": "passed",
+      "duration": 0.04,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_req02_placement.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req02_placement.py::test_vertical_placement_covers_expected_cells",
+      "name": "test_vertical_placement_covers_expected_cells",
+      "outcome": "passed",
+      "duration": 0.038,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_req02_placement.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req02_placement.py::test_move_ship_clears_old_cells",
+      "name": "test_move_ship_clears_old_cells",
+      "outcome": "passed",
+      "duration": 0.061,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/integration/test_req02_placement.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req03_auto_place.py::test_auto_place_creates_complete_valid_fleet",
+      "name": "test_auto_place_creates_complete_valid_fleet",
+      "outcome": "passed",
+      "duration": 0.04,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_req03_auto_place.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req03_auto_place.py::test_auto_place_replaces_existing_placements",
+      "name": "test_auto_place_replaces_existing_placements",
+      "outcome": "passed",
+      "duration": 0.06,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/integration/test_req03_auto_place.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req04_invalid_placement.py::test_ship_off_board_is_rejected",
+      "name": "test_ship_off_board_is_rejected",
+      "outcome": "passed",
+      "duration": 0.042,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_req04_invalid_placement.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req04_invalid_placement.py::test_overlapping_ship_is_rejected",
+      "name": "test_overlapping_ship_is_rejected",
+      "outcome": "passed",
+      "duration": 0.05,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/integration/test_req04_invalid_placement.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req05_confirm_fleet.py::test_ready_advances_after_complete_fleet",
+      "name": "test_ready_advances_after_complete_fleet",
+      "outcome": "passed",
+      "duration": 0.056,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_req05_confirm_fleet.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req05_confirm_fleet.py::test_ready_rejected_with_four_ships",
+      "name": "test_ready_rejected_with_four_ships",
+      "outcome": "passed",
+      "duration": 0.061,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_req05_confirm_fleet.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation",
+      "name": "test_move_rejected_after_confirmation",
+      "outcome": "failed",
+      "duration": 0.053,
+      "message": "AssertionError: {\"message\":\"Confirm the handover before viewing your board\"}",
+      "traceback": "tests/integration/test_req05_confirm_fleet.py:38: in test_move_rejected_after_confirmation\n    ship_id = ships(client, game_id, token1)[0][\"id\"]\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/integration/_api.py:55: in ships\n    assert response.status_code == 200, response.text\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: {\"message\":\"Confirm the handover before viewing your board\"}",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/integration/test_req05_confirm_fleet.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req06_handover.py::test_handover_shown_after_attack",
+      "name": "test_handover_shown_after_attack",
+      "outcome": "passed",
+      "duration": 0.099,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_req06_handover.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req06_handover.py::test_confirming_handover_reveals_own_board",
+      "name": "test_confirming_handover_reveals_own_board",
+      "outcome": "failed",
+      "duration": 0.116,
+      "message": "AssertionError: assert not True\n +  where True = contains_cell({'game_id': 'b2F87so9VMYSfWYvIeID3A', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...}, 4, 3)",
+      "traceback": "tests/integration/test_req06_handover.py:49: in test_confirming_handover_reveals_own_board\n    assert not contains_cell(public, row, col)\nE   AssertionError: assert not True\nE    +  where True = contains_cell({'game_id': 'b2F87so9VMYSfWYvIeID3A', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...}, 4, 3)",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_req06_handover.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req06_handover.py::test_handover_survives_refresh",
+      "name": "test_handover_survives_refresh",
+      "outcome": "passed",
+      "duration": 0.123,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-6"
+      ],
+      "file": "tests/integration/test_req06_handover.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req07_attack.py::test_attack_on_ship_is_hit",
+      "name": "test_attack_on_ship_is_hit",
+      "outcome": "passed",
+      "duration": 0.113,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_req07_attack.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req07_attack.py::test_attack_on_empty_cell_is_miss",
+      "name": "test_attack_on_empty_cell_is_miss",
+      "outcome": "passed",
+      "duration": 0.112,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_req07_attack.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req07_attack.py::test_attack_is_recorded_with_details",
+      "name": "test_attack_is_recorded_with_details",
+      "outcome": "passed",
+      "duration": 0.112,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/integration/test_req07_attack.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req08_invalid_attack.py::test_duplicate_attack_is_rejected",
+      "name": "test_duplicate_attack_is_rejected",
+      "outcome": "passed",
+      "duration": 0.147,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_req08_invalid_attack.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req08_invalid_attack.py::test_attack_outside_board_is_rejected",
+      "name": "test_attack_outside_board_is_rejected",
+      "outcome": "passed",
+      "duration": 0.091,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_req08_invalid_attack.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req08_invalid_attack.py::test_attack_out_of_turn_is_rejected",
+      "name": "test_attack_out_of_turn_is_rejected",
+      "outcome": "passed",
+      "duration": 0.114,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-8"
+      ],
+      "file": "tests/integration/test_req08_invalid_attack.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req09_turn_pass.py::test_turn_passes_after_hit",
+      "name": "test_turn_passes_after_hit",
+      "outcome": "passed",
+      "duration": 0.102,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_req09_turn_pass.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req09_turn_pass.py::test_turn_passes_after_miss",
+      "name": "test_turn_passes_after_miss",
+      "outcome": "passed",
+      "duration": 0.13,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_req09_turn_pass.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req09_turn_pass.py::test_turn_does_not_pass_after_winning_attack",
+      "name": "test_turn_does_not_pass_after_winning_attack",
+      "outcome": "passed",
+      "duration": 0.701,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/integration/test_req09_turn_pass.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+      "name": "test_ship_is_reported_sunk_when_all_cells_hit",
+      "outcome": "failed",
+      "duration": 0.157,
+      "message": "AssertionError: assert False\n +  where False = <built-in method issubset of set object at 0x7c9602fd3220>(set())\n +    where <built-in method issubset of set object at 0x7c9602fd3220> = {(3, 0), (3, 1), (3, 2)}.issubset\n +      where {(3, 0), (3, 1), (3, 2)} = set([(3, 0), (3, 1), (3, 2)])\n +    and   set() = sunk_cells({'game_id': 'colhUlJKzZlYh9d2Z_a0zw', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})",
+      "traceback": "tests/integration/test_req10_sunk_ships.py:45: in test_ship_is_reported_sunk_when_all_cells_hit\n    assert set(cells).issubset(sunk_cells(public))\nE   AssertionError: assert False\nE    +  where False = <built-in method issubset of set object at 0x7c9602fd3220>(set())\nE    +    where <built-in method issubset of set object at 0x7c9602fd3220> = {(3, 0), (3, 1), (3, 2)}.issubset\nE    +      where {(3, 0), (3, 1), (3, 2)} = set([(3, 0), (3, 1), (3, 2)])\nE    +    and   set() = sunk_cells({'game_id': 'colhUlJKzZlYh9d2Z_a0zw', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_req10_sunk_ships.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req10_sunk_ships.py::test_ship_not_sunk_when_other_ship_hit",
+      "name": "test_ship_not_sunk_when_other_ship_hit",
+      "outcome": "passed",
+      "duration": 0.184,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/integration/test_req10_sunk_ships.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req11_end_game.py::test_game_finishes_when_fleet_destroyed",
+      "name": "test_game_finishes_when_fleet_destroyed",
+      "outcome": "passed",
+      "duration": 0.641,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_req11_end_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req11_end_game.py::test_attack_after_game_over_is_rejected",
+      "name": "test_attack_after_game_over_is_rejected",
+      "outcome": "passed",
+      "duration": 0.683,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_req11_end_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req11_end_game.py::test_public_state_reports_finished_and_winner",
+      "name": "test_public_state_reports_finished_and_winner",
+      "outcome": "passed",
+      "duration": 0.648,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/integration/test_req11_end_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req12_new_game.py::test_new_game_creates_fresh_session",
+      "name": "test_new_game_creates_fresh_session",
+      "outcome": "passed",
+      "duration": 0.625,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_req12_new_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req12_new_game.py::test_finished_game_is_preserved",
+      "name": "test_finished_game_is_preserved",
+      "outcome": "passed",
+      "duration": 0.644,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-12"
+      ],
+      "file": "tests/integration/test_req12_new_game.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req13_hidden_ships.py::test_public_state_hides_unhit_ships",
+      "name": "test_public_state_hides_unhit_ships",
+      "outcome": "passed",
+      "duration": 0.095,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_req13_hidden_ships.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req13_hidden_ships.py::test_public_state_contains_required_fields",
+      "name": "test_public_state_contains_required_fields",
+      "outcome": "passed",
+      "duration": 0.145,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_req13_hidden_ships.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+      "name": "test_public_state_includes_sunk_ship_cells",
+      "outcome": "failed",
+      "duration": 0.13,
+      "message": "AssertionError: assert False\n +  where False = <built-in method issubset of set object at 0x7c9602dc3680>(set())\n +    where <built-in method issubset of set object at 0x7c9602dc3680> = {(7, 2), (7, 3)}.issubset\n +      where {(7, 2), (7, 3)} = set([(7, 2), (7, 3)])\n +    and   set() = sunk_cells({'game_id': '8Y4yx3iT_RvdAFTPYLIVnQ', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})",
+      "traceback": "tests/integration/test_req13_hidden_ships.py:73: in test_public_state_includes_sunk_ship_cells\n    assert set(cells).issubset(sunk_cells(public))\nE   AssertionError: assert False\nE    +  where False = <built-in method issubset of set object at 0x7c9602dc3680>(set())\nE    +    where <built-in method issubset of set object at 0x7c9602dc3680> = {(7, 2), (7, 3)}.issubset\nE    +      where {(7, 2), (7, 3)} = set([(7, 2), (7, 3)])\nE    +    and   set() = sunk_cells({'game_id': '8Y4yx3iT_RvdAFTPYLIVnQ', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})",
+      "requirement_ids": [
+        "REQ-13"
+      ],
+      "file": "tests/integration/test_req13_hidden_ships.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req14_own_board.py::test_own_board_returns_five_ships",
+      "name": "test_own_board_returns_five_ships",
+      "outcome": "passed",
+      "duration": 0.08,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_req14_own_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req14_own_board.py::test_token_from_other_game_is_rejected",
+      "name": "test_token_from_other_game_is_rejected",
+      "outcome": "passed",
+      "duration": 0.087,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_req14_own_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req14_own_board.py::test_missing_or_unknown_token_is_rejected",
+      "name": "test_missing_or_unknown_token_is_rejected",
+      "outcome": "passed",
+      "duration": 0.096,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-14"
+      ],
+      "file": "tests/integration/test_req14_own_board.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart",
+      "name": "test_game_survives_backend_restart",
+      "outcome": "failed",
+      "duration": 0.137,
+      "message": "AssertionError: {\"message\":\"Confirm the handover before viewing your board\"}",
+      "traceback": "tests/integration/test_req15_persistence.py:22: in test_game_survives_backend_restart\n    assert ships(restarted, game_id, token1) == alice_ships\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/integration/_api.py:55: in ships\n    assert response.status_code == 200, response.text\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: {\"message\":\"Confirm the handover before viewing your board\"}",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_req15_persistence.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req15_persistence.py::test_refresh_returns_same_state",
+      "name": "test_refresh_returns_same_state",
+      "outcome": "passed",
+      "duration": 0.114,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-15"
+      ],
+      "file": "tests/integration/test_req15_persistence.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req16_resume.py::test_resume_with_token_shows_own_board",
+      "name": "test_resume_with_token_shows_own_board",
+      "outcome": "passed",
+      "duration": 0.095,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_req16_resume.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req16_resume.py::test_resume_shows_pending_handover",
+      "name": "test_resume_shows_pending_handover",
+      "outcome": "passed",
+      "duration": 0.113,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_req16_resume.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req16_resume.py::test_no_token_gives_spectator_safe_view",
+      "name": "test_no_token_gives_spectator_safe_view",
+      "outcome": "passed",
+      "duration": 0.116,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_req16_resume.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req16_resume.py::test_unknown_game_id_reports_not_found",
+      "name": "test_unknown_game_id_reports_not_found",
+      "outcome": "passed",
+      "duration": 0.041,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-16"
+      ],
+      "file": "tests/integration/test_req16_resume.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req17_isolation.py::test_attack_in_one_game_does_not_affect_another",
+      "name": "test_attack_in_one_game_does_not_affect_another",
+      "outcome": "passed",
+      "duration": 0.174,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "file": "tests/integration/test_req17_isolation.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req17_isolation.py::test_token_from_other_game_is_forbidden",
+      "name": "test_token_from_other_game_is_forbidden",
+      "outcome": "passed",
+      "duration": 0.128,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-17"
+      ],
+      "file": "tests/integration/test_req17_isolation.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req18_history.py::test_attack_history_is_ordered",
+      "name": "test_attack_history_is_ordered",
+      "outcome": "passed",
+      "duration": 0.14,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_req18_history.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req18_history.py::test_new_attack_appended_to_history",
+      "name": "test_new_attack_appended_to_history",
+      "outcome": "passed",
+      "duration": 0.177,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-18"
+      ],
+      "file": "tests/integration/test_req18_history.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req19_performance.py::test_state_requests_are_fast_with_many_games",
+      "name": "test_state_requests_are_fast_with_many_games",
+      "outcome": "passed",
+      "duration": 1.815,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "file": "tests/integration/test_req19_performance.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req19_performance.py::test_attack_request_is_fast",
+      "name": "test_attack_request_is_fast",
+      "outcome": "passed",
+      "duration": 0.091,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "file": "tests/integration/test_req19_performance.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req20_tokens.py::test_tokens_are_long_and_unpredictable",
+      "name": "test_tokens_are_long_and_unpredictable",
+      "outcome": "passed",
+      "duration": 0.024,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_req20_tokens.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req20_tokens.py::test_generated_tokens_are_unique",
+      "name": "test_generated_tokens_are_unique",
+      "outcome": "passed",
+      "duration": 3.053,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "file": "tests/integration/test_req20_tokens.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req22_rules_module.py::test_rules_module_has_no_db_or_http_imports",
+      "name": "test_rules_module_has_no_db_or_http_imports",
+      "outcome": "passed",
+      "duration": 0.015,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-22"
+      ],
+      "file": "tests/integration/test_req22_rules_module.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req22_rules_module.py::test_rules_work_without_database",
+      "name": "test_rules_work_without_database",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-22"
+      ],
+      "file": "tests/integration/test_req22_rules_module.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req23_deployment.py::test_frontend_is_served",
+      "name": "test_frontend_is_served",
+      "outcome": "passed",
+      "duration": 0.056,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-23"
+      ],
+      "file": "tests/integration/test_req23_deployment.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req23_deployment.py::test_schema_is_created_automatically",
+      "name": "test_schema_is_created_automatically",
+      "outcome": "passed",
+      "duration": 0.032,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-23"
+      ],
+      "file": "tests/integration/test_req23_deployment.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req24_unique_attacks.py::test_duplicate_attack_row_is_rejected",
+      "name": "test_duplicate_attack_row_is_rejected",
+      "outcome": "passed",
+      "duration": 0.003,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-24"
+      ],
+      "file": "tests/integration/test_req24_unique_attacks.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req24_unique_attacks.py::test_same_cell_on_other_board_is_allowed",
+      "name": "test_same_cell_on_other_board_is_allowed",
+      "outcome": "passed",
+      "duration": 0.003,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-24"
+      ],
+      "file": "tests/integration/test_req24_unique_attacks.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req24_unique_attacks.py::test_same_cell_in_other_game_is_allowed",
+      "name": "test_same_cell_in_other_game_is_allowed",
+      "outcome": "passed",
+      "duration": 0.004,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-24"
+      ],
+      "file": "tests/integration/test_req24_unique_attacks.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req25_errors.py::test_invalid_attack_returns_json_message",
+      "name": "test_invalid_attack_returns_json_message",
+      "outcome": "passed",
+      "duration": 0.095,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-25"
+      ],
+      "file": "tests/integration/test_req25_errors.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req25_errors.py::test_unexpected_error_is_generic",
+      "name": "test_unexpected_error_is_generic",
+      "outcome": "passed",
+      "duration": 0.021,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-25"
+      ],
+      "file": "tests/integration/test_req25_errors.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req26_placement_handover.py::test_handover_before_second_placement",
+      "name": "test_handover_before_second_placement",
+      "outcome": "passed",
+      "duration": 0.054,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-26"
+      ],
+      "file": "tests/integration/test_req26_placement_handover.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req26_placement_handover.py::test_second_player_sees_empty_board_after_handover",
+      "name": "test_second_player_sees_empty_board_after_handover",
+      "outcome": "passed",
+      "duration": 0.07,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-26"
+      ],
+      "file": "tests/integration/test_req26_placement_handover.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req27_first_attacker.py::test_first_named_player_attacks_first",
+      "name": "test_first_named_player_attacks_first",
+      "outcome": "passed",
+      "duration": 0.076,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "file": "tests/integration/test_req27_first_attacker.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req27_first_attacker.py::test_second_named_player_attacks_first_when_listed_first",
+      "name": "test_second_named_player_attacks_first_when_listed_first",
+      "outcome": "passed",
+      "duration": 0.077,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-27"
+      ],
+      "file": "tests/integration/test_req27_first_attacker.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req28_token_storage.py::test_both_tokens_returned_on_creation",
+      "name": "test_both_tokens_returned_on_creation",
+      "outcome": "passed",
+      "duration": 0.026,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-28"
+      ],
+      "file": "tests/integration/test_req28_token_storage.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req28_token_storage.py::test_confirmed_player_uses_only_own_token",
+      "name": "test_confirmed_player_uses_only_own_token",
+      "outcome": "passed",
+      "duration": 0.101,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-28"
+      ],
+      "file": "tests/integration/test_req28_token_storage.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req28_token_storage.py::test_no_token_sent_while_handover_pending",
+      "name": "test_no_token_sent_while_handover_pending",
+      "outcome": "passed",
+      "duration": 0.103,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-28"
+      ],
+      "file": "tests/integration/test_req28_token_storage.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req29_no_handover_after_win.py::test_no_handover_after_winning_attack",
+      "name": "test_no_handover_after_winning_attack",
+      "outcome": "passed",
+      "duration": 0.759,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-29"
+      ],
+      "file": "tests/integration/test_req29_no_handover_after_win.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/integration/test_req29_no_handover_after_win.py::test_current_player_unchanged_after_finish",
+      "name": "test_current_player_unchanged_after_finish",
+      "outcome": "passed",
+      "duration": 0.677,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-29"
+      ],
+      "file": "tests/integration/test_req29_no_handover_after_win.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_validate_player_names_rejects_blank",
+      "name": "test_validate_player_names_rejects_blank",
+      "outcome": "passed",
+      "duration": 0.031,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_validate_player_names_rejects_long_names",
+      "name": "test_validate_player_names_rejects_long_names",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-1"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_cells_for_horizontal",
+      "name": "test_cells_for_horizontal",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_cells_for_vertical",
+      "name": "test_cells_for_vertical",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-2"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_generate_fleet_is_valid",
+      "name": "test_generate_fleet_is_valid",
+      "outcome": "passed",
+      "duration": 0.001,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-3"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_validate_placement_rejects_off_board",
+      "name": "test_validate_placement_rejects_off_board",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_validate_placement_rejects_overlap",
+      "name": "test_validate_placement_rejects_overlap",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-4"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_validate_fleet_complete_rejects_incomplete_fleet",
+      "name": "test_validate_fleet_complete_rejects_incomplete_fleet",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-5"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_resolve_attack_hit",
+      "name": "test_resolve_attack_hit",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_resolve_attack_miss",
+      "name": "test_resolve_attack_miss",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-7"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_next_player_id_returns_other_player",
+      "name": "test_next_player_id_returns_other_player",
+      "outcome": "passed",
+      "duration": 0.0,
+      "message": "",
+      "traceback": "",
+      "requirement_ids": [
+        "REQ-9"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+      "name": "test_mark_sunk_ships_flags_fully_hit_ship",
+      "outcome": "failed",
+      "duration": 0.001,
+      "message": "assert [] == [1]\n  \n  Right contains one more item: 1\n  Use -v to get more diff",
+      "traceback": "tests/unit/test_rules.py:106: in test_mark_sunk_ships_flags_fully_hit_ship\n    assert [ship.id for ship in sunk] == [1]\nE   assert [] == [1]\nE     \nE     Right contains one more item: 1\nE     Use -v to get more diff",
+      "requirement_ids": [
+        "REQ-10"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    },
+    {
+      "id": "tests/unit/test_rules.py::test_is_fleet_destroyed",
+      "name": "test_is_fleet_destroyed",
+      "outcome": "failed",
+      "duration": 0.001,
+      "message": "AssertionError: assert False is True\n +  where False = is_fleet_destroyed([Ship(id=1, player_id=0, length=2, row=0, col=0, orientation=<Orientation.HORIZONTAL: 'HORIZONTAL'>, sunk=False)], [Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=0, result=<AttackResult.HIT: 'HIT'>), Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=1, result=<AttackResult.HIT: 'HIT'>)])\n[+1 more line; full report in element text]",
+      "traceback": "tests/unit/test_rules.py:118: in test_is_fleet_destroyed\n    assert rules.is_fleet_destroyed(ships, complete) is True\nE   AssertionError: assert False is True\nE    +  where False = is_fleet_destroyed([Ship(id=1, player_id=0, length=2, row=0, col=0, orientation=<Orientation.HORIZONTAL: 'HORIZONTAL'>, sunk=False)], [Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=0, result=<AttackResult.HIT: 'HIT'>), Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=1, result=<AttackResult.HIT: 'HIT'>)])\nE    +    where is_fleet_destroyed = <battleships_hot_seat.services.GameRules object at 0x7c9602103da0>.is_fleet_destroyed",
+      "requirement_ids": [
+        "REQ-11"
+      ],
+      "file": "tests/unit/test_rules.py",
+      "output": "--------------------------------- Captured Log ---------------------------------\n\n--------------------------------- Captured Out ---------------------------------\n\n--------------------------------- Captured Err ---------------------------------\n\n"
+    }
+  ],
+  "coverage": {
+    "REQ-1": {
+      "tests": 5,
+      "passed": 5
+    },
+    "REQ-2": {
+      "tests": 5,
+      "passed": 5
+    },
+    "REQ-3": {
+      "tests": 3,
+      "passed": 3
+    },
+    "REQ-4": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-5": {
+      "tests": 4,
+      "passed": 3
+    },
+    "REQ-6": {
+      "tests": 3,
+      "passed": 2
+    },
+    "REQ-7": {
+      "tests": 5,
+      "passed": 5
+    },
+    "REQ-8": {
+      "tests": 3,
+      "passed": 3
+    },
+    "REQ-9": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-10": {
+      "tests": 3,
+      "passed": 1
+    },
+    "REQ-11": {
+      "tests": 4,
+      "passed": 3
+    },
+    "REQ-12": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-13": {
+      "tests": 3,
+      "passed": 2
+    },
+    "REQ-14": {
+      "tests": 3,
+      "passed": 3
+    },
+    "REQ-15": {
+      "tests": 2,
+      "passed": 1
+    },
+    "REQ-16": {
+      "tests": 4,
+      "passed": 4
+    },
+    "REQ-17": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-18": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-19": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-20": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-22": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-23": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-24": {
+      "tests": 3,
+      "passed": 3
+    },
+    "REQ-25": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-26": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-27": {
+      "tests": 2,
+      "passed": 2
+    },
+    "REQ-28": {
+      "tests": 3,
+      "passed": 3
+    },
+    "REQ-29": {
+      "tests": 2,
+      "passed": 2
+    }
+  },
+  "uncovered": [],
+  "error": "",
+  "output_tail": "/integration/test_req10_sunk_ships.py:45: in test_ship_is_reported_sunk_when_all_cells_hit\n    assert set(cells).issubset(sunk_cells(public))\nE   AssertionError: assert False\nE    +  where False = <built-in method issubset of set object at 0x7c9602fd3220>(set())\nE    +    where <built-in method issubset of set object at 0x7c9602fd3220> = {(3, 0), (3, 1), (3, 2)}.issubset\nE    +      where {(3, 0), (3, 1), (3, 2)} = set([(3, 0), (3, 1), (3, 2)])\nE    +    and   set() = sunk_cells({'game_id': 'colhUlJKzZlYh9d2Z_a0zw', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})\n__________________ test_public_state_includes_sunk_ship_cells __________________\ntests/integration/test_req13_hidden_ships.py:73: in test_public_state_includes_sunk_ship_cells\n    assert set(cells).issubset(sunk_cells(public))\nE   AssertionError: assert False\nE    +  where False = <built-in method issubset of set object at 0x7c9602dc3680>(set())\nE    +    where <built-in method issubset of set object at 0x7c9602dc3680> = {(7, 2), (7, 3)}.issubset\nE    +      where {(7, 2), (7, 3)} = set([(7, 2), (7, 3)])\nE    +    and   set() = sunk_cells({'game_id': '8Y4yx3iT_RvdAFTPYLIVnQ', 'status': 'battle', 'current_player': 'Bob', 'winner': None, ...})\n______________________ test_game_survives_backend_restart ______________________\ntests/integration/test_req15_persistence.py:22: in test_game_survives_backend_restart\n    assert ships(restarted, game_id, token1) == alice_ships\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/integration/_api.py:55: in ships\n    assert response.status_code == 200, response.text\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: {\"message\":\"Confirm the handover before viewing your board\"}\n__________________ test_mark_sunk_ships_flags_fully_hit_ship ___________________\ntests/unit/test_rules.py:106: in test_mark_sunk_ships_flags_fully_hit_ship\n    assert [ship.id for ship in sunk] == [1]\nE   assert [] == [1]\nE     \nE     Right contains one more item: 1\nE     Use -v to get more diff\n___________________________ test_is_fleet_destroyed ____________________________\ntests/unit/test_rules.py:118: in test_is_fleet_destroyed\n    assert rules.is_fleet_destroyed(ships, complete) is True\nE   AssertionError: assert False is True\nE    +  where False = is_fleet_destroyed([Ship(id=1, player_id=0, length=2, row=0, col=0, orientation=<Orientation.HORIZONTAL: 'HORIZONTAL'>, sunk=False)], [Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=0, result=<AttackResult.HIT: 'HIT'>), Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=1, result=<AttackResult.HIT: 'HIT'>)])\nE    +    where is_fleet_destroyed = <battleships_hot_seat.services.GameRules object at 0x7c9602103da0>.is_fleet_destroyed\n=============================== warnings summary ===============================\ntests/integration/test_req01_create_game.py::test_create_game_returns_new_placing_game\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation\nFAILED tests/integration/test_req06_handover.py::test_confirming_handover_reveals_own_board\nFAILED tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit\nFAILED tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells\nFAILED tests/integration/test_req15_persistence.py::test_game_survives_backend_restart\nFAILED tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship - ...\nFAILED tests/unit/test_rules.py::test_is_fleet_destroyed - AssertionError: as...\n7 failed, 76 passed, 1 warning in 18.71s\n",
+  "code_version": 6,
+  "attempt": 4,
+  "fingerprint": {
+    "README.md": "sha:d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+    "battleships_hot_seat/__init__.py": "ast:91fa8db0e633b7e6b0b92eea8e61cf25916ffe0b46d70f9eb60072c0ecfd5558",
+    "battleships_hot_seat/controllers.py": "ast:8ff94ce23c8396d1885f4a9e8f9b18ead6e8652af6135ac5383d77f477d0edef",
+    "battleships_hot_seat/main.py": "ast:18f94d19f4f425655b40372d3837006f6dd820d0dff3f17f03e16ebcdef5d70e",
+    "battleships_hot_seat/models.py": "ast:1ed38c7fd3098cce70446db1d7d4078b59bc2a6047259da5210796f51aed814d",
+    "battleships_hot_seat/repositories.py": "ast:2af2675832ff25a31ecc4cff0d5231a74a861a8356e1a572235fc8d429834ccf",
+    "battleships_hot_seat/services.py": "ast:eb2a17365e2ee0ea062d6a73728dd4667b793a42f6010c2e93faea118ba8b3dc",
+    "battleships_hot_seat/static/app.js": "sha:32c07bedf5b3b127bcf6eaa88f6d64c04e0e369732e57443000aed2b54417eda",
+    "battleships_hot_seat/static/index.html": "sha:18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+    "battleships_hot_seat/static/styles.css": "sha:ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+    "requirements.txt": "sha:e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+    "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/conftest.py": "ast:207f70fc30a2b23761c8451efdf427bef42697937aa84a10b64ad95ab6e02859",
+    "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/integration/_api.py": "ast:cb6eed7524a6612642423240d26bbb4cc37cb204295e7ef68c130d8316b15a96",
+    "tests/integration/test_req01_create_game.py": "ast:733d8fa8cbbf3daf1073ffd4e288e09cb7b4ad6e3fb5fd3832d07efbe3740b80",
+    "tests/integration/test_req02_placement.py": "ast:e851822872f0ad3e7d522b522d2efaddc10a7c864e716b1d22f44a27f42dbeb6",
+    "tests/integration/test_req03_auto_place.py": "ast:928e4b607bb0955a5b9f5fb0084ae54729b7c79a12129161b40b231afebdf998",
+    "tests/integration/test_req04_invalid_placement.py": "ast:f2a2e01c8510a65cc43e5c589c037bf2174aaf09b438f31332c54c5465adab0a",
+    "tests/integration/test_req05_confirm_fleet.py": "ast:1e0ed06f7901754560b828d3e7abbc9afd650526ec95b2a466f0d959dcdb080a",
+    "tests/integration/test_req06_handover.py": "ast:703541a690be1402fb11308c40a3833d84cdb63263e96508063ad46d5c790c33",
+    "tests/integration/test_req07_attack.py": "ast:3f89e61a4d13d2ee28fc20ff5450313702fedd8ed10a37e394e8e3280837e048",
+    "tests/integration/test_req08_invalid_attack.py": "ast:67fc9a335e3d452ed568cfbac9543d6cfa9338375fe7deded082097137626b7e",
+    "tests/integration/test_req09_turn_pass.py": "ast:9ead4a13abf658ca7521aab9c61b5ee0bcf68347a3b3a2ebd7cc4bee0ec33eb5",
+    "tests/integration/test_req10_sunk_ships.py": "ast:7c9aa4ca05c98fc4adaa223d8c8644a2a0ce0f079461ee3b977fc2c7f99bdb5a",
+    "tests/integration/test_req11_end_game.py": "ast:bd256e1a0e8ba884305335a7352ea5483a947f81c5ffb54773c137fa3c875196",
+    "tests/integration/test_req12_new_game.py": "ast:22659782be12e1955a08f19346a893ad2cc3e68ce269c6e2647b70db379b0219",
+    "tests/integration/test_req13_hidden_ships.py": "ast:362a36f29627fe7ea5b63d32df9d551cab5f32997dc8c421befb2390c1a2daca",
+    "tests/integration/test_req14_own_board.py": "ast:81359d4805095d07d03c93bc5221e3e1b0d315948b220165ea38626198cc65ca",
+    "tests/integration/test_req15_persistence.py": "ast:af6902c7d8c104cedbbd4d7f51e7a57757a270333389b6a527f747eb387da959",
+    "tests/integration/test_req16_resume.py": "ast:a5724b25c3f9dba9efbab797a3f3e35f85acb8288ade1153fb0e84d0172a6141",
+    "tests/integration/test_req17_isolation.py": "ast:0eb404466af77fb8a35174c741ce9a9a934aca15d382f22c899373bfdd022218",
+    "tests/integration/test_req18_history.py": "ast:0e54138f61475643c571806dc22555253f5dbd827facddc24ab824c9dad1d5c1",
+    "tests/integration/test_req19_performance.py": "ast:712eee3f11f36499d486619bf1f5e10eacf33b5488fa6547cb3652560e39b8a6",
+    "tests/integration/test_req20_tokens.py": "ast:a9d69c2e7a3a4e7669c7ef3b8685b51e53d5da10941bd88729a49d7cbf1eec28",
+    "tests/integration/test_req22_rules_module.py": "ast:00bb291a2db9d922b2be1b427bbb565282da64b60c8732e9d29127794193cbf7",
+    "tests/integration/test_req23_deployment.py": "ast:018baf2c38457bf1422fe52c534b0871d0cfa94a4768e4454f3fec234a10f195",
+    "tests/integration/test_req24_unique_attacks.py": "ast:61e7f711cf3e683b7a06d28a50a7b9bb5990ee7850a44dbfae382678154e7dd7",
+    "tests/integration/test_req25_errors.py": "ast:b5327c51a9c711c233cacde030af2fccac1f393e12d423d15b6383de069ae455",
+    "tests/integration/test_req26_placement_handover.py": "ast:e27a37b7b11a1418f4643d77ab8b5a7d43dadca69b64ed65a42fdc08a8e17661",
+    "tests/integration/test_req27_first_attacker.py": "ast:c1b9bab8625cb37466cc09735240435a7d4937ce9df1e284738a202375e7d91f",
+    "tests/integration/test_req28_token_storage.py": "ast:3b80aab9a60713a485e50cc21919f7d2e804c06864bd9aaa7205ac84f5c8f12a",
+    "tests/integration/test_req29_no_handover_after_win.py": "ast:f70533f6ce13e401133cac0bf60039f261decd4de037a088644fb23dd39064fc",
+    "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+    "tests/unit/test_rules.py": "ast:7574732f4d405bc734eb54c321d90961a307e1d0796d289ff725d923e7c0b1b7"
+  },
+  "raw": {
+    "README.md": "d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+    "battleships_hot_seat/__init__.py": "27d42992512fd08bd6c39dcf9a00f4cb0eb93fdc4c63e4817f505b3decc11f85",
+    "battleships_hot_seat/controllers.py": "aaa0a10418b2372ed3e2199ef461fcd9f03efcc555b007c570d4a3cd3f5104bb",
+    "battleships_hot_seat/main.py": "464d41a62c4ff08504cd8f275633095e9940a6554e61e8ae71717f682cab4393",
+    "battleships_hot_seat/models.py": "f53c6e7d76bd7bb9130f23605626e5135fab004da36c651ef35921cba75f2cf6",
+    "battleships_hot_seat/repositories.py": "5867d318c9b95edb700ce85eb06f6b7ac2dbbdd85ec8f20150b7e21871364a0f",
+    "battleships_hot_seat/services.py": "7544302d6f90ac8997707d1b63ce5606a564c1db621a79eabe93f121c42ac130",
+    "battleships_hot_seat/static/app.js": "32c07bedf5b3b127bcf6eaa88f6d64c04e0e369732e57443000aed2b54417eda",
+    "battleships_hot_seat/static/index.html": "18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+    "battleships_hot_seat/static/styles.css": "ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+    "requirements.txt": "e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "4caf28b7311d8a303c87e5bbb7c5c74081fb381e6e2e985258bf011fbd0e263a",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/_api.py": "b90ed9519204976fc7769827bbb9618c42349220c2ad22a76d5d51f7e9474e28",
+    "tests/integration/test_req01_create_game.py": "f76665f49c71550c2917591857a14c1efdb65f4e8445f1f1e3803b68f55ef3ab",
+    "tests/integration/test_req02_placement.py": "b39721fd573808c676c999b54a13262b0dcc24557d9ecb04c1a724eded1549f7",
+    "tests/integration/test_req03_auto_place.py": "cb3700290f80bb95fb4fe564f03cc6d3798b5d86520dac32762fb0f07435512f",
+    "tests/integration/test_req04_invalid_placement.py": "06fe6e0550b4c3980dc515ce7648f572bb969fff21a3f0d31ec898e47558d8dc",
+    "tests/integration/test_req05_confirm_fleet.py": "eaaaa86e12b8a81e2458751251ff8ee72bc3a88c96c6e3d83f8206d327944247",
+    "tests/integration/test_req06_handover.py": "43afe09de0bce5bf2bae914e77c43588044281a7fdbe6b55a2696dcabfbff66e",
+    "tests/integration/test_req07_attack.py": "28a8d139bd59ed8d3798ccfb1f3a94efbce6643c424cec6f1709633696841ed9",
+    "tests/integration/test_req08_invalid_attack.py": "24c42f28fad6b5330fed616483388fb664a2a4e03576e6bef3e451837da948c1",
+    "tests/integration/test_req09_turn_pass.py": "a933652f9ac8626aa57ee2976529fcd048aa121419d7a9c2a13dcc5402308403",
+    "tests/integration/test_req10_sunk_ships.py": "f568abfab0f7014a288d0276e0e85be16fbb03a1cd6f57fbd30391f761347dcf",
+    "tests/integration/test_req11_end_game.py": "33bf3f70c95f2ea1e333534539088df03296e4281cebfcd6af3585d4f2663286",
+    "tests/integration/test_req12_new_game.py": "ea2e83b55b75c31ca3f32204825b6c9aa26734b3c1bb7f8634d719836b7ee3f3",
+    "tests/integration/test_req13_hidden_ships.py": "7855d2b47f08f7e94f987147c9937d05d931726fd8f0da640c24284e8e39257b",
+    "tests/integration/test_req14_own_board.py": "619e876babcd3fd6aad26ff098aec3bf4d4d02089a9e6046b8e30456a0772ac5",
+    "tests/integration/test_req15_persistence.py": "9b4cb551a5bfa791eb1af6f56aff53c31e26aaa70a5cc5199a33e0a90fcb97fa",
+    "tests/integration/test_req16_resume.py": "8b19537412d2e56ffaeb03f8cf407948b41bee40d1591ec63a61d5b7e4a6a929",
+    "tests/integration/test_req17_isolation.py": "3eada4356d8ec990bf988c873eb2ca3121e4f746127bf5d439aff210373a3302",
+    "tests/integration/test_req18_history.py": "b56763d8c3b11a10f19ea88ecde67996f1afdd213b3d8a3b06b0b761da97d6fa",
+    "tests/integration/test_req19_performance.py": "250db7be28c5e9334a8f37e166e8f96bd892d710a85207349468dd7e22c663a3",
+    "tests/integration/test_req20_tokens.py": "d4bedcf5d515ea6a5817542d969af30ee368cf4c304c354fde4cb7a31667360b",
+    "tests/integration/test_req22_rules_module.py": "a826025974ac329c49d4cc6e7e927dc072efc38ac6355c245f8075365d16adbe",
+    "tests/integration/test_req23_deployment.py": "5741976a4e348c7c2cd310bd0eb5bbbfe84e73b899ead007890cb7dfa4f23b0b",
+    "tests/integration/test_req24_unique_attacks.py": "1c0e878b32330953b99d650f451bdedd94096cac53e72655525c5fa34ed553dd",
+    "tests/integration/test_req25_errors.py": "421fa1d388a7d59c87ccc9d42dc65ff868c994737b6ec3a41638a2b7b3f44751",
+    "tests/integration/test_req26_placement_handover.py": "128bcd0fd3330015b868ba43fa01c34856b48e9fc7b252320d6b4b335bfa8b46",
+    "tests/integration/test_req27_first_attacker.py": "eea52cad6027ad70d990e625950f261cca82c8fe89d946fd9d3b7b7c09090ef1",
+    "tests/integration/test_req28_token_storage.py": "cf1b0fafa3a758e1bab6c20f5c52a7a4fcdd26c68ba7bc49a46358facceb69b8",
+    "tests/integration/test_req29_no_handover_after_win.py": "08a17400599f24ecbab103a140a6f1742cdf94b834f02a3333cb7f6bd60b3b44",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_rules.py": "a724082de620f11ba551bbb8413994d2c51943a8484d3c06e1366ad0e7c3eec2"
+  },
+  "image": "wingman-sandbox:1"
+}

@@ -1,0 +1,88 @@
+{
+  "spec": {
+    "entrypoint": "tic_tac_toe.main:app",
+    "kind": "asgi",
+    "port": 8000,
+    "health_path": "/health",
+    "env_vars": [
+      "TIC_TAC_TOE_STATIC_DIR",
+      "HOST",
+      "PORT"
+    ],
+    "env_defaults": [],
+    "data_dir": "",
+    "smoke_command": ""
+  },
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml",
+    "run.ps1",
+    "run.sh"
+  ],
+  "checks": [
+    {
+      "name": "entrypoint module exists",
+      "status": "passed",
+      "detail": "tic_tac_toe/main.py"
+    },
+    {
+      "name": "requirements.txt present",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "health route exists in the code",
+      "status": "passed",
+      "detail": "/health"
+    },
+    {
+      "name": "Dockerfile is non-root and has a CMD",
+      "status": "passed",
+      "detail": ""
+    },
+    {
+      "name": "docker build",
+      "status": "passed",
+      "detail": "wingman-tic-tac-toe:check"
+    },
+    {
+      "name": "container starts and answers",
+      "status": "passed",
+      "detail": "GET /health -> 200"
+    }
+  ],
+  "commands": [
+    "docker compose up --build   # from the app/ folder",
+    "./run.sh   (macOS/Linux)   or   .\\run.ps1   (Windows PowerShell)"
+  ],
+  "verified": true,
+  "code_version": 3,
+  "validated": true,
+  "validated_at": 1795788466.695958,
+  "outcome": "Image built, the application started and answered.",
+  "raw": {
+    ".dockerignore": "9770e1442aa846758420510cc6387e837b69e1c41e348bd39cff2917e7543d10",
+    "Dockerfile": "d646bbdcf82632377e5b05ea9bc09558e1a6a523d9321fca82667fa67c803330",
+    "README.md": "64266d706a69e0e1a6b2302c96f30a571c4fbc778750b6c248de4a777b97e6c0",
+    "docker-compose.yml": "efe5e617e8b021a2691c68a5dc0c75e240c09762af006bedd114040ca07d21a9",
+    "requirements.txt": "38882d517be57683b9e97921af1ff8958c8033cf0b9e71c9a293523ae3d14139",
+    "run.ps1": "9d25cb3a0c26daad37915bedb1e6814215747fbb4d1dce059809080ffb88b3b1",
+    "run.sh": "71daee2f7c647ebd7d71d646b8304344a05f3f5c4399a70414342bc9354b5935",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/conftest.py": "ebf406fee576098ac90506ff0adc18fd108c705fa55d437d930fecf218586c76",
+    "tests/integration/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/integration/test_web.py": "d40c75d6cf80dcfa192e762fc1b4d29db5ad7d837c6fdb37065fbf814a9fc8f8",
+    "tests/unit/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/unit/test_game.py": "b6d811dab68b83c9a4c9b5df72814aad1da83429f311376a08eda35369fc33ff",
+    "tests/unit/test_service.py": "c55d5ce5d75afb4bcf6c59a9d8b64e9e896861102be8a54da4be06a5706fc2ab",
+    "tic_tac_toe/__init__.py": "ce4e1f6ccbe64866617800d5a5057dab7ebec7f1fb6e5c3b268059c76cc8f987",
+    "tic_tac_toe/controllers.py": "f82a6e0f90e6f0342d3b6a43fe759206b3c98dca6009e44ed35e56ac942a25e1",
+    "tic_tac_toe/main.py": "734bb0dbac680b1d1551357061639efad80b1f2664f600e33ce3a6ee874fa83d",
+    "tic_tac_toe/models.py": "7cf72ba90d92d4ff180107a4676a981e9514c41656a3528574e3fa7dfd21e54c",
+    "tic_tac_toe/services.py": "8b414f7ea0e1898d9f992329c06d8af9371b0a7c66da11dd2982cf0cad05f12c"
+  },
+  "diagnosis": null,
+  "repair_history": []
+}

@@ -1,0 +1,65 @@
+{
+ "verified": "showcase-medium-battleships",
+ "files": 322,
+ "exported_at": "2026-11-29T10:55:45",
+ "wingman_commit": "8c917ed",
+ "wingman_sees": {
+  "id": "showcase-medium-battleships",
+  "name": "Showcase Medium - Battleships",
+  "listed_by_wingman": true,
+  "phases": {
+   "requirements": "approved",
+   "design": "approved",
+   "refinement": "approved",
+   "code": "approved",
+   "tests": "approved",
+   "deploy": "approved",
+   "maintenance": "approved"
+  },
+  "requirements": 33,
+  "uml_classes": 15,
+  "diagrams": 24,
+  "code_files": 16,
+  "test_files": 35,
+  "files_in_manifest_missing_on_disk": [],
+  "maintenance_changes": {
+   "CH-1": "verification_failed",
+   "CH-10": "verification_failed",
+   "CH-11": "verification_failed",
+   "CH-12": "verification_failed",
+   "CH-13": "verification_failed",
+   "CH-2": "verification_failed",
+   "CH-3": "verification_failed",
+   "CH-4": "verification_failed",
+   "CH-5": "verification_failed",
+   "CH-6": "verification_failed",
+   "CH-7": "verification_failed",
+   "CH-8": "rejected",
+   "CH-9": "verification_failed"
+  },
+  "history_versions": {
+   "clarifications": 4,
+   "code": 21,
+   "deploy": 13,
+   "design": 6,
+   "drift": 40,
+   "mutation": 2,
+   "preflight": 35,
+   "proposal": 59,
+   "requirements": 10,
+   "review": 7,
+   "testrun": 17
+  },
+  "chat_messages": 144
+ },
+ "import_test": {
+  "date": "2026-11-29",
+  "wingman_commit": "8c917ed",
+  "steps": [
+   "showcase.py import into an empty workspace",
+   "Wingman (mock LLM mode) lists the project",
+   "GET requirements, design, code, tests, deploy, changes, history, trace, chat: all HTTP 200"
+  ],
+  "llm_calls_during_test": 0
+ }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "c230a3f6",
+  "kind": "test_fix",
+  "summary": "Adjust the REQ-5 move-rejection test to take the ship id from the auto_place response before confirming, instead of calling the own-board endpoint while a handover is pending. The remaining code-defect and undecidable causes are left for separate repair.",
+  "explanation": "The failures do not share one cause. tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation and tests/integration/test_req15_persistence.py::test_game_survives_backend_restart both call the own-board endpoint after the first player has confirmed, when the design says get_own_board must return 403 while pending_handover_player_id is set; after the first confirmation that pending player is the second player. That is a test assumption problem, not missing application behaviour. Separately, tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship, tests/unit/test_rules.py::test_is_fleet_destroyed, tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit and tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells point to GameRules not marking fully hit ships as sunk / fleets as destroyed. tests/integration/test_req18_history.py::test_new_attack_appended_to_history has only a 400-vs-200 assertion with no response body or test source, so its cause is not decidable from the evidence.",
+  "classification": "multiple_causes",
+  "files": {
+    "tests/integration/test_req05_confirm_fleet.py": "import pytest\n\nfrom _api import auto_place, make_client, move, new_game, place, ready, ships, state\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 1)\ndef test_ready_advances_after_complete_fleet(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, _ = new_game(client)\n    assert auto_place(client, game_id, token1).status_code == 200\n    response = ready(client, game_id, token1)\n    assert response.status_code == 200, response.text\n    public = state(client, game_id).json()\n    assert public[\"handover_pending\"] is True\n    assert public[\"handover_player\"] == \"Bob\"\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 2)\ndef test_ready_rejected_with_four_ships(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, _ = new_game(client)\n    for length, row, col in [(2, 0, 0), (3, 2, 0), (3, 4, 0), (4, 6, 0)]:\n        assert place(client, game_id, token1, length, row, col).status_code == 200\n    response = ready(client, game_id, token1)\n    assert response.status_code == 400\n    assert response.json()[\"message\"] == \"Place all 5 ships before confirming\"\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 3)\ndef test_move_rejected_after_confirmation(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, _ = new_game(client)\n    placed = auto_place(client, game_id, token1)\n    assert placed.status_code == 200\n    ship_id = placed.json()[\"ships\"][0][\"id\"]\n    assert ready(client, game_id, token1).status_code == 200\n    response = move(client, game_id, token1, ship_id, 0, 0, \"HORIZONTAL\")\n    assert response.status_code == 400\n    assert response.json()[\"message\"] == \"Your fleet is locked\"\n"
+  },
+  "diffs": {
+    "tests/integration/test_req05_confirm_fleet.py": "--- a/tests/integration/test_req05_confirm_fleet.py\n+++ b/tests/integration/test_req05_confirm_fleet.py\n@@ -34,7 +34,8 @@\n     client = make_client(tmp_path, monkeypatch)\n     game_id, token1, _ = new_game(client)\n-    assert auto_place(client, game_id, token1).status_code == 200\n+    placed = auto_place(client, game_id, token1)\n+    assert placed.status_code == 200\n+    ship_id = placed.json()[\"ships\"][0][\"id\"]\n     assert ready(client, game_id, token1).status_code == 200\n-    ship_id = ships(client, game_id, token1)[0][\"id\"]\n     response = move(client, game_id, token1, ship_id, 0, 0, \"HORIZONTAL\")\n     assert response.status_code == 400\n"
+  },
+  "deviations": [],
+  "created_at": 1795780357.4715886,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation"
+  ],
+  "code_version": 5,
+  "base_hashes": {
+    "tests/integration/test_req05_confirm_fleet.py": "eaaaa86e12b8a81e2458751251ff8ee72bc3a88c96c6e3d83f8206d327944247"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation",
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "After the first player confirms their fleet, the test expects ships(client, game_id, token1) to return the player's own board so it can obtain a ship id.",
+      "actual": "The own-board request returns 403 with {\"message\":\"Confirm the handover before viewing your board\"}.",
+      "requirement_says": "REQ-5 criterion 3 only requires that a move after confirmation is rejected with \"Your fleet is locked\". The design says get_own_board rejects with 403 while pending_handover_player_id is set, and confirm_fleet sets pending_handover_player_id to the second player when the first player confirms.",
+      "reasoning": "The test assumes the own board remains readable after the first player confirms, but the design explicitly blocks it while a handover is pending. The test can obtain the ship id from the auto_place response before confirming, which still checks the required move rejection without weakening the assertion.",
+      "confidence": "high"
+    },
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "A ship whose every cell has been hit is flagged sunk, and a fleet whose every ship cell has been hit is reported destroyed.",
+      "actual": "The unit tests fail with assert False is True / assert False, and the integration tests fail their sunk-ship assertions.",
+      "requirement_says": "REQ-10 and REQ-11 require sunk ships to be recomputed after attacks and the game to end when every ship cell of the fleet has been hit.",
+      "reasoning": "The unit tests directly exercise GameRules.mark_sunk_ships and GameRules.is_fleet_destroyed, so the false results indicate the implementation is not marking fully hit ships or destroyed fleets correctly. This is a code defect in the rules implementation.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req18_history.py::test_new_attack_appended_to_history"
+      ],
+      "expected": "The attack request should return 200 and the new attack should appear in history.",
+      "actual": "The attack request returned 400 instead of 200.",
+      "requirement_says": "The design says attack is valid in BATTLE for the current player, with specific errors for wrong status, wrong turn, out-of-bounds and duplicate cells.",
+      "reasoning": "The evidence gives only assert 400 == 200 and no response body or test source, so it is not possible to tell whether the test omitted required setup such as confirming handover or whether the implementation rejected a valid attack.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "0ff775c7",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "proposed",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

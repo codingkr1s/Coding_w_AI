@@ -1,0 +1,214 @@
+{"ts": 1795776953.3727882, "artefact": "clarifications", "version": 1, "agent": "analyst", "summary": "Round 1: 6 questions"}
+{"ts": 1795776970.1502125, "artefact": "clarifications", "version": 2, "agent": "developer", "summary": "Answered round 1"}
+{"ts": 1795776978.9237247, "artefact": "clarifications", "version": 3, "agent": "analyst", "summary": "Round 2: 4 questions"}
+{"ts": 1795776997.384836, "artefact": "clarifications", "version": 4, "agent": "developer", "summary": "Answered round 2"}
+{"ts": 1795777023.9308832, "artefact": "requirements", "version": 1, "agent": "analyst", "summary": "Initial draft"}
+{"ts": 1795777082.0938587, "artefact": "requirements", "version": 2, "agent": "developer", "summary": "Accepted AI review fix: added REQ-26"}
+{"ts": 1795777137.5209424, "artefact": "requirements", "version": 3, "agent": "developer", "summary": "Accepted AI review fix: changed REQ-10"}
+{"ts": 1795777206.6364493, "artefact": "requirements", "version": 4, "agent": "developer", "summary": "Accepted AI review fix: changed REQ-24"}
+{"ts": 1795777240.400924, "artefact": "requirements", "version": 5, "agent": "developer", "summary": "Accepted AI review fix: changed REQ-16"}
+{"ts": 1795777264.1813967, "artefact": "requirements", "version": 6, "agent": "developer", "summary": "Accepted AI review fix: added REQ-27"}
+{"ts": 1795777363.684424, "artefact": "requirements", "version": 7, "agent": "developer", "summary": "Accepted AI review fix: added REQ-28"}
+{"ts": 1795777437.7742486, "artefact": "requirements", "version": 8, "agent": "developer", "summary": "Accepted AI review fix: added REQ-29"}
+{"ts": 1795777506.5491421, "artefact": "requirements", "version": 9, "agent": "developer", "summary": "Accepted AI review fix: changed REQ-9"}
+{"ts": 1795777632.6360655, "artefact": "design", "version": 1, "agent": "architect", "summary": "Initial design"}
+{"ts": 1795777761.1284497, "artefact": "design", "version": 2, "agent": "architect", "summary": "Review fixes: Added GameService.move_ship, GameController.move_ship (PUT /api/games/{game_id}/ships/{ship_id}), GameRepository.find_ship, UC-9 'Move placed ship' and SEQ-6 to implement REQ-2 AC3 and REQ-5 AC3 ('Your fleet is locked'). Updated GameService.place_ship and GameService.confirm_fleet to enforce fleet lengths 2,3,3,4,5 and at most five ships (REQ-2, REQ-5, REQ-11). Updated GameRules.validate_player_names to return distinct messages for blank and over-long names, and rewrote SEQ-1 to show both branches. Rewrote SEQ-4 to show distinct rejection messages 'Game is over', 'It is not your turn', 'Cell is outside the board' and 'Cell already attacked'. Added DD-7 and DD-8. Updated UC-2, UC-4, UC-5 descriptions and SEQ-2/SEQ-3 to reflect the new validation. GameRepository.save_ship now lists REQ-5."}
+{"ts": 1795777763.9753995, "artefact": "review", "version": 1, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 2 warning(s)."}
+{"ts": 1795777932.2792866, "artefact": "design", "version": 3, "agent": "architect", "summary": "Targeted fix: REQ-6 now has implementing elements: Game gained the persisted attribute pending_handover_player_id and the method is_handover_pending(); GameService gained confirm_handover(game_id, token) (REQ-6, REQ-16, REQ-26, REQ-28) and GameController gained the matching POST /api/games/{game_id}/handover endpoint; get_public_state, GameController.get_game and GameRepository.save_game now carry REQ-6/REQ-16/REQ-26 and expose/persist the handover flag. Fleet composition is now enforced by named rules instead of prose: GameRules gained remaining_fleet_lengths(ships) and validate_fleet_complete(ships); GameService.place_ship rejects lengths outside the remaining fleet and a sixth ship (REQ-2, REQ-4, REQ-5, REQ-11) and GameService.confirm_fleet only locks when validate_fleet_complete returns None (REQ-5, REQ-6, REQ-11, REQ-26, REQ-27). SEQ-2 now calls remaining_fleet_lengths and rejects an unavailable length before validate_placement; SEQ-3 now calls validate_fleet_complete instead of the inline five-ship check and notes the handover/phase transition; SEQ-4 now shows the finish branch clearing pending_handover_player_id and the else branch calling next_player_id and setting the handover to the next player; SEQ-5 now states that handover_pending comes from the persisted Game.pending_handover_player_id; new SEQ-7 documents confirm_handover. GameService.attack and get_public_state descriptions and requirement ids updated for the handover flag. Components updated: Web Frontend +REQ-26, Game API +REQ-6/REQ-26/REQ-28, Game Core +REQ-6/REQ-16, Persistence +REQ-6/REQ-26, Database description mentions pending_handover_player_id. DD-8 rewritten to name the new GameRules methods; new DD-9 records the persisted handover decision and why a client-only flag was rejected. No requirement was added; REQ-6, REQ-16 and REQ-26 are now fully covered by classes, methods and sequences."}
+{"ts": 1795777934.6799862, "artefact": "review", "version": 2, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 1 warning(s)."}
+{"ts": 1795778043.5159588, "artefact": "review", "version": 3, "agent": "reviewer", "summary": "AI re-review of design v3"}
+{"ts": 1795778188.1974013, "artefact": "design", "version": 4, "agent": "architect", "summary": "Targeted fix: SEQ-4: added GameRepository.find_ships(target_player_id) before GameRules.resolve_attack so HIT/MISS is computed from the target player's real fleet, and added a loop of GameRepository.save_ship(ship) after mark_sunk_ships so the Ship.sunk flags are persisted (REQ-10, REQ-11). GameService.attack description updated accordingly; GameRepository.find_ships and Ship now reference REQ-11, GameRepository.save_ship references REQ-10. Placement order: GameService.place_ship and GameService.confirm_fleet now reject with 'It is not your turn to place' when the game is not PLACING, a handover is still pending, or the caller is not current_player_id (REQ-26, REQ-27); their requirement_ids gained REQ-26/REQ-27, GameController.place_ship gained REQ-26, and SEQ-2 and SEQ-3 gained the corresponding alt/else branch. Own-board gating: GameService.get_own_board and GameController.get_own_board now reject with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set (REQ-6, REQ-28); both gained REQ-6/REQ-28, and SEQ-5's own-board fragment is now an alt that shows the 403 rejection when a handover is pending. Added DD-10 documenting the server-side gating of placement order and own-board reads. No requirement was added; REQ-6, REQ-26, REQ-27 and REQ-28 already cover the new behaviour."}
+{"ts": 1795778190.1705842, "artefact": "review", "version": 4, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 1 warning(s)."}
+{"ts": 1795778303.5444438, "artefact": "review", "version": 5, "agent": "reviewer", "summary": "AI re-review of design v4"}
+{"ts": 1795778402.490865, "artefact": "design", "version": 5, "agent": "architect", "summary": "Targeted fix: GameService.attack now rejects any game whose status is not BATTLE with 'Game is not in battle' before resolving an attack, and its description/requirement_ids were updated; SEQ-4 gained the corresponding alt/else branch and error returns. GameService.auto_place_fleet now applies the same guards as place_ship (status PLACING, no pending handover, caller is current_player_id, fleet_confirmed false) and rejects with 'It is not your turn to place' or 'Your fleet is locked'; its description/requirement_ids were updated. UC-3 and UC-5 descriptions and requirement_ids were updated to reflect the guards. GameController.auto_place and GameController.attack descriptions/requirement_ids were updated. Added DD-11 documenting the status and placement guards."}
+{"ts": 1795778403.3627124, "artefact": "review", "version": 6, "agent": "reviewer", "summary": "Rule-based checks: 0 error(s), 1 warning(s)."}
+{"ts": 1795779161.0780628, "artefact": "code", "version": 1, "agent": "engineer", "summary": "Generated 11 files from design v5"}
+{"ts": 1795779161.417473, "artefact": "drift", "version": 1, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795779166.5698683, "artefact": "drift", "version": 2, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795779908.5707345, "artefact": "code", "version": 2, "agent": "tester", "summary": "Generated 34 test files"}
+{"ts": 1795779908.851824, "artefact": "drift", "version": 3, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795779923.8168402, "artefact": "preflight", "version": 1, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795779957.0801046, "artefact": "preflight", "version": 2, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795779961.4293947, "artefact": "testrun", "version": 1, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795780017.059153, "artefact": "code", "version": 3, "agent": "maintainer", "summary": "CH-1: In tests/conftest.py also put the tests/integration directory on sys.path (next to the application root), so that the integration tests can import their helper module tests/integration/_api.py w"}
+{"ts": 1795780017.3362973, "artefact": "drift", "version": 4, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780019.828893, "artefact": "preflight", "version": 3, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780020.0793102, "artefact": "drift", "version": 5, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780035.4049966, "artefact": "preflight", "version": 4, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780054.0198195, "artefact": "testrun", "version": 2, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795780094.0211136, "artefact": "proposal", "version": 1, "agent": "tester", "summary": "test_defect: In the test helper `_repository`, insert the referenced game rows ('G1' and 'G2') into the games table before returning the repository, so the attacks table's foreign key is satisfied and"}
+{"ts": 1795780094.0578723, "artefact": "proposal", "version": 2, "agent": "tester", "summary": "validating"}
+{"ts": 1795780113.2914248, "artefact": "proposal", "version": 3, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795780146.1735299, "artefact": "code", "version": 4, "agent": "tester", "summary": "Applied: In the test helper `_repository`, insert the referenced game rows ('G1' and 'G2') into the games table before returning the repository, so the attacks table's foreign key is satisfied and the"}
+{"ts": 1795780146.4416964, "artefact": "drift", "version": 6, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780146.5313053, "artefact": "proposal", "version": 4, "agent": "tester", "summary": "applied"}
+{"ts": 1795780146.8788862, "artefact": "drift", "version": 7, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780149.2323625, "artefact": "preflight", "version": 5, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780164.3766732, "artefact": "preflight", "version": 6, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780183.0067344, "artefact": "testrun", "version": 3, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795780238.3874483, "artefact": "proposal", "version": 5, "agent": "tester", "summary": "multiple_causes: Add non-empty dummy tokens to the two Player instances in test_next_player_id_returns_other_player. No source change is proposed for the other independent failures because the evidenc"}
+{"ts": 1795780238.4237761, "artefact": "proposal", "version": 6, "agent": "tester", "summary": "validating"}
+{"ts": 1795780259.0286715, "artefact": "proposal", "version": 7, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795780285.9304268, "artefact": "code", "version": 5, "agent": "tester", "summary": "Applied: Add non-empty dummy tokens to the two Player instances in test_next_player_id_returns_other_player. No source change is proposed for the other independent failures because the evidence does n"}
+{"ts": 1795780286.2139697, "artefact": "drift", "version": 8, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780286.2873707, "artefact": "proposal", "version": 8, "agent": "tester", "summary": "applied"}
+{"ts": 1795780286.797051, "artefact": "drift", "version": 9, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780288.847125, "artefact": "preflight", "version": 7, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780293.6298623, "artefact": "preflight", "version": 8, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780311.8851352, "artefact": "testrun", "version": 4, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795780357.5092711, "artefact": "proposal", "version": 9, "agent": "tester", "summary": "multiple_causes: Adjust the REQ-5 move-rejection test to take the ship id from the auto_place response before confirming, instead of calling the own-board endpoint while a handover is pending. The rem"}
+{"ts": 1795780357.5517638, "artefact": "proposal", "version": 10, "agent": "tester", "summary": "validating"}
+{"ts": 1795780379.8393545, "artefact": "proposal", "version": 11, "agent": "tester", "summary": "validation: regression"}
+{"ts": 1795780454.8313513, "artefact": "proposal", "version": 12, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795780516.9510062, "artefact": "proposal", "version": 13, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795780667.1838884, "artefact": "proposal", "version": 14, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795780713.5547507, "artefact": "proposal", "version": 15, "agent": "tester", "summary": "code_defect: Make `mark_sunk_ships` evaluate the attacks it is given without re-filtering by `target_player_id`, and make `GameService.attack` pass only the target player's attacks to `mark_sunk_ships"}
+{"ts": 1795780713.5978925, "artefact": "proposal", "version": 16, "agent": "tester", "summary": "validating"}
+{"ts": 1795780735.3096454, "artefact": "proposal", "version": 17, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795780735.359946, "artefact": "proposal", "version": 18, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795780791.2895775, "artefact": "proposal", "version": 19, "agent": "tester", "summary": "test_defect: Add a handover confirmation for the pending player after the restart, before fetching Alice's own board, so the test respects the handover gate while still verifying that Alice's ships pe"}
+{"ts": 1795780791.3465834, "artefact": "proposal", "version": 20, "agent": "tester", "summary": "validating"}
+{"ts": 1795780812.8006253, "artefact": "proposal", "version": 21, "agent": "tester", "summary": "validation: regression"}
+{"ts": 1795780835.8407238, "artefact": "proposal", "version": 22, "agent": "tester", "summary": "multiple_causes: Adjust test_game_survives_backend_restart so it does not read Alice's own board while Bob's handover is pending. It captures Alice's ships before the attack, then after the restart co"}
+{"ts": 1795780835.879687, "artefact": "proposal", "version": 23, "agent": "tester", "summary": "validating"}
+{"ts": 1795780857.5604107, "artefact": "proposal", "version": 24, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795780857.6133761, "artefact": "proposal", "version": 25, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795780871.1387937, "artefact": "proposal", "version": 26, "agent": "tester", "summary": "test_defect: Update the test to capture the already-attacked Alice cell from `_three_attacks` and choose a different empty, unattacked cell for Bob's next attack, preserving the assertion that the new"}
+{"ts": 1795780871.178443, "artefact": "proposal", "version": 27, "agent": "tester", "summary": "validating"}
+{"ts": 1795780892.6717823, "artefact": "proposal", "version": 28, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795780915.8270965, "artefact": "code", "version": 6, "agent": "tester", "summary": "Applied: Update the test to capture the already-attacked Alice cell from `_three_attacks` and choose a different empty, unattacked cell for Bob's next attack, preserving the assertion that the new att"}
+{"ts": 1795780916.214781, "artefact": "drift", "version": 10, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780916.3085997, "artefact": "proposal", "version": 29, "agent": "tester", "summary": "applied"}
+{"ts": 1795780916.7454665, "artefact": "drift", "version": 11, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795780919.2507424, "artefact": "preflight", "version": 9, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780948.6034532, "artefact": "preflight", "version": 10, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795780969.542494, "artefact": "testrun", "version": 5, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795781004.9572246, "artefact": "proposal", "version": 30, "agent": "tester", "summary": "multiple_causes: Change test_move_rejected_after_confirmation to obtain the ship id from the auto_place response before confirming the fleet, instead of calling the own-board endpoint after confirmati"}
+{"ts": 1795781005.0005403, "artefact": "proposal", "version": 31, "agent": "tester", "summary": "validating"}
+{"ts": 1795781027.8401759, "artefact": "proposal", "version": 32, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795781058.8518193, "artefact": "code", "version": 7, "agent": "tester", "summary": "Applied: Change test_move_rejected_after_confirmation to obtain the ship id from the auto_place response before confirming the fleet, instead of calling the own-board endpoint after confirmation. The "}
+{"ts": 1795781059.1427732, "artefact": "drift", "version": 12, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795781059.231633, "artefact": "proposal", "version": 33, "agent": "tester", "summary": "applied"}
+{"ts": 1795781059.5993052, "artefact": "drift", "version": 13, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795781061.8810725, "artefact": "preflight", "version": 11, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795781067.0727131, "artefact": "preflight", "version": 12, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795781087.7562788, "artefact": "testrun", "version": 6, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795781113.7657647, "artefact": "proposal", "version": 34, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795781455.8780274, "artefact": "proposal", "version": 35, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795781531.587304, "artefact": "proposal", "version": 36, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795781893.3338568, "artefact": "proposal", "version": 37, "agent": "tester", "summary": "multiple_causes: Make GameRepository.find_ships set each loaded ship's player_id to the queried player id, so mark_sunk_ships can match attacks to ships and the public state includes sunk-ship cells."}
+{"ts": 1795781893.3924167, "artefact": "proposal", "version": 38, "agent": "tester", "summary": "validating"}
+{"ts": 1795781916.795399, "artefact": "proposal", "version": 39, "agent": "tester", "summary": "validation: regression"}
+{"ts": 1795781998.2817907, "artefact": "proposal", "version": 40, "agent": "tester", "summary": "multiple_causes: In tests/integration/test_req15_persistence.py, confirm the pending handover as the second player before requesting the first player's own board after the restart."}
+{"ts": 1795781998.3226926, "artefact": "proposal", "version": 41, "agent": "tester", "summary": "validating"}
+{"ts": 1795782022.0482671, "artefact": "proposal", "version": 42, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795782056.5782294, "artefact": "code", "version": 8, "agent": "tester", "summary": "Applied: In tests/integration/test_req15_persistence.py, confirm the pending handover as the second player before requesting the first player's own board after the restart."}
+{"ts": 1795782056.92022, "artefact": "drift", "version": 14, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795782057.0217621, "artefact": "proposal", "version": 43, "agent": "tester", "summary": "applied"}
+{"ts": 1795782057.4817333, "artefact": "drift", "version": 15, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795782059.9362924, "artefact": "preflight", "version": 13, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795782095.8432155, "artefact": "preflight", "version": 14, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795782118.05851, "artefact": "testrun", "version": 7, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795782152.7304053, "artefact": "proposal", "version": 44, "agent": "tester", "summary": "code_defect: no applicable change"}
+{"ts": 1795782179.5437531, "artefact": "proposal", "version": 45, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795782332.5955153, "artefact": "proposal", "version": 46, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795782836.3550878, "artefact": "proposal", "version": 47, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795782860.9767013, "artefact": "proposal", "version": 48, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795782918.3267255, "artefact": "proposal", "version": 49, "agent": "tester", "summary": "code_defect: In GameRules.is_fleet_destroyed, stop requiring an exact player_id match: use the attacks whose target_player_id belongs to the supplied fleet, and when none of the supplied attacks carry"}
+{"ts": 1795782918.390472, "artefact": "proposal", "version": 50, "agent": "tester", "summary": "validating"}
+{"ts": 1795782941.0111284, "artefact": "proposal", "version": 51, "agent": "tester", "summary": "validation: improvement"}
+{"ts": 1795782988.7215042, "artefact": "proposal", "version": 52, "agent": "developer", "summary": "rejected"}
+{"ts": 1795783042.1699343, "artefact": "code", "version": 9, "agent": "maintainer", "summary": "CH-2: In tests/integration/_api.py the helper sunk_cells(payload) only recognises sunk-ship cells given as {row, col} objects or as row/col/length/orientation entries. The public game state returns ea"}
+{"ts": 1795783042.4642975, "artefact": "drift", "version": 16, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783045.1520355, "artefact": "preflight", "version": 15, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795783045.4619153, "artefact": "drift", "version": 17, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783067.5035641, "artefact": "code", "version": 10, "agent": "maintainer", "summary": "CH-3: In tests/unit/test_rules.py the tests test_is_fleet_destroyed and test_mark_sunk_ships_flags_fully_hit_ship build Ship objects without a player_id (it defaults to 0) but their Attack objects tar"}
+{"ts": 1795783067.850639, "artefact": "drift", "version": 18, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783070.29948, "artefact": "preflight", "version": 16, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795783070.6280348, "artefact": "drift", "version": 19, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783077.4349203, "artefact": "preflight", "version": 17, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795783098.8780284, "artefact": "testrun", "version": 8, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795783177.6686761, "artefact": "proposal", "version": 53, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795783461.8313694, "artefact": "proposal", "version": 54, "agent": "tester", "summary": "test_defect: Replace the `_alternate` helper call in the REQ-10 test with an inline loop that calls `attack` with row and column in the correct order, so the test attacks the selected ship's cells."}
+{"ts": 1795783461.8747897, "artefact": "proposal", "version": 55, "agent": "tester", "summary": "validating"}
+{"ts": 1795783484.6036022, "artefact": "proposal", "version": 56, "agent": "tester", "summary": "validation: no_improvement"}
+{"ts": 1795783484.6521866, "artefact": "proposal", "version": 57, "agent": "tester", "summary": "rejected: no improvement"}
+{"ts": 1795783588.3104413, "artefact": "proposal", "version": 58, "agent": "tester", "summary": "insufficient_evidence: no applicable change"}
+{"ts": 1795783880.8409088, "artefact": "proposal", "version": 59, "agent": "tester", "summary": "multiple_causes: no applicable change"}
+{"ts": 1795783943.8959646, "artefact": "code", "version": 11, "agent": "maintainer", "summary": "CH-4: Coordinate.label() in battleships_hot_seat/models.py writes the column as the letter and the row as the number (e.g. row 4, col 3 -> 'D5'). The approved requirements use the letter for the row a"}
+{"ts": 1795783944.2028704, "artefact": "drift", "version": 20, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783947.6105976, "artefact": "preflight", "version": 18, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795783947.9028208, "artefact": "drift", "version": 21, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783979.2471895, "artefact": "code", "version": 12, "agent": "maintainer", "summary": "CH-5: In battleships_hot_seat/static/app.js the function coordinateLabel(row, col) writes the column as the letter and the row as the number. The approved requirements (REQ-2 criterion 1: a horizontal"}
+{"ts": 1795783979.5710757, "artefact": "drift", "version": 22, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783982.3055084, "artefact": "preflight", "version": 19, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795783982.6493864, "artefact": "drift", "version": 23, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795783989.616094, "artefact": "preflight", "version": 20, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795784011.5888224, "artefact": "testrun", "version": 9, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795784039.989026, "artefact": "code", "version": 13, "agent": "devops", "summary": "Generated 6 deployment files"}
+{"ts": 1795784040.3897026, "artefact": "drift", "version": 24, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795784040.42063, "artefact": "deploy", "version": 1, "agent": "devops", "summary": "Generated deployment files"}
+{"ts": 1795784076.0214198, "artefact": "deploy", "version": 2, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795784429.737382, "artefact": "requirements", "version": 10, "agent": "analyst", "summary": "CH-6: Added REQ-30 (credit exactly one lifetime win per finished game, idempotent across repeated state requests and refreshes), REQ-31 (persist lifetime win totals in SQLite across restarts and new g"}
+{"ts": 1795784429.8706636, "artefact": "design", "version": 6, "agent": "architect", "summary": "CH-6: Added REQ-30 (credit exactly one lifetime win per finished game, idempotent across repeated state requests and refreshes), REQ-31 (persist lifetime win totals in SQLite across restarts and new g"}
+{"ts": 1795784433.4468498, "artefact": "drift", "version": 25, "agent": "maintainer", "summary": "11 items"}
+{"ts": 1795784433.554719, "artefact": "review", "version": 7, "agent": "reviewer", "summary": "CH-6: Rule-based checks: 0 error(s), 1 warning(s)."}
+{"ts": 1795784736.574165, "artefact": "code", "version": 14, "agent": "maintainer", "summary": "CH-6: Add persistent lifetime player statistics to Battleships.\n\nTrack how many completed games each player has won.\n\nA game's winner should receive exactly one win, even if the game result is request"}
+{"ts": 1795784736.9440188, "artefact": "drift", "version": 26, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795784872.5144284, "artefact": "code", "version": 15, "agent": "tester", "summary": "CH-6: tests for REQ-30, REQ-31, REQ-32"}
+{"ts": 1795784872.846302, "artefact": "drift", "version": 27, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795784875.7470088, "artefact": "preflight", "version": 21, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795784876.068595, "artefact": "drift", "version": 28, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795784886.7038372, "artefact": "deploy", "version": 3, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795784906.3582406, "artefact": "preflight", "version": 22, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795784933.2997382, "artefact": "testrun", "version": 10, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795785035.4460294, "artefact": "code", "version": 16, "agent": "maintainer", "summary": "CH-7: Implement the statistics screen of REQ-32 in the frontend battleships_hot_seat/static/app.js (the backend already provides GET /api/statistics, which returns {\"players\": [{\"name\": ..., \"wins\": ."}
+{"ts": 1795785035.7383304, "artefact": "drift", "version": 29, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795785037.993718, "artefact": "preflight", "version": 23, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795785038.2765253, "artefact": "drift", "version": 30, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795785044.942518, "artefact": "deploy", "version": 4, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795785162.8358977, "artefact": "code", "version": 17, "agent": "maintainer", "summary": "CH-9: The game specification requires distinct visual indicators for hits, misses and sunk ships; the frontend battleships_hot_seat/static/app.js only marks hits and misses. The public game state (app"}
+{"ts": 1795785163.1262312, "artefact": "drift", "version": 31, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795785165.5039864, "artefact": "preflight", "version": 24, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795785165.9364932, "artefact": "drift", "version": 32, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795785170.8769753, "artefact": "deploy", "version": 5, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795785207.627194, "artefact": "preflight", "version": 25, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795785235.4480557, "artefact": "testrun", "version": 11, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795785251.0535882, "artefact": "code", "version": 18, "agent": "maintainer", "summary": "CH-10: Add a style for board cells with the class \"sunk\" (cells of a sunk ship, set by app.js) in battleships_hot_seat/static/styles.css, so sunk ships are visually distinct from plain hits and misses"}
+{"ts": 1795785251.3424592, "artefact": "drift", "version": 33, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795785253.6399946, "artefact": "preflight", "version": 26, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795785253.917628, "artefact": "drift", "version": 34, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795785258.4079692, "artefact": "deploy", "version": 6, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795785265.5883446, "artefact": "preflight", "version": 27, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795785291.7446535, "artefact": "testrun", "version": 12, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795785315.2586179, "artefact": "deploy", "version": 7, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795785427.3743424, "artefact": "mutation", "version": 1, "agent": "tester", "summary": "started: 10 of 456 mutation sites sampled"}
+{"ts": 1795785627.170314, "artefact": "mutation", "version": 2, "agent": "tester", "summary": "3 of 10 attempted mutants were detected by a failing test, 7 survived. Score 30% of 10 evaluated."}
+{"ts": 1795786209.0897934, "artefact": "code", "version": 19, "agent": "maintainer", "summary": "CH-11: Bug: the frontend battleships_hot_seat/static/app.js reads fields the API does not return, so the game cannot be played in the browser (the handover screen shows 'I am Player' and confirming fa"}
+{"ts": 1795786209.3778496, "artefact": "drift", "version": 35, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795786212.3080542, "artefact": "preflight", "version": 28, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786212.7761147, "artefact": "drift", "version": 36, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795786219.8555334, "artefact": "deploy", "version": 8, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795786230.1722593, "artefact": "preflight", "version": 29, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786256.938847, "artefact": "testrun", "version": 13, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795786299.1454384, "artefact": "deploy", "version": 9, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795786430.0127208, "artefact": "code", "version": 20, "agent": "maintainer", "summary": "CH-12: Bug: in battleships_hot_seat/static/app.js the battle view filters and labels attacks by attack.attacker_id and attack.target_player_id, but the API returns each attack as {id, attacker, target"}
+{"ts": 1795786430.350954, "artefact": "drift", "version": 37, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795786433.26237, "artefact": "preflight", "version": 30, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786433.534486, "artefact": "drift", "version": 38, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795786438.7222784, "artefact": "deploy", "version": 10, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795786445.3628492, "artefact": "preflight", "version": 31, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786471.5612915, "artefact": "testrun", "version": 14, "agent": "tester", "summary": "docker: ok=False"}
+{"ts": 1795786484.4131734, "artefact": "deploy", "version": 11, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795786640.807763, "artefact": "code", "version": 21, "agent": "maintainer", "summary": "CH-13: test_confirming_handover_reveals_own_board in tests/integration/test_req06_handover.py is flaky: Alice attacks cell on BOB's board, so the public state's attack list contains that coordinate; w"}
+{"ts": 1795786641.088175, "artefact": "drift", "version": 39, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795786643.7779202, "artefact": "preflight", "version": 32, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786644.070154, "artefact": "drift", "version": 40, "agent": "maintainer", "summary": "7 items"}
+{"ts": 1795786648.763474, "artefact": "deploy", "version": 12, "agent": "devops", "summary": "validated: Image built, the application started and answered."}
+{"ts": 1795786656.1768756, "artefact": "preflight", "version": 33, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786683.054154, "artefact": "testrun", "version": 15, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795786693.8734782, "artefact": "preflight", "version": 34, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786720.0997767, "artefact": "testrun", "version": 16, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795786731.695061, "artefact": "preflight", "version": 35, "agent": "system", "summary": "1 blocking: _api"}
+{"ts": 1795786758.167629, "artefact": "testrun", "version": 17, "agent": "tester", "summary": "docker: ok=True"}
+{"ts": 1795786778.2496712, "artefact": "deploy", "version": 13, "agent": "devops", "summary": "validated: Image built, the application started and answered."}

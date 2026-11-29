@@ -1,0 +1,119 @@
+{
+  "status": "issues",
+  "requirements_version": 8,
+  "ts": 1795777500.1485307,
+  "summary": "The requirements are mostly clear and testable, but REQ-9 and REQ-29 directly contradict each other on whether the turn passes after a game-winning attack, and a few acceptance criteria need tightening.",
+  "error": "",
+  "issues": [
+    {
+      "kind": "contradiction",
+      "severity": "high",
+      "title": "Turn-pass rule contradicts winning-attack rule",
+      "explanation": "REQ-9 says the turn always passes after every valid attack, while REQ-29 says it must not pass when the attack finishes the game. Both cannot be true, and REQ-9 was never updated to match.",
+      "requirement_ids": [
+        "REQ-9",
+        "REQ-29"
+      ],
+      "fix": [
+        {
+          "id": "REQ-9",
+          "title": "Turn passes after valid attack",
+          "statement": "The system shall pass the turn to the other player after every valid attack that does not finish the game, regardless of whether the result was HIT or MISS.",
+          "type": "functional",
+          "priority": "must",
+          "acceptance_criteria": [
+            "Given it is Alice's turn, when her attack resolves as a HIT and the game is not finished, then the current player becomes Bob.",
+            "Given it is Alice's turn, when her attack resolves as a MISS, then the current player becomes Bob.",
+            "Given Alice's attack finishes the game, when it resolves, then the current player remains Alice."
+          ],
+          "source": [
+            "Q5",
+            "REQ-29"
+          ]
+        }
+      ],
+      "id": "I1",
+      "status": "accepted"
+    },
+    {
+      "kind": "untestable",
+      "severity": "medium",
+      "title": "Token criterion cannot be verified",
+      "explanation": "The criterion that a token \"is not a sequential or predictable value\" gives no way to check it, so nobody can confirm the requirement is met.",
+      "requirement_ids": [
+        "REQ-20"
+      ],
+      "fix": [
+        {
+          "id": "REQ-20",
+          "title": "Unguessable player tokens",
+          "statement": "The system shall generate player tokens from a cryptographically secure random source with at least 128 bits of entropy, so they cannot be derived from the game id or player name.",
+          "type": "non-functional",
+          "priority": "must",
+          "acceptance_criteria": [
+            "Given a newly created game, when the two player tokens are inspected, then each is at least 32 characters long and differs from the game id and both player names.",
+            "Given 1000 generated tokens, when they are compared, then no two tokens are identical."
+          ],
+          "source": [
+            "Q7"
+          ]
+        }
+      ],
+      "id": "I2",
+      "status": "open"
+    },
+    {
+      "kind": "missing_criteria",
+      "severity": "low",
+      "title": "Attack latency not tested under load",
+      "explanation": "The requirement promises a 95th-percentile time with 100 games stored, but the attack criterion measures a single request with no load, so the stated condition is never checked.",
+      "requirement_ids": [
+        "REQ-19"
+      ],
+      "fix": [
+        {
+          "id": "REQ-19",
+          "title": "API response time",
+          "statement": "The system shall respond to game-state and attack API requests within 300 milliseconds at the 95th percentile with 100 games stored in the database.",
+          "type": "non-functional",
+          "priority": "should",
+          "acceptance_criteria": [
+            "Given 100 games in the database, when 200 game-state requests are issued, then at least 95 percent complete within 300 milliseconds.",
+            "Given 100 games in the database, when 200 attack requests are issued, then at least 95 percent complete within 300 milliseconds."
+          ],
+          "source": [
+            "description",
+            "Q4"
+          ]
+        }
+      ],
+      "id": "I3",
+      "status": "open"
+    },
+    {
+      "kind": "gap",
+      "severity": "low",
+      "title": "Tablet usability not covered",
+      "explanation": "The answer says the game must remain usable on tablets, but the only layout requirement starts at 1024 pixels, which excludes common tablet widths in portrait.",
+      "requirement_ids": [],
+      "fix": [
+        {
+          "id": "REQ-NEW",
+          "title": "Tablet viewport usability",
+          "statement": "The system shall keep both 8x8 boards and the placement controls usable without horizontal scrolling at viewport widths of 768 pixels and above.",
+          "type": "non-functional",
+          "priority": "should",
+          "acceptance_criteria": [
+            "Given a viewport of 768x1024, when the battle view is shown, then both boards are reachable without horizontal scrolling.",
+            "Given a viewport of 768x1024, when the placement view is shown, then the board and the orientation control are usable without horizontal scrolling."
+          ],
+          "source": [
+            "Q10"
+          ]
+        }
+      ],
+      "id": "I4",
+      "status": "open"
+    }
+  ]
+}

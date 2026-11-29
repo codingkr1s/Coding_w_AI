@@ -1,0 +1,57 @@
+{
+  "id": "a8de2979",
+  "kind": "test_fix",
+  "summary": "Correct the public-state sunk-cell serialisation so it emits {'row': cell.row, 'col': cell.col} instead of the transposed {'row': cell.col, 'col': cell.row}. The REQ-10 failure is left for separate diagnosis because the evidence does not identify its cause.",
+  "explanation": "The REQ-13 failure is caused by the public game-state projection swapping row and column when it serialises sunk-ship cells: the own board and the successful attacks agree on cells (1,0) and (2,0), but sunk_cells(public) returns (0,1) and (0,2). The REQ-10 failure has only a bare 'assert False' with no traceback values, test source, or REQ-10 acceptance criteria, so its cause cannot be determined from the supplied evidence.",
+  "classification": "multiple_causes",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795783880.8046284,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+  ],
+  "code_version": 10,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "The public state's sunk-ship cells should be the same coordinates as the ship's actual cells, i.e. {(1, 0), (2, 0)} from the own board.",
+      "actual": "sunk_cells(public) returned {(0, 1), (0, 2)}, so the public projection swapped row and column.",
+      "requirement_says": "REQ-13 acceptance criterion 3: 'Given a ship has been sunk, when the public game state is requested, then the sunk ship's coordinates are included.'",
+      "reasoning": "The own board and the successful attacks agree on (1,0) and (2,0); the public state reports the transposed cells. The public state is therefore serialising sunk ship cells with row and col swapped, which is a code defect in the public projection.",
+      "confidence": "high"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+      ],
+      "expected": "Unknown from the supplied evidence.",
+      "actual": "The test failed with a bare 'assert False'; no traceback values, test source, or requirement text for REQ-10 were provided.",
+      "requirement_says": "REQ-10 is not included in the requirements JSON supplied for this diagnosis.",
+      "reasoning": "Without the test body, the asserted values, or the REQ-10 acceptance criteria, it is not possible to tell whether the sunk flag, the public state, or the test helper is at fault.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "battleships_hot_seat/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): \"{'row': cell.col, 'col': cell.row}\"",
+  "open_groups": [],
+  "session_id": "ea2a8c98",
+  "strategy": "narrower",
+  "rejected_reason": "No applicable change: battleships_hot_seat/services.py: the quoted text does not occur in the file (it must be copied exactly, with its indentation): \"{'row': cell.col, 'col': cell.row}\"",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

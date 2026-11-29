@@ -1,0 +1,160 @@
+{
+ "id": "CH-1",
+ "project_id": "tic-tac-toe",
+ "kind": "tests",
+ "status": "rejected",
+ "request": "Write tests only for: REQ-15 criterion 1 (REQ-15#1), REQ-15 criterion 2 (REQ-15#2). Do not change application code.",
+ "created_at": 1795788327.6646469,
+ "updated_at": 1795788452.610176,
+ "base_versions": {
+  "requirements": 1,
+  "design": 3,
+  "code": 2
+ },
+ "understanding": "35 of 40 acceptance criteria have a passing test; the entry point is exercised; 5 gap(s).",
+ "requirements_diff": {},
+ "proposed_requirements": null,
+ "design_diff": {},
+ "unexpected_changes": {},
+ "proposed_design": null,
+ "impact": [],
+ "affected_files": [],
+ "affected_classes": [],
+ "tests_to_run": [
+  "tests/integration/test_ch_1.py"
+ ],
+ "tests_to_write": [],
+ "findings": [
+  {
+   "kind": "criterion_untested",
+   "severity": "low",
+   "detail": "REQ-15 criterion 1 has no test that is marked for it: “Given the repository is checked out, when the documented test command is run, then the suite completes with exit code 0.”",
+   "requirement_id": "REQ-15",
+   "criterion": 1,
+   "location": ""
+  },
+  {
+   "kind": "criterion_untested",
+   "severity": "low",
+   "detail": "REQ-15 criterion 2 has no test that is marked for it: “Given the test suite, when it is inspected, then it contains cases for win detection, draw detection, turn alternation, occupied-square rejection, and move-after-end rejection.”",
+   "requirement_id": "REQ-15",
+   "criterion": 2,
+   "location": ""
+  },
+  {
+   "kind": "criterion_untested",
+   "severity": "low",
+   "detail": "REQ-16 criterion 2 has no test that is marked for it: “Given the Python source files, when they are inspected, then no game rule logic is duplicated between the web layer and the game logic.”",
+   "requirement_id": "REQ-16",
+   "criterion": 2,
+   "location": ""
+  },
+  {
+   "kind": "criterion_untested",
+   "severity": "low",
+   "detail": "REQ-17 criterion 1 has no test that is marked for it: “Given the container image is built, when the container is started, then the game page is reachable at the configured port within 10 seconds.”",
+   "requirement_id": "REQ-17",
+   "criterion": 1,
+   "location": ""
+  },
+  {
+   "kind": "criterion_untested",
+   "severity": "low",
+   "detail": "REQ-17 criterion 2 has no test that is marked for it: “Given the container is running, when the game page is requested, then the response is HTTP 200 without any additional services.”",
+   "requirement_id": "REQ-17",
+   "criterion": 2,
+   "location": ""
+  }
+ ],
+ "risks": [],
+ "resolution_options": [],
+ "resolution": "",
+ "code_changes": [
+  {
+   "path": "tests/integration/test_ch_1.py",
+   "content": "\"\"\"Tests for REQ-15: the automated unit test suite for the game logic.\n\nThese tests close the two acceptance-criteria gaps for REQ-15:\n\n* criterion 1 - the documented test command completes with exit code 0;\n* criterion 2 - the suite contains cases for win detection, draw detection,\n  turn alternation, occupied-square rejection and move-after-end rejection.\n\nBoth checks inspect the real suite by invoking pytest in a subprocess, so they\nnever depend on the implementation of the game itself.\n\"\"\"\n\nimport os\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nimport pytest\n\nPROJECT_ROOT = Path(__file__).resolve().parents[2]\nTESTS_DIR = PROJECT_ROOT / \"tests\"\nTHIS_FILE = Path(__file__).resolve()\n\n\ndef _run_pytest(args, timeout=60):\n    \"\"\"Run pytest in a subprocess from the project root.\"\"\"\n    env = os.environ.copy()\n    env.setdefault(\"PYTHONPATH\", str(PROJECT_ROOT))\n    return subprocess.run(\n        [sys.executable, \"-m\", \"pytest\", *args],\n        cwd=str(PROJECT_ROOT),\n        capture_output=True,\n        text=True,\n        env=env,\n        timeout=timeout,\n    )\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_documented_test_command_completes_with_exit_code_zero():\n    \"\"\"Running the test suite with the documented command exits with 0.\n\n    This module is excluded from the inner run so the check cannot recurse\n    into itself; every other test in the repository is executed.\n    \"\"\"\n    result = _run_pytest(\n        [\n            str(TESTS_DIR),\n            \"--ignore\",\n            str(THIS_FILE),\n            \"-q\",\n            \"-p\",\n            \"no:cacheprovider\",\n        ]\n    )\n    assert result.returncode == 0, (\n        \"pytest did not exit with code 0\\n\"\n        f\"stdout:\\n{result.stdout}\\n\"\n        f\"stderr:\\n{result.stderr}\"\n    )\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 2)\ndef test_suite_contains_cases_for_all_required_game_logic_behaviours():\n    \"\"\"The collected suite has cases for each behaviour named in REQ-15.\"\"\"\n    result = _run_pytest(\n        [str(TESTS_DIR), \"--collect-only\", \"-q\", \"-p\", \"no:cacheprovider\"],\n        timeout=30,\n    )\n    assert result.returncode == 0, (\n        \"pytest collection failed\\n\"\n        f\"stdout:\\n{result.stdout}\\n\"\n        f\"stderr:\\n{result.stderr}\"\n    )\n\n    node_ids = [\n        line.strip()\n        for line in result.stdout.splitlines()\n        if \"::\" in line and not line.strip().startswith(\"<\")\n    ]\n    assert node_ids, f\"no tests were collected:\\n{result.stdout}\"\n\n    test_names = [node_id.split(\"::\")[-1].lower() for node_id in node_ids]\n\n    required_behaviours = {\n        \"win detection\": lambda name: \"win\" in name,\n        \"draw detection\": lambda name: \"draw\" in name,\n        \"turn alternation\": lambda name: \"turn\" in name,\n        \"occupied-square rejection\": lambda name: \"occupied\" in name,\n        \"move-after-end rejection\": lambda name: (\n            \"after_win\" in name or \"after_draw\" in name or \"after_end\" in name\n        ),\n    }\n\n    missing = [\n        behaviour\n        for behaviour, matches in required_behaviours.items()\n        if not any(matches(name) for name in test_names)\n    ]\n    assert not missing, (\n        f\"the suite has no case for: {missing}\\n\"\n        f\"collected tests: {sorted(test_names)}\"\n    )\n",
+   "diff": "--- a/tests/integration/test_ch_1.py\n+++ b/tests/integration/test_ch_1.py\n@@ -0,0 +1,105 @@\n+\"\"\"Tests for REQ-15: the automated unit test suite for the game logic.\n+\n+These tests close the two acceptance-criteria gaps for REQ-15:\n+\n+* criterion 1 - the documented test command completes with exit code 0;\n+* criterion 2 - the suite contains cases for win detection, draw detection,\n+  turn alternation, occupied-square rejection and move-after-end rejection.\n+\n+Both checks inspect the real suite by invoking pytest in a subprocess, so they\n+never depend on the implementation of the game itself.\n+\"\"\"\n+\n+import os\n+import subprocess\n+import sys\n+from pathlib import Path\n+\n+import pytest\n+\n+PROJECT_ROOT = Path(__file__).resolve().parents[2]\n+TESTS_DIR = PROJECT_ROOT / \"tests\"\n+THIS_FILE = Path(__file__).resolve()\n+\n+\n+def _run_pytest(args, timeout=60):\n+    \"\"\"Run pytest in a subprocess from the project root.\"\"\"\n+    env = os.environ.copy()\n+    env.setdefault(\"PYTHONPATH\", str(PROJECT_ROOT))\n+    return subprocess.run(\n+        [sys.executable, \"-m\", \"pytest\", *args],\n+        cwd=str(PROJECT_ROOT),\n+        capture_output=True,\n+        text=True,\n+        env=env,\n+        timeout=timeout,\n+    )\n+\n+\n+@pytest.mark.requirement(\"REQ-15\")\n+@pytest.mark.criterion(\"REQ-15\", 1)\n+def test_documented_test_command_completes_with_exit_code_zero():\n+    \"\"\"Running the test suite with the documented command exits with 0.\n+\n+    This module is excluded from the inner run so the check cannot recurse\n+    into itself; every other test in the repository is executed.\n+    \"\"\"\n+    result = _run_pytest(\n+        [\n+            str(TESTS_DIR),\n+            \"--ignore\",\n+            str(THIS_FILE),\n+            \"-q\",\n+            \"-p\",\n+            \"no:cacheprovider\",\n+        ]\n+    )\n+    assert result.returncode == 0, (\n+        \"pytest did not exit with code 0\\n\"\n+        f\"stdout:\\n{result.stdout}\\n\"\n+        f\"stderr:\\n{result.stderr}\"\n+    )\n+\n+\n+@pytest.mark.requirement(\"REQ-15\")\n+@pytest.mark.criterion(\"REQ-15\", 2)\n+def test_suite_contains_cases_for_all_required_game_logic_behaviours():\n+    \"\"\"The collected suite has cases for each behaviour named in REQ-15.\"\"\"\n+    result = _run_pytest(\n+        [str(TESTS_DIR), \"--collect-only\", \"-q\", \"-p\", \"no:cacheprovider\"],\n+        timeout=30,\n+    )\n+    assert result.returncode == 0, (\n+        \"pytest collection failed\\n\"\n+        f\"stdout:\\n{result.stdout}\\n\"\n+        f\"stderr:\\n{result.stderr}\"\n+    )\n+\n+    node_ids = [\n+        line.strip()\n+        for line in result.stdout.splitlines()\n+        if \"::\" in line and not line.strip().startswith(\"<\")\n+    ]\n+    assert node_ids, f\"no tests were collected:\\n{result.stdout}\"\n+\n+    test_names = [node_id.split(\"::\")[-1].lower() for node_id in node_ids]\n+\n+    required_behaviours = {\n+        \"win detection\": lambda name: \"win\" in name,\n+        \"draw detection\": lambda name: \"draw\" in name,\n+        \"turn alternation\": lambda name: \"turn\" in name,\n+        \"occupied-square rejection\": lambda name: \"occupied\" in name,\n+        \"move-after-end rejection\": lambda name: (\n+            \"after_win\" in name or \"after_draw\" in name or \"after_end\" in name\n+        ),\n+    }\n+\n+    missing = [\n+        behaviour\n+        for behaviour, matches in required_behaviours.items()\n+        if not any(matches(name) for name in test_names)\n+    ]\n+    assert not missing, (\n+        f\"the suite has no case for: {missing}\\n\"\n+        f\"collected tests: {sorted(test_names)}\"\n+    )\n",
+   "hand_edited": false,
+   "new_file": true,
+   "base_sha": "",
+   "category": "tests",
+   "summary": "new test module",
+   "flags": [
+    "tests"
+   ]
+  }
+ ],
+ "written_changes": [],
+ "baseline_failures": null,
+ "tests_written": false,
+ "code_base_version": 2,
+ "code_note": "After this diff the code would match the design structurally.",
+ "verification": null,
+ "repair_rounds": 0,
+ "steps": [
+  {
+   "ts": 1795788327.6646469,
+   "actor": "developer",
+   "action": "Asked to close verification gaps",
+   "detail": "Write tests only for: REQ-15 criterion 1 (REQ-15#1), REQ-15 criterion 2 (REQ-15#2). Do not change application code.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795788327.705321,
+   "actor": "system",
+   "action": "Analysis started",
+   "detail": "",
+   "status": "ok"
+  },
+  {
+   "ts": 1795788327.8302643,
+   "actor": "tool:test-quality",
+   "action": "Analysed the test suite (no AI)",
+   "detail": "35 of 40 acceptance criteria have a passing test; the entry point is exercised; 5 gap(s).",
+   "status": "warning"
+  },
+  {
+   "ts": 1795788345.2171254,
+   "actor": "tester",
+   "action": "Notes on the new tests",
+   "detail": "The 'documented test command' is assumed to be `python -m pytest` run from the project root; the criterion-1 test runs the whole suite except this module (to avoid recursion) and requires exit code 0. The criterion-2 test inspects collected test node ids and requires at least one case whose name mentions win, draw, turn, occupied, and move-after-end (after_win/after_draw/after_end); it deliberately does not assert exact test names or counts, since the requirements do not fix them.",
+   "status": "info"
+  },
+  {
+   "ts": 1795788345.2725682,
+   "actor": "tester",
+   "action": "Proposed new tests for the gaps",
+   "detail": "tests/integration/test_ch_1.py",
+   "status": "ok"
+  },
+  {
+   "ts": 1795788345.2725682,
+   "actor": "system",
+   "action": "Plan ready for your review",
+   "detail": "Code diff ready; nothing written yet.",
+   "status": "ok"
+  },
+  {
+   "ts": 1795788452.610176,
+   "actor": "developer",
+   "action": "Rejected the proposal",
+   "detail": "Nothing was applied.",
+   "status": "info"
+  }
+ ],
+ "snapshot": null,
+ "applied": [],
+ "partial": false,
+ "error": "",
+ "llm_calls": 1,
+ "llm_cached": 0,
+ "source": "studio",
+ "design_from": 0,
+ "design_to": 0,
+ "code_design_version": 3,
+ "blocker": "",
+ "candidates": [],
+ "intent_reason": "Suggested by Wingman: the request asks for better tests or coverage (“Write tests”).",
+ "file_hint": "",
+ "edit_mode": ""
+}

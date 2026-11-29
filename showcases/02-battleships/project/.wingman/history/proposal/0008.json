@@ -1,0 +1,230 @@
+{
+  "id": "1d3da9d9",
+  "kind": "test_fix",
+  "summary": "Add non-empty dummy tokens to the two Player instances in test_next_player_id_returns_other_player. No source change is proposed for the other independent failures because the evidence does not identify a single supported source fix.",
+  "explanation": "The eight failures are independent. The only failure with decisive evidence is tests/unit/test_rules.py::test_next_player_id_returns_other_player: the test constructs Player objects without the non-empty token required by battleships_hot_seat/models.py:197, so the failure is in the test setup, not in GameRules.next_player_id. The other failures show handover-pending errors from get_own_board or sunk-ship assertions, but the provided evidence does not include the test bodies or the relevant service methods, so no source edit is justified.",
+  "classification": "multiple_causes",
+  "files": {
+    "tests/unit/test_rules.py": "import pytest\n\nfrom battleships_hot_seat.models import Attack, AttackResult, Coordinate, Orientation, Player, Ship\nfrom battleships_hot_seat.services import GameRules\n\n\n@pytest.fixture()\ndef rules():\n    return GameRules()\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 2)\ndef test_validate_player_names_rejects_blank(rules):\n    assert rules.validate_player_names(\"  \", \"Bob\") == \"Both player names are required\"\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 3)\ndef test_validate_player_names_rejects_long_names(rules):\n    assert rules.validate_player_names(\"A\" * 21, \"Bob\") == \"Names must be 20 characters or fewer\"\n\n\n@pytest.mark.requirement(\"REQ-2\")\n@pytest.mark.criterion(\"REQ-2\", 1)\ndef test_cells_for_horizontal(rules):\n    cells = rules.cells_for(3, Coordinate(1, 1), Orientation.HORIZONTAL)\n    assert [(cell.row, cell.col) for cell in cells] == [(1, 1), (1, 2), (1, 3)]\n\n\n@pytest.mark.requirement(\"REQ-2\")\n@pytest.mark.criterion(\"REQ-2\", 2)\ndef test_cells_for_vertical(rules):\n    cells = rules.cells_for(3, Coordinate(1, 1), Orientation.VERTICAL)\n    assert [(cell.row, cell.col) for cell in cells] == [(1, 1), (2, 1), (3, 1)]\n\n\n@pytest.mark.requirement(\"REQ-3\")\n@pytest.mark.criterion(\"REQ-3\", 1)\ndef test_generate_fleet_is_valid(rules):\n    fleet = rules.generate_fleet()\n    assert sorted(length for length, _, _ in fleet) == [2, 3, 3, 4, 5]\n    cells = []\n    for length, start, orientation in fleet:\n        occupied = rules.cells_for(length, start, orientation)\n        for cell in occupied:\n            assert cell.is_on_board(rules.board_size)\n            cells.append((cell.row, cell.col))\n    assert len(cells) == len(set(cells))\n\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 1)\ndef test_validate_placement_rejects_off_board(rules):\n    assert rules.validate_placement([], 5, Coordinate(4, 5), Orientation.HORIZONTAL) == \"Ship does not fit on the board\"\n\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 2)\ndef test_validate_placement_rejects_overlap(rules):\n    ships = [Ship(length=3, row=2, col=2, orientation=Orientation.HORIZONTAL)]\n    assert rules.validate_placement(ships, 2, Coordinate(2, 3), Orientation.HORIZONTAL) == \"Ships cannot overlap\"\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 2)\ndef test_validate_fleet_complete_rejects_incomplete_fleet(rules):\n    ships = [Ship(length=2, row=0, col=0, orientation=Orientation.HORIZONTAL)]\n    assert rules.validate_fleet_complete(ships) == \"Place all 5 ships before confirming\"\n\n\n@pytest.mark.requirement(\"REQ-7\")\n@pytest.mark.criterion(\"REQ-7\", 1)\ndef test_resolve_attack_hit(rules):\n    ships = [Ship(length=3, row=2, col=2, orientation=Orientation.HORIZONTAL)]\n    assert rules.resolve_attack(ships, Coordinate(2, 3)) == AttackResult.HIT\n\n\n@pytest.mark.requirement(\"REQ-7\")\n@pytest.mark.criterion(\"REQ-7\", 2)\ndef test_resolve_attack_miss(rules):\n    ships = [Ship(length=3, row=2, col=2, orientation=Orientation.HORIZONTAL)]\n    assert rules.resolve_attack(ships, Coordinate(0, 0)) == AttackResult.MISS\n\n\n@pytest.mark.requirement(\"REQ-9\")\n@pytest.mark.criterion(\"REQ-9\", 1)\ndef test_next_player_id_returns_other_player(rules):\n    players = [\n        Player(id=1, name=\"Alice\", token=\"token-alice\", turn_order=0),\n        Player(id=2, name=\"Bob\", token=\"token-bob\", turn_order=1),\n    ]\n    assert rules.next_player_id(players, 1) == 2\n    assert rules.next_player_id(players, 2) == 1\n\n\n@pytest.mark.requirement(\"REQ-10\")\n@pytest.mark.criterion(\"REQ-10\", 1)\ndef test_mark_sunk_ships_flags_fully_hit_ship(rules):\n    ships = [Ship(id=1, length=2, row=0, col=0, orientation=Orientation.HORIZONTAL)]\n    attacks = [\n        Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=0, result=AttackResult.HIT),\n        Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=1, result=AttackResult.HIT),\n    ]\n    sunk = rules.mark_sunk_ships(ships, attacks)\n    assert [ship.id for ship in sunk] == [1]\n\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_is_fleet_destroyed(rules):\n    ships = [Ship(id=1, length=2, row=0, col=0, orientation=Orientation.HORIZONTAL)]\n    partial = [Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=0, result=AttackResult.HIT)]\n    complete = partial + [\n        Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=1, result=AttackResult.HIT)\n    ]\n    assert rules.is_fleet_destroyed(ships, partial) is False\n    assert rules.is_fleet_destroyed(ships, complete) is True\n"
+  },
+  "diffs": {
+    "tests/unit/test_rules.py": "--- a/tests/unit/test_rules.py\n+++ b/tests/unit/test_rules.py\n@@ -87,5 +87,8 @@\n @pytest.mark.criterion(\"REQ-9\", 1)\n def test_next_player_id_returns_other_player(rules):\n-    players = [Player(id=1, name=\"Alice\", turn_order=0), Player(id=2, name=\"Bob\", turn_order=1)]\n+    players = [\n+        Player(id=1, name=\"Alice\", token=\"token-alice\", turn_order=0),\n+        Player(id=2, name=\"Bob\", token=\"token-bob\", turn_order=1),\n+    ]\n     assert rules.next_player_id(players, 1) == 2\n     assert rules.next_player_id(players, 2) == 1\n"
+  },
+  "deviations": [],
+  "created_at": 1795780238.359566,
+  "applied": true,
+  "group_keys": [
+    "app-error:ValueError:battleships_hot_seat/models.py:__init__:Player token must be a non-empty string"
+  ],
+  "code_version": 4,
+  "base_hashes": {
+    "tests/unit/test_rules.py": "76d4ea6d0d7371af975dc6f8bb54c7758f7e18939a083bb77f0795a0b613d22d"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/unit/test_rules.py::test_next_player_id_returns_other_player"
+      ],
+      "expected": "Player(id=1, name='Alice', turn_order=0) and Player(id=2, name='Bob', turn_order=1) can be constructed without a token, then next_player_id returns the other player's id.",
+      "actual": "Player.__init__ raises ValueError('Player token must be a non-empty string') at battleships_hot_seat/models.py:197.",
+      "requirement_says": "REQ-9 only requires the turn to pass to the other player; the design describes Player as identified by a secret token, and GameService.create_game creates players carrying 128-bit random tokens.",
+      "reasoning": "The test is a unit test of GameRules.next_player_id and does not need real tokens, but it constructs Player objects without the token that the Player contract requires. The failure is in the test setup, not in next_player_id. Adding dummy non-empty tokens keeps the test checking REQ-9.",
+      "confidence": "high"
+    },
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation"
+      ],
+      "expected": "The move after fleet confirmation is rejected with the locked-fleet error.",
+      "actual": "The application returned {\"message\":\"Confirm the handover before viewing your board\"}.",
+      "requirement_says": "REQ-5 says move_ship rejects moves when the fleet is locked with 'Your fleet is locked'; REQ-6/REQ-28 say get_own_board rejects with 'Confirm the handover before viewing your board' while a handover is pending.",
+      "reasoning": "The actual message is the get_own_board handover guard, not the move_ship locked-fleet error. The design requires get_own_board to reject while pending_handover_player_id is set, so the test or its helper must confirm the handover before reading the board. The exact edit is not proposed because the test body is not shown.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+      ],
+      "expected": "A ship whose every cell has been hit is reported as sunk.",
+      "actual": "The test failed with assert False.",
+      "requirement_says": "REQ-10 says mark_sunk_ships returns the ships whose every cell has been hit, flagged as sunk.",
+      "reasoning": "The failure only shows a boolean assertion failure. The test body and the mark_sunk_ships implementation are not provided, so it is not possible to decide whether the test setup or the sunk-ship computation is wrong.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "The public game state includes the cells of sunk ships.",
+      "actual": "The test failed with assert False.",
+      "requirement_says": "REQ-13/REQ-18 say the token-free public state includes ordered attack history and sunk-ship cells only, never unhit ship coordinates.",
+      "reasoning": "The failure only shows a boolean assertion failure. The test body and the get_public_state implementation are not provided, so it is not possible to decide whether the test setup or the public-state projection is wrong.",
+      "confidence": "low"
+    },
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "After a backend restart, the persisted game can be read and the test proceeds.",
+      "actual": "The application returned {\"message\":\"Confirm the handover before viewing your board\"}.",
+      "requirement_says": "REQ-15 says the game survives backend restarts; REQ-6/REQ-28 say get_own_board rejects with 'Confirm the handover before viewing your board' while a handover is pending.",
+      "reasoning": "The actual message is the get_own_board handover guard. The design says pending_handover_player_id is persisted and get_own_board rejects while it is set, so the test must confirm the handover after restart before reading the board. The exact edit is not proposed because the test body is not shown.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req18_history.py::test_new_attack_appended_to_history"
+      ],
+      "expected": "A new attack is accepted and appended to the attack history.",
+      "actual": "The test failed with assert 400 == 200.",
+      "requirement_says": "REQ-18 says the public state includes ordered attack history; the attack design rejects with 'Game is over', 'Game is not in battle', 'It is not your turn', 'Cell is outside the board' and 'Cell already attacked'.",
+      "reasoning": "The failure only shows that the attack endpoint returned HTTP 400 instead of 200. The response body and test setup are not provided, so it is not possible to tell whether the attack was rejected for turn ownership, game status, duplicate cell, or another reason.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_is_fleet_destroyed"
+      ],
+      "expected": "is_fleet_destroyed returns True when every ship cell has been hit.",
+      "actual": "The test failed with assert False is True.",
+      "requirement_says": "REQ-11 says is_fleet_destroyed is True when every ship cell of the fleet has been hit.",
+      "reasoning": "The failure only shows a boolean assertion failure. The test body and the is_fleet_destroyed implementation are not provided, so it is not possible to decide whether the test setup or the fleet-destruction computation is wrong.",
+      "confidence": "low"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+      ],
+      "expected": "mark_sunk_ships flags a fully hit ship as sunk.",
+      "actual": "The test failed with an assertion failure.",
+      "requirement_says": "REQ-10 says mark_sunk_ships returns the ships whose every cell has been hit, flagged as sunk.",
+      "reasoning": "The failure only shows an assertion failure. The test body and the mark_sunk_ships implementation are not provided, so it is not possible to decide whether the test setup or the sunk-ship computation is wrong.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "84ff8ec9",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": {
+    "outcome": "improvement",
+    "summary": "1 failing test(s) pass with the candidate (1 of the 1 it was meant to fix); no regression; 7 still failing.",
+    "runner": "docker",
+    "ran_at": 1795780239.3275054,
+    "duration": 19.67,
+    "base_code_version": 4,
+    "base_fingerprint": {
+      "README.md": "sha:d95756760282f85ef436c790aa220d6214d13bab22419272205df09a564f67ba",
+      "battleships_hot_seat/__init__.py": "ast:91fa8db0e633b7e6b0b92eea8e61cf25916ffe0b46d70f9eb60072c0ecfd5558",
+      "battleships_hot_seat/controllers.py": "ast:8ff94ce23c8396d1885f4a9e8f9b18ead6e8652af6135ac5383d77f477d0edef",
+      "battleships_hot_seat/main.py": "ast:18f94d19f4f425655b40372d3837006f6dd820d0dff3f17f03e16ebcdef5d70e",
+      "battleships_hot_seat/models.py": "ast:1ed38c7fd3098cce70446db1d7d4078b59bc2a6047259da5210796f51aed814d",
+      "battleships_hot_seat/repositories.py": "ast:2af2675832ff25a31ecc4cff0d5231a74a861a8356e1a572235fc8d429834ccf",
+      "battleships_hot_seat/services.py": "ast:eb2a17365e2ee0ea062d6a73728dd4667b793a42f6010c2e93faea118ba8b3dc",
+      "battleships_hot_seat/static/app.js": "sha:32c07bedf5b3b127bcf6eaa88f6d64c04e0e369732e57443000aed2b54417eda",
+      "battleships_hot_seat/static/index.html": "sha:18c3e1291e52b37a772dbfac24fc7a796db5fabb3c89e08adabeceefbf35025a",
+      "battleships_hot_seat/static/styles.css": "sha:ade99caa906a6268e10f80ee3d99178c299168104aa27ca84c43e2c82e43f981",
+      "requirements.txt": "sha:e9af2913de609d1de45b2fbab270c5a77281543c4dab6d1dd182f221fd04f683",
+      "tests/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/conftest.py": "ast:207f70fc30a2b23761c8451efdf427bef42697937aa84a10b64ad95ab6e02859",
+      "tests/integration/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/integration/_api.py": "ast:cb6eed7524a6612642423240d26bbb4cc37cb204295e7ef68c130d8316b15a96",
+      "tests/integration/test_req01_create_game.py": "ast:733d8fa8cbbf3daf1073ffd4e288e09cb7b4ad6e3fb5fd3832d07efbe3740b80",
+      "tests/integration/test_req02_placement.py": "ast:e851822872f0ad3e7d522b522d2efaddc10a7c864e716b1d22f44a27f42dbeb6",
+      "tests/integration/test_req03_auto_place.py": "ast:928e4b607bb0955a5b9f5fb0084ae54729b7c79a12129161b40b231afebdf998",
+      "tests/integration/test_req04_invalid_placement.py": "ast:f2a2e01c8510a65cc43e5c589c037bf2174aaf09b438f31332c54c5465adab0a",
+      "tests/integration/test_req05_confirm_fleet.py": "ast:1e0ed06f7901754560b828d3e7abbc9afd650526ec95b2a466f0d959dcdb080a",
+      "tests/integration/test_req06_handover.py": "ast:703541a690be1402fb11308c40a3833d84cdb63263e96508063ad46d5c790c33",
+      "tests/integration/test_req07_attack.py": "ast:3f89e61a4d13d2ee28fc20ff5450313702fedd8ed10a37e394e8e3280837e048",
+      "tests/integration/test_req08_invalid_attack.py": "ast:67fc9a335e3d452ed568cfbac9543d6cfa9338375fe7deded082097137626b7e",
+      "tests/integration/test_req09_turn_pass.py": "ast:9ead4a13abf658ca7521aab9c61b5ee0bcf68347a3b3a2ebd7cc4bee0ec33eb5",
+      "tests/integration/test_req10_sunk_ships.py": "ast:7c9aa4ca05c98fc4adaa223d8c8644a2a0ce0f079461ee3b977fc2c7f99bdb5a",
+      "tests/integration/test_req11_end_game.py": "ast:bd256e1a0e8ba884305335a7352ea5483a947f81c5ffb54773c137fa3c875196",
+      "tests/integration/test_req12_new_game.py": "ast:22659782be12e1955a08f19346a893ad2cc3e68ce269c6e2647b70db379b0219",
+      "tests/integration/test_req13_hidden_ships.py": "ast:362a36f29627fe7ea5b63d32df9d551cab5f32997dc8c421befb2390c1a2daca",
+      "tests/integration/test_req14_own_board.py": "ast:81359d4805095d07d03c93bc5221e3e1b0d315948b220165ea38626198cc65ca",
+      "tests/integration/test_req15_persistence.py": "ast:af6902c7d8c104cedbbd4d7f51e7a57757a270333389b6a527f747eb387da959",
+      "tests/integration/test_req16_resume.py": "ast:a5724b25c3f9dba9efbab797a3f3e35f85acb8288ade1153fb0e84d0172a6141",
+      "tests/integration/test_req17_isolation.py": "ast:0eb404466af77fb8a35174c741ce9a9a934aca15d382f22c899373bfdd022218",
+      "tests/integration/test_req18_history.py": "ast:c353be7fafe132c6dcfc27bc77322ff4bd7a0e7e261202cfd4393190eff4a960",
+      "tests/integration/test_req19_performance.py": "ast:712eee3f11f36499d486619bf1f5e10eacf33b5488fa6547cb3652560e39b8a6",
+      "tests/integration/test_req20_tokens.py": "ast:a9d69c2e7a3a4e7669c7ef3b8685b51e53d5da10941bd88729a49d7cbf1eec28",
+      "tests/integration/test_req22_rules_module.py": "ast:00bb291a2db9d922b2be1b427bbb565282da64b60c8732e9d29127794193cbf7",
+      "tests/integration/test_req23_deployment.py": "ast:018baf2c38457bf1422fe52c534b0871d0cfa94a4768e4454f3fec234a10f195",
+      "tests/integration/test_req24_unique_attacks.py": "ast:61e7f711cf3e683b7a06d28a50a7b9bb5990ee7850a44dbfae382678154e7dd7",
+      "tests/integration/test_req25_errors.py": "ast:b5327c51a9c711c233cacde030af2fccac1f393e12d423d15b6383de069ae455",
+      "tests/integration/test_req26_placement_handover.py": "ast:e27a37b7b11a1418f4643d77ab8b5a7d43dadca69b64ed65a42fdc08a8e17661",
+      "tests/integration/test_req27_first_attacker.py": "ast:c1b9bab8625cb37466cc09735240435a7d4937ce9df1e284738a202375e7d91f",
+      "tests/integration/test_req28_token_storage.py": "ast:3b80aab9a60713a485e50cc21919f7d2e804c06864bd9aaa7205ac84f5c8f12a",
+      "tests/integration/test_req29_no_handover_after_win.py": "ast:f70533f6ce13e401133cac0bf60039f261decd4de037a088644fb23dd39064fc",
+      "tests/unit/__init__.py": "ast:3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "tests/unit/test_rules.py": "ast:ca78b6add2652c273d46a1a5b5738296c1561fbe0ff9c4763bd869f10cb237f8"
+    },
+    "candidate_hashes": {
+      "tests/unit/test_rules.py": "a724082de620f11ba551bbb8413994d2c51943a8484d3c06e1366ad0e7c3eec2"
+    },
+    "baseline_run_version": 3,
+    "baseline_counts": {
+      "passed": 75,
+      "failed": 8,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "candidate_counts": {
+      "passed": 76,
+      "failed": 7,
+      "error": 0,
+      "skipped": 0,
+      "collection_errors": 0
+    },
+    "baseline_collected": 83,
+    "candidate_collected": 83,
+    "collection_errors": [],
+    "issues": [],
+    "delta": {
+      "fixed": [
+        "tests/unit/test_rules.py::test_next_player_id_returns_other_player"
+      ],
+      "regressed": [],
+      "still_failing": [
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells",
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart",
+        "tests/integration/test_req18_history.py::test_new_attack_appended_to_history",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship"
+      ],
+      "newly_skipped": [],
+      "missing": [],
+      "added": []
+    },
+    "targeted_fixed": 1,
+    "targeted_total": 1,
+    "output_tail": "     Use -v to get more diff\n___________________________ test_is_fleet_destroyed ____________________________\ntests/unit/test_rules.py:118: in test_is_fleet_destroyed\n    assert rules.is_fleet_destroyed(ships, complete) is True\nE   AssertionError: assert False is True\nE    +  where False = is_fleet_destroyed([Ship(id=1, player_id=0, length=2, row=0, col=0, orientation=<Orientation.HORIZONTAL: 'HORIZONTAL'>, sunk=False)], [Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=0, result=<AttackResult.HIT: 'HIT'>), Attack(id=0, game_id='G', attacker_id=2, target_player_id=1, row=0, col=1, result=<AttackResult.HIT: 'HIT'>)])\nE    +    where is_fleet_destroyed = <battleships_hot_seat.services.GameRules object at 0x7b3a1d5980e0>.is_fleet_destroyed\n=============================== warnings summary ===============================\ntests/integration/test_req01_create_game.py::test_create_game_returns_new_placing_game\n  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation\nFAILED tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit\nFAILED tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells\nFAILED tests/integration/test_req15_persistence.py::test_game_survives_backend_restart\nFAILED tests/integration/test_req18_history.py::test_new_attack_appended_to_history\nFAILED tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship - ...\nFAILED tests/unit/test_rules.py::test_is_fleet_destroyed - AssertionError: as...\n7 failed, 76 passed, 1 warning in 16.96s\n"
+  },
+  "status": "applied",
+  "override_reason": "",
+  "applied_at": 1795780286.2279027,
+  "applied_code_version": 5,
+  "applied_hashes": {
+    "tests/unit/test_rules.py": "a724082de620f11ba551bbb8413994d2c51943a8484d3c06e1366ad0e7c3eec2"
+  },
+  "before": {
+    "tests/unit/test_rules.py": "import pytest\n\nfrom battleships_hot_seat.models import Attack, AttackResult, Coordinate, Orientation, Player, Ship\nfrom battleships_hot_seat.services import GameRules\n\n\n@pytest.fixture()\ndef rules():\n    return GameRules()\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 2)\ndef test_validate_player_names_rejects_blank(rules):\n    assert rules.validate_player_names(\"  \", \"Bob\") == \"Both player names are required\"\n\n\n@pytest.mark.requirement(\"REQ-1\")\n@pytest.mark.criterion(\"REQ-1\", 3)\ndef test_validate_player_names_rejects_long_names(rules):\n    assert rules.validate_player_names(\"A\" * 21, \"Bob\") == \"Names must be 20 characters or fewer\"\n\n\n@pytest.mark.requirement(\"REQ-2\")\n@pytest.mark.criterion(\"REQ-2\", 1)\ndef test_cells_for_horizontal(rules):\n    cells = rules.cells_for(3, Coordinate(1, 1), Orientation.HORIZONTAL)\n    assert [(cell.row, cell.col) for cell in cells] == [(1, 1), (1, 2), (1, 3)]\n\n\n@pytest.mark.requirement(\"REQ-2\")\n@pytest.mark.criterion(\"REQ-2\", 2)\ndef test_cells_for_vertical(rules):\n    cells = rules.cells_for(3, Coordinate(1, 1), Orientation.VERTICAL)\n    assert [(cell.row, cell.col) for cell in cells] == [(1, 1), (2, 1), (3, 1)]\n\n\n@pytest.mark.requirement(\"REQ-3\")\n@pytest.mark.criterion(\"REQ-3\", 1)\ndef test_generate_fleet_is_valid(rules):\n    fleet = rules.generate_fleet()\n    assert sorted(length for length, _, _ in fleet) == [2, 3, 3, 4, 5]\n    cells = []\n    for length, start, orientation in fleet:\n        occupied = rules.cells_for(length, start, orientation)\n        for cell in occupied:\n            assert cell.is_on_board(rules.board_size)\n            cells.append((cell.row, cell.col))\n    assert len(cells) == len(set(cells))\n\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 1)\ndef test_validate_placement_rejects_off_board(rules):\n    assert rules.validate_placement([], 5, Coordinate(4, 5), Orientation.HORIZONTAL) == \"Ship does not fit on the board\"\n\n\n@pytest.mark.requirement(\"REQ-4\")\n@pytest.mark.criterion(\"REQ-4\", 2)\ndef test_validate_placement_rejects_overlap(rules):\n    ships = [Ship(length=3, row=2, col=2, orientation=Orientation.HORIZONTAL)]\n    assert rules.validate_placement(ships, 2, Coordinate(2, 3), Orientation.HORIZONTAL) == \"Ships cannot overlap\"\n\n\n@pytest.mark.requirement(\"REQ-5\")\n@pytest.mark.criterion(\"REQ-5\", 2)\ndef test_validate_fleet_complete_rejects_incomplete_fleet(rules):\n    ships = [Ship(length=2, row=0, col=0, orientation=Orientation.HORIZONTAL)]\n    assert rules.validate_fleet_complete(ships) == \"Place all 5 ships before confirming\"\n\n\n@pytest.mark.requirement(\"REQ-7\")\n@pytest.mark.criterion(\"REQ-7\", 1)\ndef test_resolve_attack_hit(rules):\n    ships = [Ship(length=3, row=2, col=2, orientation=Orientation.HORIZONTAL)]\n    assert rules.resolve_attack(ships, Coordinate(2, 3)) == AttackResult.HIT\n\n\n@pytest.mark.requirement(\"REQ-7\")\n@pytest.mark.criterion(\"REQ-7\", 2)\ndef test_resolve_attack_miss(rules):\n    ships = [Ship(length=3, row=2, col=2, orientation=Orientation.HORIZONTAL)]\n    assert rules.resolve_attack(ships, Coordinate(0, 0)) == AttackResult.MISS\n\n\n@pytest.mark.requirement(\"REQ-9\")\n@pytest.mark.criterion(\"REQ-9\", 1)\ndef test_next_player_id_returns_other_player(rules):\n    players = [Player(id=1, name=\"Alice\", turn_order=0), Player(id=2, name=\"Bob\", turn_order=1)]\n    assert rules.next_player_id(players, 1) == 2\n    assert rules.next_player_id(players, 2) == 1\n\n\n@pytest.mark.requirement(\"REQ-10\")\n@pytest.mark.criterion(\"REQ-10\", 1)\ndef test_mark_sunk_ships_flags_fully_hit_ship(rules):\n    ships = [Ship(id=1, length=2, row=0, col=0, orientation=Orientation.HORIZONTAL)]\n    attacks = [\n        Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=0, result=AttackResult.HIT),\n        Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=1, result=AttackResult.HIT),\n    ]\n    sunk = rules.mark_sunk_ships(ships, attacks)\n    assert [ship.id for ship in sunk] == [1]\n\n\n@pytest.mark.requirement(\"REQ-11\")\n@pytest.mark.criterion(\"REQ-11\", 1)\ndef test_is_fleet_destroyed(rules):\n    ships = [Ship(id=1, length=2, row=0, col=0, orientation=Orientation.HORIZONTAL)]\n    partial = [Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=0, result=AttackResult.HIT)]\n    complete = partial + [\n        Attack(game_id=\"G\", attacker_id=2, target_player_id=1, row=0, col=1, result=AttackResult.HIT)\n    ]\n    assert rules.is_fleet_destroyed(ships, partial) is False\n    assert rules.is_fleet_destroyed(ships, complete) is True\n"
+  },
+  "restored": false
+}

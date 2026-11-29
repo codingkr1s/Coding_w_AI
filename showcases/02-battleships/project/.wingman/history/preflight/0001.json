@@ -1,0 +1,121 @@
+{
+  "checked_at": 1795779922.447185,
+  "image": "wingman-sandbox:1",
+  "environment": "base",
+  "python": "3.12.16",
+  "declared": [
+    "fastapi",
+    "uvicorn"
+  ],
+  "third_party": {
+    "_api": [
+      "tests/integration/test_req01_create_game.py",
+      "tests/integration/test_req02_placement.py",
+      "tests/integration/test_req03_auto_place.py",
+      "tests/integration/test_req04_invalid_placement.py",
+      "tests/integration/test_req05_confirm_fleet.py",
+      "tests/integration/test_req06_handover.py",
+      "tests/integration/test_req07_attack.py",
+      "tests/integration/test_req08_invalid_attack.py",
+      "tests/integration/test_req09_turn_pass.py",
+      "tests/integration/test_req10_sunk_ships.py",
+      "tests/integration/test_req11_end_game.py",
+      "tests/integration/test_req12_new_game.py",
+      "tests/integration/test_req13_hidden_ships.py",
+      "tests/integration/test_req14_own_board.py",
+      "tests/integration/test_req15_persistence.py",
+      "tests/integration/test_req16_resume.py",
+      "tests/integration/test_req17_isolation.py",
+      "tests/integration/test_req18_history.py",
+      "tests/integration/test_req19_performance.py",
+      "tests/integration/test_req20_tokens.py",
+      "tests/integration/test_req23_deployment.py",
+      "tests/integration/test_req25_errors.py",
+      "tests/integration/test_req26_placement_handover.py",
+      "tests/integration/test_req27_first_attacker.py",
+      "tests/integration/test_req28_token_storage.py",
+      "tests/integration/test_req29_no_handover_after_win.py"
+    ],
+    "fastapi": [
+      "battleships_hot_seat/controllers.py",
+      "battleships_hot_seat/main.py",
+      "tests/integration/_api.py"
+    ],
+    "pytest": [
+      "tests/integration/test_req01_create_game.py",
+      "tests/integration/test_req02_placement.py",
+      "tests/integration/test_req03_auto_place.py",
+      "tests/integration/test_req04_invalid_placement.py",
+      "tests/integration/test_req05_confirm_fleet.py",
+      "tests/integration/test_req06_handover.py",
+      "tests/integration/test_req07_attack.py",
+      "tests/integration/test_req08_invalid_attack.py",
+      "tests/integration/test_req09_turn_pass.py",
+      "tests/integration/test_req10_sunk_ships.py",
+      "tests/integration/test_req11_end_game.py",
+      "tests/integration/test_req12_new_game.py",
+      "tests/integration/test_req13_hidden_ships.py",
+      "tests/integration/test_req14_own_board.py",
+      "tests/integration/test_req15_persistence.py",
+      "tests/integration/test_req16_resume.py",
+      "tests/integration/test_req17_isolation.py",
+      "tests/integration/test_req18_history.py",
+      "tests/integration/test_req19_performance.py",
+      "tests/integration/test_req20_tokens.py",
+      "tests/integration/test_req22_rules_module.py",
+      "tests/integration/test_req23_deployment.py",
+      "tests/integration/test_req24_unique_attacks.py",
+      "tests/integration/test_req25_errors.py",
+      "tests/integration/test_req26_placement_handover.py",
+      "tests/integration/test_req27_first_attacker.py",
+      "tests/integration/test_req28_token_storage.py",
+      "tests/integration/test_req29_no_handover_after_win.py",
+      "tests/unit/test_rules.py"
+    ],
+    "uvicorn": [
+      "battleships_hot_seat/main.py"
+    ]
+  },
+  "issues": [
+    {
+      "kind": "unresolved",
+      "severity": "blocking",
+      "module": "_api",
+      "distribution": "",
+      "files": [
+        "tests/integration/test_req01_create_game.py",
+        "tests/integration/test_req02_placement.py",
+        "tests/integration/test_req03_auto_place.py",
+        "tests/integration/test_req04_invalid_placement.py",
+        "tests/integration/test_req05_confirm_fleet.py",
+        "tests/integration/test_req06_handover.py",
+        "tests/integration/test_req07_attack.py",
+        "tests/integration/test_req08_invalid_attack.py",
+        "tests/integration/test_req09_turn_pass.py",
+        "tests/integration/test_req10_sunk_ships.py",
+        "tests/integration/test_req11_end_game.py",
+        "tests/integration/test_req12_new_game.py",
+        "tests/integration/test_req13_hidden_ships.py",
+        "tests/integration/test_req14_own_board.py",
+        "tests/integration/test_req15_persistence.py",
+        "tests/integration/test_req16_resume.py",
+        "tests/integration/test_req17_isolation.py",
+        "tests/integration/test_req18_history.py",
+        "tests/integration/test_req19_performance.py",
+        "tests/integration/test_req20_tokens.py",
+        "tests/integration/test_req23_deployment.py",
+        "tests/integration/test_req25_errors.py",
+        "tests/integration/test_req26_placement_handover.py",
+        "tests/integration/test_req27_first_attacker.py",
+        "tests/integration/test_req28_token_storage.py",
+        "tests/integration/test_req29_no_handover_after_win.py"
+      ],
+      "detail": "The code imports '_api', no declared dependency provides it, and Wingman cannot tell which package does. Declare the right package yourself; Wingman does not guess."
+    }
+  ],
+  "installable": [
+    "fastapi",
+    "uvicorn"
+  ],
+  "ok": false
+}

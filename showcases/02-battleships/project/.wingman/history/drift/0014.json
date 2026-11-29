@@ -1,0 +1,79 @@
+{
+  "items": [
+    {
+      "id": "D-1",
+      "kind": "extra_method",
+      "element": "Player.token",
+      "path": "battleships_hot_seat/models.py",
+      "severity": "info",
+      "detail": "Player.token() exists in the code but not in the design.",
+      "design": "",
+      "code": "token() -> str"
+    },
+    {
+      "id": "D-2",
+      "kind": "extra_class",
+      "element": "class:GameServiceError",
+      "path": "battleships_hot_seat/services.py",
+      "severity": "info",
+      "detail": "Class GameServiceError exists in the code but not in the design.",
+      "design": "",
+      "code": "__init__"
+    },
+    {
+      "id": "D-3",
+      "kind": "extra_class",
+      "element": "class:ValidationError",
+      "path": "battleships_hot_seat/services.py",
+      "severity": "info",
+      "detail": "Class ValidationError exists in the code but not in the design.",
+      "design": "",
+      "code": ""
+    },
+    {
+      "id": "D-4",
+      "kind": "extra_class",
+      "element": "class:PlacementError",
+      "path": "battleships_hot_seat/services.py",
+      "severity": "info",
+      "detail": "Class PlacementError exists in the code but not in the design.",
+      "design": "",
+      "code": ""
+    },
+    {
+      "id": "D-5",
+      "kind": "extra_class",
+      "element": "class:GameError",
+      "path": "battleships_hot_seat/services.py",
+      "severity": "info",
+      "detail": "Class GameError exists in the code but not in the design.",
+      "design": "",
+      "code": ""
+    },
+    {
+      "id": "D-6",
+      "kind": "extra_class",
+      "element": "class:NotFound",
+      "path": "battleships_hot_seat/services.py",
+      "severity": "info",
+      "detail": "Class NotFound exists in the code but not in the design.",
+      "design": "",
+      "code": ""
+    },
+    {
+      "id": "D-7",
+      "kind": "extra_class",
+      "element": "class:Forbidden",
+      "path": "battleships_hot_seat/services.py",
+      "severity": "info",
+      "detail": "Class Forbidden exists in the code but not in the design.",
+      "design": "",
+      "code": ""
+    }
+  ],
+  "edited_files": [],
+  "scanned_at": 1795782056.7733684,
+  "design_version": 5,
+  "code_version": 8,
+  "note": "Structural comparison only (classes, methods, parameters, bases). Behaviour inside method bodies is not compared; passing tests are the evidence for behaviour."
+}

@@ -1,0 +1,67 @@
+{
+  "id": "cf1f50f0",
+  "kind": "test_fix",
+  "summary": "Adjust test_game_survives_backend_restart so it does not read Alice's own board while Bob's handover is pending. It captures Alice's ships before the attack, then after the restart confirms Bob's handover (the pending player) and only then reads Alice's board, comparing it to the pre-attack snapshot. This keeps the REQ-15 persistence assertion (same boards after restart) while respecting the design's handover gate.",
+  "explanation": "Two independent failure clusters appear in the evidence. (1) tests/integration/test_req15_persistence.py::test_game_survives_backend_restart and tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation both fail with the 403 body {\"message\":\"Confirm the handover before viewing your board\"} from tests/integration/_api.py::ships -> board. After Alice attacks, services.attack sets pending_handover_player_id to Bob, and GameService.get_own_board (per the design contract) rejects any board read while a handover is pending, including Alice's. The REQ-15 criterion only requires that after restart the same boards/attacks/current player/status are returned; it does not say a board must be readable while the handover screen is pending. The test assumes Alice can read her own board immediately after her attack, which the design forbids. (2) The sunk-ship cluster (tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship, tests/unit/test_rules.py::test_is_fleet_destroyed, tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit, tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells) fails with assert False / assert False is True, pointing at the sunk/fleet-destroyed computation rather than the handover path. The shown mark_sunk_ships body looks plausible, so the defect is more likely in is_fleet_destroyed or in how the unit tests construct ships/attacks; the evidence does not include those sources, so I will not guess at a source edit for that cluster. I propose a minimal test fix only for the handover cluster, the cause I am surest about, and leave the sunk-ship cluster for separate repair.",
+  "classification": "multiple_causes",
+  "files": {
+    "tests/integration/test_req15_persistence.py": "import pytest\n\nfrom _api import attack, make_client, setup_battle, ship_cells, ships, state\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_game_survives_backend_restart(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    before = state(client, game_id).json()\n\n    restarted = make_client(tmp_path, monkeypatch)\n    after = state(restarted, game_id).json()\n    assert after[\"status\"] == before[\"status\"]\n    assert after[\"current_player\"] == before[\"current_player\"]\n    assert after[\"attacks\"] == before[\"attacks\"]\n    # The attack passed the turn to Bob, so a handover is pending for Bob.\n    # Confirm it before reading Alice's own board, as the design requires.\n    assert confirm_handover(restarted, game_id, token2).status_code == 200\n    assert ships(restarted, game_id, token1) == alice_ships\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 2)\ndef test_refresh_returns_same_state(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    first = state(client, game_id).json()\n    second = state(client, game_id).json()\n    assert first == second\n"
+  },
+  "diffs": {
+    "tests/integration/test_req15_persistence.py": "--- a/tests/integration/test_req15_persistence.py\n+++ b/tests/integration/test_req15_persistence.py\n@@ -20,4 +20,7 @@\n     assert after[\"current_player\"] == before[\"current_player\"]\n     assert after[\"attacks\"] == before[\"attacks\"]\n+    # The attack passed the turn to Bob, so a handover is pending for Bob.\n+    # Confirm it before reading Alice's own board, as the design requires.\n+    assert confirm_handover(restarted, game_id, token2).status_code == 200\n     assert ships(restarted, game_id, token1) == alice_ships\n \n"
+  },
+  "deviations": [],
+  "created_at": 1795780835.8097103,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+  ],
+  "code_version": 5,
+  "base_hashes": {
+    "tests/integration/test_req15_persistence.py": "9b4cb551a5bfa791eb1af6f56aff53c31e26aaa70a5cc5199a33e0a90fcb97fa"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart",
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation"
+      ],
+      "expected": "After Alice attacks, the test reads Alice's own board (ships(restarted, game_id, token1)) and expects HTTP 200 with her ship positions.",
+      "actual": "The application returned HTTP 403 with body {\"message\":\"Confirm the handover before viewing your board\"} because services.attack set pending_handover_player_id to Bob, and GameService.get_own_board rejects board reads while a handover is pending.",
+      "requirement_says": "REQ-15 criterion 1 says that after a backend restart, requesting the game returns the same boards, attacks, current player and status. It does not say a player's own board must be readable while the handover screen is pending; the design contract explicitly says get_own_board rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set.",
+      "reasoning": "The test asserts a board read that the design contract forbids at that moment. The requirement only demands persistence of the same state, which the public state check (status, current_player, attacks) already covers. Reading Alice's board is valid only after the pending handover is confirmed, so the test should confirm Bob's handover before reading Alice's board. This is a test defect, not a code defect.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "Ships whose every cell has been hit are flagged sunk, and a fleet is reported destroyed when all ship cells are hit.",
+      "actual": "The tests fail with assert False / assert False is True, indicating the sunk/fleet-destroyed computation returned False where True was expected.",
+      "requirement_says": "REQ-10 and REQ-11 require sunk ships to be recomputed after every attack and the game to end when the fleet is destroyed.",
+      "reasoning": "The evidence does not include the source of is_fleet_destroyed or the unit-test fixtures, and the shown mark_sunk_ships body appears consistent with the requirement. Without the failing assertion details or the relevant source, I cannot decide whether the defect is in the rules implementation or in the test setup, so no change is proposed for this cluster.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "",
+  "open_groups": [],
+  "session_id": "0ff775c7",
+  "strategy": "narrower",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "validating",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

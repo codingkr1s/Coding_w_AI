@@ -1,0 +1,49 @@
+{
+  "id": "962e9bcf",
+  "kind": "test_fix",
+  "summary": "No change proposed: the implementation of GameRules.mark_sunk_ships / is_fleet_destroyed, Ship.occupied_cells, the body of tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship, and the _api helpers (sunk_cells, ship_cells, _alternate) are needed to decide whether the code or the test is wrong and to quote an exact edit.",
+  "explanation": "Four tests fail, all around sunk-ship detection: tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship gets `[]` instead of `[1]`, test_is_fleet_destroyed gets False, and the two integration tests (tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit and tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells) see an empty sunk-cell set in the public state. The requirement (REQ-10) clearly requires a fully hit ship to be reported sunk, so the symptom points at GameRules.mark_sunk_ships / is_fleet_destroyed. However, the source of those methods, of Ship.occupied_cells, of the unit test body, and of the _api helpers is not in the evidence, so I cannot determine whether the implementation or the test's object construction is at fault, nor quote an exact excerpt for a targeted edit. The earlier code_defect-with-no-fix candidate was already rejected, so I am not repeating it.",
+  "classification": "insufficient_evidence",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795782179.5105386,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+  ],
+  "code_version": 8,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "A length-3 ship whose three cells have all been hit is returned by mark_sunk_ships (id 1), is_fleet_destroyed is True, and the public game state lists those cells as sunk.",
+      "actual": "mark_sunk_ships returned an empty list: `assert [] == [1]` in tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship. Correspondingly the public state exposed no sunk cells: `set() = sunk_cells({'game_id': ..., 'status': 'battle', ...})` in tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit, and the same empty result in tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells. is_fleet_destroyed also returned False.",
+      "requirement_says": "REQ-10: the system shall mark a ship as sunk when all of its cells have been hit and report it in the game state, while the attack result stays HIT; criterion 1 requires the length-3 ship to be listed as sunk in the public game state after the third cell is hit.",
+      "reasoning": "All four failures are consistent with one symptom: fully-hit ships are not detected as sunk. But the evidence does not include the body of GameRules.mark_sunk_ships, GameRules.is_fleet_destroyed, Ship.occupied_cells, the body of tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship, or the _api helpers (sunk_cells, ship_cells, _alternate). Without them I cannot tell whether the implementation mis-compares Coordinate objects against (row, col) tuples or filters attacks by a field the test does not set, or whether the unit test builds Attack/Ship objects in a way the contract does not require. The requirement itself is unambiguous (a fully hit ship must be reported sunk), so this is not an ambiguity; it is undecidable from the given evidence which side is wrong and no exact excerpt can be quoted for an edit.",
+      "confidence": "medium"
+    }
+  ],
+  "confidence": "medium",
+  "note": "A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "open_groups": [],
+  "session_id": "b70e8583",
+  "strategy": "narrower",
+  "rejected_reason": "No applicable change: A diagnosis of 'insufficient evidence' does not change files: the code and the tests are not where the problem is (or the evidence does not decide).",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

@@ -1,0 +1,53 @@
+{
+ "verified": "tic-tac-toe",
+ "files": 76,
+ "exported_at": "2026-11-29T10:55:44",
+ "wingman_commit": "8c917ed",
+ "wingman_sees": {
+  "id": "tic-tac-toe",
+  "name": "Tic Tac Toe",
+  "listed_by_wingman": true,
+  "phases": {
+   "requirements": "approved",
+   "design": "approved",
+   "refinement": "approved",
+   "code": "approved",
+   "tests": "approved",
+   "deploy": "approved",
+   "maintenance": "active"
+  },
+  "requirements": 18,
+  "uml_classes": 3,
+  "diagrams": 14,
+  "code_files": 12,
+  "test_files": 7,
+  "files_in_manifest_missing_on_disk": [],
+  "maintenance_changes": {
+   "CH-1": "rejected"
+  },
+  "history_versions": {
+   "clarifications": 4,
+   "code": 3,
+   "deploy": 3,
+   "design": 3,
+   "drift": 4,
+   "preflight": 3,
+   "requirements": 1,
+   "review": 3,
+   "testrun": 1
+  },
+  "chat_messages": 32
+ },
+ "import_test": {
+  "date": "2026-11-29",
+  "wingman_commit": "8c917ed",
+  "steps": [
+   "showcase.py import into an empty workspace",
+   "Wingman (mock LLM mode) lists the project",
+   "GET requirements, design (7 UML views), code, tests, deploy, changes, history, trace, chat: all HTTP 200",
+   "POST tests/run: 58 passed, 0 failed (Docker sandbox)",
+   "Run & Preview: the app starts and serves the board (9 squares)"
+  ],
+  "llm_calls_during_test": 0
+ }
+}

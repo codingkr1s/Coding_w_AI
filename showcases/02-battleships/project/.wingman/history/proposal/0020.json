@@ -1,0 +1,52 @@
+{
+  "id": "2f3c0661",
+  "kind": "test_fix",
+  "summary": "Add a handover confirmation for the pending player after the restart, before fetching Alice's own board, so the test respects the handover gate while still verifying that Alice's ships persisted.",
+  "explanation": "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart fails because after Alice attacks, the service correctly sets pending_handover_player_id to Bob. The test then restarts the backend and immediately calls the own-board endpoint with Alice's token. The design contract for GameService.get_own_board says it rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set. The application does exactly that. REQ-15 requires the game state to persist across restart; it does not require bypassing the handover gate. The test should confirm the pending handover for Bob before fetching Alice's own board.",
+  "classification": "test_defect",
+  "files": {
+    "tests/integration/test_req15_persistence.py": "import pytest\n\nfrom _api import attack, make_client, setup_battle, ship_cells, ships, state\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 1)\ndef test_game_survives_backend_restart(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    alice_ships = ships(client, game_id, token1)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    before = state(client, game_id).json()\n\n    restarted = make_client(tmp_path, monkeypatch)\n    after = state(restarted, game_id).json()\n    assert after[\"status\"] == before[\"status\"]\n    assert after[\"current_player\"] == before[\"current_player\"]\n    assert after[\"attacks\"] == before[\"attacks\"]\n    assert restarted.post(\n        f\"/api/games/{game_id}/handover\", params={\"token\": token2}\n    ).status_code == 200\n    assert ships(restarted, game_id, token1) == alice_ships\n\n\n@pytest.mark.requirement(\"REQ-15\")\n@pytest.mark.criterion(\"REQ-15\", 2)\ndef test_refresh_returns_same_state(tmp_path, monkeypatch):\n    client = make_client(tmp_path, monkeypatch)\n    game_id, token1, token2 = setup_battle(client)\n    bob_ships = ships(client, game_id, token2)\n    cell = ship_cells(bob_ships[0])[0]\n    assert attack(client, game_id, token1, *cell).status_code == 200\n    first = state(client, game_id).json()\n    second = state(client, game_id).json()\n    assert first == second\n"
+  },
+  "diffs": {
+    "tests/integration/test_req15_persistence.py": "--- a/tests/integration/test_req15_persistence.py\n+++ b/tests/integration/test_req15_persistence.py\n@@ -20,4 +20,7 @@\n     assert after[\"current_player\"] == before[\"current_player\"]\n     assert after[\"attacks\"] == before[\"attacks\"]\n+    assert restarted.post(\n+        f\"/api/games/{game_id}/handover\", params={\"token\": token2}\n+    ).status_code == 200\n     assert ships(restarted, game_id, token1) == alice_ships\n \n"
+  },
+  "deviations": [],
+  "created_at": 1795780791.2537448,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+  ],
+  "code_version": 5,
+  "base_hashes": {
+    "tests/integration/test_req15_persistence.py": "9b4cb551a5bfa791eb1af6f56aff53c31e26aaa70a5cc5199a33e0a90fcb97fa"
+  },
+  "scope": "tests",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "After restarting the backend, the test expects GET /api/games/{game_id}/board with Alice's token to return 200 and Alice's ships, even though Bob is the pending handover player.",
+      "actual": "The application returned 403 with {\"message\":\"Confirm the handover before viewing your board\"}, so tests/integration/_api.py::ships failed its status_code == 200 assertion.",
+      "requirement_says": "REQ-15 says the complete game state must persist so a game survives a backend restart, and the acceptance criterion says requesting the game returns the same boards, attacks, current player and status. The design contract for GameService.get_own_board explicitly says it rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set.",
+      "reasoning": "The test assumes the own-board endpoint is readable immediately after restart while a handover is pending for the other player. The design contract says the opposite: the own-board endpoint is gated until the pending player confirms the handover. The test therefore contradicts the design, not the requirement. It should confirm the pending handover for Bob after the restart, then fetch Alice's own board to verify persistence.",
+      "confidence": "high"
+    }
+  ],
+  "confidence": "high",
+  "note": "",
+  "open_groups": [],
+  "session_id": "0ff775c7",
+  "strategy": "first",
+  "rejected_reason": "",
+  "validation": null,
+  "status": "validating",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}

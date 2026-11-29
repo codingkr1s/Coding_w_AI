@@ -1,0 +1,4 @@
+# Wingman project snapshots are byte-exact: snapshot.json records the SHA-256 of every file, so Git must not
+# convert line endings (core.autocrlf) when committing or checking them out.
+showcases/*/project/** -text
+showcases/*/snapshot.json -text

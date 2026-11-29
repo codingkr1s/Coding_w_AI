@@ -1,0 +1,72 @@
+{
+  "id": "e20f2480",
+  "kind": "test_fix",
+  "summary": "No targeted edit is proposed because the implementation source for GameRules.mark_sunk_ships/is_fleet_destroyed is not included, so the exact excerpt to replace cannot be quoted. The evidence identifies a code defect in the sunk-ship computation; the handover failures likely need test-side confirmation of the pending handover before calling the board endpoint, but the test sources are not included; the history failure needs the 400 response body to decide.",
+  "explanation": "The failures do not share one cause. The sunk-ship failures are a code defect in the sunk-ship computation: tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship expects the fully hit ship id [1] but gets [], tests/unit/test_rules.py::test_is_fleet_destroyed expects True for a fully hit fleet but gets False, and tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit expects the hit cells to be a subset of sunk_cells(public) but sunk_cells(public) is set(). REQ-10 requires a ship to be marked sunk when all its cells are hit and reported in the public game state. The handover-related failures in tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation and tests/integration/test_req15_persistence.py::test_game_survives_backend_restart show the application returning 403 'Confirm the handover before viewing your board'; the design says get_own_board must reject while pending_handover_player_id is set, so those tests likely call the board endpoint before confirming the pending handover. The history failure tests/integration/test_req18_history.py::test_new_attack_appended_to_history only shows 400 == 200 without the response body, so its cause is not decidable from the evidence.",
+  "classification": "multiple_causes",
+  "files": {},
+  "diffs": {},
+  "deviations": [],
+  "created_at": 1795780454.7926784,
+  "applied": false,
+  "group_keys": [
+    "assertion:tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit"
+  ],
+  "code_version": 5,
+  "base_hashes": {},
+  "scope": "",
+  "dropped": [],
+  "causes": [
+    {
+      "classification": "code_defect",
+      "tests": [
+        "tests/unit/test_rules.py::test_mark_sunk_ships_flags_fully_hit_ship",
+        "tests/unit/test_rules.py::test_is_fleet_destroyed",
+        "tests/integration/test_req10_sunk_ships.py::test_ship_is_reported_sunk_when_all_cells_hit",
+        "tests/integration/test_req13_hidden_ships.py::test_public_state_includes_sunk_ship_cells"
+      ],
+      "expected": "A ship whose every cell has been hit is returned/flagged as sunk, and the public game state lists its cells as sunk.",
+      "actual": "test_mark_sunk_ships_flags_fully_hit_ship gets [] instead of [1]; test_is_fleet_destroyed gets False instead of True; test_ship_is_reported_sunk_when_all_cells_hit gets sunk_cells(public) == set() while expecting {(3, 1), (3, 2), (3, 3)} to be a subset.",
+      "requirement_says": "REQ-10: the system shall mark a ship as sunk when all of its cells have been hit and shall report it in the game state, while the attack result stays HIT.",
+      "reasoning": "The unit tests directly exercise GameRules.mark_sunk_ships and GameRules.is_fleet_destroyed with fully hit ships and fail, and the integration test shows the public state has no sunk cells after all cells of a length-3 ship are hit. The tests match the acceptance criterion, so the implementation of the sunk-ship computation is wrong.",
+      "confidence": "high"
+    },
+    {
+      "classification": "test_defect",
+      "tests": [
+        "tests/integration/test_req05_confirm_fleet.py::test_move_rejected_after_confirmation",
+        "tests/integration/test_req15_persistence.py::test_game_survives_backend_restart"
+      ],
+      "expected": "The tests expect to proceed with their scenario, but the exact expected value is not shown in the failure evidence.",
+      "actual": "The application returned 403 with message 'Confirm the handover before viewing your board'.",
+      "requirement_says": "The design contract for GameService.get_own_board says it rejects with 403 'Confirm the handover before viewing your board' while pending_handover_player_id is set.",
+      "reasoning": "The observed 403 is exactly the designed behaviour when a handover is pending. These tests likely call the board endpoint before confirming the pending handover, which contradicts the design. However, the test source is not included, so the exact test edit cannot be quoted.",
+      "confidence": "medium"
+    },
+    {
+      "classification": "insufficient_evidence",
+      "tests": [
+        "tests/integration/test_req18_history.py::test_new_attack_appended_to_history"
+      ],
+      "expected": "The test expected HTTP 200 for the new attack.",
+      "actual": "The application returned HTTP 400, but the response body/message is not included in the evidence.",
+      "requirement_says": "REQ-18 concerns attack history; the design says attack rejects with specific 400/403 messages for invalid status, turn, bounds or duplicate cells.",
+      "reasoning": "A 400 could be caused by several different validation failures, and the evidence does not include the error message or the test source. Without that, the cause cannot be classified as a code defect or a test defect.",
+      "confidence": "low"
+    }
+  ],
+  "confidence": "medium",
+  "note": "The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "open_groups": [],
+  "session_id": "0ff775c7",
+  "strategy": "first",
+  "rejected_reason": "No applicable change: The Tester found several independent causes but was not sure enough to change files for any of them together. Diagnose one failure group at a time.",
+  "validation": null,
+  "status": "rejected",
+  "override_reason": "",
+  "applied_at": 0.0,
+  "applied_code_version": 0,
+  "applied_hashes": {},
+  "before": {},
+  "restored": false
+}
