@@ -1,0 +1,91 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #1E293B
+skinparam ArrowColor #64748B
+skinparam ArrowFontColor #475569
+skinparam ActorBorderColor #4F46E5
+skinparam ActorBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #6366F1
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam RectangleBorderColor #94A3B8
+skinparam ClassBorderColor #6366F1
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassHeaderBackgroundColor #EEF2FF
+skinparam StereotypeFontColor #6366F1
+skinparam ParticipantBorderColor #6366F1
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam EntityBorderColor #6366F1
+skinparam EntityBackgroundColor #EEF2FF
+skinparam ControlBorderColor #6366F1
+skinparam ControlBackgroundColor #EEF2FF
+skinparam BoundaryBorderColor #6366F1
+skinparam BoundaryBackgroundColor #EEF2FF
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam ComponentBorderColor #6366F1
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam DatabaseBorderColor #6366F1
+skinparam DatabaseBackgroundColor #EEF2FF
+skinparam NodeBorderColor #94A3B8
+skinparam NodeBackgroundColor #F8FAFC
+skinparam CloudBorderColor #94A3B8
+skinparam NoteBorderColor #EAB308
+skinparam NoteBackgroundColor #FEFCE8
+skinparam classAttributeIconSize 0
+hide empty members
+class "Board" as C_Board <<entity>> [[#wm:class:Board]] {
+  - cells: list[str | None]
+  + cell_at(row: int, col: int): str | None
+  + is_within_bounds(row: int, col: int): bool
+  + is_empty(row: int, col: int): bool
+  + place_mark(row: int, col: int, mark: str): bool
+  + winning_mark(): str | None
+  + is_full(): bool
+  + reset(): None
+}
+class "Game" as C_Game <<entity>> [[#wm:class:Game]] {
+  - board: Board
+  - current_player: str
+  - status: GameStatus
+  - winner: str | None
+  - move_count: int
+  + play_move(row: int | None, col: int | None): MoveResult
+  + is_over(): bool
+  + restart(): None
+  + status_text(): str
+  + get_move_count(): int
+}
+enum "GameStatus" as C_GameStatus [[#wm:class:GameStatus]] {
+  IN_PROGRESS
+  X_WINS
+  O_WINS
+  DRAW
+}
+class "MoveResult" as C_MoveResult <<value>> [[#wm:class:MoveResult]] {
+  + accepted: bool
+  + error_message: str | None
+}
+class "GameSessionRepository" as C_GameSessionRepository <<repository>> [[#wm:class:GameSessionRepository]] {
+  + load_game(session_data: dict | None): Game
+  + dump_game(game: Game): dict
+}
+class "PageRenderer" as C_PageRenderer <<service>> [[#wm:class:PageRenderer]] {
+  + render_page(game: Game, error_message: str | None): str
+}
+class "GameController" as C_GameController <<controller>> [[#wm:class:GameController]] {
+  + index(): str
+  + submit_move(row: str | None, col: str | None): str
+  + parse_coordinate(value: str | None): int | None
+  + restart(): str
+}
+C_Game "1" *-- "1" C_Board : owns
+C_Game "1" --> "1" C_GameStatus : has status
+C_Game "1" ..> "0..1" C_MoveResult : produces
+C_GameController "1" ..> "1" C_Game : delegates to
+C_GameController "1" ..> "1" C_GameSessionRepository : loads and saves through
+C_GameController "1" ..> "1" C_PageRenderer : renders pages with
+C_GameSessionRepository "1" ..> "0..1" C_Game : serializes
+C_PageRenderer "1" ..> "1" C_Game : reads state from
+@enduml

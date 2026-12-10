@@ -1,0 +1,18 @@
+Approve CH-5?
+
+Wingman writes the new requirement and design versions (diagrams are regenerated) and marks them approved. If code exists, the Developer then proposes a diff for only the affected modules, which you review separately.
+
+WHAT CHANGES
+Design: 1 added, 6 changed
+Code in scope: tic_tac_toe/controllers.py, tic_tac_toe/main.py, tic_tac_toe/models.py, tic_tac_toe/services.py
+VERIFIED
+Impact computed from the stored trace graph
+Design checked by the rule-based reviewer
+NOT VERIFIED
+Behaviour: tests run only after the code is updated
+The Architect also touched elements the request does not name: SEQ-1, SEQ-2, component:Web Backend, component:Game Core. Check them in the design diff before approving.
+
+Restore returns requirements, design and the touched files to the snapshot taken before applying; every version stays in the history.
+
+Cancel
+Approve design changes

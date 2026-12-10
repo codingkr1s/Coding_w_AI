@@ -1,0 +1,119 @@
+{
+ "meta": {
+  "id": "c2-design-demo",
+  "name": "C2 Design Demo",
+  "description": "Build a clean, simple browser-based Tic-Tac-Toe game for two players on the same device.\n\nThe application must provide a 3\u00d73 board with alternating X and O turns, prevent invalid moves, detect horizontal, vertical, and diagonal wins, detect draws, and provide a restart function.\n\nShow the current player or game result clearly.\n\nKeep the software architecture intentionally simple and easy to understand, test, deploy, and maintain.\n\nUse a Python backend and a clean browser interface.\n\nDo not add accounts, databases, AI opponents, network multiplayer, statistics, or unnecessary components.\n\nDo not add a move counter initially. This will be introduced later through Wingman's maintenance workflow.",
+  "created_at": 1795946906.0496652,
+  "phases": {
+   "requirements": {
+    "status": "approved",
+    "updated_at": 1795949132.3755505,
+    "note": "Version 5 approved with CH-3"
+   },
+   "design": {
+    "status": "approved",
+    "updated_at": 1795949133.8335645,
+    "note": "Version 8 approved with CH-3"
+   },
+   "refinement": {
+    "status": "approved",
+    "updated_at": 1795949133.8461766,
+    "note": "Design approved"
+   },
+   "code": {
+    "status": "approved",
+    "updated_at": 1795949988.5982776,
+    "note": "Updated by CH-4"
+   },
+   "tests": {
+    "status": "approved",
+    "updated_at": 1795950063.0753143,
+    "note": "86 tests passed"
+   },
+   "deploy": {
+    "status": "approved",
+    "updated_at": 1795950091.0161173,
+    "note": "Configuration approved; deployment verified for the current code"
+   },
+   "maintenance": {
+    "status": "approved",
+    "updated_at": 1795949995.7149582,
+    "note": "Code and design are in sync (structure)"
+   }
+  },
+  "cost": {
+   "usd": 0.29488000000000003,
+   "input_tokens": 519063,
+   "output_tokens": 413558,
+   "calls": 78,
+   "cached": 8,
+   "uncertain": false
+  },
+  "versions": {
+   "clarifications": 4,
+   "requirements": 5,
+   "design": 8,
+   "review": 8,
+   "code": 10,
+   "drift": 18,
+   "preflight": 14,
+   "testrun": 13,
+   "proposal": 23,
+   "deploy": 5,
+   "mutation": 2
+  },
+  "approved_versions": {
+   "requirements": 5,
+   "design": 8,
+   "code": 10,
+   "tests": 13,
+   "deploy": 5
+  },
+  "basis": {
+   "design": 5,
+   "code": 8,
+   "tests": 2
+  },
+  "job": null,
+  "last_failure": null,
+  "repair_attempts": 0,
+  "budget": {},
+  "fallback_policy": "disabled",
+  "fallback_consent": null
+ },
+ "busy": false,
+ "pending_questions": false,
+ "alignment": {
+  "code_state": "current",
+  "design_version": 8,
+  "approved_design_version": 8,
+  "design_in_review": false,
+  "code_version": 10,
+  "code_design_version": 8,
+  "pending_change": null,
+  "drift": {
+   "current": true,
+   "structural": 0,
+   "edited_files": 0,
+   "scanned_design_version": 8,
+   "scanned_code_version": 10
+  },
+  "smoke": {
+   "status": "passed",
+   "kind": "asgi",
+   "command": "python -c 'import importlib; m = importlib.import_module(\"tic_tac_toe.main\"); getattr(m, \"app\")'",
+   "category": "",
+   "detail": "Started and exited normally.",
+   "runner": "docker",
+   "code_version": 9,
+   "checked_at": 1795949250.979564
+  },
+  "deployment": {
+   "stage": "verified",
+   "label": "Deployment verified",
+   "verified": true,
+   "approved": true,
+   "current": true
+  }
+ }
+}

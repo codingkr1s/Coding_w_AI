@@ -166,7 +166,7 @@ README (the BlockWorld 10/10 and the Battleships 13 steps were also found in the
 | Mutation testing (earlier code) | 6 of 10 killed (code v7 of v10) | 3 of 10 killed (code v18 of v21) | 1 of 20 killed, 3 timeouts (code v25 of v43) |
 | Independent checks | 12/12 gameplay browser checks (frozen suite); 16/16 with a copy that also accepts the label "Move count: N" | 32/32 API checks, 13/13 real-browser checks after two integration defects were repaired | 9/9 and 4/4 WebSocket checks, 10/10 headless-Chrome checks |
 | Deployment | Docker, built and health-checked | Docker, built and health-checked | Docker, built and health-checked |
-| Maintenance | Visible move counter | Persistent player statistics | Day/night cycle and one sun |
+| Maintenance | Visible move counter; design change [CH-5](showcases/01-tictactoe/evidence/design-change/README.md) | Persistent player statistics | Day/night cycle and one sun |
 | Change history | 4 requests, 2 completed | 13 requests, 0 completed (see below) | 36 requests, 4 completed |
 | Model calls / cost | 78 / 0.29 USD | 155 / 0.87 USD | 223 / 1.31 USD |
 

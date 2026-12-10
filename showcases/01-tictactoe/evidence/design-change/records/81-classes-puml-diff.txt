@@ -1,0 +1,6 @@
+54a55
+>   + cell_at(row: int, col: int): str | None
+90c91
+< C_PageRenderer "1" ..> "1" C_Game : reads state from
+---
+> C_PageRenderer "1" ..> "1" C_Game : reads state from (cell_at, status_text, get_move_count)

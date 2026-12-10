@@ -11,6 +11,7 @@ Dates are 2026.
 | Architecture, design decisions | [architecture.md](architecture.md) (the first agent table lists the original four agents; the P4-P7 section covers Developer, Tester and DevOps; see also the agent page below) |
 | Agents, tool permissions, recorded tool use | [evidence/agent-architecture.md](evidence/agent-architecture.md) |
 | Maintenance and consistency (C2) | [evidence/maintenance-evaluation.md](evidence/maintenance-evaluation.md) |
+| Design-driven change, completed end to end (C2) | [Tic-Tac-Toe CH-5](../showcases/01-tictactoe/evidence/design-change/README.md) |
 | Test quality, injected defect, suite status (C7) | [evidence/test-quality.md](evidence/test-quality.md) |
 | Usability evidence (C3) | [evidence/usability.md](evidence/usability.md) |
 | Showcases (C6) | [../showcases/README.md](../showcases/README.md) |

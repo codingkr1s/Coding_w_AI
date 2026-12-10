@@ -28,7 +28,7 @@ Maintenance added REQ-28 to REQ-30, giving v5 ([`project/docs/requirements.json`
 | P4 Code | 8 files from design v7, 0 blocking deviations |
 | P5 Tests | 77 tests; repaired from 27 passing to 77/77 |
 | P6 Deployment | Docker, gunicorn; verified on the first validation |
-| P7 Maintenance | visible move counter (CH-3, CH-4) |
+| P7 Maintenance | visible move counter (CH-3, CH-4); design change CH-5 (`Game.cell_at`) |
 
 ## Architecture
 
@@ -62,6 +62,12 @@ The request was a visible move counter.
 - **Test fix:** six of the new tests used 0-based coordinates and failed. An AI candidate that loosened the assertion
   was rejected. CH-4 corrected the coordinates.
 - **Result:** 86/86 tests, deployment re-validated, 4/4 counter checks in the browser.
+
+**Design-driven change (CH-5).** A second change started in the design: `PageRenderer` reached into `Game`'s private board
+(`game._board`), which the design could not express. Wingman added a public `Game.cell_at`, updated the UML (design v9) and
+changed two code files (code v11). Plan and diff were approved in Change Studio; the status is `completed`, with 86/86 tests, 0
+structural differences and deployment validated. It was run on a copy of the project, so `project/` still holds the state before
+this change. Details, approvals and all records: [`evidence/design-change/`](evidence/design-change/README.md).
 
 ## Limitations
 

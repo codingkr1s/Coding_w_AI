@@ -88,8 +88,9 @@ log `project/.wingman/history.jsonl` records the matching design versions (v8, v
 reported by CH-10 and CH-11 (2), CH-15 (1) and CH-19 to CH-21 (1); INFERRED from those records), and the final one, `DayNightCycle.cycle_seconds`, was
 closed by CH-30 (example 3). The status is `verification_failed` because the check counts any open difference.
 **Does this prove the required behaviour?** It proves that a design change reaches the code under approvals and that
-the tests still pass afterwards. It does not show a design-kind change ending `completed` with zero differences. That
-gap is closed only by the composite (CH-12/16/24 followed by CH-30), not by one change.
+the tests still pass afterwards. Within the recorded BlockWorld histories no design-kind change ends `completed` with zero differences; that
+case is closed by the composite (CH-12/16/24 followed by CH-30) and, as a single change, by the later live run in
+[Tic-Tac-Toe CH-5](../../showcases/01-tictactoe/evidence/design-change/README.md).
 
 ### Example 3: code-driven drift and reconciliation (BlockWorld 2D, CH-29, CH-30)
 
@@ -145,13 +146,18 @@ rejected, CH-35 and CH-36 added unit tests (97, then 102/102, `completed`).
 BlockWorld's 24 `verification_failed` changes have causes that the preflight fix does not touch: ten 120 s timeouts, ten changes where
 tests passed but drift from the design remained, three real test failures (test defects) and one "no tests yet" (section 3). Open
 limitations: structural drift only; a design-kind change that ends `completed` with no remaining difference is not in the recorded
-histories; whole-file replacement by the model (CH-17 truncated); one model.
+BlockWorld histories (it is in the separate live run CH-5); whole-file replacement by the model (CH-17 truncated); one model.
 
 **Evidence status per direction:** requirement-driven: Tic-Tac-Toe CH-3/CH-4 (complete, verified end state). Design-driven:
-BlockWorld CH-12, CH-16, CH-24 (propagation under approvals, tests 78/78, residual differences that predate them) plus CH-30. Code-driven:
+Tic-Tac-Toe CH-5 ([records](../../showcases/01-tictactoe/evidence/design-change/README.md), `completed`), and earlier BlockWorld CH-12, CH-16, CH-24 (propagation under approvals, tests 78/78, residual differences that predate them) plus CH-30. Code-driven:
 BlockWorld CH-29/CH-30 (drift detected, reconciled, `completed`, drift 0).
 
-**Optional demonstration that would close the design-driven gap (not run; needs approval because it makes real model calls).**
+**Update: the design-driven gap is closed by Tic-Tac-Toe CH-5** ([records and report](../../showcases/01-tictactoe/evidence/design-change/README.md)): a design change (new public `Game.cell_at`;
+`PageRenderer` no longer reaches into `Game`'s private board) went through plan approval, code-diff approval and verification and ended
+`completed` (design v9, code v11, 86 passed, structure 0, deployment validated, 4 model calls, 0.013 USD). The approvals are the operator's, not a human
+developer's. The paragraph below is the demonstration that was proposed beforehand and is kept for the record.
+
+**Proposed demonstration (before the run).**
 - *Experiment:* `showcase.py clone showcases/01-tictactoe workspace --name "C2 design demo"`; in the clone, change the design
   through the Change Studio (for example add a `Game.last_move` attribute and a method to the `Game` class), approve the plan, let the
   Developer propose the code diff, approve it, and read the verification and drift scan. The original showcase stays untouched.

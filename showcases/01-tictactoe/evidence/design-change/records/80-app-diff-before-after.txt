@@ -1,0 +1,14 @@
+diff -ru -x __pycache__ before_app/tic_tac_toe/models.py after_app/tic_tac_toe/models.py
+-    [wingman: class:Game REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-12 REQ-13 REQ-14 REQ-16 REQ-24 REQ-27 REQ-28 REQ-29 REQ-30]
++    [wingman: class:Game REQ-1 REQ-2 REQ-3 REQ-4 REQ-5 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 REQ-11 REQ-12 REQ-13 REQ-14 REQ-16 REQ-20 REQ-24 REQ-26 REQ-27 REQ-28 REQ-29 REQ-30]
++    def cell_at(self, row: int, col: int) -> str | None:
++        """Return the mark at the given cell, or None when the cell is empty.
++        Public read-only query that delegates to the owned Board, so callers
++        such as the PageRenderer can read board contents without reaching into
++        Game's private Board.
++        [wingman: REQ-1 REQ-3 REQ-20 REQ-26]
++        """
++        return self._board.cell_at(row, col)
+diff -ru -x __pycache__ before_app/tic_tac_toe/services.py after_app/tic_tac_toe/services.py
+-                mark = game._board.cell_at(row, col)
++                mark = game.cell_at(row, col)

@@ -1,0 +1,14 @@
+Apply the code change of CH-5?
+
+The files are written through the guarded writer. Then the tests run in the sandbox and the code is compared with the design.
+
+WHAT CHANGES
+tic_tac_toe/services.py
+tic_tac_toe/models.py
+NOT VERIFIED
+Behaviour: verified only after the test run that follows
+
+Restore returns requirements, design and the touched files to the snapshot taken before applying; every version stays in the history.
+
+Cancel
+Apply 2 file changes and verify
