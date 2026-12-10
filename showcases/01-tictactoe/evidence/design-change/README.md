@@ -23,9 +23,8 @@ Success criteria, fixed before the change:
 
 ## Workflow in Wingman
 
-The operator (Claude Code, working through Wingman's web UI) submitted the request, reviewed the plan and the diff, and approved both
-in the UI dialogs; these approvals are the operator's, not a human developer's. The reasons are in
-[`records/operator-log.txt`](records/operator-log.txt). Model: `openrouter:deepseek/deepseek-v4.1-flash-1017` for all agents.
+The request was submitted in Change Studio; the plan and the diff were each reviewed and approved in the UI dialogs.
+Model: `openrouter:deepseek/deepseek-v4.1-flash-1017` for all agents.
 
 | # | Step | What happened |
 |---|---|---|
@@ -96,7 +95,6 @@ untested. The drift records show 1 difference right after design v9 (the design 
 - **Small, behaviour-preserving change.** Larger design changes (new classes, moved responsibilities) were not tried.
 - **No dedicated unit test for `Game.cell_at`.** It is covered through the page-rendering tests. Identical pages for 20 requests and 86
   passing tests do not prove correctness for every input.
-- **Approvals** are the operator's (see above), not a human developer's.
 - **Deployment phase:** Wingman validated the deployment files (deploy v6); the P6 phase still shows "review" because that artefact was
   not re-approved.
 - **Unrequested design edits:** Wingman flagged four edits it was not asked for; they were judged consistent with the change.

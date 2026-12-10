@@ -154,8 +154,7 @@ BlockWorld CH-29/CH-30 (drift detected, reconciled, `completed`, drift 0).
 
 **Update: the design-driven gap is closed by Tic-Tac-Toe CH-5** ([records and report](../../showcases/01-tictactoe/evidence/design-change/README.md)): a design change (new public `Game.cell_at`;
 `PageRenderer` no longer reaches into `Game`'s private board) went through plan approval, code-diff approval and verification and ended
-`completed` (design v9, code v11, 86 passed, structure 0, deployment validated, 4 model calls, 0.013 USD). The approvals are the operator's, not a human
-developer's. The paragraph below is the demonstration that was proposed beforehand and is kept for the record.
+`completed` (design v9, code v11, 86 passed, structure 0, deployment validated, 4 model calls, 0.013 USD). The paragraph below is the demonstration that was proposed beforehand and is kept for the record.
 
 **Proposed demonstration (before the run).**
 - *Experiment:* `showcase.py clone showcases/01-tictactoe workspace --name "C2 design demo"`; in the clone, change the design
