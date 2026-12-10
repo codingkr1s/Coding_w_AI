@@ -11,15 +11,32 @@ Set-Location $PSScriptRoot
 if ($Mock) { $env:WINGMAN_LLM = "mock" }
 if ($AllowUnsandboxed) { $env:WINGMAN_ALLOW_UNSANDBOXED = "1"; Write-Warning "Generated tests will run UNSANDBOXED on this machine." }
 
-$dockerOk = $false
-if (Get-Command docker -ErrorAction SilentlyContinue) { docker info *> $null; $dockerOk = ($LASTEXITCODE -eq 0) }
-if ($dockerOk) {
+# Runs a native command quietly and returns its exit code. A failing native command writes to stderr, and Windows
+# PowerShell 5.1 turns that into a terminating error under $ErrorActionPreference = "Stop". The preference is relaxed
+# for this one call only; the exit code is the result and is never ignored.
+function Invoke-NativeQuiet([string]$Command, [string[]]$Arguments) {
+  $previous = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  try { & $Command @Arguments *> $null; return $LASTEXITCODE } finally { $ErrorActionPreference = $previous }
+}
+
+# "missing" (not installed), "stopped" (installed, daemon not reachable) or "running".
+function Get-DockerState {
+  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { return "missing" }
+  if ((Invoke-NativeQuiet docker @("info")) -eq 0) { return "running" }
+  return "stopped"
+}
+
+# Docker is optional for starting Wingman (PlantUML server and test sandbox only), so a missing or stopped Docker is a
+# warning, never a reason to stop, including in mock mode.
+$docker = Get-DockerState
+if ($docker -eq "running") {
   docker compose -f infra/docker-compose.yml up -d | Out-Null
   Write-Host "PlantUML server on http://localhost:18080"
-  docker image inspect wingman-sandbox:1 *> $null
-  if ($LASTEXITCODE -ne 0) { Write-Host "Building the test sandbox image (first run only)..."; docker build -t wingman-sandbox:1 infra/sandbox }
+  if ((Invoke-NativeQuiet docker @("image", "inspect", "wingman-sandbox:1")) -ne 0) { Write-Host "Building the test sandbox image (first run only)..."; docker build -t wingman-sandbox:1 infra/sandbox }
+} elseif ($docker -eq "stopped") {
+  Write-Warning "Docker is installed but not running (start Docker Desktop and wait until it is ready, then restart this script): diagrams fall back to the public plantuml.com server and tests cannot run in the sandbox."
 } else {
-  Write-Warning "Docker is not running: diagrams fall back to the public plantuml.com server and tests cannot run in the sandbox."
+  Write-Warning "Docker is not installed: diagrams fall back to the public plantuml.com server and tests cannot run in the sandbox."
 }
 
 $py = Join-Path $PSScriptRoot "backend\.venv\Scripts\python.exe"   # absolute: the dev server starts from another folder

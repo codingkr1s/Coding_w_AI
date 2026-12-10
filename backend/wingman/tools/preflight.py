@@ -90,6 +90,24 @@ def local_roots(files: list[str]) -> set[str]:
     return roots
 
 
+def test_tree_modules(files: list[str]) -> set[str]:
+    """Top-level names the project's own tests folder can provide to its tests: helper modules (tests/helper.py,
+    tests/integration/_api.py) and helper packages (tests/helpers/__init__.py). pytest puts a test file's directory on
+    sys.path and conftest.py may add more, so such a helper is imported by its bare name. Used only for imports made by
+    the tests, and a name that a declared or installed distribution provides is not treated as local (see `analyse`)."""
+    names: set[str] = set()
+    for f in files:
+        parts = PurePosixPath(f).parts
+        if parts[0] != "tests" or len(parts) < 2 or not parts[-1].endswith(".py"):
+            continue
+        if parts[-1] == "__init__.py":
+            if len(parts) >= 3:
+                names.add(parts[-2])
+        else:
+            names.add(parts[-1][:-3])
+    return names
+
+
 def imports_of(sources: dict[str, str], local: set[str]) -> dict[str, dict]:
     """Third-party top-level modules imported by the code: {module: {"files": [...], "optional": bool}}."""
     found: dict[str, dict] = {}
@@ -142,7 +160,11 @@ def analyse(sources: dict[str, str], files: list[str], requirements_text: str | 
                                             files=["requirements.txt"], detail=why))
     declared = declared_names(valid)
     imported = imports_of({p: t for p, t in sources.items() if not p.startswith("tests/")}, local_roots(files))
-    test_imports = imports_of({p: t for p, t in sources.items() if p.startswith("tests/")}, local_roots(files))
+    # A test helper that has the name of a declared or installed distribution stays a third-party import: it must not
+    # hide a missing or undeclared dependency.
+    provided = set((probe or {}).get("modules", {})) | {m for m in test_tree_modules(files) if canonicalize_name(m) in declared}
+    test_imports = imports_of({p: t for p, t in sources.items() if p.startswith("tests/")},
+                              local_roots(files) | (test_tree_modules(files) - provided))
     test_only = {m for m in test_imports if m not in imported}   # test tooling (pytest, httpx): not an app dependency
     for module, info in test_imports.items():
         imported.setdefault(module, {"files": [], "optional": info["optional"]})["files"] += info["files"]

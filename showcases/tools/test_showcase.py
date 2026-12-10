@@ -182,14 +182,36 @@ def test_the_canonical_snapshots_verify():
         assert sc.verify(showcase)["files"] > 0
 
 
-def test_export_into_the_prepared_template_tells_the_contributor_what_is_left(tmp_path):
-    template = tmp_path / "03-large-project"
-    shutil.copytree(SHOWCASES / "03-large-project", template)
+def prepared_template(root: Path) -> Path:
+    """An empty, prepared showcase folder as it existed before showcase 3 was filled in: a README with TODO and a
+    PENDING box, and placeholder files in project/ and evidence/. Built in a temporary folder, because the real
+    03-large-project now holds the finished BlockWorld snapshot."""
+    template = root / "03-large-project"
+    (template / "project").mkdir(parents=True)
+    (template / "evidence").mkdir()
+    (template / "README.md").write_text("# Showcase 3 (Large)\n\n> **Status: pending.** TODO: fill in every section and "
+                                        "delete this PENDING box.\n", encoding="utf-8")
+    (template / "project" / sc.PLACEHOLDER).write_text("Placeholder.\n", encoding="utf-8")
+    (template / "evidence" / sc.PLACEHOLDER).write_text("Placeholder.\n", encoding="utf-8")
+    return template
+
+
+def test_export_into_the_prepared_template_tells_the_contributor_what_is_left(tmp_path, monkeypatch):
+    template = prepared_template(tmp_path)
     ws = tmp_path / "kristian-ws"
     shutil.copytree(AVAILABLE[0] / "project", ws / json.loads((AVAILABLE[0] / "snapshot.json").read_text(encoding="utf-8"))["project_id"])
     pid = next(ws.iterdir()).name
-    sc.export(ws, pid, template, replace=False)
+    sc.export(ws, pid, template, replace=False)          # the placeholder folder is replaced by the project
+    assert not (template / "project" / sc.PLACEHOLDER).exists()
+    # the overview of a repository in which showcase 3 is still listed as pending
+    fake_repo = tmp_path / "repo"
+    (fake_repo / "showcases").mkdir(parents=True)
+    (fake_repo / "showcases" / "README.md").write_text(
+        "| [03 Large](03-large-project/README.md) | - | **pending** | Large | - | - |\n", encoding="utf-8")
+    monkeypatch.setattr(sc, "REPO", fake_repo)
     steps = sc.next_steps(template)
-    assert any("README.md" in s and "TODO" in s for s in steps)
+    assert any("README.md" in s and "TODO" in s for s in steps)                       # README still has TODO and PENDING
+    assert any("Update the row of 03-large-project in showcases/README.md" in s for s in steps)   # overview row is pending
+    assert any("Add evidence" in s for s in steps)                                    # only the placeholder is in evidence/
     assert any("showcases/README.md" in s for s in steps) and any("never force-push" in s for s in steps)
     assert sc.verify(template)["verified"] == pid

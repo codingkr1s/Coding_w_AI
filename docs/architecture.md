@@ -1,5 +1,8 @@
 # Wingman architecture
 
+> **Note (9 Dec 2026).** The first agent table below lists the four agents of the first milestone. The Developer (`engineer`), Tester and DevOps agents are described in the P4-P7 section; the full list, tool permissions and recorded tool use are in [`evidence/agent-architecture.md`](evidence/agent-architecture.md). The "Gemini provider" section is kept for reference; the shipped configuration uses OpenRouter/DeepSeek (see "OpenRouter / DeepSeek" below).
+
+
 ## Agents and artefact flow
 
 ```mermaid

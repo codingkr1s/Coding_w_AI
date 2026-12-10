@@ -1,5 +1,8 @@
 # Grading evidence (C1-C7) and verification status
 
+> **Historical document (21 to 22 Nov 2026).** It records what was verified at that time. Statements such as "Real LLM runs P3-P7, showcases 1-3: Not verified" were true then and are superseded: the three final showcases were built with a real model afterwards (`../showcases/README.md`). Test counts here are old. Current evidence: [`../README.md`](../README.md) and [`evidence/`](evidence/). Index: [`README.md`](README.md).
+
+
 Status vocabulary: **Implemented** (code exists) / **Unit-tested** / **Integration-tested** (real components, mock LLM) /
 **Runtime-verified** (observed running, outside the test suite) / **Not verified** / **Blocked**.
 Real-model (Gemini) evidence exists only for P1-P2 (three local projects); everything else uses the mock LLM.

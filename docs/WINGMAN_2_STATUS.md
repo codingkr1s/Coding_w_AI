@@ -1,5 +1,8 @@
 # Wingman 2.0 – Implementation status
 
+> **Historical status report (23 Nov 2026).** Test counts and "not verified" items describe that date (for example "Backend 159 passed / 9 skipped"; the backend suite has since grown to about 640 tests). Current state: [`../README.md`](../README.md), [`evidence/test-quality.md`](evidence/test-quality.md). Index: [`README.md`](README.md).
+
+
 What Wingman 2.0 added, how it was verified, and the results of the first real-model run.
 Rule during development: no paid LLM calls without explicit approval.
 

@@ -1,5 +1,8 @@
 # Wingman: what stands between us and a 6
 
+> **Internal planning document (23 Nov 2026, historical).** It was the team's plan before the presentation; deadlines, proposed tasks and the "$16 on the key" question describe that date. Several items were done differently or dropped (for example MCP was not added). Current state: [`../README.md`](../README.md). Index: [`README.md`](README.md).
+
+
 *Group Kristian & Nevio · as of 23 Nov 2026*
 
 I checked Wingman against every grading criterion in the project brief, using the code and the real run results

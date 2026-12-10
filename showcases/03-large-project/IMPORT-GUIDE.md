@@ -1,5 +1,8 @@
 # How to add showcase 3 (for Kristian)
 
+> **Maintainer note (kept for reference).** This guide was written for the team member who added showcase 3 from their own workspace. Reviewers do not need it: the showcase is already in this repository and imports with `showcase.py import-all` (see `../README.md`).
+
+
 You do not rebuild anything: you export the Wingman project you already have. Run the commands from the repository
 root. On macOS/Linux, use `backend/.venv/bin/python` instead of `backend\.venv\Scripts\python.exe`.
 
