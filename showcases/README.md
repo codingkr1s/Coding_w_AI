@@ -1,7 +1,8 @@
 # Wingman showcases
 
 Three applications of increasing size, each built by Wingman's agents through P1 Requirements to P7 Maintenance. The
-operator answered clarifying questions, reviewed proposals and approved or rejected steps. Every showcase is the
+developers operated Wingman (Nevio: Tic-Tac-Toe and Battleships; Kristian: BlockWorld 2D): they answered clarifying
+questions, reviewed proposals and approved or rejected steps; Wingman's agents generated everything else. Every showcase is the
 **complete Wingman project**, not only the generated code: requirements, UML, code, tests, deployment, change history,
 version history and chat. Any Wingman installation can open it ([import](#importing-the-showcases)), and the important
 files can be read directly in this folder.
@@ -64,6 +65,7 @@ Inside each showcase folder:
 | Change requests (plans, diffs, verification) | `project/maintenance/changes/CH-*.json` |
 | Version history of every artefact, chat, events | `project/.wingman/history/`, `chat.jsonl`, `events.jsonl` |
 | Independent checks, screenshots, decision log | `evidence/` |
+| Operator inputs and helper scripts | `evidence/operator/` (Tic-Tac-Toe), `evidence/operator-scripts/` (Battleships): texts entered into Wingman and scripts that call only Wingman's HTTP API. The same steps are available in the UI. |
 | Hash manifest | `snapshot.json` |
 
 ## Running a generated application without Wingman

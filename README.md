@@ -15,8 +15,8 @@ approval.
 
 ## Showcases
 
-Three applications of increasing size, each built by Wingman's agents through P1 to P7 (the operator answered questions,
-reviewed and approved). Each showcase is the **complete Wingman project** (requirements, UML, code, tests, deployment,
+Three applications of increasing size, each built by Wingman's agents through P1 to P7. The developers operated Wingman (Nevio: Tic-Tac-Toe and
+Battleships; Kristian: BlockWorld 2D): they answered questions, reviewed and approved; the agents generated the code. Each showcase is the **complete Wingman project** (requirements, UML, code, tests, deployment,
 change history, chat). Open it in Wingman without any LLM call ([how](showcases/README.md#importing-the-showcases)) or
 read the files directly.
 

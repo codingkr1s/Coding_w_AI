@@ -3,7 +3,7 @@
 ## Overview
 
 A browser-based Battleships game for two players on one device, with a handover screen between turns, persistent
-games and player statistics. Wingman's agents built it end to end; the operator only answered, reviewed and approved.
+games and player statistics. Wingman's agents built it end to end; Nevio operated Wingman and only answered, reviewed and approved.
 It is **Medium**: a database, a REST API with a separate JavaScript frontend, hidden information between players, 33
 requirements and 15 classes.
 
@@ -65,7 +65,7 @@ The impact analysis missed the statistics screen in `app.js`; it was added with 
   tests themselves pass.
 - Frontend and backend were generated against different JSON field names. Only the real UI revealed it (fixed with
   CH-11 and CH-12).
-- REQ-33 has no test of its own. Several failures needed a written operator diagnosis; Wingman's Developer still
+- REQ-33 has no test of its own. Several failures needed a written diagnosis by the developer; Wingman's Developer still
   produced every diff.
 
 Full report: [`evidence/full-report.md`](evidence/full-report.md).

@@ -2,8 +2,8 @@
 
 A two-player, hot-seat naval strategy web game. Wingman's own agents and workflows generated it end to end:
 requirements, UML design and refinement, code, tests and repairs, deployment, and a maintenance change.
-Claude Code acted only as the **operator**. It answered questions, reviewed proposals and approved gates through
-Wingman's HTTP API, and verified every result independently. It wrote no application code and no test code.
+Nevio operated Wingman (the **operator**): he answered questions, reviewed proposals, approved gates and verified
+every result independently. No application code and no test code was written by hand.
 Wingman's own implementation was not modified during this showcase.
 
 | | |
@@ -324,8 +324,9 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
    $env:WINGMAN_WORKSPACE = "C:\path\to\own\workspace"
    cd backend; .\.venv\Scripts\python.exe -m uvicorn wingman.main:app --port 8030
    ```
-2. **Drive the lifecycle.** Use the UI on `http://localhost:8030` or the operator scripts in
-   [`operator-scripts/`](operator-scripts/):
+2. **Drive the lifecycle.** Use the UI on `http://localhost:8030`, or the helper scripts in
+   [`operator-scripts/`](operator-scripts/), which call only Wingman's own HTTP API and reference this showcase's project
+   id and port:
    - `wm.py`: API calls and waiting
    - `review_loop.py`: requirements review
    - `cycle.py` + `watch_session.py`: test runs and "Fix failing tests with AI"

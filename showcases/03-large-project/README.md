@@ -3,7 +3,7 @@
 ## Overview
 
 A side-view, Minecraft-style browser sandbox: walk, jump, mine, build, craft and light caves with torches. Up to four
-players share one saved world in real time. Wingman's agents built it from P1 to P7. The operator only answered,
+players share one saved world in real time. Wingman's agents built it from P1 to P7. Kristian operated Wingman and only answered,
 reviewed, approved or rejected, and filed change requests ([decision log](evidence/APPROVALS.md)). It is **Large**:
 54 requirements, 21 classes, 3 components, SQLite, a WebSocket server and a canvas client.
 

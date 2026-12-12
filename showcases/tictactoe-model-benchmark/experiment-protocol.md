@@ -1,5 +1,10 @@
 # Experiment protocol: three-model benchmark (FROZEN before the first run)
 
+> **Scope note (added when the repository was prepared for submission; the frozen protocol below is unchanged).** This
+> protocol belongs to the separate model benchmark in `showcases/tictactoe-model-benchmark/`. It is not part of the three
+> final showcases, which are described in their own READMEs. "Operator" and "driver" below refer to the benchmark runs
+> only. The operator of the benchmark runs is named only in section 5; no other document in the repository states it.
+
 Frozen on 2026-11-28, before any benchmark project existed. Nothing below is changed after results are seen.
 Deviations that happen during the runs are recorded under Limitations in `README.md`; the protocol itself stays as it is.
 

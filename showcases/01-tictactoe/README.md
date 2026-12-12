@@ -3,7 +3,7 @@
 ## Overview
 
 A two-player Tic-Tac-Toe web game for one device. Wingman's agents built it through the complete workflow, from P1
-Requirements to P7 Maintenance; the operator only answered, reviewed and approved. It is **Small**: one page, no
+Requirements to P7 Maintenance; Nevio operated Wingman and only answered, reviewed and approved. It is **Small**: one page, no
 database, no JavaScript, 7 classes and 30 requirements.
 
 Wingman project id: `showcase-tictactoe-final`, on Wingman `5253013`. Model: DeepSeek V4.1 Flash (all agents). AI
@@ -73,7 +73,7 @@ this change. Details, approvals and all records: [`evidence/design-change/`](evi
 
 - CH-3 stays marked `verification_failed` in the history; its test defect was corrected by CH-4.
 - The four surviving mutants are in page rendering, so the HTML output is weakly tested.
-- Two test defects needed a written operator diagnosis; Wingman's Developer produced both diffs.
+- Two test defects needed a written diagnosis by the developer; Wingman's Developer produced both diffs.
 - The original demo project is kept in the Git history (before this commit).
 
 ## Project artifacts
