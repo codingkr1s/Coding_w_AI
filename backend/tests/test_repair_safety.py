@@ -1,4 +1,4 @@
-"""Repair safety (docs/TESTING_RELIABILITY_AND_REVIEW.md): a proposed repair runs on an isolated copy and is compared
+"""Repair safety: a proposed repair runs on an isolated copy and is compared
 with the baseline test by test before it can be applied. These tests build a small real application with a real
 pytest suite (the TaskFlow failure sequence in miniature) and run every candidate for real; no AI is involved."""
 

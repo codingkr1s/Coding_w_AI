@@ -1,7 +1,7 @@
 """Run & Preview end to end on a COPY of a real project (no AI call, real Docker).
 
     cd backend
-    python ../scripts/validate_run_preview.py --source ../workspace/sports-booking-manager --out ../docs/validation/run-preview.json
+    python ../scripts/validate_run_preview.py --source ../workspace/sports-booking-manager --out ../validation/run-preview.json
 
 Launches the application through Wingman's RuntimeManager, runs real commands (dates relative to today, so the run
 never expires), checks persistence, the 24-hour rule, invalid input, stop/restart, reset, and that nothing in the

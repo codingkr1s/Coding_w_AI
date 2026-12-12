@@ -1,4 +1,4 @@
-// Browser check of the page-aware Assistant (docs/ASSISTANT.md) on an isolated MOCK-mode server, no AI cost:
+// Browser check of the page-aware Assistant on an isolated MOCK-mode server, no AI cost:
 //   context   the context bar and the requirement focus follow the page (a focus ends when you leave P1)
 //   evidence  answers name what they read ("Read from the project: …") and what was not available
 //   safety    "approve …" approves nothing and names the control; a design change is a proposal card
@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const BASE = (process.env.BASE ?? "http://127.0.0.1:8021/").replace(/\/?$/, "/");
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/assistant";
+const OUT = process.env.OUT ?? "../.browser-checks/assistant";
 mkdirSync(OUT, { recursive: true });
 if (!(await (await fetch(`${BASE}api/health`)).json()).mock) {
   console.error("Refusing to run: the server is not in mock mode.");

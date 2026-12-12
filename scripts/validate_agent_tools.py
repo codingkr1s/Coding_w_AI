@@ -2,7 +2,7 @@
 
     cd backend
     python ../scripts/validate_agent_tools.py --mock                 # free dry run of the harness
-    python ../scripts/validate_agent_tools.py --max-calls 15 --max-usd 0.15 --out ../docs/validation/agent-tools.json
+    python ../scripts/validate_agent_tools.py --max-calls 15 --max-usd 0.15 --out ../validation/agent-tools.json
 
 What it does, per experiment:
   1. the agent receives a goal and ONLY its permitted read-only tools (tools/registry.py, PERMISSIONS);

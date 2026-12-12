@@ -1,4 +1,4 @@
-// Browser check of docs/TESTING_RELIABILITY_AND_REVIEW.md on an isolated MOCK-mode server (no AI cost):
+// Browser check of test reliability and review on an isolated MOCK-mode server (no AI cost):
 //   P5   a collection error reads "Test collection failed" with the source module to open; a repair is validated on an
 //        isolated copy before it can be applied; a non-improvement needs a recorded override; history and restore
 //   P2-3 a stale AI review says so and "Re-run AI review" reviews the current version, also after approval
@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const BASE = (process.env.BASE ?? "http://127.0.0.1:8021/").replace(/\/?$/, "/");
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/reliability";
+const OUT = process.env.OUT ?? "../.browser-checks/reliability";
 mkdirSync(OUT, { recursive: true });
 if (!(await (await fetch(`${BASE}api/health`)).json()).mock) {
   console.error("Refusing to run: the server is not in mock mode.");

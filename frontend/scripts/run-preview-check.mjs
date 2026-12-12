@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const BASE = (process.env.BASE ?? "http://127.0.0.1:8026/").replace(/\/?$/, "/");
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/run-preview";
+const OUT = process.env.OUT ?? "../.browser-checks/run-preview";
 const WS = process.env.WS;
 mkdirSync(OUT, { recursive: true });
 if (!(await (await fetch(`${BASE}api/health`)).json()).mock) {

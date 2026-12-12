@@ -1,8 +1,5 @@
 # Wingman architecture
 
-> **Note (9 Dec 2026).** The first agent table below lists the four agents of the first milestone. The Developer (`engineer`), Tester and DevOps agents are described in the P4-P7 section; the full list, tool permissions and recorded tool use are in [`evidence/agent-architecture.md`](evidence/agent-architecture.md). The "Gemini provider" section is kept for reference; the shipped configuration uses OpenRouter/DeepSeek (see "OpenRouter / DeepSeek" below).
-
-
 ## Agents and artefact flow
 
 ```mermaid
@@ -27,12 +24,17 @@ flowchart TB
     Dev2([Developer chat]) --> C[Coordinator] -->|question / change / approve| A2 & Ar
 ```
 
-| Agent | Owns | LLM calls | Model (default) |
+| Agent (config key) | Owns | LLM calls | Effort |
 |---|---|---|---|
-| Coordinator | message routing | `coordinator.route` | chain default, effort *low* |
-| Requirements Analyst | clarifications, requirements | `clarify`, `draft`, `revise`, `answer` | chain default, effort *medium* |
-| Software Architect | design model | `design`, `revise`, `explain` | chain default, effort *high* |
-| Design Reviewer | review report | `review` (after deterministic rules) | chain default, effort *medium* |
+| Coordinator (`coordinator`) | message routing | `coordinator.route` | low |
+| Requirements Analyst (`analyst`) | clarifications, requirements | `clarify`, `draft`, `revise`, `answer` | medium |
+| Software Architect (`architect`) | design model | `design`, `revise`, `explain` | high |
+| Design Reviewer (`reviewer`) | review report | `review` (after deterministic rules) | medium |
+| Developer (`engineer`) | source code, code diffs | `write_layer`, `write_entrypoint`, `revise`, `edit` | high |
+| Tester (`tester`) | tests, failure diagnoses, repair proposals | `write_tests`, `write_tests_for`, `improve_tests`, `diagnose` | medium |
+| DevOps (`devops`) | `DeploymentSpec` | `plan`, `explain_runtime` | low |
+
+All agents use the same model chain (`config/models.toml`); only the effort differs. The diagram above covers P1 to P3; P4 to P7 follow below.
 
 The phase state machine:
 
@@ -139,7 +141,7 @@ flowchart LR
 - **Agent naming.** The chat uses the key `developer` for the human, so the Developer agent's key is `engineer` (configure it as
   `[agents.engineer]`).
 
-## Gemini provider
+## Gemini provider (optional, not used by the showcases)
 
 `llm/gemini_provider.py` implements the same `Provider` protocol as the other adapters, so it is selected with
 `gemini:<model-id>` in `config/models.toml` and needs `GEMINI_API_KEY`. It uses the `google-genai` SDK
@@ -165,7 +167,7 @@ flowchart LR
   the meter instead of a guess. Cached-token discounts and the free tier are not modelled, so the meter can
   overestimate.
 
-## Wingman 2.0: change management, verification, cost control
+## Change management, verification, cost control
 
 One authoritative model, versioned artefacts, explicit dependencies, controlled changes. The new parts are mixins of
 the same `Orchestrator`, so they share its job runner, event bus, store and phase gates; none keeps its own copy of
@@ -231,11 +233,34 @@ the step stops with completed work kept; 408/429/5xx are retried at most twice, 
 errors inside a 200 body are errors. Cost comes from OpenRouter's `usage.cost`; the key's daily budget is read from
 `GET /key` (no inference) and shown in the budget panel. The key is only ever sent in the Authorization header.
 
-## Known limitations (to revisit in the report)
+## Agent tool use
 
-- Gemini structured output has not been verified against the real API yet (see the live smoke test). Very large
-  schemas may be rejected by Gemini and then run in prompted-JSON mode.
+The Architect, Developer and Tester may choose read-only tools within a small step budget (4 steps by default; `Agent.investigate` in
+`agents/base.py`). At each step the model returns a `ToolChoice` (`tool`, `args_json`) or `done`; the `tool` field is a
+`Literal` limited to the agent's permitted tools (`choice_model` in `tools/registry.py`), so the model cannot name a tool
+outside its permissions. Each call runs read-only in its own thread with a timeout, its output is truncated and every call
+is logged as a `tool` event. The permitted tools are listed in `PERMISSIONS` in `tools/registry.py`. No agent has a write,
+shell or network tool. Wingman does not use MCP; the tool descriptions are MCP-shaped so an adapter could expose them later.
 
+## Run & Preview
+
+Run & Preview (`runtime.py`, `api_runtime.py`, `RunPreviewView.tsx`) starts the generated application in a Docker
+container and makes no AI call. Generated applications are untrusted code, so:
+
+- Containers run as non-root with `--cap-drop ALL`, `no-new-privileges`, 512 MB, 1 CPU and a pids limit. There is no bind
+  mount (only a named data volume), no Docker socket and no environment from Wingman, so API keys stay in the backend.
+- Command-line apps run with `--network none` and an argument array (`shlex.split`), never a shell string. Web apps
+  publish their port on `127.0.0.1` only and are embedded from their own origin in a sandboxed iframe.
+- `api_runtime.origin_guard` refuses state-changing `/api/` requests whose `Origin` is not Wingman itself.
+- One session per project; web containers are removed on stop, crash, 30 min idle, 2 h lifetime and at startup (orphans).
+- Known gaps: a web container can reach the internet outbound, Wingman has no user accounts (it binds to `127.0.0.1`),
+  and image builds run `pip install` with network access. The behaviour is tested in `backend/tests/test_runtime.py`
+  (needs Docker).
+
+## Known limitations
+
+- Gemini structured output was not verified against the real API for the showcases (they use OpenRouter/DeepSeek).
+  Very large schemas may be rejected by Gemini and then run in prompted-JSON mode.
 - Propagation from requirements runs through the design to the code (Change Studio); design changes that imply new requirements are
   flagged by the reviewer (dangling REQ id or uncovered behaviour) but not turned into requirements automatically.
 - The Coordinator's routing is an LLM decision and can misroute ambiguous messages; the restated instruction is

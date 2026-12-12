@@ -31,3 +31,6 @@ workspace/*/node_modules/
 htmlcov/
 *.log
 frontend/*.tsbuildinfo
+
+# Output of the optional browser check scripts (frontend/scripts)
+.browser-checks/

@@ -1,4 +1,4 @@
-"""Diagnosis with several independent causes (docs/TESTING_RELIABILITY_AND_REVIEW.md, repair safety).
+"""Diagnosis with several independent causes (repair safety).
 
 A diagnosis of `multiple_causes` must not silently drop every proposed file, must never mix a code repair and a test
 correction in one proposal, and an unchanged diagnosis that proposed nothing is not repeated: the developer narrows it

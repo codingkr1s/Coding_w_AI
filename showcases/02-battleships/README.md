@@ -12,8 +12,7 @@ about 0.87 USD.
 
 ## Requirements
 
-Thirty-three requirements, approved as version 10 ([`project/docs/requirements.json`](project/docs/requirements.json)).
-The first draft was refined in 7 rounds of Wingman's AI requirements review. They cover:
+Version 9 (29 requirements) was approved in P1 after 7 rounds of Wingman's AI requirements review. Maintenance added REQ-30 to REQ-33, giving version 10 with 33 requirements ([`project/docs/requirements.json`](project/docs/requirements.json)). They cover:
 - ship placement on an 8×8 board: overlap, bounds, fleet 2/3/3/4/5, automatic placement;
 - alternating turns with a handover screen;
 - HIT/MISS results, sinking and victory;
@@ -25,14 +24,14 @@ The first draft was refined in 7 rounds of Wingman's AI requirements review. The
 
 | Phase | Result |
 |---|---|
-| P1 Requirements | 10 clarifying questions in 2 rounds; 7 review rounds; v9 approved |
+| P1 Requirements | 10 clarifying questions in 2 rounds; 7 review rounds; v9 approved (29 requirements; v10 after maintenance) |
 | P2–P3 Design | 13 classes in v1; four refinements fixed real reviewer findings (handover, fleet rule, attack resolution, phase guards); v5, 0 blocking findings |
 | P4 Code | 11 files from design v5, 0 blocking deviations |
 | P5 Tests | 83 tests; repaired to 83/83 with "Fix failing tests with AI" and Change Studio edits |
 | P6 Deployment | Docker image with a SQLite volume and a health check, verified |
 | P7 Maintenance | persistent statistics (CH-6, CH-7) and frontend fixes (CH-8 to CH-13) |
 
-## Architecture
+## Technical stack and architecture
 
 Python 3.12, FastAPI, SQLite and vanilla JavaScript in one Docker container. The layers are `GameController` (REST
 API), `GameService` and `GameRules` (rules, free of database and HTTP code), repositories for games, attacks and
@@ -40,14 +39,14 @@ statistics, and a static frontend (`index.html`, `app.js`).
 
 UML: [`project/design/diagrams/`](project/design/diagrams/), model [`project/design/model.json`](project/design/model.json).
 
-## Verification
+## Results
 
 - **Generated tests:** 93/93 in Wingman's Docker sandbox (three consecutive runs); 0 design–code differences.
 - **Deployment:** verified; the container starts and answers.
 - **Independently confirmed** ([`evidence/`](evidence/)): two full games through the API (32/32 checks each), 13/13
   checks through the real browser UI, and statistics that survive a container restart.
 - **Import:** the snapshot opens in a fresh workspace ([`evidence/import-check.json`](evidence/import-check.json)).
-- **Weak spot:** mutation score 0.3.
+- **Weak spot:** mutation testing detected 3 of 10 sampled defects (code v18).
 
 ## Maintenance
 
@@ -71,7 +70,20 @@ The impact analysis missed the statistics screen in `app.js`; it was added with 
 
 Full report: [`evidence/full-report.md`](evidence/full-report.md).
 
-## How to Run and Import
+## Project artifacts
+
+| | |
+|---|---|
+| Requirements (v10, 33) | [`project/docs/requirements.md`](project/docs/requirements.md), [`requirements.json`](project/docs/requirements.json) |
+| UML (PlantUML and SVG) | [`project/design/diagrams/`](project/design/diagrams/), model [`project/design/model.json`](project/design/model.json) |
+| Generated code | [`project/app/battleships_hot_seat/`](project/app/battleships_hot_seat/) |
+| Generated tests | [`project/app/tests/`](project/app/tests/) |
+| Test and mutation results | [`project/tests/report.json`](project/tests/report.json), [`mutation.json`](project/tests/mutation.json) |
+| Deployment | [`project/app/Dockerfile`](project/app/Dockerfile), [`docker-compose.yml`](project/app/docker-compose.yml), [`project/deploy/report.json`](project/deploy/report.json) |
+| Maintenance records | [`project/maintenance/changes/`](project/maintenance/changes/) (13 change requests) |
+| Independent checks and report | [`evidence/`](evidence/), [`evidence/full-report.md`](evidence/full-report.md) |
+
+## Running the application
 
 From the repository root:
 ```powershell

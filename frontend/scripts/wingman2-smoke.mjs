@@ -4,7 +4,7 @@
 //   npm i --no-save puppeteer-core            (any Chromium: set EDGE=path\to\msedge.exe or chrome.exe)
 //   WINGMAN_LLM=mock WINGMAN_WORKSPACE=<scratch dir> uvicorn wingman.main:app --port 8020   (in backend/, after `npm run build`)
 //   BASE=http://127.0.0.1:8020/ WORKSPACE=<same scratch dir> node scripts/wingman2-smoke.mjs
-//   SHOTS=docs/wingman2 ... node scripts/wingman2-smoke.mjs        (also saves screenshots)
+//   SHOTS=.browser-checks/wingman2 ... node scripts/wingman2-smoke.mjs        (also saves screenshots)
 //
 // It REFUSES to run unless the server reports mock mode, so no paid AI call can be made. It builds a project up to
 // green tests through the API, then performs every Wingman 2.0 interaction through the UI.

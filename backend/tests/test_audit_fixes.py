@@ -1,4 +1,4 @@
-"""Regression tests for the workflow audit findings B1-B10 (docs/WORKFLOW_AUDIT_FIXES.md). Mock LLM only; agent steps
+"""Regression tests for the workflow audit findings B1-B10. Mock LLM only; agent steps
 that the mock cannot produce meaningfully (a code diff, a targeted test file) use deterministic fakes."""
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """Reproduce and repair a real deployment failure on a COPY of a project (no AI call, real Docker).
 
     cd backend
-    python ../scripts/validate_deploy_repair.py --source ../workspace/sports-booking-manager --out ../docs/validation/deploy-repair.json
+    python ../scripts/validate_deploy_repair.py --source ../workspace/sports-booking-manager --out ../validation/deploy-repair.json
 
 Steps: copy the project to a temporary workspace -> validate the deployment as recorded (build, smoke, probe) ->
 diagnose -> apply the proposed repair (what the "Apply repair" button does) -> validate again. The original project is

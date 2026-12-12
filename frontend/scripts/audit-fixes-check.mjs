@@ -1,4 +1,4 @@
-// Browser check of the workflow audit fixes (docs/WORKFLOW_AUDIT_FIXES.md) on a MOCK-mode server, no AI cost:
+// Browser check of the workflow audit fixes on a MOCK-mode server, no AI cost:
 //   B8  an approved deployment configuration without a verified container start reads "Approved · not verified" in the
 //       sidebar, the P6 headline and the next action; after a real build-and-start it reads "Approved" / verified.
 //   B4  while a revised design waits for approval, the Code page leads to Architecture ("Approve revised design").
@@ -15,7 +15,7 @@ import { createRequire } from "node:module";
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const BASE = (process.env.BASE ?? "http://127.0.0.1:5181/").replace(/\/?$/, "/");
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/audit-fixes";
+const OUT = process.env.OUT ?? "../.browser-checks/audit-fixes";
 const TODO = process.env.TODO ?? "todo-e2e";
 const SBM = process.env.SBM ?? "sports-booking-manager";
 mkdirSync(OUT, { recursive: true });

@@ -1,4 +1,4 @@
-"""Regression tests for the quality audit (docs/quality-audit/REPORT.md). One test per defect id (QA-nn); each
+"""Regression tests for the quality audit. One test per defect id (QA-nn); each
 reproduces the defect as found and asserts the corrected behaviour. Mock LLM, deterministic fakes, no paid calls."""
 
 from __future__ import annotations

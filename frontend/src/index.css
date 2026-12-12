@@ -24,7 +24,7 @@
   --code-bg: #f6f6f4;
   --shadow: 0 1px 2px rgba(15, 18, 34, 0.05);
   --shadow-overlay: 0 16px 40px rgba(15, 18, 34, 0.14);
-  /* text levels and status colours (contrast >= 4.5:1 on every surface, see docs/UX_VALIDATION_REPORT.md) */
+  /* text levels and status colours (contrast >= 4.5:1 on every surface) */
   --ink-2: #475467;
   --ink-3: #5d6678;
   --success: #036648;   /* #047857 fell to 4.15:1 on tinted rows (selected list item) */

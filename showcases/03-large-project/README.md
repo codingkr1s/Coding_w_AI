@@ -34,9 +34,9 @@ raised it to v8 (54 requirements, 122 acceptance criteria;
 | P6 Deployment | Docker, uvicorn; verified; real play found two defects the check missed (CH-11, CH-12) |
 | P7 Maintenance | 36 change requests, including customer feedback (one sun, day/night, more blocks, picture inventory) |
 
-## Architecture
+## Technical stack and architecture
 
-FastAPI with a WebSocket controller. The code is split into models, services, repositories and controllers. The
+Python, FastAPI with a WebSocket controller. The code is split into models, services, repositories and controllers. The
 server owns blocks, inventory and crafting. Each browser simulates its own movement, and the server checks it.
 - `World`, `Player`, `Inventory`, `Recipe`, `DayNightCycle`: the rules;
 - `WorldService`, `PlayerService`, `CraftingService`, `WorldClock`: the services;
@@ -47,10 +47,10 @@ server owns blocks, inventory and crafting. Each browser simulates its own movem
 3,415 lines of Python (including the client) and 1,420 lines of tests. UML:
 [`project/design/diagrams/`](project/design/diagrams/).
 
-## Verification
+## Results
 
 - **Generated tests:** 102/102 in Wingman's Docker sandbox. 44 of 54 requirements have passing tests.
-- **Mutation testing:** 1 of 20 killed, 16 survived, 3 timeouts (code v25).
+- **Mutation testing:** 1 of 20 sampled defects detected, 16 survived, 3 timed out (code v25; 5 % of the sample, 6 % of the 17 conclusive mutants).
 - **Deployment:** image built, container started, `/health` answered.
 - **Independent checks** ([`evidence/e2e/`](evidence/e2e/)): two WebSocket clients against the container, 9/9 and
   then 4/4 after a restart; building 4/4; headless Chrome 10/10 ([screenshots](evidence/screenshots/)).
@@ -69,11 +69,24 @@ The customer asked for one sun and a day/night cycle (CH-13, type requirement).
 
 - Of the 36 changes, 4 are `completed`, 24 `verification_failed`, 6 rejected and 2 failed. A `verification_failed`
   change was applied, but Wingman flagged design drift or failing tests at that point.
-- Weak tests: mutation score 6 %.
+- Weak tests: 1 of 20 sampled defects detected (see Results).
 - Changes return whole files: CH-17 came back truncated and was rejected.
 - The deployment check only probes `/health`.
 
-## How to Run and Import
+## Project artifacts
+
+| | |
+|---|---|
+| Requirements (v8, 54) | [`project/docs/requirements.md`](project/docs/requirements.md), [`requirements.json`](project/docs/requirements.json) |
+| UML (PlantUML and SVG) | [`project/design/diagrams/`](project/design/diagrams/), model [`project/design/model.json`](project/design/model.json) |
+| Generated code | [`project/app/blockworld_2d/`](project/app/blockworld_2d/) |
+| Generated tests | [`project/app/tests/`](project/app/tests/) |
+| Test and mutation results | [`project/tests/report.json`](project/tests/report.json), [`mutation.json`](project/tests/mutation.json) |
+| Deployment | [`project/app/Dockerfile`](project/app/Dockerfile), [`docker-compose.yml`](project/app/docker-compose.yml), [`project/deploy/report.json`](project/deploy/report.json) |
+| Maintenance records | [`project/maintenance/changes/`](project/maintenance/changes/) (36 change requests) |
+| Independent checks, screenshots, decision log | [`evidence/e2e/`](evidence/e2e/), [`evidence/screenshots/`](evidence/screenshots/), [`evidence/APPROVALS.md`](evidence/APPROVALS.md) |
+
+## Running the application
 
 From the repository root:
 ```powershell

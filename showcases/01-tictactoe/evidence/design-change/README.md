@@ -91,7 +91,7 @@ untested. The drift records show 1 difference right after design v9 (the design 
 
 - **One change, one model.** It shows that the workflow can complete a design-driven change, not how often it does. A comparable change in
   the BlockWorld showcase (CH-24) ended `verification_failed` for reasons unrelated to the change itself
-  ([`docs/evidence/maintenance-evaluation.md`](../../../../docs/evidence/maintenance-evaluation.md)).
+  ([`CH-24.json`](../../../03-large-project/project/maintenance/changes/CH-24.json)).
 - **Small, behaviour-preserving change.** Larger design changes (new classes, moved responsibilities) were not tried.
 - **No dedicated unit test for `Game.cell_at`.** It is covered through the page-rendering tests. Identical pages for 20 requests and 86
   passing tests do not prove correctness for every input.
@@ -100,7 +100,7 @@ untested. The drift records show 1 difference right after design v9 (the design 
 - **Unrequested design edits:** Wingman flagged four edits it was not asked for; they were judged consistent with the change.
 - The snapshot of this showcase (`project/`) was not changed; the mutation results of the showcase were measured on earlier code.
 
-## Relevance for C2 (alignment under change)
+## What this change shows
 
 - **Design to code:** a change that starts in the UML (a new method on `Game`, a changed dependency) produced a code change in exactly the
   two modules the design implies; UML, design model, code and tests stayed aligned (structure comparison 0 differences before and after).

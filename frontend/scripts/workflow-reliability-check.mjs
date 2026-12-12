@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const BASE = (process.env.BASE ?? "http://127.0.0.1:5180/").replace(/\/?$/, "/");
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/workflow";
+const OUT = process.env.OUT ?? "../.browser-checks/workflow";
 const PID = process.env.PROJECT ?? "todo-e2e";
 mkdirSync(OUT, { recursive: true });
 if (!(await (await fetch(`${BASE}api/health`)).json()).mock) {

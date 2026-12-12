@@ -1,4 +1,4 @@
-// Quality audit (docs/quality-audit): the whole lifecycle on an isolated MOCK-mode server, verified in the UI AND in the
+// Quality audit: the whole lifecycle on an isolated MOCK-mode server, verified in the UI AND in the
 // persisted state, plus the three change origins, rejection/restore, double submission and refresh during work.
 //   A  idea -> clarification -> requirements -> approval -> design -> code -> tests -> deployment -> runtime -> maintenance
 //   D  Change Studio: requirement -> design -> code; design -> code; code -> design (drift); reject; restore; stale plan
@@ -11,7 +11,7 @@ import { mkdirSync } from "node:fs";
 
 const BASE = (process.env.BASE ?? "http://127.0.0.1:8031/").replace(/\/?$/, "/");
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/lifecycle";
+const OUT = process.env.OUT ?? "../.browser-checks/lifecycle";
 mkdirSync(OUT, { recursive: true });
 if (!(await (await fetch(`${BASE}api/health`)).json()).mock) {
   console.error("Refusing to run: the server is not in mock mode.");

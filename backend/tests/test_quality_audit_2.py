@@ -1,4 +1,4 @@
-"""Regression tests for the second audit round (docs/quality-audit/REPORT.md, section H): crash-consistent storage,
+"""Regression tests for the second audit round: crash-consistent storage,
 restore semantics, Code -> Design without automatic approval, and the remaining LLM-layer findings. Mock LLM only."""
 
 from __future__ import annotations

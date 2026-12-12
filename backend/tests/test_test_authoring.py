@@ -140,7 +140,7 @@ def test_a_targeted_request_needs_existing_criteria(tmp_path):
 # --- E1: why the real project showed 0/57 criteria with passing evidence ----------------------------------------
 
 async def test_criterion_evidence_survives_a_deployment_only_code_version(orch):
-    """Real cause (Sports Booking Manager, docs/final/testing.md): the markers were correct; the run on code v4 was
+    """Real cause (Sports Booking Manager): the markers were correct; the run on code v4 was
     treated as stale because v5/v6 only added deployment files, so every criterion fell to "stale" (0 passing)."""
     project = await project_with_tests(orch)
     before = {(c.requirement_id, c.index): c.status for c in orch.test_quality_of(project).criteria}

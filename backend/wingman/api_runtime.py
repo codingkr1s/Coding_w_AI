@@ -1,4 +1,4 @@
-"""HTTP contract of Run & Preview (see docs/RUN_PREVIEW_IMPLEMENTATION.md) and the Origin guard.
+"""HTTP contract of Run & Preview (see docs/architecture.md, "Run & Preview") and the Origin guard.
 
 The guard: a previewed web application runs on its own origin (http://127.0.0.1:<port>) and is untrusted. Browsers
 send an Origin header on cross-origin requests; Wingman refuses any state-changing /api request whose Origin is not

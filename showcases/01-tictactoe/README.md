@@ -30,9 +30,9 @@ Maintenance added REQ-28 to REQ-30, giving v5 ([`project/docs/requirements.json`
 | P6 Deployment | Docker, gunicorn; verified on the first validation |
 | P7 Maintenance | visible move counter (CH-3, CH-4); design change CH-5 (`Game.cell_at`) |
 
-## Architecture
+## Technical stack and architecture
 
-Flask and Jinja2 with server-rendered HTML forms; every cell is its own form posting `row` and `col`. The classes:
+Python, Flask and Jinja2 with server-rendered HTML forms; every cell is its own form posting `row` and `col`. The classes:
 - `Board`, `Game`, `GameStatus` and `MoveResult`: the rules, in pure Python;
 - `GameSessionRepository`: the signed cookie session;
 - `PageRenderer`: the HTML page;
@@ -41,13 +41,13 @@ Flask and Jinja2 with server-rendered HTML forms; every cell is its own form pos
 UML: [`project/design/diagrams/`](project/design/diagrams/); design before and after refinement:
 [`evidence/design/`](evidence/design/).
 
-## Verification
+## Results
 
 - **Generated tests:** 86/86 in Wingman's Docker sandbox (two runs). The first run was 27 passed, 50 failing. Four
   reviewed repairs fixed one real code defect (the page read a non-existent `game.board`) and three test defects.
 - **Mutation testing:** 6 of 10 injected defects detected (score 0.6).
 - **Deployment:** image built, container started, `/health` answered, before and after maintenance.
-- **Independent browser checks** ([`evidence/acceptance/`](evidence/acceptance/)):
+- **Independent browser checks** ([`evidence/acceptance/`](evidence/acceptance/); the frozen suite and its adapter are included):
   - the initial version passed 12/12;
   - the final version passed 12/12 gameplay with the frozen benchmark suite, whose 4 counter checks did not execute
     because it does not recognise the label "Move count: N";
@@ -76,7 +76,20 @@ this change. Details, approvals and all records: [`evidence/design-change/`](evi
 - Two test defects needed a written operator diagnosis; Wingman's Developer produced both diffs.
 - The original demo project is kept in the Git history (before this commit).
 
-## How to Run and Import
+## Project artifacts
+
+| | |
+|---|---|
+| Requirements (v5, 30) | [`project/docs/requirements.md`](project/docs/requirements.md), [`requirements.json`](project/docs/requirements.json) |
+| UML (PlantUML and SVG) | [`project/design/diagrams/`](project/design/diagrams/), model [`project/design/model.json`](project/design/model.json) |
+| Generated code | [`project/app/tic_tac_toe/`](project/app/tic_tac_toe/) |
+| Generated tests | [`project/app/tests/`](project/app/tests/) |
+| Test and mutation results | [`project/tests/report.json`](project/tests/report.json), [`mutation.json`](project/tests/mutation.json) |
+| Deployment | [`project/app/Dockerfile`](project/app/Dockerfile), [`docker-compose.yml`](project/app/docker-compose.yml), [`project/deploy/report.json`](project/deploy/report.json) |
+| Maintenance records | [`project/maintenance/changes/`](project/maintenance/changes/) (CH-1 to CH-4); CH-5 in [`evidence/design-change/`](evidence/design-change/README.md) |
+| Independent checks | [`evidence/acceptance/`](evidence/acceptance/) |
+
+## Running the application
 
 From the repository root:
 ```powershell

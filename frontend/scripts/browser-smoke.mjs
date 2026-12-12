@@ -3,7 +3,7 @@
 //   npm i --no-save puppeteer-core            (any Chromium: set EDGE=path\to\msedge.exe or chrome.exe)
 //   WINGMAN_LLM=mock WINGMAN_WORKSPACE=<scratch dir> uvicorn wingman.main:app --port 8020   (in backend/)
 //   BASE=http://127.0.0.1:8020/ node scripts/browser-smoke.mjs
-//   SHOTS=docs/redesign/requirements node scripts/browser-smoke.mjs        (also saves screenshots)
+//   SHOTS=.browser-checks/smoke node scripts/browser-smoke.mjs        (also saves screenshots)
 //
 // It REFUSES to run unless the server reports mock mode, so no AI call can be made. It creates its own project in
 // the server's workspace and walks it from the idea to an approved and then re-opened requirements document.

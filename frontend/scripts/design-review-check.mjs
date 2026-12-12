@@ -14,7 +14,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 const BASE = (process.env.BASE ?? "http://127.0.0.1:8020/").replace(/\/?$/, "/");
 const ID = process.env.PROJECT ?? "librarymanager";
 const EXE = process.env.EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const OUT = process.env.OUT ?? "../docs/ux/design-review";
+const OUT = process.env.OUT ?? "../.browser-checks/design-review";
 mkdirSync(OUT, { recursive: true });
 
 const health = await (await fetch(`${BASE}api/health`)).json();
