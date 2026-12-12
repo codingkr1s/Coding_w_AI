@@ -90,7 +90,6 @@ models (Wingman `7d9f1a2`), starting from the exact state where P1–P6 had ende
 
 | Path | Content |
 |---|---|
-| `presentation-table.md` | the table for the slide |
 | `results.json`, `results.csv` | all numbers per model (same content) |
 | `experiment-protocol.md` | the rules we fixed before the first run |
 | `independent-acceptance-tests.md` | the 16 browser checks |

@@ -1,5 +1,5 @@
-"""Consistency check: results.json, results.csv, README.md and presentation-table.md show the same numbers; each
-document has exactly one comparison table; every relative link resolves; every model's evidence exists and P7
+"""Consistency check: results.json, results.csv and README.md show the same numbers; the README has exactly one
+comparison table; every relative link resolves; every model's evidence exists and P7
 started from the state P1-P6 ended in. Exit code 1 on any problem."""
 import csv
 import json
@@ -26,7 +26,7 @@ def tests_after(m):
     return f"{m['generated_tests_passed']}/{m['generated_tests_total']}" if m["generated_tests_total"] else "timed out"
 
 
-# 2. the tables in README.md and presentation-table.md show exactly these values
+# 2. the table in README.md shows exactly these values
 expected = {
     "tests": [f"{m['acceptance_passed']}/{m['acceptance_total']}" for m in models],
     "gameplay": [f"{m['gameplay_passed']}/{m['gameplay_total']}" for m in models],
@@ -45,7 +45,7 @@ labels = {"tests": ("Independent acceptance tests", "Independent tests"), "gamep
           "p1p6": ("P1–P6 duration", "P1–P6 time"), "p7time": ("P7 maintenance duration", "P7 time"),
           "p7cost": ("P7 LLM cost", None), "cost": ("Total LLM cost", "Total LLM cost"),
           "repairs": ("P7 AI repair attempts", "P7 AI repairs"), "gentests": ("Generated tests after P7", None)}
-for name in ("README.md", "presentation-table.md"):
+for name in ("README.md",):
     text = (HERE / name).read_text(encoding="utf-8")
     table = [l for l in text.splitlines() if l.startswith("| ") and "---" not in l]
     for key, (readme_label, slide_label) in labels.items():
@@ -79,5 +79,5 @@ for m in models:
     if not m["p7_started_from_p1_p6_state"]:
         problems.append(f"{m['run']}: P7 did not start from the state P1-P6 ended in")
 
-print("\n".join(problems) if problems else "consistency check: OK (json = csv = README = slide; links and evidence resolve)")
+print("\n".join(problems) if problems else "consistency check: OK (json = csv = README; links and evidence resolve)")
 sys.exit(1 if problems else 0)
