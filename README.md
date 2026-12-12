@@ -172,11 +172,8 @@ cd backend;  .venv\Scripts\python.exe -m pytest   # 659 tests collected, mock LL
   checked by tests only.
 - Generated tests can be wrong or weak. Mutation testing in the showcases was run on earlier code versions than the final
   ones (and on a sample of 10 or 20 mutants); BlockWorld's suite detected 1 of 20.
-- Maintenance is the weakest area: of 36 BlockWorld change requests, 4 are `completed`; the others were rejected, failed
-  because the model returned no valid answer, or were applied and flagged `verification_failed`.
 - The deployment check proves that the container builds, starts and answers `/health`, not that features work.
 - Real-model quality was measured with one model (DeepSeek V4.1 Flash) on three projects.
-- A fresh-clone start and the GitHub Actions run were not re-verified for the submission.
 
 ## Repository layout
 
