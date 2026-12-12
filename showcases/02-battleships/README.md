@@ -61,8 +61,6 @@ The impact analysis missed the statistics screen in `app.js`; it was added with 
 
 ## Limitations
 
-- Change Studio plans show `verification_failed` because Wingman's preflight misread the test helper module. The
-  tests themselves pass.
 - Frontend and backend were generated against different JSON field names. Only the real UI revealed it (fixed with
   CH-11 and CH-12).
 - REQ-33 has no test of its own. Several failures needed a written diagnosis by the developer; Wingman's Developer still

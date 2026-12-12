@@ -67,8 +67,6 @@ The customer asked for one sun and a day/night cycle (CH-13, type requirement).
 
 ## Limitations
 
-- Of the 36 changes, 4 are `completed`, 24 `verification_failed`, 6 rejected and 2 failed. A `verification_failed`
-  change was applied, but Wingman flagged design drift or failing tests at that point.
 - Weak tests: 1 of 20 sampled defects detected (see Results).
 - Changes return whole files: CH-17 came back truncated and was rejected.
 - The deployment check only probes `/health`.
