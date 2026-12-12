@@ -1,14 +1,12 @@
 # BlockWorld 2D: developer decisions and approvals
 
-Third showcase (large), built by Kristian with Wingman on 28 Nov 2026 after an earlier BlockWorld run (top-down view; not
-part of this repository): "it should be
-2D like a simple side-view Minecraft, nicer UI". Same rules as BlockWorld: Wingman develops everything; the operator
-(Kristian) only answers, reviews, approves or rejects and files change requests with evidence; no hand edits to
-Wingman or to the generated application. Approval rule: approve when the result matches the specification and
-document the reason.
+Third showcase (large), built by Kristian with Wingman on 28 Nov 2026 after an earlier BlockWorld run (top-down view, not
+part of this repository). Brief: "it should be 2D like a simple side-view Minecraft, nicer UI". Same rules as the earlier
+run: Wingman develops everything; the operator (Kristian) only answers, reviews, approves or rejects and files change
+requests with evidence; no hand edits to Wingman or to the generated application. Approval rule: approve when the result
+matches the specification and document the reason.
 
-Wingman project `showcase-large-blockworld-2d`, store `showcases/blockworld2d/wingman-workspace/`, dedicated backend
-on 127.0.0.1:8767. Budget: $3.00 for this project (BlockWorld used $1.50; together below Kristian's $5 ceiling),
+Wingman project `showcase-large-blockworld-2d`, dedicated backend on 127.0.0.1:8767. Budget: $3.00 for this project (BlockWorld used $1.50; together below Kristian's $5 ceiling),
 450 calls, 15 M tokens (the 4 M default stopped BlockWorld mid-repair).
 
 Lessons applied from the earlier BlockWorld run (all through answers and requirements, not by changing Wingman):
