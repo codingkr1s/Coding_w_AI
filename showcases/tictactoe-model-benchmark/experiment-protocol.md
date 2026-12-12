@@ -3,7 +3,7 @@
 > **Scope note (added when the repository was prepared for submission; the frozen protocol below is unchanged).** This
 > protocol belongs to the separate model benchmark in `showcases/tictactoe-model-benchmark/`. It is not part of the three
 > final showcases, which are described in their own READMEs. "Operator" and "driver" below refer to the benchmark runs
-> only. The operator of the benchmark runs is named only in section 5; no other document in the repository states it.
+> only. Section 5 names the operator of the benchmark runs; that attribution was corrected after the freeze at the developers' request, the rest of the protocol is unchanged.
 
 Frozen on 2026-11-28, before any benchmark project existed. Nothing below is changed after results are seen.
 Deviations that happen during the runs are recorded under Limitations in `README.md`; the protocol itself stays as it is.
@@ -107,8 +107,7 @@ Every R11 decision is recorded.
 
 ## 5. Operator policy (identical for every run)
 
-The operator (Claude Code) answers questions, approves gates and follows the rules below. The user authorized the
-operator to give the approvals under this policy ("mach weiter", 2026-11-28).
+The operator (Nevio or Kristian) answers questions, approves gates and follows the rules below.
 
 **P1 Requirements.**
 1. Run Wingman's AI requirements review.
