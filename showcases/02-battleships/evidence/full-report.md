@@ -259,35 +259,41 @@ Verification Engine (`GET /verification`, taken at code v18, before the frontend
 because the tests cover the acceptance criteria but not every internal guard. The tests are evidence for the
 specified behaviour, not proof of every code path. Raw data: [`evidence/09-traceability/`](09-traceability/).
 
-## 13. Known limitations and issues found
+## 13. Findings during the run
 
-**Wingman platform:** documented, *not* fixed during this showcase.
+**Resolved after the run**
 
-1. **Preflight and test helper modules.** A test helper imported as a top-level module (`from _api import`) is
-   reported as a missing third-party dependency, and the preflight keeps blocking even after the path is fixed.
-   Consequence: every test run after an applied change needed "Run anyway", and the Change Studio verification
-   reported `verification_failed` ("tests not run") although the tests pass.
-2. **The repair session after an apply.** Because of (1), the automatic re-run after applying a repair was blocked.
-   The session then stopped with "did not reduce the failing tests", since it saw no new run. Recovery used existing
-   functions: run anyway, start a new session.
-3. **The Change Studio bug path ignores targeted edits.** `changes.py` (`kind: bug`) still reads only `Diagnosis.files`.
-   Since the diagnosis prefers `edits`, that path would get no change. It was avoided here by using `kind: edit`.
-4. **Model limits.** In several repair attempts the model (deepseek-v4.1-flash) answered "insufficient evidence"
-   although the prompt contained 9–16 k tokens of source. Some answers ran into the output limit. One correct
-   diagnosis quoted code that does not exist, and Wingman refused it deterministically. The last 4 failures (sunk
-   detection) and the label convention needed an operator diagnosis. The diffs were still produced by Wingman's
-   Developer.
-5. **The impact analysis missed the frontend** of the maintenance change (REQ-32 screen). It was added with CH-7.
-6. **The Analyst did not turn "distinct visual indicators for sunk ships" into a requirement.** The frontend had none.
-   It was added with CH-9/CH-10, after one rejected diff (CH-8) that matched sunk ships by id although the API returns
-   names.
-7. **REQ-33 (database uniqueness of win records)** is implemented in the schema but has no own test.
-8. **Mutation score 0.3** (see section 12).
-9. **Frontend and backend were generated against different contracts.** The Developer writes the modules in separate
-   calls. The design contract did not fix the JSON field names of the public state, and Wingman's wiring check
-   (`check_calls`) only covers Python calls. The 93 pytest tests exercise the API, not `app.js`. So a frontend that
-   could not play the game passed every automated check. Only looking at the running UI revealed it (fixed with CH-11
-   and CH-12).
+1. **Test helper modules in the preflight.** A helper imported as a top-level module (`from _api import`) was reported as a
+   missing third-party dependency, so the Change Studio verification of every applied change reported "tests not run",
+   and the automatic re-run after a repair was blocked (recovery used "run anyway" and a new repair session). The
+   preflight now treats helper modules under the project's own `tests/` folder as local
+   (`backend/wingman/tools/preflight.py`, `test_tree_modules`; regression tests in
+   `backend/tests/test_preflight_local_helpers.py`, fixed on 10 Dec 2026). The recorded change statuses of this showcase were
+   not changed and the changes were not re-verified; the 93 tests pass on the final code.
+
+**Behaviour of the current Wingman version**
+
+2. **Bug reports apply whole-file proposals only.** The Change Studio bug path (`kind: bug`, `changes.py`) reads the
+   diagnosis' `files` and not its targeted `edits`. This run used `kind: edit` instead.
+3. **Model limits.** In several repair attempts the model (deepseek-v4.1-flash) answered "insufficient evidence" although
+   the prompt contained 9 to 16 k tokens of source, and some answers ran into the output limit. One correct diagnosis quoted
+   code that does not exist, and Wingman refused it deterministically. The last four failures (sunk detection) and the label
+   convention were diagnosed in writing by the developer; the diffs were produced by Wingman's Developer.
+4. **Impact analysis and the frontend.** For the statistics change the analysis listed the four backend files but not the
+   statistics screen of the frontend; it was added with CH-7.
+5. **Requirement derivation.** The Analyst did not turn "distinct visual indicators for sunk ships" into a requirement.
+   The indicator was added with CH-9/CH-10, after CH-8 had been rejected (its diff matched sunk ships by id, while the API
+   returns names).
+6. **Frontend and backend contracts.** The Developer writes the modules in separate calls and the design did not fix the
+   JSON field names of the public state; the wiring check (`check_calls`) covers Python calls only, and the 93 pytest tests
+   exercise the API, not `app.js`. The mismatch was found by playing the game in the browser and fixed with CH-11 and
+   CH-12.
+
+**Test coverage**
+
+7. REQ-21 (layout) and REQ-33 (one win record per game, enforced by a unique constraint in the schema) have no dedicated
+   test.
+8. Mutation testing detected 3 of 10 sampled defects (score 0.3, see section 12).
 
 **Operator interventions:** listed in the order they happened.
 

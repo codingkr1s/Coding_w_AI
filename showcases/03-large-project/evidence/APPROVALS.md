@@ -6,8 +6,8 @@ run: Wingman develops everything; the operator (Kristian) only answers, reviews,
 requests with evidence; no hand edits to Wingman or to the generated application. Approval rule: approve when the result
 matches the specification and document the reason.
 
-Wingman project `showcase-large-blockworld-2d`, dedicated backend on 127.0.0.1:8767. Budget: $3.00 for this project (BlockWorld used $1.50; together below Kristian's $5 ceiling),
-450 calls, 15 M tokens (the 4 M default stopped BlockWorld mid-repair).
+Wingman project `showcase-large-blockworld-2d`, dedicated backend on 127.0.0.1:8767. Budget: $3.00 for this project
+(the earlier run used $1.50; together below a $5 ceiling), 450 calls, 15 M tokens (the 4 M default had stopped the earlier run mid-repair).
 
 Lessons applied from the earlier BlockWorld run (all through answers and requirements, not by changing Wingman):
 - Physics runs in the browser (60 fps) with server-side plausibility checks; blocks, inventory and crafting stay
@@ -38,7 +38,7 @@ Lessons applied from the earlier BlockWorld run (all through answers and require
 
 | # | Decision | Reason |
 |---|---|---|
-| 10 | Code v1: 8 files (2,632 lines); **the browser client is embedded in `controllers.py`** as an HTML/JS string served by `PageController` (unlike BlockWorld, where no client was generated). Wingman's start check: **crash** — `ItemType.WOOD` does not exist | `models.py` declared lowercase enum members (`wood = "wood"`), `services.py`/`controllers.py` used `ItemType.WOOD`. Interface mismatch between generated modules. |
+| 10 | Code v1: 8 files (2,632 lines); **the browser client is embedded in `controllers.py`** as an HTML/JS string served by `PageController` (the earlier run generated no client). Wingman's start check: **crash** — `ItemType.WOOD` does not exist | `models.py` declared lowercase enum members (`wood = "wood"`), `services.py`/`controllers.py` used `ItemType.WOOD`. Interface mismatch between generated modules. |
 | 11 | Approved code with the recorded gap; **CH-1 (edit) approved**: enum members UPPER_CASE, values lowercase | Minimal consistent change. **Side effect found later:** the server serialised types with `.name`, so after CH-1 it sent "DIRT"/"AIR" while the client expects 'dirt'/'air' — fixed by CH-8. |
 
 ## P5 Tests and repairs
@@ -63,7 +63,7 @@ Lessons applied from the earlier BlockWorld run (all through answers and require
 
 | # | Decision | Evidence |
 |---|---|---|
-| 25 | Deployment generated and validated by Wingman ("verified") | Same false positive as in BlockWorld: plain `uvicorn` → no WebSocket in the container. |
+| 25 | Deployment generated and validated by Wingman ("verified") | The deployment check does not cover WebSocket support: with plain `uvicorn` the container has no WebSocket. |
 | 26 | **CH-11 (edit)**: `uvicorn[standard]` | Container `blockworld2d-showcase` on 127.0.0.1:18766. |
 | 27 | **Found: the game page was served as JSON** (`content-type: application/json`, body a quoted string) — a browser would show raw text. Not caught by 78 tests nor by the deployment check | **CH-12 (design)**: `GET /` returns `HTMLResponse` (text/html), DD-13. The requested content-type test was not written (78 tests unchanged). |
 | 28 | Real browser (headless Chrome, two tabs, real key/mouse events) | Start screen, join, walking (61 fps in the foreground tab; Chrome pauses rAF in background tabs — a test-setup issue, not a game bug), Bob's tab shows Alice's move, mouse-click mining (+1 dirt in the hotbar), E overlay with inventory and three recipes; torch light underground with depth darkening. Screenshots `evidence/screenshots/01–08`. |
@@ -79,7 +79,7 @@ sky (the flat white cloud ovals read as several suns), and night. Same rules: ev
 | # | Decision | Reason / evidence |
 |---|---|---|
 | 32 | **CH-13 (requirement)**: sky, single sun, fluffy clouds, 4-min day/night, night darkening, shared clock, sun/moon HUD. Plan approved | Analyst added REQ-42..REQ-49 and narrowed REQ-7; Architect added `DayPhase`, `DayNightCycle`, `WorldClock`, `time_of_day` in world_state (DD-11, DD-14). The Architect noted an arithmetic inconsistency in the request: the phase durations 150+30+60+30 s add up to 270 s, not the 4 min stated; the design follows the phase durations (270 s). Revision-guard flags (ItemType, DD-10, DD-11) checked: wording only / the new `time_of_day` key. |
-| 33 | CH-13 code step **failed** after requirements v7 + design v10 were written | The targeted code change asks the model to return `controllers.py` + `models.py` + `services.py` (≈ 2,300 lines) completely in one reply; the 24 k output cap truncates it ("no JSON object found"). Same Wingman limit as in BlockWorld. Requirements/design kept (correct and approved); code done file by file below. |
+| 33 | CH-13 code step **failed** after requirements v7 + design v10 were written | The targeted code change asks the model to return `controllers.py` + `models.py` + `services.py` (≈ 2,300 lines) completely in one reply; the 24 k output cap truncates it ("no JSON object found"). Requirements/design kept (correct and approved); code done file by file below. |
 | 34 | **CH-14 (edit models.py)** approved: `DayPhase`, `DayNightCycle` (pure functions, values from design v10) | Additive diff only. Code v27, 78/78. |
 | 35 | **CH-15 (edit services.py)** approved: `WorldClock` with injectable `now` | Additive diff only. Code v28, 78/78. |
 | 36 | **CH-16 (design, controllers.py only)** approved: `clock` in the controller, `time_of_day` in world_state, client sky (one sun with glow, moon, 60 stars, 6 fluffy drifting clouds), night overlay (max of depth and night darkness, torches still light), HUD sun/moon | Design v11 (DD-15). Code v29, 78/78, smoke passed, embedded JS passes `node --check`. Known flaw accepted and scheduled for the next change: the night overlay is also drawn over air cells, dimming moon and stars. |
