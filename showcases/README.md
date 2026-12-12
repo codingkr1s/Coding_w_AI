@@ -23,12 +23,18 @@ OpenRouter.
 | Stack | Flask, Jinja2, server-rendered forms, cookie session | FastAPI, JavaScript frontend, SQLite | FastAPI, WebSocket server, canvas client, SQLite, up to 4 players |
 | Requirements / acceptance criteria | 30 / 66 | 33 / 84 | 54 / 122 |
 | UML (final design) | 7 classes, 3 use cases, 3 sequences, 3 components | 15 classes, 10 use cases, 8 sequences, 5 components | 21 classes, 8 use cases, 6 sequences, 3 components |
+| Phases P1 to P7 | all approved | all approved | all approved |
 | Generated tests, final code | 86 of 86 pass (code v10) | 93 of 93 pass (code v21) | 102 of 102 pass (code v43) |
-| Mutation testing | 6 of 10 sampled defects detected, 4 survived (code v7) | 3 of 10 detected, 7 survived (code v18) | 1 of 20 detected, 16 survived, 3 timed out (code v25) |
+| Design/code comparison, final code | 0 differences | 0 blocking (7 informational extras) | 0 differences |
+| Deployment, final code | Docker image built, container started, `/health` answered | same | same |
 | Independent checks | 12 of 12 browser gameplay checks (frozen suite) | 32 of 32 API checks, 13 of 13 browser checks | WebSocket 9/9 and 4/4, building 4/4, headless Chrome 10/10 |
-| Deployment | Docker image built, container started, `/health` answered | same | same |
-| Change requests | 4: 2 completed, 1 `verification_failed`, 1 rejected | 13: 12 `verification_failed`, 1 rejected | 36: 4 completed, 24 `verification_failed`, 6 rejected, 2 failed |
+| Mutation testing (earlier code version) | 6 of 10 sampled defects detected, 4 survived (code v7) | 3 of 10 detected, 7 survived (code v18) | 1 of 20 detected, 16 survived, 3 timed out (code v25) |
+| Change requests (attempts) | 4: 2 completed, 1 `verification_failed`, 1 rejected | 13: 12 `verification_failed`, 1 rejected | 36: 4 completed, 24 `verification_failed`, 6 rejected, 2 failed |
+| Maintenance goals reached | move counter (+ design change CH-5 on a copy) | persistent player statistics, frontend corrections | day/night cycle, more blocks, picture inventory, client modules, test coverage |
 | AI usage | 78 calls, 0.29 USD | 155 calls, 0.87 USD | 223 calls, 1.31 USD |
+
+The three final code versions pass 281 of 281 generated tests. The test, deployment and drift records are those stored in
+each project for the final code version; they were not re-run for this repository.
 
 ### How to read the numbers
 
@@ -38,16 +44,40 @@ OpenRouter.
 - **Mutation testing** injects a bounded sample of defects (10 or 20) and counts how many the tests detect. Timeouts are
   not counted as detected, so BlockWorld's 1 of 20 is 5 % of the sample (6 % of the 17 conclusive mutants). The runs
   predate the final code and were not repeated.
-- **`verification_failed`** means the change was applied but something was not clean at verification: tests not run in
-  that environment, a 120 s timeout, or remaining design drift in a multi-step change. It does not mean the application
-  was broken. In Battleships all 12 cases come from one verification limit (a test helper module was treated as a missing
-  package) that has since been fixed in `backend/wingman/tools/preflight.py`; the recorded histories were not changed.
 - **Tic-Tac-Toe:** the exported project holds the four change requests above. A fifth, design-driven change (CH-5,
   completed) was run on a clone afterwards and is documented in
   [`01-tictactoe/evidence/design-change/`](01-tictactoe/evidence/design-change/README.md). The frozen browser suite
   reports 12 of 12 gameplay checks and cannot execute 4 move-counter checks because it does not recognise the label
   "Move count: N"; a copy that accepts the label, with every expectation unchanged, passes 16 of 16
-  ([details](01-tictactoe/README.md#results)).
+  ([details](01-tictactoe/README.md#6-final-verification-and-deployment-results)).
+
+### Change management and the recorded statuses
+
+Each change request is one attempt, recorded with the status at its verification. The statuses describe attempts, not
+the outcome of the requested feature:
+
+| Status | Meaning | Where it occurs |
+|---|---|---|
+| `completed` | applied and verified clean: tests pass, 0 structural differences | TTT 2, BlockWorld 4 |
+| `verification_failed` | applied, but the verification was not clean at that moment | TTT 1, Battleships 12, BlockWorld 24 |
+| `rejected` | the developer rejected the plan or the diff at the approval gate, or Wingman's drift check refused it; nothing was applied | TTT 1, Battleships 1, BlockWorld 6 |
+| `failed` | the model returned no valid answer in three attempts; Wingman reported what had been written and offered restore | BlockWorld 2 |
+
+The `verification_failed` records have these causes:
+
+- *Tests not run (12, Battleships).* Wingman's preflight treated the test helper module `tests/integration/_api.py` as a
+  missing package. This was corrected in `backend/wingman/tools/preflight.py` (`test_tree_modules`, 12 regression tests).
+  The recorded histories were not changed and the changes were not re-verified; the tests pass on the final code (93/93).
+- *Timeout after 120 s (10, BlockWorld).* A dedicated backend process had stopped starting test containers; after its
+  restart the same run took 1.3 s.
+- *Tests passed, design/code differences open (10, BlockWorld).* Each step of a multi-step implementation covers one part of
+  an approved design; the last step (CH-30) closed the final difference.
+- *Test defects (4: Tic-Tac-Toe CH-3, BlockWorld CH-3, CH-9, CH-32).* Generated tests with wrong expectations; each was
+  repaired by the next change.
+- *No tests yet (1, BlockWorld CH-1).*
+
+The requested features are present in the final state of the three projects; section 6 of each showcase README lists the
+checks that support this. Every rejected or failed attempt was followed by a change that reached its goal.
 
 ## Where to find things
 

@@ -112,5 +112,5 @@ untested. The drift records show 1 difference right after design v9 (the design 
   version history; a snapshot allows restore.
 - **Status:** `completed` was set by Wingman after its own verification and was not edited.
 
-Together with the requirement-driven case (CH-3, CH-4, see the [showcase README](../../README.md#maintenance)) and the code-driven
+Together with the requirement-driven case (CH-3, CH-4, see the [showcase README](../../README.md#5-demonstrated-change-management)) and the code-driven
 case in BlockWorld (CH-29, CH-30), all three directions have a recorded example that ends `completed`.
