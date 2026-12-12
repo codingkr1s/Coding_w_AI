@@ -63,7 +63,7 @@ showcase specification: [`operator-scripts/answers_round1.json`](operator-script
   change, HIT/MISS, sinking/victory, persistence, no opponent disclosure, tokens, isolation of games, error format).
   v10 adds REQ-30–33 through the maintenance change (section 10).
 - Evidence: [`evidence/01-requirements/`](01-requirements/) (v9 as approved), final list in
-  [`evidence/10-final/requirements.md`](10-final/requirements.md).
+  [`project/docs/requirements.md`](../project/docs/requirements.md).
 
 ## 4. UML design and refinement
 
@@ -88,21 +88,11 @@ showcase specification: [`operator-scripts/answers_round1.json`](operator-script
 
 ## 5. Architecture and technology (chosen by the Architect)
 
-Python 3.12, FastAPI, SQLite (`sqlite3`), vanilla JavaScript ES modules, one port, Docker.
-
-```
-static/ (index.html, app.js, styles.css)  ─HTTP/JSON─▶  controllers.py (GameController, REST + error mapping)
-                                                          │
-                                         services.py (GameService orchestration, GameRules pure rules)
-                                                          │
-                                         repositories.py (GameRepository, AttackRepository, StatisticsRepository)
-                                                          │
-                                                       SQLite (games, players, ships, attacks, win_records)
-```
-
-`GameRules` imports no database or HTTP code (REQ-22). The public state only contains names, status, current
-player, attacks and sunk ships. A player's own fleet is returned only with that player's token, and not while a
-handover is pending.
+Python 3.12, FastAPI, SQLite, vanilla JavaScript, one port, Docker. Layers: `controllers.py` (REST), `services.py`
+(`GameService`, pure `GameRules`), `repositories.py` (games, attacks, statistics), SQLite. The diagrams are in
+[`project/design/diagrams/`](../project/design/diagrams/).
+`GameRules` imports no database or HTTP code (REQ-22). A player's own fleet is returned only with that player's token, and
+not while a handover is pending.
 
 ## 6. Generated application code
 
@@ -110,7 +100,7 @@ handover is pending.
   classes), and 0 blocking ones. The start check passed in Docker.
 - **Tester:** generated 34 test files (83 tests) from the acceptance criteria. Every functional requirement has a
   test.
-- **Final code (v21):** [`evidence/10-final/app/`](10-final/app/)
+- **Final code (v21):** [`project/app/`](../project/app/)
 - **Initial version, before maintenance:** [`evidence/07-initial-snapshot/app/`](07-initial-snapshot/app/)
 
 ## 7. Real test results and the repair workflow
@@ -243,7 +233,7 @@ after the change, and the diagrams.
 | API | game endpoints | + `GET /api/statistics` |
 | UI | start, placement, handover, battle, game over | + statistics screen, + sunk-ship indicator |
 | Tests | 83 passing | 93 passing |
-| Snapshots | [`07-initial-snapshot/`](07-initial-snapshot/) | [`10-final/`](10-final/) |
+| Snapshots | [`07-initial-snapshot/`](07-initial-snapshot/) | [`project/`](../project/) |
 
 ## 12. Traceability and verification (Living Blueprint, Verification Engine)
 
@@ -334,7 +324,7 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
    - `play.py` + `stats_check.py`: gameplay
 
    AI answers differ between runs, so a re-run produces a different but comparable project.
-3. **Run the generated game without Wingman** (from [`evidence/10-final/app/`](10-final/app/)):
+3. **Run the generated game without Wingman** (from [`project/app/`](../project/app/)):
    ```bash
    docker build -t battleships . && docker run -p 8000:8000 -v battleships-data:/data battleships
    # open http://localhost:8000
