@@ -1,6 +1,6 @@
-"""Operator driver for the final Small showcase: calls only Wingman's HTTP API of the isolated instance on port 8090
+"""Workflow script for the final Small showcase (Tic-Tac-Toe): calls only Wingman's HTTP API of the isolated instance on port 8090
 (workspace C:/Users/nevio/wingman-showcase-small/workspace) and logs every step with Wingman's cost counter.
-Usage: python op.py small <command> [args]   (commands: create, answers, review-loop, approve, design-chat, proposal-accept,
+Usage: python workflow.py small <command> [args]   (commands: create, answers, review-loop, approve, design-chat, proposal-accept,
 design-fix, code, tests-generate, tests-run, fix, apply, reject, deploy-generate, deploy-validate, deploy-repair, change,
 change-approve, change-approve-code, restore, get, mark)
 """

@@ -83,7 +83,7 @@ labels ("Row 1, column 1, X"), a visible move counter (added by maintenance), an
 | Test and mutation results | [`project/tests/report.json`](project/tests/report.json), [`mutation.json`](project/tests/mutation.json) |
 | Deployment | [`project/app/Dockerfile`](project/app/Dockerfile), [`docker-compose.yml`](project/app/docker-compose.yml), [`project/deploy/report.json`](project/deploy/report.json) |
 | Maintenance records | [`project/maintenance/changes/`](project/maintenance/changes/) (CH-1 to CH-4); CH-5 in [`evidence/design-change/`](evidence/design-change/README.md) |
-| Operator inputs, independent checks | [`evidence/operator/`](evidence/operator/), [`evidence/acceptance/`](evidence/acceptance/) |
+| Developer inputs, workflow script, independent checks | [`evidence/developer-inputs/`](evidence/developer-inputs/), [`evidence/acceptance/`](evidence/acceptance/) |
 
 **Run it.** From the repository root:
 

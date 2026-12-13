@@ -2,7 +2,7 @@
 
 A two-player, hot-seat naval strategy web game. Wingman's own agents and workflows generated it end to end:
 requirements, UML design and refinement, code, tests and repairs, deployment, and a maintenance change.
-Nevio operated Wingman (the **operator**): he answered questions, reviewed proposals, approved gates and verified
+Nevio developed it with Wingman: he answered questions, reviewed proposals, approved gates and verified
 every result independently. No application code and no test code was written by hand.
 Wingman's own implementation was not modified during this showcase.
 
@@ -31,8 +31,8 @@ startup recovery touching the other project. Nothing of the shared server was re
 ## 2. Clarification questions
 
 The Requirements Analyst asked **10 questions in 2 rounds** (Wingman's limit is 2 rounds). The answers follow the
-showcase specification: [`operator-scripts/answers_round1.json`](operator-scripts/answers_round1.json),
-[`answers_round2.json`](operator-scripts/answers_round2.json). The full record is in
+showcase specification: [`scripts/answers_round1.json`](scripts/answers_round1.json),
+[`answers_round2.json`](scripts/answers_round2.json). The full record is in
 [`evidence/01-requirements/clarifications.json`](01-requirements/clarifications.json).
 
 | # | Question | Answer (short) |
@@ -111,9 +111,9 @@ All runs used Wingman's Docker sandbox: no network, read-only file system, non-r
 |---|---|---|
 | 1 | blocked by the preflight | The integration tests import their helper with `from _api import …`; `_api` is not on the path |
 | 2 (run anyway) | 12 passed, 6 failed, **26 modules not collected** | Real evidence of the import problem |
-| after CH-1 | 72 passed / 11 failed (83 tests, 9 failure groups) | One-line Change-Studio edit in `tests/conftest.py`, proposed by the Developer, approved by the operator |
+| after CH-1 | 72 passed / 11 failed (83 tests, 9 failure groups) | One-line Change-Studio edit in `tests/conftest.py`, proposed by the Developer, approved by the developer |
 | after "Fix failing tests with AI" (7 sessions) | 79 / 4 | 5 validated repairs applied (all test corrections; details below) |
-| after CH-2, CH-3 | 81 / 2 | Test helper and unit test fixtures corrected (operator diagnosis, Developer diff) |
+| after CH-2, CH-3 | 81 / 2 | Test helper and unit test fixtures corrected (developer diagnosis, Developer-agent diff) |
 | after CH-4, CH-5 | **83 / 0** | Real code defect: `Coordinate.label()` swapped row and column, against REQ-2 |
 | after maintenance | **93 / 0** | +10 tests for REQ-30–32 |
 | after CH-13 | **93 / 0**, three runs in a row | a flaky REQ-6 test fixed (it mistook the coordinate of an attack on the other board for a disclosed ship) |
@@ -127,7 +127,7 @@ an isolated copy against the current run. Overall:
 | Candidates rejected automatically for a regression | 3 |
 | Candidates rejected automatically without improvement | 3 |
 | Identical candidate recognised and not validated again | 1 |
-| Validated "improvement" **rejected by the operator** | 1 |
+| Validated "improvement" **rejected by the developer** | 1 |
 | Diagnoses without an applicable change | 14 |
 
 The rejected "improvement" made `is_fleet_destroyed` count *all* attacks when no attack targeted the fleet's owner.
@@ -158,7 +158,7 @@ This was done once for the initial version and once again after the maintenance 
 ## 9. Gameplay: the initial game version, really played
 
 The validated image ran as an isolated container (`127.0.0.1:18765`, its own volume). A full game was played through
-the REST API the frontend uses ([`operator-scripts/play.py`](operator-scripts/play.py)). Result: **32/32 checks
+the REST API the frontend uses ([`scripts/play.py`](scripts/play.py)). Result: **32/32 checks
 passed** ([`gameplay-log.json`](06-deployment-gameplay/gameplay-log.json)).
 
 - **Setup:**
@@ -192,7 +192,7 @@ passed** ([`gameplay-log.json`](06-deployment-gameplay/gameplay-log.json)).
   `target`). Hits and misses were therefore never drawn either.
 - **Fix:** CH-11 and CH-12 (frontend only, Developer diffs, approved).
 - **Check:** a full game was then played through the UI in headless Microsoft Edge (puppeteer-core,
-  [`operator-scripts/ui_play.cjs`](operator-scripts/ui_play.cjs)): start form, auto-place, ready, handovers, 112 clicks
+  [`scripts/ui_play.cjs`](scripts/ui_play.cjs)): start form, auto-place, ready, handovers, 112 clicks
   on the enemy board until a winner, reload of the game URL, statistics screen. Result: **13/13 checks, no JavaScript
   errors** ([`evidence/11-ui-playthrough/`](11-ui-playthrough/), with screenshots).
 
@@ -295,9 +295,9 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
    test.
 8. Mutation testing detected 3 of 10 sampled defects (score 0.3, see section 12).
 
-**Operator interventions:** listed in the order they happened.
+**Developer change requests:** listed in the order they happened.
 
-| Change | What the operator did |
+| Change | Subject of the developer's request |
 |---|---|
 | CH-1 | path for the test helper |
 | CH-2 | `sunk_cells` reads coordinate labels |
@@ -308,10 +308,10 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
 | CH-11, CH-12 | frontend uses the field names the API really returns |
 | CH-13 | flaky REQ-6 test |
 
-- Each of these was a written developer request. Wingman's Developer produced the diff, and the operator reviewed
+- Each of these was a written developer request. Wingman's Developer produced the diff, and the developer reviewed
   and approved it.
 - The per-project budget (not the global configuration) was raised from 150 to 300 calls; the USD limit stayed at 3.
-- Every approval was given by the operator after review, at Wingman's real gates.
+- Every approval was given by the developer after review, at Wingman's real gates.
 
 ## 14. Reproduction
 
@@ -320,14 +320,14 @@ specified behaviour, not proof of every code path. Raw data: [`evidence/09-trace
    $env:WINGMAN_WORKSPACE = "C:\path\to\own\workspace"
    cd backend; .\.venv\Scripts\python.exe -m uvicorn wingman.main:app --port 8030
    ```
-2. **Drive the lifecycle.** Use the UI on `http://localhost:8030`, or the helper scripts in
-   [`operator-scripts/`](operator-scripts/), which call only Wingman's own HTTP API and reference this showcase's project
+2. **Drive the lifecycle.** Use the UI on `http://localhost:8030`, or the workflow and API helper scripts in
+   [`scripts/`](scripts/), which call only Wingman's own HTTP API and reference this showcase's project
    id and port:
    - `wm.py`: API calls and waiting
    - `review_loop.py`: requirements review
    - `cycle.py` + `watch_session.py`: test runs and "Fix failing tests with AI"
    - `change.py`: Change Studio
-   - `play.py` + `stats_check.py`: gameplay
+   - `play.py` + `stats_check.py` (acceptance checks against the deployed game): gameplay
 
    AI answers differ between runs, so a re-run produces a different but comparable project.
 3. **Run the generated game without Wingman** (from [`project/app/`](../project/app/)):

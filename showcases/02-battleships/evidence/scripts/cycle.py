@@ -1,4 +1,4 @@
-"""One operator cycle: force-run the suite (the preflight blocks on the test helper module `_api`), print the counts,
+"""One test-and-repair cycle: force-run the suite (the preflight blocks on the test helper module `_api`), print the counts,
 then start a new "Fix failing tests with AI" session and follow it until it pauses or ends."""
 import json
 import subprocess

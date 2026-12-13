@@ -95,7 +95,7 @@ Inside each showcase folder:
 | Change requests (plans, diffs, verification) | `project/maintenance/changes/CH-*.json` |
 | Version history of every artefact, chat, events | `project/.wingman/history/`, `chat.jsonl`, `events.jsonl` |
 | Independent checks, screenshots, decision log | `evidence/` |
-| Operator inputs and helper scripts | `evidence/operator/` (Tic-Tac-Toe), `evidence/operator-scripts/` (Battleships): texts entered into Wingman and scripts that call only Wingman's HTTP API. The same steps are available in the UI. |
+| Developer inputs and helper scripts | `evidence/developer-inputs/` (Tic-Tac-Toe), `evidence/scripts/` (Battleships): texts entered into Wingman and scripts that call only Wingman's HTTP API. The same steps are available in the UI. |
 | Hash manifest | `snapshot.json` |
 
 ## Running a generated application without Wingman

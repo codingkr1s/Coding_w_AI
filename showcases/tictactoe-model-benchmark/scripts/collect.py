@@ -2,7 +2,7 @@
 records (they cannot disagree). A value that is not recorded is null, never estimated.
 
 Sources per model (runs/<model>/):
-  generation-timeline.jsonl   P1-P6: every operator step with Wingman's cost and call counter, up to the mark
+  generation-timeline.jsonl   P1-P6: every workflow step with Wingman's cost and call counter, up to the mark
                               "INITIAL DEVELOPMENT END (cost snapshot)"
   maintenance-timeline.jsonl  P7, between the marks "P7 START ..." and "P7 END ..."
   restore-check.json          P7 started from the exact state P1-P6 ended in

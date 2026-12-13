@@ -1,4 +1,4 @@
-"""Operator helper for the Battleships MEDIUM showcase: calls Wingman's own HTTP API (port 8030) only.
+"""API helper for the Battleships MEDIUM showcase: calls Wingman's own HTTP API (port 8030) only.
 
 Usage: python wm.py GET /path | POST /path '<json>' | PUT /path '<json>' | wait <project> | state <project>
 """

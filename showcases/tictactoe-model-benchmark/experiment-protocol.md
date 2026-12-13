@@ -2,8 +2,8 @@
 
 > **Scope note (added when the repository was prepared for submission; the frozen protocol below is unchanged).** This
 > protocol belongs to the separate model benchmark in `showcases/tictactoe-model-benchmark/`. It is not part of the three
-> final showcases, which are described in their own READMEs. "Operator" and "driver" below refer to the benchmark runs
-> only. Section 5 names the operator of the benchmark runs; that attribution was corrected after the freeze at the developers' request, the rest of the protocol is unchanged.
+> final showcases, which are described in their own READMEs. "Developer" and "benchmark runner" below refer to the benchmark runs
+> only. Section 5 names the developer of the benchmark runs; that attribution was corrected after the freeze at the developers' request, the rest of the protocol is unchanged.
 
 Frozen on 2026-11-28, before any benchmark project existed. Nothing below is changed after results are seen.
 Deviations that happen during the runs are recorded under Limitations in `README.md`; the protocol itself stays as it is.
@@ -105,9 +105,9 @@ Every R11 decision is recorded.
 >
 > After approval, update the affected artifacts and verify that existing gameplay still works.
 
-## 5. Operator policy (identical for every run)
+## 5. Developer policy (identical for every run)
 
-The operator (Nevio or Kristian) answers questions, approves gates and follows the rules below.
+The developer (Nevio or Kristian) answers questions, approves gates and follows the rules below.
 
 **P1 Requirements.**
 1. Run Wingman's AI requirements review.
@@ -137,7 +137,7 @@ The operator (Nevio or Kristian) answers questions, approves gates and follows t
      expected value against the requirement. Then reject it.
    - After every apply, run the suite again and start the next session.
    - **Stop** after 3 sessions, or after a session that produced no validated improvement.
-4. **No human diagnosis:** the operator writes no Change Studio fixes in P5.
+4. **No human diagnosis:** the developer writes no Change Studio fixes in P5.
 5. Gate: approve if green; otherwise approve with the override reason "benchmark protocol: N failing tests recorded".
 
 **P6 Deployment.**
@@ -165,9 +165,9 @@ the runs.
 
 | Metric | Definition |
 |---|---|
-| Time to working app | From `POST /api/projects` to the end of the initial acceptance run (A1–A12) after the first verified deployment. Wall clock, measured by the driver. |
+| Time to working app | From `POST /api/projects` to the end of the initial acceptance run (A1–A12) after the first verified deployment. Wall clock, measured by the benchmark runner. |
 | Full duration | From `POST /api/projects` to the end of the post-maintenance acceptance run. |
-| Operator time | The time between "phase ready" and the operator's next call, measured separately. The driver approves at once, so it is small. |
+| Developer time | The time between "phase ready" and the developer's next call, measured separately. The benchmark runner approves at once, so it is small. |
 | LLM cost | Wingman's recorded cost (`meta.cost.usd`, from provider usage and Wingman's price table). Snapshots are taken after the initial acceptance run (initial development) and at the end; maintenance cost is the difference. |
 | Calls and tokens | Recorded the same way. |
 | Repair attempts | Every AI repair candidate or diagnosis attempt in "Fix failing tests with AI" sessions (`RepairAttempt` entries, rejected ones included), plus Change Studio repair rounds and deployment repairs. Viewing a report is not an attempt. |

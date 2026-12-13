@@ -2,7 +2,7 @@
 
 Third showcase (large), built by Kristian with Wingman on 28 Nov 2026 after an earlier BlockWorld run (top-down view, not
 part of this repository). Brief: "it should be 2D like a simple side-view Minecraft, nicer UI". Same rules as the earlier
-run: Wingman develops everything; the operator (Kristian) only answers, reviews, approves or rejects and files change
+run: Wingman develops everything; the developer (Kristian) only answers, reviews, approves or rejects and files change
 requests with evidence; no hand edits to Wingman or to the generated application. Approval rule: approve when the result
 matches the specification and document the reason.
 
